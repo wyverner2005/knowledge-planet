@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -32,7 +32,7 @@
     --border-strong: #50565e;
     --text: #f3ece3;
     --muted: #c7c0b6;
-    --primary: #bdd7eb;
+    --primary: #bdd7ee;
     --primary-soft: #18222b;
     --accent: #FBBF24;
     --accent-soft: #352B17;
@@ -218,7 +218,14 @@
     }
   }
 
-  [data-theme="dark"] .hero h1 { color: #bdd7eb; }
+  .topbar { background: #eee3bf; }
+  .topbar-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .topbar-controls a { text-decoration: none; }
+  .toc-item { background: #f0f1f3; }
+  [data-theme="dark"] .topbar { background: #1f242a; }
+  [data-theme="dark"] :is(.toc-item, .topbar-controls .btn) { background-color: #343943; }
+  [data-theme="dark"] .topbar-controls .btn:hover { background-color: var(--primary); }
+  [data-theme="dark"] .hero h1 { color: var(--primary); }
   [data-theme="dark"] .kpi-card { background-color: #343943; }
   [data-theme="dark"] .svg-box svg text { fill: var(--text); }
 </style>
@@ -230,8 +237,9 @@
     <span class="pill">感染科 / 家庭醫學科</span>
     <span>實證更新：UpToDate 2026-09-14 / ACIP &amp; FDA DailyMed</span>
   </div>
-  <div>
-    <button class="btn" id="themeToggle" type="button">切換深色模式</button>
+  <div class="topbar-controls">
+    <a class="btn" href="../">← 返回知識星球</a>
+    <button class="btn" id="themeToggle" type="button">切換護眼淺黃</button>
   </div>
 </header>
 
@@ -619,13 +627,15 @@
         root.removeAttribute('data-theme');
         btn.textContent = '切換深色模式';
       }
-      try { localStorage.setItem('med_shingrix_theme', t); } catch(e) {}
     }
-    let saved = 'light';
-    try { saved = localStorage.getItem('med_shingrix_theme') || 'light'; } catch(e) {}
-    applyTheme(saved);
+    const themeKey = 'med_shingrix_theme_choice';
+    try {
+      if (localStorage.getItem(themeKey) === 'light') applyTheme('light');
+    } catch (error) {}
     btn.addEventListener('click', function() {
-      applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      try { localStorage.setItem(themeKey, next); } catch (error) {}
     });
 
     window.addEventListener('scroll', function() {
