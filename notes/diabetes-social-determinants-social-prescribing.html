@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>糖尿病健康社會決定因素（SDOH）與社會處方箋｜臨床醫學筆記</title>
+<meta name="description" content="整理糖尿病健康社會決定因素、診間紅旗與社區轉介，附職場風險森林圖、居住不穩定照護策略與門診五步驟。">
+<meta name="keywords" content="糖尿病, HbA1c, 糖化血色素, CGM, SDOH, 健康社會決定因素, 社會處方箋, 糧食不安全, 無家者, ADA 2026">
+<style>
+  :root {
+    --bg: #FDF9E7;
+    --surface: #FFFEF8;
+    --surface-2: #F7F2DC;
+    --text: #1F2937;
+    --text-muted: #4B5563;
+    --border: #E5DEC3;
+    --accent: #0F766E;
+    --accent-soft: #CCFBF1;
+    --accent-text: #115E59;
+    --navy: #1E3A5F;
+    --danger: #B91C1C;
+    --danger-bg: #FEF2F2;
+    --danger-border: #FCA5A5;
+    --warn: #B45309;
+    --warn-bg: #FFFBEB;
+    --warn-border: #FCD34D;
+    --info: #1D4ED8;
+    --info-bg: #EFF6FF;
+    --info-border: #93C5FD;
+    --shadow: 0 4px 16px rgba(31, 41, 55, 0.06);
+    --radius: 16px;
+    --base-font: 17px;
+  }
+
+  html.dark {
+    --bg: #16191F;
+    --surface: #1F242D;
+    --surface-2: #282F3B;
+    --text: #E5E7EB;
+    --text-muted: #9CA3AF;
+    --border: #374151;
+    --accent: #2DD4BF;
+    --accent-soft: #134E4A;
+    --accent-text: #99F6E4;
+    --navy: #60A5FA;
+    --danger: #F87171;
+    --danger-bg: #3B1D22;
+    --danger-border: #7F1D1D;
+    --warn: #FBBF24;
+    --warn-bg: #362A16;
+    --warn-border: #78350F;
+    --info: #93C5FD;
+    --info-bg: #1B2840;
+    --info-border: #1E3A8A;
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; font-size: var(--base-font); }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    line-height: 1.75;
+    transition: background 0.25s ease, color 0.25s ease;
+    overflow-x: hidden;
+  }
+
+  /* Progress bar */
+  #progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 4px;
+    width: 0%;
+    background: linear-gradient(90deg, #0F766E, #2563EB);
+    z-index: 1000;
+    transition: width 0.1s linear;
+  }
+
+  /* Top sticky toolbar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 900;
+    background: rgba(253, 249, 231, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+  }
+  html.dark .topbar {
+    background: rgba(22, 25, 31, 0.92);
+  }
+  .topbar-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .meta-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 0.82rem;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    border: 1px solid var(--border);
+  }
+  .badge-neutral {
+    background: var(--surface-2);
+    color: var(--text-muted);
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.18s ease;
+  }
+  .btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Container */
+  .container {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 24px 18px 64px;
+  }
+
+  /* Hero section */
+  .hero {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    padding: 30px 28px;
+    box-shadow: var(--shadow);
+    margin-bottom: 24px;
+    border-top: 6px solid var(--accent);
+  }
+  .hero-kicker {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+    margin-bottom: 8px;
+  }
+  .hero h1 {
+    margin: 0 0 14px;
+    font-size: 1.85rem;
+    line-height: 1.35;
+    color: var(--navy);
+  }
+  .hero-lead {
+    margin: 0 0 22px;
+    color: var(--text-muted);
+    font-size: 1.02rem;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+  .kpi-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+  .kpi-val {
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+  .kpi-label {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+  .kpi-sub {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  /* TOC Navigation Card */
+  .toc-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow);
+  }
+  .toc-title {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--navy);
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 10px;
+  }
+  .toc-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: all 0.18s ease;
+  }
+  .toc-link:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+    color: var(--accent);
+  }
+  .toc-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #FFFFFF;
+    font-size: 0.8rem;
+    font-weight: 800;
+  }
+  html.dark .toc-num { color: #0F172A; }
+
+  /* Numbered Section Frames */
+  .section-frame {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    padding: 26px 26px 28px;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow);
+    scroll-margin-top: 76px;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 14px;
+    margin-bottom: 20px;
+    border-bottom: 2px solid var(--border);
+  }
+  .sec-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--navy);
+    color: #FFFFFF;
+    font-size: 1.1rem;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  html.dark .sec-num {
+    background: var(--accent);
+    color: #0F172A;
+  }
+  .section-header h2 {
+    margin: 0;
+    font-size: 1.38rem;
+    line-height: 1.35;
+    color: var(--navy);
+  }
+
+  /* Sub-cards */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin: 16px 0;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin: 16px 0;
+  }
+  .sub-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 18px;
+  }
+  .sub-card h3 {
+    margin: 0 0 10px;
+    font-size: 1.05rem;
+    color: var(--navy);
+  }
+  .sub-card ul {
+    margin: 0;
+    padding-left: 1.2rem;
+  }
+  .sub-card li {
+    margin-bottom: 6px;
+  }
+  .card-good {
+    border-left: 5px solid #059669;
+  }
+  .card-risk {
+    border-left: 5px solid #DC2626;
+  }
+  .card-accent {
+    border-left: 5px solid var(--accent);
+  }
+
+  /* Red Flag 2x3 Grid */
+  .flag-card {
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+    border-radius: 14px;
+    padding: 15px 16px;
+  }
+  .flag-title {
+    font-weight: 800;
+    color: var(--danger);
+    font-size: 1rem;
+    margin-bottom: 4px;
+  }
+  .flag-sub {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  /* Callouts */
+  .callout {
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin: 18px 0;
+    border-left: 5px solid var(--accent);
+    background: var(--surface-2);
+  }
+  .callout-warn {
+    background: var(--warn-bg);
+    border-left-color: var(--warn);
+    border: 1px solid var(--warn-border);
+    border-left-width: 5px;
+  }
+  .callout-danger {
+    background: var(--danger-bg);
+    border-left-color: var(--danger);
+    border: 1px solid var(--danger-border);
+    border-left-width: 5px;
+  }
+  .callout-info {
+    background: var(--info-bg);
+    border-left-color: var(--info);
+    border: 1px solid var(--info-border);
+    border-left-width: 5px;
+  }
+  .callout-title {
+    font-weight: 800;
+    margin-bottom: 6px;
+    font-size: 0.98rem;
+  }
+
+  /* Quote box */
+  .quote-box {
+    margin: 18px 0;
+    padding: 18px 22px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border-left: 5px solid var(--navy);
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .quote-attr {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  /* Figure containers */
+  .figure-box {
+    margin: 20px 0;
+    padding: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    text-align: center;
+  }
+  .figure-box img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 10px;
+    cursor: zoom-in;
+    display: block;
+    margin: 0 auto;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+  .figure-caption {
+    margin-top: 10px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    text-align: left;
+    line-height: 1.55;
+  }
+  .zoom-hint {
+    display: inline-block;
+    font-size: 0.76rem;
+    color: var(--accent);
+    font-weight: 600;
+    margin-left: 6px;
+  }
+
+  /* Filterable Tables */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 12px;
+  }
+  .filter-btn {
+    cursor: pointer;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.84rem;
+    font-weight: 600;
+    transition: all 0.16s ease;
+  }
+  .filter-btn.active, .filter-btn:hover {
+    background: var(--accent);
+    color: #FFFFFF;
+    border-color: var(--accent);
+  }
+  html.dark .filter-btn.active { color: #0F172A; }
+
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    margin: 12px 0 18px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+    background: var(--surface);
+  }
+  th {
+    background: var(--surface-2);
+    color: var(--navy);
+    font-weight: 800;
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 2px solid var(--border);
+  }
+  td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr.hidden-row { display: none; }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .pill-high { background: #FEE2E2; color: #991B1B; }
+  .pill-mod { background: #FEF3C7; color: #92400E; }
+  .pill-null { background: #E5E7EB; color: #374151; }
+  .pill-grade-a { background: #DCFCE7; color: #166534; }
+  .pill-grade-b { background: #DBEAFE; color: #1E40AF; }
+
+  /* Interactive Checklist */
+  .checklist {
+    list-style: none;
+    padding: 0;
+    margin: 14px 0;
+  }
+  .checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+  .checklist li:hover { border-color: var(--accent); }
+  .checklist input[type="checkbox"] {
+    margin-top: 4px;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  .checklist li.checked {
+    opacity: 0.72;
+    text-decoration: line-through;
+  }
+
+  /* Links */
+  a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  a:hover { opacity: 0.85; }
+
+  /* References */
+  .ref-list {
+    padding-left: 1.4rem;
+    margin: 0;
+    font-size: 0.9rem;
+  }
+  .ref-list li {
+    margin-bottom: 10px;
+    line-height: 1.6;
+  }
+
+  /* Lightbox Modal */
+  .modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: rgba(15, 23, 42, 0.88);
+    padding: 24px;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .modal.open { display: flex; }
+  .modal img {
+    max-width: 96vw;
+    max-height: 84vh;
+    border-radius: 12px;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.5);
+    background: #FFFEF8;
+  }
+  .modal-cap {
+    color: #F8FAFC;
+    font-size: 0.92rem;
+    max-width: 880px;
+    text-align: center;
+  }
+  .modal-close {
+    position: absolute;
+    top: 16px; right: 20px;
+    background: #FFFFFF;
+    color: #0F172A;
+    border: none;
+    border-radius: 999px;
+    width: 40px; height: 40px;
+    font-size: 1.3rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  /* Mobile RWD <= 720px */
+  @media (max-width: 720px) {
+    .container { padding: 14px 12px 48px; }
+    .hero { padding: 20px 16px; }
+    .hero h1 { font-size: 1.42rem; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .section-frame { padding: 18px 14px; border-radius: 16px; }
+    .section-header h2 { font-size: 1.18rem; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .toc-grid { grid-template-columns: 1fr; }
+
+    /* Responsive Card-Stacked Tables */
+    table.rwd-table thead { display: none; }
+    table.rwd-table, table.rwd-table tbody, table.rwd-table tr, table.rwd-table td {
+      display: block;
+      width: 100%;
+    }
+    table.rwd-table tr {
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      background: var(--surface);
+    }
+    table.rwd-table td {
+      border: none;
+      padding: 6px 4px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: right;
+      border-bottom: 1px dashed var(--border);
+    }
+    table.rwd-table td:last-child { border-bottom: none; }
+    table.rwd-table td::before {
+      content: attr(data-label);
+      font-weight: 700;
+      color: var(--navy);
+      text-align: left;
+      flex-shrink: 0;
+    }
+  }
+
+  :root {
+    --bg: #eee3bf;
+    --surface: #f3e9cc;
+    --surface-2: #f0f1f3;
+    --border: #c7b78c;
+    --navy: #294750;
+  }
+  html.dark {
+    --bg: #1f242a;
+    --surface: #0b0d10;
+    --surface-2: #343943;
+    --border: #50565e;
+    --text: #f3ece3;
+    --text-muted: #c7c0b6;
+    --navy: #bdd7eb;
+  }
+  .topbar { background: #eee3bff0; }
+  html.dark .topbar { background: #1f242af0; }
+  .toc-card { background: var(--surface-2); }
+  .site-home { color: inherit; text-decoration: none; }
+  .site-category { text-decoration: none; }
+</style>
+</head>
+<body>
+<div id="progress-bar"></div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="meta-badges">
+      <a class="badge site-category" href="../?category=endocrinology">家醫科・糖尿病照護</a>
+      <span class="badge badge-neutral">台灣基層糖尿病學會冬季會</span>
+      <span class="badge badge-neutral">實證查核：ADA 2026</span>
+    </div>
+    <div class="controls">
+      <a class="btn site-home" href="../">← 知識星球</a>
+      <button class="btn" id="font-dec" aria-label="縮小字體">A-</button>
+      <button class="btn" id="font-inc" aria-label="放大字體">A+</button>
+      <button class="btn" id="theme-toggle">深色模式</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-kicker">臨床會議實證筆記｜從藥物處方（Medication）走向社會處方（Social Prescription）</div>
+    <h1>糖化血色素降不下來，真的只是病人「不配合」嗎？</h1>
+    <p class="hero-lead">
+      整理自澳洲雪梨大學兼任副教授暨皇家阿爾弗雷德親王醫院（RPAH）糖尿病中心副主任
+      <a href="https://www.slhd.nsw.gov.au/rpa/endocrinology/diabetes-team.html" target="_blank" rel="noopener">Margaret McGill AM 教授</a>
+      於台灣基層糖尿病學會冬季會之專題演講（原筆記由心安診所／頭份心安診所楊宗衡醫師整理，並經 8 篇核心文獻與
+      <a href="https://diabetesjournals.org/care/article/49/Supplement_1/S13/163920/1-Improving-Care-and-Promoting-Health-in" target="_blank" rel="noopener">ADA 2026 糖尿病照護指引</a>
+      實證查核）。決定控糖成敗的關鍵，往往藏在診間之外。
+    </p>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-val">6 大面向</div>
+        <div class="kpi-label">健康社會決定因素 (SDOH)</div>
+        <div class="kpi-sub">經濟、居住、教育、食物、社會支持、醫療可近性（Cell 2024）</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">OR 1.72</div>
+        <div class="kpi-label">失業與 T2DM 勝算比</div>
+        <div class="kpi-sub">95% CI 1.14–2.58；糖尿病前期 OR 1.58（IJPH 2018）</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">HbA1c ~8%</div>
+        <div class="kpi-label">無家者降低傷害目標</div>
+        <div class="kpi-sub">優先避免低血糖與簡化用藥，非追求極端嚴格（Diabetologia 2025）</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">Grade A / B</div>
+        <div class="kpi-label">ADA 2026 Rec. 1.7</div>
+        <div class="kpi-sub">門診常規評估食物不安全 (A) 與各項 SDOH (B) 並轉介社區</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOC -->
+  <nav class="toc-card" aria-label="章節目錄">
+    <div class="toc-title">快速章節導覽（點擊跳轉）</div>
+    <div class="toc-grid">
+      <a class="toc-link" href="#sec-01"><span class="toc-num">01</span>相同藥物，為何不同控糖結果？</a>
+      <a class="toc-link" href="#sec-02"><span class="toc-num">02</span>六大 SDOH 與職場實證森林圖</a>
+      <a class="toc-link" href="#sec-03"><span class="toc-num">03</span>科技進步與健康落差悖論</a>
+      <a class="toc-link" href="#sec-04"><span class="toc-num">04</span>診間六大紅旗與冰山底層障礙</a>
+      <a class="toc-link" href="#sec-05"><span class="toc-num">05</span>無家者照護：降低傷害五大策略</a>
+      <a class="toc-link" href="#sec-06"><span class="toc-num">06</span>社會處方箋與 ADA 2026 實作</a>
+      <a class="toc-link" href="#sec-07"><span class="toc-num">07</span>全人臨床反思與實證參考文獻</a>
+    </div>
+  </nav>
+
+  <!-- Section 01 -->
+  <section class="section-frame" id="sec-01">
+    <div class="section-header">
+      <span class="sec-num">01</span>
+      <h2 id="topic-01">相同糖尿病、相同藥物，為什麼有不同的照護結果？</h2>
+    </div>
+    <p>
+      講者 <a href="https://www.slhd.nsw.gov.au/rpa/endocrinology/diabetes-team.html" target="_blank" rel="noopener">Margaret McGill AM 教授</a>
+      投入糖尿病照護與衛教逾 40 年，曾任國際糖尿病聯盟（IDF）資深副理事長（2006–2009）並於 2011 年獲頒澳洲勳章（AM），長年深耕澳洲偏遠原住民族照護（如新南威爾斯州遠西區 Maari Ma 原住民醫療服務）與「蔬果處方箋（Produce Prescription）」研究。演講以兩位背景幾乎相同的第二型糖尿病（T2DM）個案作為起點：
+    </p>
+
+    <div class="callout callout-info">
+      <div class="callout-title">共同臨床背景（完全相同的疾病與藥物處方）</div>
+      兩位皆為 50 多歲、罹患第二型糖尿病（T2DM）5 年，同樣接受 <strong>Metformin</strong> 合併 <strong>Semaglutide（GLP-1 RA）</strong> 治療。
+    </div>
+
+    <div class="grid-2">
+      <div class="sub-card card-good">
+        <h3>個案 A：資源與支持條件充足</h3>
+        <ul>
+          <li>已婚，擁有穩定的家庭支持系統。</li>
+          <li>工作時間規律，能夠依約定期回診。</li>
+          <li>有條件使用連續血糖監測（<strong>CGM</strong>）即時調整飲食與作息。</li>
+          <li><strong>臨床結果</strong>：規律執行處方，血糖達標相對順利。</li>
+        </ul>
+      </div>
+      <div class="sub-card card-risk">
+        <h3>個案 B：面臨多重生活與結構障礙</h3>
+        <ul>
+          <li>居住於非都會地區，就醫交通距離與成本較高。</li>
+          <li>單身，且須獨力照顧年邁母親，照護負荷沉重。</li>
+          <li>從事輪班工作（Shift work），作息與用餐不定，經常錯過回診。</li>
+          <li><strong>臨床結果</strong>：即使藥物相同，執行處方的現實門檻極高。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="quote-box">
+      「相同的處方，不代表每個人都擁有相同的條件去執行它。」
+      <span class="quote-attr">—— 臨床反思：我們習以為常的「規律服藥、健康飲食、定期運動與回診」，對處境艱難的病人而言可能困難重重。</span>
+    </div>
+  </section>
+
+  <!-- Section 02 -->
+  <section class="section-frame" id="sec-02">
+    <div class="section-header">
+      <span class="sec-num">02</span>
+      <h2 id="topic-02">控糖不只是吃藥與意志力：六大健康社會決定因素（SDOH）與職場實證</h2>
+    </div>
+    <p>
+      依據 2024 年發表於《<em>Cell</em>》之糖尿病綜述（<a href="https://pubmed.ncbi.nlm.nih.gov/39059357/" target="_blank" rel="noopener">Abel ED et al., 2024</a>）與美國糖尿病學會科學綜述（<a href="https://pubmed.ncbi.nlm.nih.gov/33139407/" target="_blank" rel="noopener">Hill-Briggs F et al., 2021</a>），糖尿病自我管理能否成功，取決於六大健康社會決定因素（<strong>Social Determinants of Health, SDOH</strong>）。
+    </p>
+
+    <div class="figure-box">
+      <img src="../assets/sdoh-fig01_sdoh_six_pillars.png" alt="糖尿病六大健康社會決定因素架構圖" class="zoomable" data-caption="圖 1｜糖尿病六大健康社會決定因素（SDOH）與自我管理條件（重繪自 Abel ED et al., Cell 2024 演講投影片）。">
+      <div class="figure-caption">
+        <strong>圖 1｜六大健康社會決定因素（SDOH）架構圖</strong>（重繪自 <a href="https://pubmed.ncbi.nlm.nih.gov/39059357/" target="_blank" rel="noopener">Abel et al., Cell 2024</a> 投影片）<span class="zoom-hint">點擊圖片放大</span>
+      </div>
+    </div>
+
+    <p>
+      SDOH 不僅影響既有糖尿病患者的控糖成效，更與<strong>糖尿病的新發風險（Incident Diabetes）</strong>高度相關。以下重繪並實證核對演講中引用的四篇大型觀察性統合分析：
+    </p>
+
+    <div class="figure-box">
+      <img src="../assets/sdoh-fig02_work_diabetes_forest_plot.png" alt="工作條件與糖尿病風險統合分析森林圖" class="zoomable" data-caption="圖 2｜工作條件與糖尿病風險之統合分析實證森林圖（整合 Ferrie 2016、Gan 2015、Varanka-Ruuska 2018、Kivimäki 2015）。">
+      <div class="figure-caption">
+        <strong>圖 2｜工作條件與糖尿病風險之統合分析森林圖（Forest Plot）</strong>（重繪自《Work and Diabetes》投影片並補齊完整 95% CI 與次族群數據）<span class="zoom-hint">點擊圖片放大</span>
+      </div>
+    </div>
+
+    <div class="callout callout-warn">
+      <div class="callout-title">實證查核筆記：Ferrie et al. (CMAJ 2016) 數值對照</div>
+      演講投影片呈現「工作不穩定」之 <strong>OR 1.19（95% CI 1.09–1.30）</strong> 為<strong>年齡與性別校正</strong>模型（亦與高品質電子病歷／臨床檢查次族群之多變項校正結果 OR 1.19 [1.04–1.35] 一致）；而會議文字筆記所提「約增加 12%」則對應同一篇研究在納入 15 項具完整共變項（年齡、性別、社經地位、肥胖、身體活動、飲酒與吸菸）後之<strong>多變項校正值 OR 1.12（95% CI 1.01–1.24）</strong>（<a href="https://pubmed.ncbi.nlm.nih.gov/27698195/" target="_blank" rel="noopener">Ferrie et al., CMAJ 2016</a>）。兩者皆具統計顯著性，唯觀察性統合分析反映顯著相關性，尚不能直接推論單一因果關係。
+    </div>
+
+    <div class="filter-bar" data-table="tbl-work">
+      <button class="filter-btn active" data-filter="all">全部研究</button>
+      <button class="filter-btn" data-filter="high">高風險效應（≥1.25）</button>
+      <button class="filter-btn" data-filter="mod">中輕度風險（1.01–1.24）</button>
+      <button class="filter-btn" data-filter="null">無顯著差異（對照組）</button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="rwd-table" id="tbl-work">
+        <thead>
+          <tr>
+            <th>職場／社經暴露因子</th>
+            <th>目標族群／結局</th>
+            <th>風險估計（95% CI）</th>
+            <th>效應判讀</th>
+            <th>實證來源</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-cat="high">
+            <td data-label="暴露因子"><strong>失業（Unemployment）</strong></td>
+            <td data-label="族群／結局">第二型糖尿病（T2DM）整體<br><small>男 OR 1.53；女 OR 1.60</small></td>
+            <td data-label="風險估計"><strong>OR 1.72</strong>（1.14–2.58）</td>
+            <td data-label="效應判讀"><span class="pill pill-high">勝算 +72%</span></td>
+            <td data-label="實證來源"><a href="https://pubmed.ncbi.nlm.nih.gov/29170882/" target="_blank" rel="noopener">Varanka-Ruuska 2018</a></td>
+          </tr>
+          <tr data-cat="high">
+            <td data-label="暴露因子"><strong>失業（Unemployment）</strong></td>
+            <td data-label="族群／結局">糖尿病前期（Prediabetes）</td>
+            <td data-label="風險估計"><strong>OR 1.58</strong>（1.07–2.35）</td>
+            <td data-label="效應判讀"><span class="pill pill-high">勝算 +58%</span></td>
+            <td data-label="實證來源"><a href="https://pubmed.ncbi.nlm.nih.gov/29170882/" target="_blank" rel="noopener">Varanka-Ruuska 2018</a></td>
+          </tr>
+          <tr data-cat="high">
+            <td data-label="暴露因子"><strong>輪班工作（Shift work）</strong></td>
+            <td data-label="族群／結局">男性次族群（Men）</td>
+            <td data-label="風險估計"><strong>OR 1.37</strong>（1.20–1.56）</td>
+            <td data-label="效應判讀"><span class="pill pill-high">勝算 +37%</span></td>
+            <td data-label="實證來源"><a href="https://pubmed.ncbi.nlm.nih.gov/25030030/" target="_blank" rel="noopener">Gan et al. 2015</a></td>
+          </tr>
+          <tr data-cat="high">
+            <td data-label="暴露因子"><strong>長工時（≥55 h/週）</strong></td>
+            <td data-label="族群／結局">低社經地位（Low SES）vs. 35–40 h/週</td>
+            <td data-label="風險估計"><strong>RR 1.29</strong>（1.06–1.57）</td>
+            <td data-label="效應判讀"><span class="pill pill-high">風險 +29%</span></td>
+            <td data-label="實證來源"><a href="https://pubmed.ncbi.nlm.nih.gov/25262544/" target="_blank" rel="noopener">Kivimäki et al. 2015</a></td>
+          </tr>
+          <tr data-cat="mod">
+            <td data-label="暴露因子"><strong>工作不穩定（Job insecurity）</strong></td>
+            <td data-label="族群／結局">年齡性別校正 / 多變項校正（15 研究）</td>
+            <td data-label="風險估計"><strong>OR 1.19</strong>（1.09–1.30）<br>多變項 <strong>OR 1.12</strong>（1.01–1.24）</td>
+            <td data-label="效應判讀"><span class="pill pill-mod">勝算 +12–19%</span></td>
+            <td data-label="實證來源"><a href="https://pubmed.ncbi.nlm.nih.gov/27698195/" target="_blank" rel="noopener">Ferrie et al. 2016</a></td>
+          </tr>
+          <tr data-cat="mod">
+            <td data-label="暴露因子"><strong>輪班工作（Shift work）</strong></td>
+            <td data-label="族群／結局">整體族群（226,652 人）/ 女性次族群</td>
+            <td data-label="風險估計">整體 <strong>OR 1.09</strong>（1.05–1.12）<br>女性 <strong>OR 1.09</strong>（1.04–1.14）</td>
+            <td data-label="效應判讀"><span class="pill pill-mod">勝算 +9%</span></td>
+            <td data-label="實證來源"><a href="https://pubmed.ncbi.nlm.nih.gov/25030030/" target="_blank" rel="noopener">Gan et al. 2015</a></td>
+          </tr>
+          <tr data-cat="null">
+            <td data-label="暴露因子"><strong>長工時（≥55 h/週）</strong></td>
+            <td data-label="族群／結局">高社經地位（High SES）vs. 35–40 h/週</td>
+            <td data-label="風險估計"><strong>RR 1.00</strong>（0.80–1.25）</td>
+            <td data-label="效應判讀"><span class="pill pill-null">無顯著關聯</span></td>
+            <td data-label="實證來源"><a href="https://pubmed.ncbi.nlm.nih.gov/25262544/" target="_blank" rel="noopener">Kivimäki et al. 2015</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 03 -->
+  <section class="section-frame" id="sec-03">
+    <div class="section-header">
+      <span class="sec-num">03</span>
+      <h2 id="topic-03">科技越進步，健康落差反而越大？</h2>
+    </div>
+    <p>
+      連續血糖監測（<strong>CGM</strong>）、自動胰島素輸注系統（<strong>Automated Insulin Delivery, AID</strong>）與 <strong>GLP-1 受體促效劑</strong> 等新世代藥物大幅革新了糖尿病照護；但科技本身無法自動消除不平等。病人能否順利受益，受限於六大現實門檻：
+    </p>
+    <div class="grid-3">
+      <div class="sub-card card-accent">
+        <h3>給付與費用門檻</h3>
+        <ul>
+          <li>醫療保險與健保給付資格限制。</li>
+          <li>未符合給付時之高額自費負擔。</li>
+        </ul>
+      </div>
+      <div class="sub-card card-accent">
+        <h3>地理與團隊支援</h3>
+        <ul>
+          <li>偏鄉或非都會地區之地理可近性。</li>
+          <li>糖尿病衛教師（CDE）指導支援不足。</li>
+        </ul>
+      </div>
+      <div class="sub-card card-accent">
+        <h3>數位素養與參與</h3>
+        <ul>
+          <li>智慧裝置、App 與數據解讀之數位素養。</li>
+          <li>既有醫療照護參與度與信任感落差。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="quote-box">
+      「最難取得科技工具的人，往往可能正是最能從中獲益的族群。」
+      <span class="quote-attr">—— Margaret McGill AM 教授演講金句：若只有高社經與高健康識能族群能使用新科技，醫療進步反而會擴大健康不平等。</span>
+    </div>
+
+    <div class="callout callout-info">
+      <div class="callout-title">台澳地理對照與台灣基層照護網優勢</div>
+      澳洲國土面積約為台灣的 <strong>212 倍</strong>（演講現場投影片將台灣疊在澳洲地圖上「熱情放大」引發會心一笑）。台灣高密度的基層診所與糖尿病共同照護網在「克服地理距離」上具備得天獨厚的優勢，因此台灣基層團隊更應將重心放在協助病人跨越<strong>數位素養、經濟負擔與生活環境</strong>三大無形門檻。
+    </div>
+  </section>
+
+  <!-- Section 04 -->
+  <section class="section-frame" id="sec-04">
+    <div class="section-header">
+      <span class="sec-num">04</span>
+      <h2 id="topic-04">先別急著貼標籤：診間六大紅旗警訊（Red Flags）與冰山底層障礙</h2>
+    </div>
+    <p>
+      當門診遇見以下六大紅旗警訊時，醫療團隊除了檢視藥物劑量與處方組合，更應立即啟動 SDOH 評估，主動探索病人診間之外的生活處境：
+    </p>
+
+    <div class="grid-3">
+      <div class="flag-card">
+        <div class="flag-title">01. 屢次未按時回診</div>
+        <div class="flag-sub">Multiple missed appointments（輪班、交通困難、家庭照護負荷）</div>
+      </div>
+      <div class="flag-card">
+        <div class="flag-title">02. HbA1c 反覆偏高</div>
+        <div class="flag-sub">Repeated high HbA1c（食物不安全、經濟壓力、無法負擔自費藥物）</div>
+      </div>
+      <div class="flag-card">
+        <div class="flag-title">03. 頻繁因 DKA 住院</div>
+        <div class="flag-sub">Frequent DKA admissions（胰島素中斷、貯存困難、急性心理或生活危機）</div>
+      </div>
+      <div class="flag-card">
+        <div class="flag-title">04. 治療參與度低</div>
+        <div class="flag-sub">Limited engagement（健康識能／數位素養不足、憂鬱或疾病污名）</div>
+      </div>
+      <div class="flag-card">
+        <div class="flag-title">05. 獨居狀態</div>
+        <div class="flag-sub">Living alone（社交孤立、低血糖無人即時救援、備餐困難）</div>
+      </div>
+      <div class="flag-card">
+        <div class="flag-title">06. 身體衰弱</div>
+        <div class="flag-sub">Frailty（自我照護功能退化、需放寬控糖目標並銜接長照服務）</div>
+      </div>
+    </div>
+
+    <div class="figure-box">
+      <img src="../assets/sdoh-fig03_clinical_red_flags.png" alt="診間六大紅旗警訊圖解" class="zoomable" data-caption="圖 3｜診間六大紅旗警訊（Red Flags）辨識圖（重繪自 Margaret McGill 演講投影片）。">
+      <div class="figure-caption">
+        <strong>圖 3｜診間六大紅旗警訊（Red Flags）辨識圖</strong>（重繪自《Red Flags》投影片）<span class="zoom-hint">點擊圖片放大</span>
+      </div>
+    </div>
+
+    <div class="figure-box">
+      <img src="../assets/sdoh-fig04_surface_vs_underneath.png" alt="診間表象與生活底層障礙冰山對照圖" class="zoomable" data-caption="圖 4｜常見臨床表現的冰山結構：診間看到的表象（What we see）vs. 水面下的生活障礙（What may be underneath）。">
+      <div class="figure-caption">
+        <strong>圖 4｜診間表象 vs. 生活底層障礙對照圖</strong>（重繪自《Common Diabetes Presentations》投影片）<span class="zoom-hint">點擊圖片放大</span>
+      </div>
+    </div>
+
+    <div class="filter-bar" data-table="tbl-iceberg">
+      <button class="filter-btn active" data-filter="all">全部臨床表象</button>
+      <button class="filter-btn" data-filter="glycemic">血糖失控／急症</button>
+      <button class="filter-btn" data-filter="adherence">回診與用藥中斷</button>
+      <button class="filter-btn" data-filter="tech">科技操作障礙</button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="rwd-table" id="tbl-iceberg">
+        <thead>
+          <tr>
+            <th>診間看到的表象</th>
+            <th>背後可能的生活障礙（SDOH）</th>
+            <th>建議臨床對應與提問方向</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-cat="glycemic">
+            <td data-label="診間表象"><strong>HbA1c &gt; 9% 居高不下</strong></td>
+            <td data-label="底層障礙">食物不安全（被迫依賴廉價高醣加工食品）、經濟壓力、慢性心理壓力</td>
+            <td data-label="臨床對應">以非責備語氣詢問備餐與財務狀況，銜接共餐／營養資源與可負擔處方</td>
+          </tr>
+          <tr data-cat="adherence">
+            <td data-label="診間表象"><strong>經常錯過回診</strong></td>
+            <td data-label="底層障礙">缺乏交通工具、輪班工時衝突、家庭照顧者角色無法抽身</td>
+            <td data-label="臨床對應">評估長照交通接送／復康巴士、協調彈性門診時段或遠距追蹤</td>
+          </tr>
+          <tr data-cat="adherence">
+            <td data-label="診間表象"><strong>沒有規律服藥</strong></td>
+            <td data-label="底層障礙">無法負擔處方或部分負擔費用、給藥頻次過於複雜、健康識能不足</td>
+            <td data-label="臨床對應">優先開立健保給付與複方簡化劑型，用視覺化用藥卡輔助衛教</td>
+          </tr>
+          <tr data-cat="glycemic">
+            <td data-label="診間表象"><strong>反覆低血糖發作</strong></td>
+            <td data-label="底層障礙">三餐不定時、月底食物短缺、合併飲酒風險卻使用高風險降糖藥</td>
+            <td data-label="臨床對應">立即檢視並停用或減量 SU／高劑量胰島素，改選低血糖風險低之藥物</td>
+          </tr>
+          <tr data-cat="glycemic">
+            <td data-label="診間表象"><strong>反覆住院（如 DKA）</strong></td>
+            <td data-label="底層障礙">居住不穩定、藥品缺乏冷藏或遭竊、社交孤立無人提醒</td>
+            <td data-label="臨床對應">轉介社工與社區護理，規劃安全儲藥方案與建立緊急聯絡支持網</td>
+          </tr>
+          <tr data-cat="tech">
+            <td data-label="診間表象"><strong>無法順利使用 CGM</strong></td>
+            <td data-label="底層障礙">數位素養不足、手機不相容、自費耗材壓力、缺乏衛教師手把手指導</td>
+            <td data-label="臨床對應">安排糖尿病衛教師一對一實作教學，或視個案能力改採可行之監測方式</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 05 -->
+  <section class="section-frame" id="sec-05">
+    <div class="section-header">
+      <span class="sec-num">05</span>
+      <h2 id="topic-05">最好的治療，不一定是最積極的治療：無家者與居住不穩定族群照護</h2>
+    </div>
+    <p>
+      依據 2025 年發表於《<em>Diabetologia</em>》之系統性範圍綜述（<a href="https://pubmed.ncbi.nlm.nih.gov/40461608/" target="_blank" rel="noopener">El Tobgy NA et al., 2025</a>，涵蓋 75 篇期刊研究與 194 篇灰色文獻共 269 份資料）及 <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12690171/" target="_blank" rel="noopener">ADA 2026 指引</a>（美國居住不穩定族群糖尿病盛行率估計約 8%），當病人連下一餐著落與安全貯藥環境都無法確保時，應從「疾病中心（Disease-centric care）」果斷轉向「<strong>降低傷害（Harm reduction）</strong>」。
+    </p>
+
+    <div class="figure-box">
+      <img src="../assets/sdoh-fig05_homelessness_harm_reduction.png" alt="無家者糖尿病照護降低傷害五大策略" class="zoomable" data-caption="圖 5｜無家者與居住不穩定族群之降低傷害（Harm Reduction）五大照護策略（重繪自 El Tobgy NA et al., Diabetologia 2025 投影片）。">
+      <div class="figure-caption">
+        <strong>圖 5｜無家者與居住不穩定族群：降低傷害五大策略</strong>（重繪自 <a href="https://pubmed.ncbi.nlm.nih.gov/40461608/" target="_blank" rel="noopener">El Tobgy et al., Diabetologia 2025</a> 投影片）<span class="zoom-hint">點擊圖片放大</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="sub-card">
+        <h3>傳統「疾病中心」思維（高風險情境恐致傷害）</h3>
+        <ul>
+          <li>一律追求嚴格 HbA1c &lt; 7.0%。</li>
+          <li>開立需嚴格配合固定三餐時間的複雜多劑處方。</li>
+          <li>忽略食物短缺與飲酒下的嚴重低血糖風險。</li>
+          <li>假設病人家中備有冰箱與安全上鎖的儲藥空間。</li>
+        </ul>
+      </div>
+      <div class="sub-card card-good">
+        <h3>「降低傷害（Harm Reduction）」務實策略</h3>
+        <ul>
+          <li>依個別處境適度放寬控糖目標（例如 <strong>HbA1c 約 8%</strong>）。</li>
+          <li>簡化給藥頻次，避免高度依賴進餐時間（meal timing）的藥物。</li>
+          <li><strong>優先避免低血糖</strong>：主動評估食物不安全與飲酒（EtOH），審慎或避免使用磺醯脲類（<strong>SU</strong>）與高劑量胰島素。</li>
+          <li>正視貯藥現實：考量無冰箱之溫度問題與遺失／遭竊（stealing）風險。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout callout-danger">
+      <div class="callout-title">臨床安全警語：放寬目標 ≠ 放棄必要治療</div>
+      血糖目標必須高度個別化；對於第 1 型糖尿病或胰島素絕對缺乏之患者，<strong>必要的基礎胰島素治療絕不可任意中斷</strong>（以免誘發致命性 DKA），而應透過調整劑型、連結庇護所護理站、社工協助安全領藥與短期回診機制來降低風險。
+    </div>
+  </section>
+
+  <!-- Section 06 -->
+  <section class="section-frame" id="sec-06">
+    <div class="section-header">
+      <span class="sec-num">06</span>
+      <h2 id="topic-06">從藥物處方箋走向社會處方箋（Social Prescription）與 ADA 2026 實作</h2>
+    </div>
+    <p>
+      <a href="https://diabetesjournals.org/care/article/49/Supplement_1/S13/163920/1-Improving-Care-and-Promoting-Health-in" target="_blank" rel="noopener">2026 年美國糖尿病學會（ADA）照護指引 Section 1</a> 已將 SDOH 評估與社區轉介正式列為高實證等級建議，並明確指出「蔬果／食物處方箋（Food / Produce Prescription）」有助於將社區資源整合進基層醫療。
+    </p>
+
+    <div class="table-wrap">
+      <table class="rwd-table">
+        <thead>
+          <tr>
+            <th>ADA 2026 條文</th>
+            <th>實證等級</th>
+            <th>臨床建議核心內容</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="條文"><strong>Recommendation 1.7</strong></td>
+            <td data-label="實證等級"><span class="pill pill-grade-a">食物不安全：Grade A</span><br><span class="pill pill-grade-b">其他 SDOH：Grade B</span></td>
+            <td data-label="核心內容">門診期間應常規評估 SDOH（食物不安全、居住不穩定、經濟障礙、健保與醫療可近性、社區環境、社會支持），作為治療決策依據並轉介在地社區資源。</td>
+          </tr>
+          <tr>
+            <td data-label="條文"><strong>Recommendation 1.8</strong></td>
+            <td data-label="實證等級"><span class="pill pill-grade-a">社區健康指導：Grade A</span><br><span class="pill pill-grade-b">數位工具：Grade B</span></td>
+            <td data-label="核心內容">在可行時提供非專業健康教練（Lay health coaches）、照護導航員或社區健康工作者之額外自我管理支持；視情況搭配數位自我管理工具。</td>
+          </tr>
+          <tr>
+            <td data-label="條文"><strong>Recommendation 1.9</strong></td>
+            <td data-label="實證等級"><span class="pill pill-grade-b">Grade B</span></td>
+            <td data-label="核心內容">於資源匱乏社區與醫療體系中，納入社區健康工作者（CHWs）協助管理糖尿病、心血管與腎臟風險因子。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="figure-box">
+      <img src="../assets/sdoh-fig06_local_resource_directory.png" alt="基層診所在地服務與社區資源名錄六大支柱" class="zoomable" data-caption="圖 6｜基層診所「在地服務與社區資源名錄」六大支柱與轉介推動負責人（Referral Champion）建置架構。">
+      <div class="figure-caption">
+        <strong>圖 6｜基層診所在地服務與資源名錄六大支柱</strong>（重繪自《Create A Directory Of Local Services and Resources》投影片，並結合台灣在地長照與社福對照）<span class="zoom-hint">點擊圖片放大</span>
+      </div>
+    </div>
+
+    <div class="figure-box">
+      <img src="../assets/sdoh-fig07_tomorrow_five_steps.png" alt="明天門診就開始社會處方箋五步驟流程圖" class="zoomable" data-caption="圖 7｜明天門診就能開始的「社會處方箋」五步驟行動流程（重繪自《Tomorrow – try this!》投影片）。">
+      <div class="figure-caption">
+        <strong>圖 7｜明天門診就開始！社會處方箋五步驟行動流程</strong>（重繪自《Tomorrow – try this!》投影片）<span class="zoom-hint">點擊圖片放大</span>
+      </div>
+    </div>
+
+    <div class="sub-card card-accent">
+      <h3>基層門診「明天就試試看」互動檢核表（可點擊勾選追蹤）</h3>
+      <ul class="checklist" id="clinic-checklist">
+        <li><input type="checkbox" data-key="step1"><span><strong>步驟 1｜主動詢問每位糖友三個關鍵問題：</strong>① <strong>飲食（Food）</strong>能否取得足夠且健康的食物？ ② <strong>交通（Transport）</strong>交通或工時是否影響回診？ ③ <strong>社會支持（Social support）</strong>生活中是否有人能協助支持？</span></li>
+        <li><input type="checkbox" data-key="step2"><span><strong>步驟 2｜鎖定一項在地社區資源：</strong>從診所建立的資源名錄中，為病人挑選一項最貼近其生活圈的資源（如社區運動班、關懷據點共餐、長照 2.0 交通接送、心理諮商或病友會）。</span></li>
+        <li><input type="checkbox" data-key="step3"><span><strong>步驟 3｜開立「社會處方箋（Social Prescription）」：</strong>由醫師或團隊指派的「轉介推動負責人（Referral Champion）」協助對接與交付清楚聯絡資訊。</span></li>
+        <li><input type="checkbox" data-key="step4"><span><strong>步驟 4｜完整登錄於病歷：</strong>將 SDOH 評估與轉介紀錄寫入病歷，確保醫師、營養師與糖尿病衛教師共同掌握。</span></li>
+        <li><input type="checkbox" data-key="step5"><span><strong>步驟 5｜下次回診追蹤成效：</strong>檢視病人是否順利使用該項資源、生活阻力是否減輕，並同步觀察血糖指標變化。</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Section 07 -->
+  <section class="section-frame" id="sec-07">
+    <div class="section-header">
+      <span class="sec-num">07</span>
+      <h2 id="topic-07">從控制疾病，到照顧一個人的生活｜臨床反思與參考文獻</h2>
+    </div>
+
+    <div class="quote-box">
+      「血糖機可以告訴我們病人的血糖有多高，卻無法告訴我們病人的生活有多困難。有時候，病人需要的下一張處方箋，不是另一種藥物，而是一份支持。」
+      <span class="quote-attr">—— 原會議筆記作者：楊宗衡醫師（心安診所／頭份心安診所）</span>
+    </div>
+
+    <p>
+      病人一年與醫療團隊在診間相處的時間往往僅有數小時，其餘絕大多數日子都在自己的生活環境中與糖尿病共處。優質的基層糖尿病照護，不只是開出藥理上最有效的處方，更在於透過跨專業團隊合作與社區資源串聯，讓病人<strong>有能力、有資源，也有條件</strong>去實踐這張處方。
+    </p>
+
+    <h3 style="margin-top:24px; color:var(--navy);">實證參考文獻與來源（均已核對可點擊）</h3>
+    <ol class="ref-list">
+      <li>Abel ED, Gloyn AL, Evans-Molina C, et al. Diabetes mellitus—Progress and opportunities in the evolving epidemic. <em>Cell</em>. 2024;187(15):3789–3820. <a href="https://pubmed.ncbi.nlm.nih.gov/39059357/" target="_blank" rel="noopener">PubMed</a>｜<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11299851" target="_blank" rel="noopener">PMC 全文</a></li>
+      <li>Hill-Briggs F, Adler NE, Berkowitz SA, et al. Social Determinants of Health and Diabetes: A Scientific Review. <em>Diabetes Care</em>. 2021;44(1):258–279. <a href="https://pubmed.ncbi.nlm.nih.gov/33139407/" target="_blank" rel="noopener">PubMed</a>｜<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7783927/" target="_blank" rel="noopener">PMC 全文</a></li>
+      <li>American Diabetes Association Professional Practice Committee. 1. Improving Care and Promoting Health in Populations: <em>Standards of Care in Diabetes—2026</em> (Recommendations 1.7–1.9). <em>Diabetes Care</em>. 2026;49(Suppl. 1):S13. <a href="https://diabetesjournals.org/care/article/49/Supplement_1/S13/163920/1-Improving-Care-and-Promoting-Health-in" target="_blank" rel="noopener">Diabetes Care</a>｜<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12690171/" target="_blank" rel="noopener">PMC 全文</a></li>
+      <li>Ferrie JE, Virtanen M, Jokela M, et al. Job insecurity and risk of diabetes: a meta-analysis of individual participant data. <em>CMAJ</em>. 2016;188(17–18):E447–E455. <a href="https://pubmed.ncbi.nlm.nih.gov/27698195/" target="_blank" rel="noopener">PubMed</a>｜<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5135521/" target="_blank" rel="noopener">PMC 全文</a></li>
+      <li>Gan Y, Yang C, Tong X, et al. Shift work and diabetes mellitus: a meta-analysis of observational studies. <em>Occup Environ Med</em>. 2015;72(1):72–78. <a href="https://pubmed.ncbi.nlm.nih.gov/25030030/" target="_blank" rel="noopener">PubMed</a></li>
+      <li>Varanka-Ruuska T, Rautio N, Lehtiniemi H, et al. The association of unemployment with glucose metabolism: a systematic review and meta-analysis. <em>Int J Public Health</em>. 2018;63(4):435–446. <a href="https://pubmed.ncbi.nlm.nih.gov/29170882/" target="_blank" rel="noopener">PubMed</a></li>
+      <li>Kivimäki M, Virtanen M, Kawachi I, et al. Long working hours, socioeconomic status, and the risk of incident type 2 diabetes: a meta-analysis of published and unpublished data from 222,120 individuals. <em>Lancet Diabetes Endocrinol</em>. 2015;3(1):27–34. <a href="https://pubmed.ncbi.nlm.nih.gov/25262544/" target="_blank" rel="noopener">PubMed</a>｜<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4286814/" target="_blank" rel="noopener">PMC 全文</a></li>
+      <li>El Tobgy NA, Grewal EK, Gonzalez PM, et al. Interventions to improve diabetes care and self-management for individuals experiencing homelessness: a scoping review with systematic search of qualitative and quantitative literature. <em>Diabetologia</em>. 2025;68(8):1632–1646. <a href="https://pubmed.ncbi.nlm.nih.gov/40461608/" target="_blank" rel="noopener">PubMed</a></li>
+      <li>講者背景資料：Associate Professor Margaret McGill AM, Royal Prince Alfred Hospital Diabetes Centre, Sydney Local Health District. <a href="https://www.slhd.nsw.gov.au/rpa/endocrinology/diabetes-team.html" target="_blank" rel="noopener">SLHD 官方頁面</a>；原會議筆記來源（楊宗衡醫師）：<a href="https://xinanclinic.com/archives/21550" target="_blank" rel="noopener">心安診所完整好讀版</a></li>
+    </ol>
+  </section>
+<section class="section-frame" id="related-articles"><h2>相關文章</h2><ul><li><a href="hba1c-and-glucose-variability.html">糖化差異：當 HbA1c 與血糖數據不一致時</a>。延伸閱讀如何判讀 HbA1c 與 CGM。</li></ul></section>
+</main>
+
+<!-- Lightbox Modal -->
+<div class="modal" id="img-modal" role="dialog" aria-modal="true">
+  <button class="modal-close" id="modal-close" aria-label="關閉預覽">&times;</button>
+  <img id="modal-img" src="" alt="">
+  <div class="modal-cap" id="modal-cap"></div>
+</div>
+
+<script>
+(function() {
+  // Safe localStorage wrapper
+  function safeGet(k, defVal) {
+    try { const v = localStorage.getItem(k); return v !== null ? v : defVal; } catch (e) { return defVal; }
+  }
+  function safeSet(k, v) {
+    try { localStorage.setItem(k, v); } catch (e) {}
+  }
+
+  // Progress bar
+  const pb = document.getElementById('progress-bar');
+  window.addEventListener('scroll', () => {
+    const h = document.documentElement;
+    const scrolled = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
+    pb.style.width = Math.min(100, Math.max(0, scrolled)) + '%';
+  }, { passive: true });
+
+  // Theme toggle (default: pale yellow eye-care mode)
+  const themeBtn = document.getElementById('theme-toggle');
+  function applyTheme(mode) {
+    if (mode === 'dark') {
+      document.documentElement.classList.add('dark');
+      themeBtn.textContent = '護眼淺黃';
+    } else {
+      document.documentElement.classList.remove('dark');
+      themeBtn.textContent = '深色模式';
+    }
+  }
+  applyTheme(safeGet('med_sdoh_theme', 'light'));
+  themeBtn.addEventListener('click', () => {
+    const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+    applyTheme(next);
+    safeSet('med_sdoh_theme', next);
+  });
+
+  // Font size zoom
+  let curSize = parseFloat(safeGet('med_sdoh_font', '17'));
+  function applyFont(sz) {
+    curSize = Math.min(22, Math.max(14, sz));
+    document.documentElement.style.setProperty('--base-font', curSize + 'px');
+    safeSet('med_sdoh_font', String(curSize));
+  }
+  applyFont(curSize);
+  document.getElementById('font-inc').addEventListener('click', () => applyFont(curSize + 1));
+  document.getElementById('font-dec').addEventListener('click', () => applyFont(curSize - 1));
+
+  // Table filter buttons
+  document.querySelectorAll('.filter-bar').forEach(bar => {
+    const tblId = bar.getAttribute('data-table');
+    const tbl = document.getElementById(tblId);
+    if (!tbl) return;
+    bar.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        bar.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const f = btn.getAttribute('data-filter');
+        tbl.querySelectorAll('tbody tr').forEach(tr => {
+          if (f === 'all' || tr.getAttribute('data-cat') === f) {
+            tr.classList.remove('hidden-row');
+          } else {
+            tr.classList.add('hidden-row');
+          }
+        });
+      });
+    });
+  });
+
+  // Interactive checklist persistence
+  document.querySelectorAll('#clinic-checklist li').forEach(li => {
+    const cb = li.querySelector('input[type="checkbox"]');
+    const key = 'med_sdoh_cb_' + cb.getAttribute('data-key');
+    if (safeGet(key, '0') === '1') {
+      cb.checked = true;
+      li.classList.add('checked');
+    }
+    li.addEventListener('click', (e) => {
+      if (e.target !== cb) cb.checked = !cb.checked;
+      li.classList.toggle('checked', cb.checked);
+      safeSet(key, cb.checked ? '1' : '0');
+    });
+  });
+
+  // Lightbox image zoom
+  const modal = document.getElementById('img-modal');
+  const modalImg = document.getElementById('modal-img');
+  const modalCap = document.getElementById('modal-cap');
+  document.querySelectorAll('.zoomable').forEach(img => {
+    img.addEventListener('click', () => {
+      modalImg.src = img.src;
+      modalImg.alt = img.alt;
+      modalCap.textContent = img.getAttribute('data-caption') || img.alt;
+      modal.classList.add('open');
+    });
+  });
+  function closeModal() { modal.classList.remove('open'); }
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+})();
+</script>
+</body>
+</html>
