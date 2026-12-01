@@ -129,7 +129,28 @@
       width: 100%;
       height: 100%;
     }
-  </style>
+  
+    /* ============ Mobile readability (max-width: 768px) ============ */
+    @media (max-width: 768px) {
+      /* rem-based Tailwind text (text-xs/sm/base) scales up ~12.5% */
+      html { font-size: 18px; }
+      body { -webkit-text-size-adjust: 100%; }
+      /* Header controls: taller tap targets */
+      header button, header select { min-height: 42px; }
+      /* Settings popover must fit a phone screen */
+      #settingsPopover { width: calc(100vw - 24px) !important; max-width: 22rem; }
+      /* Category pills + filter toggles */
+      #categoryBar button { min-height: 42px; padding: 8px 14px !important; font-size: 0.875rem !important; }
+      #suddenFilterBtn, #unreadOnlyBtn { min-height: 42px; padding: 8px 14px !important; }
+      /* Quick-jump chips use a fixed 11px, so they need an explicit bump */
+      #quickJumpBar button { font-size: 14px !important; padding: 8px 13px !important; min-height: 40px; }
+      /* Card action buttons (已讀 / 放大) */
+      #cardsContainer article button { min-height: 38px; }
+      /* Taller charts in the single-column mobile layout */
+      .chart-box { height: 320px; }
+      .chart-grid-1 .chart-box { height: 360px; }
+    }
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -271,6 +292,12 @@
           class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition"
           title="3 週期時切換 3 欄 / 2 欄大圖">
           3 欄
+        </button>
+
+        <button id="zoomModeBtn" type="button"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-cyan-300 border border-cyan-500/30 transition"
+          title="整頁縮放：100% → 125% → 150%">
+          🔍 100%
         </button>
 
         <button id="reloadBtn" type="button"
@@ -1903,6 +1930,25 @@
     }
 
     function bindEvents() {
+      // Zoom mode: whole-page scale (100% -> 125% -> 150%), persisted
+      const ZOOM_LEVELS = [1, 1.25, 1.5];
+      const ZOOM_KEY = 'rs_tv_scanner_zoom_v3';
+      const zoomBtn = document.getElementById('zoomModeBtn');
+      const applyZoom = (z) => {
+        document.body.style.zoom = z === 1 ? '' : String(z);
+        if (zoomBtn) zoomBtn.textContent = `🔍 ${Math.round(z * 100)}%`;
+        try { localStorage.setItem(ZOOM_KEY, String(z)); } catch (e) { /* ignore */ }
+      };
+      let savedZoom = 1;
+      try { savedZoom = parseFloat(localStorage.getItem(ZOOM_KEY)) || 1; } catch (e) { /* ignore */ }
+      if (!ZOOM_LEVELS.includes(savedZoom)) savedZoom = 1;
+      applyZoom(savedZoom);
+      if (zoomBtn) zoomBtn.addEventListener('click', () => {
+        const cur = parseFloat(document.body.style.zoom) || 1;
+        const idx = ZOOM_LEVELS.indexOf(cur);
+        applyZoom(ZOOM_LEVELS[(idx + 1) % ZOOM_LEVELS.length]);
+      });
+
       // Settings Popover
       const settingsPopover = document.getElementById('settingsPopover');
       document.getElementById('settingsBtn').addEventListener('click', e => {
