@@ -70,8 +70,10 @@
     </div>
   </div>
 
-  <!-- US map (loaded lazily on first switch, same template as the Taiwan map) -->
-  <iframe id="usFrame" data-src="us-civ.html" title="美國文明圖鑑" class="hidden fixed inset-x-0 bottom-0 z-40 border-0" style="top: 36px;"></iframe>
+  <!-- US map (loaded lazily on first switch, same template as the Taiwan map).
+       Geometry is set inline (not via Tailwind classes) so the frame always
+       fills the area below the switcher strip, even if the CSS build misses it. -->
+  <iframe id="usFrame" data-src="us-civ.html" title="美國文明圖鑑" style="display: none; position: fixed; top: 36px; left: 0; width: 100%; height: calc(100% - 36px); z-index: 40; border: 0; background: #07111f;"></iframe>
 
   <!-- Full-Viewport Interactive Hex Map Canvas -->
   <canvas id="mapCanvas"></canvas>
@@ -1701,7 +1703,7 @@ window.onload = () => {
     if (isUS && !frame.getAttribute('src')) {
       frame.setAttribute('src', frame.getAttribute('data-src'));
     }
-    frame.classList.toggle('hidden', !isUS);
+    frame.style.display = isUS ? 'block' : 'none';
     btnTW.setAttribute('aria-selected', String(!isUS));
     btnUS.setAttribute('aria-selected', String(isUS));
     paint(btnTW, isUS ? idleStyle : activeStyle);
