@@ -642,6 +642,7 @@
       opacity: 0.9;
     }
   }
+  .fig-box img, .fig-box .svg-scroll { zoom: var(--kp-fig-zoom, 1); }
   .font-size-group { display: inline-flex; gap: .25rem; margin-left: .5rem; vertical-align: middle; }
   .font-size-btn { min-width: 2.4rem; padding: .35rem .45rem; font-weight: 700; }
 </style>
@@ -1664,6 +1665,9 @@
     if (idx < 0) idx = def;
     function apply() {
       root.style.fontSize = steps[idx] + '%';
+      // Scale the figure cards too (JPEG image + inline SVG text use fixed px
+      // sizes, so the root font size alone cannot enlarge them).
+      root.style.setProperty('--kp-fig-zoom', (steps[idx] / 112.5).toFixed(3));
       try { localStorage.setItem('kp_med_font_size', String(steps[idx])); } catch (e) {}
     }
     apply();
