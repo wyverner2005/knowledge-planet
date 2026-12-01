@@ -1753,9 +1753,10 @@
         }
 
         const vol24h = calc24hQuoteVolume(results, activeTfs, item.assetType);
-        if (vol24h !== null) {
+        if (vol24h !== null && vol24h > 0) {
           state.volCardsMap.set(item.displaySymbol, vol24h);
         } else {
+          // 抓不到成交量資料（或為 0）時不記錄，篩選不會排除這張卡片。
           state.volCardsMap.delete(item.displaySymbol);
         }
         const volEl = card.querySelector('[data-vol-badge]');
@@ -1795,6 +1796,28 @@
 
       state.loadedCards.add(item.displaySymbol);
       updateSummaryBanner();
+      updateEmptyStateForHiddenCards();
+    }
+
+    // 篩選（成交量 / 突兀量）是在卡片載入後才隱藏的，renderAllCardsView
+    // 只看得到載入前的數量；全部卡片都被藏起來時由這裡補上空白提示。
+    function updateEmptyStateForHiddenCards() {
+      const container = document.getElementById('cardsContainer');
+      const emptyEl = document.getElementById('emptyState');
+      if (!container || !emptyEl || state.visibleItems.length === 0) return;
+      const loadedCount = container.querySelectorAll('[data-loaded="1"]').length;
+      const visibleCount = container.querySelectorAll(':scope > :not(.hidden)').length;
+      if (visibleCount > 0) {
+        emptyEl.classList.add('hidden');
+        return;
+      }
+      if (!(state.settings.volFilterOn || state.suddenOnly)) return;
+      if (loadedCount < state.visibleItems.length) return; // 還在載入，先不顯示
+      const emptyText = document.getElementById('emptyStateText');
+      if (emptyText) emptyText.textContent = '目前篩選條件下沒有符合的標的。';
+      const emptyPasteBtn = document.getElementById('emptyPasteBtn');
+      if (emptyPasteBtn) emptyPasteBtn.classList.add('hidden');
+      emptyEl.classList.remove('hidden');
     }
 
     function renderAllCardsView() {
