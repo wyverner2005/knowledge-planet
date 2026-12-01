@@ -17,6 +17,9 @@ history)::
 
     export TV_SESSIONID='paste-the-cookie-value-here'
 
+Optionally also set ``TV_SESSIONID_SIGN`` to the ``sessionid_sign``
+cookie value; some accounts need both cookies for the watchlist API.
+
 How TradingView is queried (undocumented internal API, may change)
 -------------------------------------------------------------------
 GET https://www.tradingview.com/api/v1/symbols_list/all/
@@ -60,6 +63,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -83,37 +87,57 @@ class SyncError(Exception):
     """A failure that should stop the sync with a clear message."""
 
 
-def build_headers(sessionid):
+def build_headers(sessionid, sessionid_sign=None):
+    cookie = "sessionid=" + sessionid
+    if sessionid_sign:
+        # TradingView's web requests carry the signature cookie too;
+        # some accounts/endpoints reject requests without it.
+        cookie += "; sessionid_sign=" + sessionid_sign
     return {
         "User-Agent": USER_AGENT,
         "Origin": "https://www.tradingview.com",
         "Referer": "https://www.tradingview.com/",
         "Accept": "application/json",
-        "Cookie": "sessionid=" + sessionid,
+        "Cookie": cookie,
     }
 
 
 def fetch_json(url, headers, timeout):
     req = urllib.request.Request(url, headers=headers, method="GET")
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        detail = ""
+    last_error = None
+    for attempt in (1, 2):
         try:
-            detail = exc.read().decode("utf-8", "replace")[:200]
-        except Exception:
-            pass
-        if exc.code in (401, 403):
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = ""
+            try:
+                detail = exc.read().decode("utf-8", "replace")[:200]
+            except Exception:
+                pass
+            if exc.code in (401, 403):
+                raise SyncError(
+                    "TradingView rejected the session (HTTP %s). The sessionid "
+                    "probably expired: copy a fresh 'sessionid' cookie from a "
+                    "logged-in TradingView browser tab and update TV_SESSIONID. "
+                    "Server said: %s" % (exc.code, detail)
+                )
+            if exc.code >= 500 and attempt == 1:
+                last_error = exc
+                time.sleep(2)
+                continue
             raise SyncError(
-                "TradingView rejected the session (HTTP %s). The sessionid "
-                "probably expired: copy a fresh 'sessionid' cookie from a "
-                "logged-in TradingView browser tab and update TV_SESSIONID. "
-                "Server said: %s" % (exc.code, detail)
+                "TradingView request failed (HTTP %s): %s" % (exc.code, detail)
             )
-        raise SyncError("TradingView request failed (HTTP %s): %s" % (exc.code, detail))
-    except urllib.error.URLError as exc:
-        raise SyncError("Could not reach TradingView (%s)" % exc.reason)
+        except (urllib.error.URLError, TimeoutError) as exc:
+            # Includes read timeouts: TradingView occasionally stalls a
+            # first request; one retry is enough in practice.
+            if attempt == 1:
+                last_error = exc
+                time.sleep(2)
+                continue
+            raise SyncError("Could not reach TradingView (%s)" % exc)
+    raise SyncError("Could not reach TradingView (%s)" % last_error)
 
 
 def pick_list_array(payload):
@@ -190,8 +214,9 @@ def entries_to_categories(entries):
     return [c for c in categories if c["symbols"]]
 
 
-def fetch_watchlists(sessionid, api_base, timeout, include_colored=True):
-    headers = build_headers(sessionid)
+def fetch_watchlists(sessionid, api_base, timeout, include_colored=True,
+                     sessionid_sign=None):
+    headers = build_headers(sessionid, sessionid_sign)
     catalog = fetch_json(api_base.rstrip("/") + "/all/", headers, timeout)
     meta_lists = pick_list_array(catalog)
     if not meta_lists:
@@ -232,6 +257,12 @@ def fetch_watchlists(sessionid, api_base, timeout, include_colored=True):
         )
 
     if include_colored:
+        # /all/ already returns the colour-flagged lists for some
+        # accounts (named e.g. "綠色清單"); do not add them twice.
+        known_symbol_sets = {
+            frozenset(sym for cat in lst["categories"] for sym in cat["symbols"])
+            for lst in out_lists
+        }
         for color, emoji, label in COLORS:
             try:
                 payload = fetch_json(
@@ -246,6 +277,12 @@ def fetch_watchlists(sessionid, api_base, timeout, include_colored=True):
                 symbols if isinstance(symbols, list) else []
             )
             if categories:
+                symbol_set = frozenset(
+                    sym for cat in categories for sym in cat["symbols"]
+                )
+                if symbol_set in known_symbol_sets:
+                    continue  # already present via /all/
+                known_symbol_sets.add(symbol_set)
                 out_lists.append(
                     {
                         "id": "tv_colored_%s" % color,
@@ -317,6 +354,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     sessionid = (os.environ.get("TV_SESSIONID") or "").strip().strip('"').strip("'")
+    sessionid_sign = (
+        os.environ.get("TV_SESSIONID_SIGN") or ""
+    ).strip().strip('"').strip("'") or None
     if not sessionid:
         print(
             "TV_SESSIONID is not set. Copy the 'sessionid' cookie from a "
@@ -335,6 +375,7 @@ def main(argv=None):
         lists = fetch_watchlists(
             sessionid, args.api_base, args.timeout,
             include_colored=not args.no_colored,
+            sessionid_sign=sessionid_sign,
         )
     except SyncError as exc:
         print("Error: %s" % exc, file=sys.stderr)
