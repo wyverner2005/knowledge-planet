@@ -142,6 +142,9 @@
       /* Category pills + filter toggles */
       #categoryBar button { min-height: 42px; padding: 8px 14px !important; font-size: 0.875rem !important; }
       #suddenFilterBtn, #unreadOnlyBtn { min-height: 42px; padding: 8px 14px !important; }
+      /* Volume filter pill: tall enough to tap on mobile */
+      #volFilterWrap { min-height: 42px; }
+      #volFilterWrap input { min-height: 36px; }
       /* Zoom-level buttons: big tap targets on mobile */
       #zoomRow button { font-size: 14px !important; padding: 8px 16px !important; min-height: 42px; }
       /* Card action buttons (已讀 / 放大) */
@@ -372,6 +375,17 @@
           class="px-3 py-1 rounded-full text-xs font-medium border border-[#283142] bg-[#131722] text-[#8b949e] hover:text-[#e6edf3] transition">
           僅看未讀
         </button>
+        <span id="volFilterWrap" class="flex items-center gap-1 rounded-full border border-[#283142] bg-[#131722] pl-1 pr-2 py-0.5" title="只顯示 24H 成交額達到門檻的標的（加密貨幣以 USDT 計、台美股以 TWD 計）；抓不到成交量資料的卡片不會被排除">
+          <button id="volFilterBtn" type="button"
+            class="px-2 py-0.5 rounded-full text-xs font-medium text-[#8b949e] hover:text-emerald-300 transition">
+            📊 成交量篩選
+          </button>
+          <span class="text-xs text-[#8b949e]">≥</span>
+          <input id="volMinInput" type="number" min="0" step="1000" value="1000"
+            class="w-20 bg-transparent text-xs font-mono-num text-[#e6edf3] text-right focus:outline-none"
+            title="最低 24H 成交額（單位：萬，每格 1000 萬）" />
+          <span class="text-xs text-[#8b949e]">萬</span>
+        </span>
       </div>
     </section>
 
@@ -657,6 +671,7 @@
       visibleItems: [],
       loadedCards: new Set(),
       suddenCardsMap: new Map(),
+      volCardsMap: new Map(), // displaySymbol -> 24H 成交額（成交量篩選用）
       readMap: {},
       klineCache: new Map(),
       settings: {
@@ -673,7 +688,9 @@
         showSuddenVol: true,
         mult1: 2.5,
         mult2: 5.0,
-        stockProxyUrl: ''
+        stockProxyUrl: '',
+        volFilterOn: false,
+        volMinWan: 1000 // 成交量篩選門檻，單位：萬（1000 萬 = 10,000,000）
       }
     };
 
@@ -805,7 +822,7 @@
         }
 
         state.loadedCards.clear();
-        state.suddenCardsMap.clear();
+        state.suddenCardsMap.clear(); state.volCardsMap.clear();
         renderWatchlistSelect();
         renderAllCardsView();
         if (!silent) showToast(`已從 watchlists.json 同步 ${normalizedRemote.length} 個清單`);
@@ -1021,7 +1038,12 @@
           return {
             market: data.market || item.defaultMarket,
             currency: data.currency || item.currency,
-            candles: data.candles,
+            // Yahoo K 線沒有 quoteVolume；以 收盤價 × 成交量 估算成交額，
+            // 讓台美股卡片的「日成交額」與成交量篩選能正常運作。
+            candles: data.candles.map(c => ({
+              ...c,
+              quoteVolume: (c.close || 0) * (c.volume || 0)
+            })),
             error: null
           };
         } catch (err) {
@@ -1731,6 +1753,11 @@
         }
 
         const vol24h = calc24hQuoteVolume(results, activeTfs, item.assetType);
+        if (vol24h !== null) {
+          state.volCardsMap.set(item.displaySymbol, vol24h);
+        } else {
+          state.volCardsMap.delete(item.displaySymbol);
+        }
         const volEl = card.querySelector('[data-vol-badge]');
         if (volEl && vol24h !== null) {
           const curLabel = valid.currency || item.currency || 'USDT';
@@ -1755,6 +1782,15 @@
 
       if (state.suddenOnly && !state.suddenCardsMap.has(item.displaySymbol)) {
         card.classList.add('hidden');
+      }
+
+      // 成交量篩選：已知 24H 成交額低於門檻的卡片隱藏；
+      // 抓不到成交量資料的卡片不排除（例如台股尚未設定 Worker 時）。
+      if (state.settings.volFilterOn) {
+        const v = state.volCardsMap.get(item.displaySymbol);
+        if (v !== undefined && v < state.settings.volMinWan * 10000) {
+          card.classList.add('hidden');
+        }
       }
 
       state.loadedCards.add(item.displaySymbol);
@@ -1814,7 +1850,7 @@
       filtered.forEach((item, idx) => {
         const card = createCardElement(item, idx);
         container.appendChild(card);
-        if (state.suddenOnly) {
+        if (state.suddenOnly || state.settings.volFilterOn) {
           loadCardCharts(card, item);
         } else {
           cardObserver.observe(card);
@@ -2156,7 +2192,7 @@
           saveSettings();
           syncSettingsUI();
           state.loadedCards.clear();
-          state.suddenCardsMap.clear();
+          state.suddenCardsMap.clear(); state.volCardsMap.clear();
           renderAllCardsView();
         });
       });
@@ -2228,7 +2264,7 @@
           if (k.startsWith('stock_')) state.klineCache.delete(k);
         }
         state.loadedCards.clear();
-        state.suddenCardsMap.clear();
+        state.suddenCardsMap.clear(); state.volCardsMap.clear();
         showToast(state.settings.stockProxyUrl ? '已儲存台美股 Proxy 網址，重新載入中...' : '已清除台美股 Proxy 網址');
         renderAllCardsView();
       });
@@ -2248,7 +2284,7 @@
         state.activeListId = e.target.value;
         state.activeCategory = 'ALL';
         state.loadedCards.clear();
-        state.suddenCardsMap.clear();
+        state.suddenCardsMap.clear(); state.volCardsMap.clear();
         renderAllCardsView();
       });
 
@@ -2256,7 +2292,7 @@
       document.getElementById('reloadBtn').addEventListener('click', () => {
         state.klineCache.clear();
         state.loadedCards.clear();
-        state.suddenCardsMap.clear();
+        state.suddenCardsMap.clear(); state.volCardsMap.clear();
         showToast('正在重新抓取 Binance 即時行情...');
         renderAllCardsView();
       });
@@ -2270,6 +2306,40 @@
           : 'px-3 py-1 rounded-full text-xs font-medium border border-[#283142] bg-[#131722] text-[#8b949e] hover:text-emerald-300 transition';
         renderAllCardsView();
       });
+
+      // Volume Filter (24H 成交額，門檻單位：萬，每格 1000 萬)
+      const syncVolFilterUI = () => {
+        const on = !!state.settings.volFilterOn;
+        const btn = document.getElementById('volFilterBtn');
+        const wrap = document.getElementById('volFilterWrap');
+        const input = document.getElementById('volMinInput');
+        if (input) input.value = state.settings.volMinWan;
+        if (btn) {
+          btn.textContent = on ? `📊 成交量 ≥ ${Number(state.settings.volMinWan).toLocaleString()}萬` : '📊 成交量篩選';
+          btn.className = on
+            ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 transition'
+            : 'px-2 py-0.5 rounded-full text-xs font-medium text-[#8b949e] hover:text-emerald-300 transition';
+        }
+        if (wrap) {
+          wrap.className = on
+            ? 'flex items-center gap-1 rounded-full border border-emerald-500/50 bg-emerald-500/10 pl-1 pr-2 py-0.5'
+            : 'flex items-center gap-1 rounded-full border border-[#283142] bg-[#131722] pl-1 pr-2 py-0.5';
+        }
+      };
+      document.getElementById('volFilterBtn').addEventListener('click', () => {
+        state.settings.volFilterOn = !state.settings.volFilterOn;
+        saveSettings();
+        syncVolFilterUI();
+        renderAllCardsView();
+      });
+      document.getElementById('volMinInput').addEventListener('change', (e) => {
+        const v = Math.max(0, Math.round(Number(e.target.value) || 0));
+        state.settings.volMinWan = v;
+        saveSettings();
+        syncVolFilterUI();
+        if (state.settings.volFilterOn) renderAllCardsView();
+      });
+      syncVolFilterUI();
 
       // Unread Only Filter
       document.getElementById('unreadOnlyBtn').addEventListener('click', () => {
@@ -2366,7 +2436,7 @@
           }
           state.activeCategory = 'ALL';
           state.loadedCards.clear();
-          state.suddenCardsMap.clear();
+          state.suddenCardsMap.clear(); state.volCardsMap.clear();
           pasteModal.classList.add('hidden');
           renderAllCardsView();
           showToast(`已更新「${activeList.name}」`);
@@ -2386,7 +2456,7 @@
         state.activeListId = newList.id;
         state.activeCategory = 'ALL';
         state.loadedCards.clear();
-        state.suddenCardsMap.clear();
+        state.suddenCardsMap.clear(); state.volCardsMap.clear();
         pasteModal.classList.add('hidden');
         renderWatchlistSelect();
         renderAllCardsView();
