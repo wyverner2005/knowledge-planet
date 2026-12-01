@@ -1,0 +1,2237 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RS 均線掃圖 · 30M / 1H / 4H / 1D · 突兀量標記</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #14171f;
+      --bg-card: #1b1f29;
+      --border-subtle: #262b38;
+      --text-main: #e6edf3;
+      --text-muted: #8b949e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #14171f; }
+    ::-webkit-scrollbar-thumb { background: #2b3242; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4459; }
+
+    /* Flexible multi-timeframe grids inside each symbol card */
+    .chart-grid-1 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .chart-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .chart-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .chart-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 1120px) {
+      .chart-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .chart-grid-3, .chart-grid-2, .chart-grid-4 { grid-template-columns: 1fr; }
+    }
+
+    /* Multi-symbol cards per row */
+    .cards-cols-1 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .cards-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .cards-cols-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .cards-cols-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 1400px) {
+      .cards-cols-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 1080px) {
+      .cards-cols-3, .cards-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .cards-cols-2, .cards-cols-3, .cards-cols-4 { grid-template-columns: 1fr; }
+    }
+    .cards-compact article { padding: 10px 12px; }
+
+    /* Chart containers: default Dark #292c35, optional Cream #FAF0E1 */
+    .chart-box {
+      position: relative;
+      border: 1px solid #2d3240;
+      border-radius: 8px;
+      overflow: hidden;
+      height: 295px;
+      background: #292c35;
+      cursor: crosshair;
+    }
+    .chart-box.cream-chart {
+      background: #FAF0E1;
+      border-color: #d6cbb8;
+    }
+    .chart-grid-1 .chart-box { height: 350px; }
+    .chart-grid-2 .chart-box { height: 330px; }
+    .chart-grid-4 .chart-box { height: 305px; }
+
+    /* Chart height presets for rapid multi-chart scanning */
+    .chart-h-sm .chart-box { height: 205px !important; }
+    .chart-h-lg .chart-box { height: 400px !important; }
+    .chart-h-lg .chart-grid-1 .chart-box { height: 460px !important; }
+
+    .lightbox-chart-box {
+      position: relative;
+      border: 1px solid #2d3240;
+      border-radius: 10px;
+      overflow: hidden;
+      height: 460px;
+      background: #292c35;
+      cursor: crosshair;
+    }
+    .lightbox-chart-box.single-view {
+      height: 68vh;
+      min-height: 460px;
+    }
+    .lightbox-chart-box.cream-chart {
+      background: #FAF0E1;
+      border-color: #d6cbb8;
+    }
+
+    canvas.kline-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Sticky Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-[#1b1f29]/95 backdrop-blur-md border-b border-[#262b38]">
+    <div class="max-w-[1760px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+
+      <!-- Left: Brand + Indicator Settings Popover Trigger -->
+      <div class="flex items-center gap-2.5 flex-wrap relative">
+        <a href="./" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition">← 交易心流</a>
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-[#e6edf3]">RS 均線掃圖</h1>
+        </div>
+
+        <button id="settingsBtn" type="button"
+          class="px-2.5 py-1 rounded-lg text-xs font-mono-num bg-amber-500/10 text-amber-300 border border-amber-500/35 hover:bg-amber-500/20 transition flex items-center gap-1.5"
+          title="調整均線、成交量均線與突兀量倍數">
+          <span id="settingsPillText">SMA 30/45/60 · 突兀量 2.5x/5x</span>
+          <span class="text-[10px] opacity-80">⚙</span>
+        </button>
+
+        <!-- Indicator Settings Popover -->
+        <div id="settingsPopover"
+          class="hidden absolute left-0 top-10 z-40 w-80 bg-[#1b1f29] border border-[#2f3646] rounded-xl shadow-2xl p-4 space-y-3.5 text-xs">
+          <div class="flex items-center justify-between border-b border-[#262b38] pb-2">
+            <span class="font-semibold text-[#e6edf3]">圖表與指標設定</span>
+            <button id="closeSettingsBtn" type="button" class="text-[#8b949e] hover:text-white">✕</button>
+          </div>
+
+          <!-- Chart Theme -->
+          <div>
+            <div class="text-[#8b949e] mb-1.5">K 線配色風格</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-theme="dark" class="theme-btn px-2.5 py-1.5 rounded-lg border text-center transition">🌙 深色 (#292c35)</button>
+              <button type="button" data-theme="cream" class="theme-btn px-2.5 py-1.5 rounded-lg border text-center transition">☀️ 米黃 (#FAF0E1)</button>
+            </div>
+          </div>
+
+          <!-- MA Type -->
+          <div>
+            <div class="text-[#8b949e] mb-1.5">均線計算方式</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-ma-type="SMA" class="ma-type-btn px-2.5 py-1.5 rounded-lg border text-center font-mono-num transition">SMA</button>
+              <button type="button" data-ma-type="EMA" class="ma-type-btn px-2.5 py-1.5 rounded-lg border text-center font-mono-num transition">EMA</button>
+            </div>
+          </div>
+
+          <!-- MA Checkboxes -->
+          <div>
+            <div class="text-[#8b949e] mb-1.5">顯示均線</div>
+            <div class="flex items-center gap-3 flex-wrap">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input id="chkMa30" type="checkbox" class="accent-cyan-500" />
+                <span class="font-mono-num text-[#cbd5e1]">30</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input id="chkMa45" type="checkbox" class="accent-cyan-500" />
+                <span class="font-mono-num text-[#cbd5e1]">45</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input id="chkMa60" type="checkbox" class="accent-cyan-500" />
+                <span class="font-mono-num text-[#cbd5e1]">60</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Volume & Vol MA -->
+          <div class="space-y-1.5 border-t border-[#262b38] pt-2.5">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-[#cbd5e1]">顯示底部成交量柱狀圖</span>
+              <input id="chkVolume" type="checkbox" class="accent-cyan-500" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-[#cbd5e1]">顯示 24H 成交量均線</span>
+              <input id="chkVolMA" type="checkbox" class="accent-cyan-500" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-[#cbd5e1]">啟用突兀量 K 棒標記</span>
+              <input id="chkSuddenVol" type="checkbox" class="accent-emerald-500" />
+            </label>
+          </div>
+
+          <!-- Sudden Volume Multipliers -->
+          <div class="grid grid-cols-2 gap-2 border-t border-[#262b38] pt-2.5">
+            <div>
+              <label class="block text-[11px] text-[#8b949e] mb-1">突兀量 1 倍數</label>
+              <input id="inputMult1" type="number" step="0.1" min="1.1" max="20"
+                class="w-full bg-[#14171f] border border-[#2c3344] rounded-lg px-2 py-1 text-xs font-mono-num text-[#e6edf3] focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#8b949e] mb-1">突兀量 2 倍數</label>
+              <input id="inputMult2" type="number" step="0.5" min="1.5" max="50"
+                class="w-full bg-[#14171f] border border-[#2c3344] rounded-lg px-2 py-1 text-xs font-mono-num text-[#e6edf3] focus:outline-none focus:border-cyan-500" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Flexible Timeframe + Multi-Card & Height Controls -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="flex items-center gap-1 bg-[#14171f] border border-[#262b38] rounded-lg px-2 py-1">
+          <span class="text-[11px] text-[#8b949e] hidden sm:inline mr-0.5">週期:</span>
+          <button data-tf-toggle="30m" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">30M</button>
+          <button data-tf-toggle="1h" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">1H</button>
+          <button data-tf-toggle="4h" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">4H</button>
+          <button data-tf-toggle="1d" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">1D</button>
+        </div>
+
+        <div class="flex items-center gap-1 bg-[#14171f] border border-[#262b38] rounded-lg px-2 py-1" title="設定每排顯示幾個標的，搭配單一週期可一次掃多圖">
+          <span class="text-[11px] text-[#8b949e] hidden md:inline mr-0.5">每排:</span>
+          <button data-cards-cols="1" type="button" class="cards-cols-btn px-1.5 py-0.5 rounded text-xs font-mono-num font-semibold transition">1</button>
+          <button data-cards-cols="2" type="button" class="cards-cols-btn px-1.5 py-0.5 rounded text-xs font-mono-num font-semibold transition">2</button>
+          <button data-cards-cols="3" type="button" class="cards-cols-btn px-1.5 py-0.5 rounded text-xs font-mono-num font-semibold transition">3</button>
+          <button data-cards-cols="4" type="button" class="cards-cols-btn px-1.5 py-0.5 rounded text-xs font-mono-num font-semibold transition">4</button>
+        </div>
+
+        <div class="flex items-center gap-1 bg-[#14171f] border border-[#262b38] rounded-lg px-2 py-1" title="調整圖表高度（小圖模式適合一次掃多圖）">
+          <span class="text-[11px] text-[#8b949e] hidden md:inline mr-0.5">圖高:</span>
+          <button data-chart-height="sm" type="button" class="chart-height-btn px-1.5 py-0.5 rounded text-xs font-medium transition">小</button>
+          <button data-chart-height="md" type="button" class="chart-height-btn px-1.5 py-0.5 rounded text-xs font-medium transition">中</button>
+          <button data-chart-height="lg" type="button" class="chart-height-btn px-1.5 py-0.5 rounded text-xs font-medium transition">大</button>
+        </div>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="quickThemeBtn" type="button"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#292c35] hover:bg-[#323642] text-[#e6edf3] border border-[#3a4050] transition"
+          title="一鍵切換深色 #292c35 與米黃 #FAF0E1 圖表風格">
+          🌙 深色
+        </button>
+
+        <select id="watchlistSelect"
+          class="bg-[#14171f] text-[#e6edf3] text-xs sm:text-sm border border-[#2c3344] rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-cyan-500 max-w-[190px] sm:max-w-[230px]">
+        </select>
+
+        <button id="layoutToggleBtn" type="button"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition"
+          title="3 週期時切換 3 欄 / 2 欄大圖">
+          3 欄
+        </button>
+
+        <button id="reloadBtn" type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0e7490] hover:bg-[#0891b2] text-white border border-cyan-500/30 transition flex items-center gap-1.5">
+          <span>🔄</span>
+          <span class="hidden sm:inline">重跑行情</span>
+        </button>
+
+        <button id="pasteBtn" type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-amber-300 border border-amber-500/35 transition flex items-center gap-1.5">
+          <span>📋</span>
+          <span class="hidden sm:inline">貼上清單</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-[1760px] w-full mx-auto px-3 sm:px-5 py-4 flex-1">
+
+    <!-- Summary Banner -->
+    <section class="bg-[#1b1f29] border border-[#262b38] rounded-xl px-4 py-2.5 mb-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <span class="text-amber-300 font-semibold flex items-center gap-1.5">
+          <span>📊</span>
+          <span id="statusListName">強勢標的_20261201</span>
+        </span>
+        <span class="text-[#3b4459]">|</span>
+        <span id="statusCounts" class="text-[#cbd5e1] font-mono-num">總計 0 檔 · 已載入 0 檔</span>
+        <span id="statusSuddenCount" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-mono-num"></span>
+        <span id="statusSyncBadge" class="px-2 py-0.5 rounded-full bg-[#222734] text-[#8b949e] border border-[#2c3344] font-mono-num">本機模式</span>
+      </div>
+      <div class="flex items-center gap-3 flex-wrap">
+        <span id="statusTimestamp" class="text-[#8b949e] font-mono-num"></span>
+        <button id="syncJsonBtn" type="button" class="text-emerald-400 hover:text-emerald-300 transition" title="立即重新讀取同目錄的 watchlists.json">
+          ☁️ 同步 JSON
+        </button>
+        <button id="syncHintBtn" type="button" class="text-cyan-400 hover:text-cyan-300 transition">
+          🔗 自動同步設定
+        </button>
+        <button id="clearReadBtn" type="button" class="text-[#8b949e] hover:text-[#e6edf3] transition">
+          清除已讀
+        </button>
+        <button id="deleteSnapshotBtn" type="button" class="hidden text-xs text-rose-400 hover:text-rose-300 transition">
+          🗑 刪除快照
+        </button>
+      </div>
+    </section>
+
+    <!-- Category Pills + Filter Toggles -->
+    <section class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div id="categoryBar" class="flex flex-wrap items-center gap-1.5"></div>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button id="suddenFilterBtn" type="button"
+          class="px-3 py-1 rounded-full text-xs font-medium border border-[#283142] bg-[#131722] text-[#8b949e] hover:text-emerald-300 transition">
+          ⚡ 突兀量篩選 (近5根)
+        </button>
+        <button id="unreadOnlyBtn" type="button"
+          class="px-3 py-1 rounded-full text-xs font-medium border border-[#283142] bg-[#131722] text-[#8b949e] hover:text-[#e6edf3] transition">
+          僅看未讀
+        </button>
+      </div>
+    </section>
+
+    <!-- Quick Jump Bar -->
+    <section class="mb-4 flex items-start gap-2">
+      <span class="text-xs text-[#8b949e] whitespace-nowrap pt-1">快速跳轉：</span>
+      <div id="quickJumpBar" class="flex flex-wrap items-center gap-1.5"></div>
+    </section>
+
+    <!-- Cards Container -->
+    <section id="cardsContainer" class="cards-cols-1 chart-h-md"></section>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-16 text-[#8b949e] text-sm space-y-3">
+      <div id="emptyStateText">目前篩選條件下沒有符合的標的。</div>
+      <button id="emptyPasteBtn" type="button"
+        class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 transition">
+        <span>📋</span>
+        <span>貼上 TradingView 標的到此清單</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- Sync TV Watchlist Info Modal -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#1b1f29] border border-[#2f3646] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#262b38] flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-[#e6edf3]">🔗 關於 TradingView 清單同步</h2>
+        <button id="closeSyncModal" type="button" class="text-[#8b949e] hover:text-white text-lg leading-none">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs leading-relaxed text-[#cbd5e1]">
+        <p>
+          本網頁載入時會自動嘗試讀取同目錄下的 <code class="px-1.5 py-0.5 rounded bg-[#14171f] text-amber-300">watchlists.json</code>，並將裡面的 TradingView 清單自動合併到下拉選單中。
+        </p>
+        <div class="bg-[#14171f] border border-[#262b38] rounded-xl p-3.5 space-y-2">
+          <div class="font-semibold text-amber-300">如何實現全自動同步到 GitHub Pages：</div>
+          <p>1. <strong>取得 TradingView Cookie</strong>：在瀏覽器登入 TradingView → 按 <code class="text-cyan-300">F12</code> → Application → Cookies → 複製 <code class="text-cyan-300">sessionid</code>。</p>
+          <p>2. <strong>設定排程腳本</strong>：將 <code class="text-cyan-300">sync_tv_watchlists.py</code> 放在你的 repo 內，設定環境變數 <code class="text-cyan-300">TV_SESSIONID</code> 後執行 <code class="text-emerald-300">python sync_tv_watchlists.py --out trading-in-the-zone/watchlists.json --push</code>。</p>
+          <p>3. <strong>定時自動執行</strong>：搭配 Windows 工作排程器、macOS <code class="text-cyan-300">crontab</code> 或 GitHub Actions（每小時跑一次），網頁重新整理或點擊「☁️ 同步 JSON」就會自動更新清單。</p>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-[#14171f] border-t border-[#262b38] flex justify-end">
+        <button id="okSyncModal" type="button" class="px-4 py-1.5 rounded-lg text-xs font-medium bg-cyan-600 hover:bg-cyan-500 text-white transition">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paste Watchlist Modal -->
+  <div id="pasteModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#1b1f29] border border-[#2f3646] rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#262b38] flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-[#e6edf3]">📋 貼上 TradingView 觀察清單</h2>
+        <button id="closePasteModal" type="button" class="text-[#8b949e] hover:text-white text-lg leading-none">✕</button>
+      </div>
+      <div class="p-5 space-y-3.5">
+        <div class="flex items-center gap-4 text-xs text-[#cbd5e1] bg-[#14171f] border border-[#262b38] rounded-lg px-3 py-2">
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input id="pasteModeOverwrite" type="radio" name="pasteMode" value="overwrite" class="accent-emerald-500" />
+            <span>覆蓋目前清單（<span id="pasteTargetListName" class="text-amber-300 font-medium"></span>）</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input id="pasteModeNew" type="radio" name="pasteMode" value="new" class="accent-emerald-500" checked />
+            <span>建立新清單</span>
+          </label>
+        </div>
+        <div id="snapshotNameWrapper">
+          <label class="block text-xs text-[#8b949e] mb-1">清單名稱</label>
+          <input id="snapshotNameInput" type="text" placeholder="例如：強勢標的_自訂"
+            class="w-full bg-[#14171f] border border-[#2c3344] rounded-lg px-3 py-2 text-sm text-[#e6edf3] focus:outline-none focus:border-cyan-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-[#8b949e] mb-1">貼上 TradingView 匯出文字（支援 ###分類、BINANCE:BTCUSDT.P、逗號或換行分隔）</label>
+          <textarea id="pasteTextarea" rows="8"
+            placeholder="###大盤&#10;BINANCE:BTCUSDT.P, BINANCE:ETHUSDT.P&#10;###強勢族群&#10;BINANCE:BTWUSDT.P&#10;BINANCE:RIVERUSDT.P"
+            class="w-full bg-[#14171f] border border-[#2c3344] rounded-lg px-3 py-2 text-xs font-mono-num text-[#e6edf3] focus:outline-none focus:border-cyan-500 resize-y"></textarea>
+        </div>
+        <div class="text-[11px] text-[#8b949e] bg-[#14171f] border border-[#262b38] rounded-lg px-3 py-2">
+          💡 提示：可直接從 TradingView 匯出 `.txt` 貼上，自訂清單會自動儲存在本機瀏覽器。
+        </div>
+        <div id="pasteError" class="hidden text-xs text-rose-400"></div>
+      </div>
+      <div class="px-5 py-3.5 bg-[#14171f] border-t border-[#262b38] flex items-center justify-end gap-2">
+        <button id="cancelPasteBtn" type="button"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] transition">取消</button>
+        <button id="savePasteBtn" type="button"
+          class="px-4 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white transition">儲存並載入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-[#1b1f29] border border-[#2f3646] rounded-2xl w-full max-w-[1620px] max-h-[96vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Lightbox Header -->
+      <div class="px-4 sm:px-5 py-3 border-b border-[#262b38] flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span id="lbCategory" class="px-2 py-0.5 rounded text-xs font-medium border"></span>
+          <span id="lbSymbol" class="text-base sm:text-lg font-bold text-[#e6edf3]"></span>
+          <span id="lbMarket" class="text-xs text-[#8b949e] font-mono-num"></span>
+          <span id="lbPriceInfo" class="text-xs font-mono-num"></span>
+          <span id="lbVolInfo" class="text-xs font-mono-num hidden px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"></span>
+          <!-- Timeframe View Tabs -->
+          <div id="lbModeTabs" class="flex items-center bg-[#14171f] border border-[#262b38] rounded-lg p-0.5 ml-1"></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="hidden xl:inline text-[11px] text-[#8b949e] mr-1">快捷鍵：← / → 切換 · R 已讀 · Esc 關閉</span>
+          <button id="lbPrevBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-[#222734] hover:bg-[#2c3242] text-[#e6edf3] border border-[#2c3344]">← 上一檔</button>
+          <button id="lbNextBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-[#222734] hover:bg-[#2c3242] text-[#e6edf3] border border-[#2c3344]">下一檔 →</button>
+          <button id="lbReadBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs border transition">○ 標記已讀</button>
+          <button id="lbCloseBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-[#222734] hover:bg-rose-500/20 hover:text-rose-300 text-[#8b949e] border border-[#2c3344]">✕</button>
+        </div>
+      </div>
+
+      <!-- Lightbox Charts -->
+      <div class="p-3.5 sm:p-4 overflow-y-auto flex-1">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3" id="lbChartGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-[#162032] border border-cyan-500/40 text-xs text-[#e6edf3] shadow-xl"></div>
+
+  <script>
+    // =========================================================================
+    // 1. Constants & Preloaded TradingView Watchlists
+    // =========================================================================
+    const ALL_TIMEFRAMES = ['30m', '1h', '4h', '1d'];
+    const FETCH_LIMIT = 150;
+    const VISIBLE_CANDLES = 96;
+    const STORAGE_SNAPSHOTS_KEY = 'rs_tv_scanner_snapshots_v3';
+    const STORAGE_OVERRIDES_KEY = 'rs_tv_scanner_overrides_v3';
+    const STORAGE_READ_KEY = 'rs_tv_scanner_read_v3';
+    const STORAGE_SETTINGS_KEY = 'rs_tv_scanner_settings_v3';
+    const REMOTE_WATCHLIST_URL = './watchlists.json';
+
+    function getVolMAPeriod(tf) {
+      if (tf === '30m') return 48; // 24 hours of 30m bars
+      if (tf === '1h') return 24;  // 24 hours of 1h bars
+      if (tf === '4h') return 6;   // 24 hours of 4h bars
+      return 20;                   // 1d -> 20-day MA
+    }
+
+    const CATEGORY_COLORS = [
+      'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+      'bg-cyan-500/15 text-cyan-300 border-cyan-500/35',
+      'bg-amber-500/15 text-amber-300 border-amber-500/35',
+      'bg-violet-500/15 text-violet-300 border-violet-500/35',
+      'bg-rose-500/15 text-rose-300 border-rose-500/35',
+      'bg-sky-500/15 text-sky-300 border-sky-500/35',
+      'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/35'
+    ];
+
+    const PRELOADED_LISTS = [
+      {
+        id: 'preset_strong_20261201',
+        name: '強勢標的_20261201',
+        createdAt: '2026-12-01',
+        isCustom: false,
+        categories: [
+          {
+            name: '大盤',
+            symbols: ['BINANCE:BTCUSDT.P', 'BINANCE:ETHUSDT.P', 'BINANCE:BNBUSDT.P']
+          },
+          {
+            name: '強勢族群',
+            symbols: [
+              'BINANCE:EVAAUSDT.P', 'BINANCE:FIGHTUSDT.P', 'BINANCE:BTWUSDT.P',
+              'BINANCE:EULUSDT.P', 'BINANCE:RIVERUSDT.P', 'BINANCE:LIGHTUSDT.P',
+              'BINANCE:SPACEUSDT.P', 'BINANCE:SWARMSUSDT.P', 'BINANCE:PARTIUSDT.P',
+              'BINANCE:JSTUSDT.P'
+            ]
+          },
+          {
+            name: '次強勢族群',
+            symbols: [
+              'BINANCE:LYNUSDT.P', 'BINANCE:VANAUSDT.P', 'BINANCE:USELESSUSDT.P',
+              'BINANCE:ZECUSDT.P', 'BINANCE:ARXUSDT.P', 'BINANCE:REZUSDT.P',
+              'BINANCE:SOONUSDT.P', 'BINANCE:MARSCOINUSDT.P', 'BINANCE:TAGUSDT.P',
+              'BINANCE:BTRUSDT.P'
+            ]
+          },
+          {
+            name: '續強漸強',
+            symbols: [
+              'BINANCE:HANAUSDT.P', 'BINANCE:POWERUSDT.P', 'BINANCE:BASUSDT.P',
+              'BINANCE:TRUSTUSDT.P', 'BINANCE:1000CATUSDT.P', 'BINANCE:TRIAUSDT.P',
+              'BINANCE:SKRUSDT.P', 'BINANCE:ARCUSDT.P', 'BINANCE:DRIFTUSDT.P'
+            ]
+          }
+        ]
+      },
+      {
+        id: 'preset_green_active',
+        name: '綠色清單 (目前啟用)',
+        createdAt: '2026-12-01',
+        isCustom: false,
+        categories: [
+          {
+            name: '大盤',
+            symbols: ['BINANCE:BTCUSDT.P', 'BINANCE:ETHUSDT.P', 'BINANCE:BNBUSDT.P']
+          },
+          {
+            name: '30M/1H關注',
+            symbols: ['BINANCE:RIVERUSDT.P', 'BINANCE:BTWUSDT.P']
+          },
+          {
+            name: '4H 定位',
+            symbols: ['BINANCE:EVAAUSDT.P', 'BINANCE:FIGHTUSDT.P', 'BINANCE:SPACEUSDT.P']
+          },
+          {
+            name: '4H 觀察',
+            symbols: ['BINANCE:PIEVERSEUSDT.P']
+          },
+          {
+            name: '日K觀察',
+            symbols: ['BINANCE:CAPUSDT.P', 'BINANCE:BLESSUSDT.P']
+          },
+          {
+            name: '轉弱觀察',
+            symbols: ['BINANCE:ARIAUSDT.P', 'BINANCE:SSVUSDT', 'BINANCE:YBUSDT.P', 'BINANCE:LISTAUSDT.P']
+          },
+          {
+            name: '4H突兀量觀察',
+            symbols: ['BINANCE:BULLAUSDT.P', 'BINANCE:VELVETUSDT.P', 'BINANCE:DODOXUSDT.P', 'BINANCE:TAUSDT.P', 'BINANCE:BTRUSDT.P']
+          }
+        ]
+      },
+      {
+        id: 'preset_recent_strong_20261201_20261125',
+        name: '最近強勢標的_20261201_20261125',
+        createdAt: '2026-12-01',
+        isCustom: false,
+        note: '可透過 sync_tv_watchlists.py 自動同步，或點「貼上清單 → 覆蓋目前清單」匯入',
+        categories: []
+      }
+    ];
+
+    // =========================================================================
+    // 2. State & Concurrency Queue
+    // =========================================================================
+    const state = {
+      lists: [],
+      remoteSyncedAt: null,
+      activeListId: 'preset_strong_20261201',
+      activeCategory: 'ALL',
+      unreadOnly: false,
+      suddenOnly: false,
+      layoutCols: 3, // Used when 3 timeframes are active and cardsPerRow === 1
+      lightboxIndex: -1,
+      lightboxMode: 'all',
+      visibleItems: [],
+      loadedCards: new Set(),
+      suddenCardsMap: new Map(),
+      readMap: {},
+      klineCache: new Map(),
+      settings: {
+        chartTheme: 'dark', // 'dark' (#292c35) | 'cream' (#FAF0E1)
+        activeTimeframes: ['30m', '4h', '1d'],
+        cardsPerRow: 1,     // 1 | 2 | 3 | 4
+        chartHeight: 'md',  // 'sm' | 'md' | 'lg'
+        maType: 'SMA',
+        showMa30: true,
+        showMa45: true,
+        showMa60: true,
+        showVolume: true,
+        showVolMA: true,
+        showSuddenVol: true,
+        mult1: 2.5,
+        mult2: 5.0
+      }
+    };
+
+    const fetchQueue = [];
+    let activeFetches = 0;
+    const MAX_CONCURRENT_FETCHES = 6;
+    let cardObserver = null;
+    const activeCanvases = new Set();
+
+    function enqueueFetch(task) {
+      return new Promise((resolve, reject) => {
+        fetchQueue.push({ task, resolve, reject });
+        drainFetchQueue();
+      });
+    }
+
+    function drainFetchQueue() {
+      while (activeFetches < MAX_CONCURRENT_FETCHES && fetchQueue.length > 0) {
+        const { task, resolve, reject } = fetchQueue.shift();
+        activeFetches++;
+        Promise.resolve()
+          .then(task)
+          .then(resolve)
+          .catch(reject)
+          .finally(() => {
+            activeFetches--;
+            drainFetchQueue();
+          });
+      }
+    }
+
+    // =========================================================================
+    // 3. Persistence & Watchlist Parsing
+    // =========================================================================
+    function loadPersistedState() {
+      try {
+        const savedRead = JSON.parse(localStorage.getItem(STORAGE_READ_KEY) || '{}');
+        if (savedRead && typeof savedRead === 'object') state.readMap = savedRead;
+      } catch (e) { /* ignore storage errors */ }
+
+      try {
+        const savedSettings = JSON.parse(localStorage.getItem(STORAGE_SETTINGS_KEY) || '{}');
+        if (savedSettings && typeof savedSettings === 'object') {
+          state.settings = { ...state.settings, ...savedSettings };
+          if (!Array.isArray(state.settings.activeTimeframes) || state.settings.activeTimeframes.length === 0) {
+            state.settings.activeTimeframes = ['30m', '4h', '1d'];
+          }
+        }
+      } catch (e) { /* ignore storage errors */ }
+
+      let customLists = [];
+      try {
+        const savedLists = JSON.parse(localStorage.getItem(STORAGE_SNAPSHOTS_KEY) || '[]');
+        if (Array.isArray(savedLists)) customLists = savedLists;
+      } catch (e) { /* ignore */ }
+
+      let presetOverrides = {};
+      try {
+        const savedOverrides = JSON.parse(localStorage.getItem(STORAGE_OVERRIDES_KEY) || '{}');
+        if (savedOverrides && typeof savedOverrides === 'object') presetOverrides = savedOverrides;
+      } catch (e) { /* ignore */ }
+
+      const mergedPresets = PRELOADED_LISTS.map(preset => {
+        const ov = presetOverrides[preset.id];
+        if (ov && Array.isArray(ov.categories)) {
+          return { ...preset, categories: ov.categories, createdAt: ov.updatedAt || preset.createdAt };
+        }
+        return { ...preset, categories: preset.categories.map(c => ({ ...c, symbols: [...c.symbols] })) };
+      });
+
+      state.lists = [...mergedPresets, ...customLists];
+    }
+
+    function savePresetOverride(listId, categories) {
+      try {
+        const savedOverrides = JSON.parse(localStorage.getItem(STORAGE_OVERRIDES_KEY) || '{}');
+        savedOverrides[listId] = {
+          categories,
+          updatedAt: new Date().toISOString().slice(0, 10)
+        };
+        localStorage.setItem(STORAGE_OVERRIDES_KEY, JSON.stringify(savedOverrides));
+      } catch (e) { /* ignore */ }
+    }
+
+    function saveCustomLists() {
+      try {
+        const customOnly = state.lists.filter(l => l.isCustom);
+        localStorage.setItem(STORAGE_SNAPSHOTS_KEY, JSON.stringify(customOnly));
+      } catch (e) { /* ignore */ }
+    }
+
+    async function syncRemoteWatchlists(silent = true) {
+      const badge = document.getElementById('statusSyncBadge');
+      try {
+        const res = await fetch(`${REMOTE_WATCHLIST_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const remoteLists = Array.isArray(data) ? data : (Array.isArray(data.lists) ? data.lists : []);
+        if (remoteLists.length === 0) throw new Error('JSON 內無有效清單');
+
+        const normalizedRemote = remoteLists
+          .filter(l => l && l.name && Array.isArray(l.categories))
+          .map((l, idx) => ({
+            id: l.id || `remote_${idx}_${l.name}`,
+            name: l.name,
+            createdAt: l.createdAt || data.updatedAt || new Date().toISOString().slice(0, 10),
+            isCustom: false,
+            isRemote: true,
+            categories: l.categories
+          }));
+
+        if (normalizedRemote.length === 0) throw new Error('清單格式不符');
+
+        // 當 watchlists.json 載入成功時，以最新 JSON 清單取代內建預設清單（自動移除昨日舊資料），僅保留使用者手動貼上的自訂清單
+        const keptCustom = state.lists.filter(l => l.isCustom);
+
+        const prevActive = getActiveList();
+        state.lists = [...normalizedRemote, ...keptCustom];
+        state.remoteSyncedAt = data.updatedAt || new Date().toLocaleTimeString('zh-TW', { hour12: false });
+
+        // Keep current selection if still exists by id or name
+        const matched = state.lists.find(l => l.id === state.activeListId)
+          || (prevActive && state.lists.find(l => l.name === prevActive.name));
+        state.activeListId = matched ? matched.id : state.lists[0].id;
+
+        if (badge) {
+          badge.className = 'px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-mono-num';
+          badge.textContent = `☁️ JSON 已同步 (${state.remoteSyncedAt})`;
+        }
+
+        state.loadedCards.clear();
+        state.suddenCardsMap.clear();
+        renderWatchlistSelect();
+        renderAllCardsView();
+        if (!silent) showToast(`已從 watchlists.json 同步 ${normalizedRemote.length} 個清單`);
+      } catch (err) {
+        if (badge && !state.remoteSyncedAt) {
+          badge.className = 'px-2 py-0.5 rounded-full bg-[#222734] text-[#8b949e] border border-[#2c3344] font-mono-num';
+          badge.textContent = '本機模式';
+        }
+        if (!silent) showToast('找不到 watchlists.json（目前使用本機清單）');
+      }
+    }
+
+    function saveReadMap() {
+      try {
+        localStorage.setItem(STORAGE_READ_KEY, JSON.stringify(state.readMap));
+      } catch (e) { /* ignore */ }
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(state.settings));
+      } catch (e) { /* ignore */ }
+    }
+
+    function parsePastedWatchlist(raw) {
+      const categories = [];
+      let current = { name: '自訂', symbols: [] };
+      const seen = new Set();
+
+      const tokens = String(raw || '').split(/[\r\n,]+/);
+      for (const rawTok of tokens) {
+        const tok = rawTok.trim();
+        if (!tok) continue;
+
+        if (tok.startsWith('###')) {
+          const catName = tok.replace(/^#+/, '').replace(/[\u2060-\u2064]/g, '').trim() || '未分類';
+          if (current.symbols.length > 0) categories.push(current);
+          current = { name: catName, symbols: [] };
+          continue;
+        }
+
+        for (const sub of tok.split(/\s+/)) {
+          const upper = sub.trim().toUpperCase();
+          if (!upper || upper.startsWith('#')) continue;
+          if (seen.has(upper)) continue;
+          seen.add(upper);
+          current.symbols.push(upper);
+        }
+      }
+
+      if (current.symbols.length > 0) categories.push(current);
+      return categories;
+    }
+
+    function getActiveList() {
+      return state.lists.find(l => l.id === state.activeListId) || state.lists[0] || {
+        id: 'empty',
+        name: '空清單',
+        categories: []
+      };
+    }
+
+    function getActiveTimeframes() {
+      const tfs = state.settings.activeTimeframes;
+      return Array.isArray(tfs) && tfs.length > 0 ? tfs : ['30m', '4h', '1d'];
+    }
+
+    function normalizeSymbol(raw) {
+      const clean = String(raw || '').trim().toUpperCase();
+      const parts = clean.includes(':') ? clean.split(':') : ['', clean];
+      const sym = parts[1] || parts[0];
+      const isPerp = sym.endsWith('.P');
+      const apiSymbol = isPerp ? sym.slice(0, -2) : sym;
+      const shortLabel = apiSymbol.replace(/USDT$/, '').replace(/USDC$/, '');
+      return {
+        raw: clean,
+        displaySymbol: sym,
+        apiSymbol,
+        shortLabel: shortLabel || apiSymbol,
+        defaultMarket: isPerp ? 'BN-FUT' : 'BN-SPOT'
+      };
+    }
+
+    function getFlattenedItems(list) {
+      const items = [];
+      const seen = new Set();
+      (list.categories || []).forEach((cat, catIdx) => {
+        const badgeClass = CATEGORY_COLORS[catIdx % CATEGORY_COLORS.length];
+        (cat.symbols || []).forEach(symRaw => {
+          const norm = normalizeSymbol(symRaw);
+          if (!norm.apiSymbol || seen.has(norm.displaySymbol)) return;
+          seen.add(norm.displaySymbol);
+          items.push({
+            ...norm,
+            category: cat.name || '未分類',
+            badgeClass,
+            readKey: `${list.id}::${norm.displaySymbol}`
+          });
+        });
+      });
+      return items;
+    }
+
+    // =========================================================================
+    // 4. Binance Market Data Fetching & Formatting
+    // =========================================================================
+    async function fetchKlinesFromBinance(apiSymbol, tf, force = false) {
+      const cacheKey = `${apiSymbol}_${tf}`;
+      if (!force && state.klineCache.has(cacheKey)) {
+        return state.klineCache.get(cacheKey);
+      }
+
+      const endpoints = [
+        { market: 'BN-FUT', url: `https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(apiSymbol)}&interval=${tf}&limit=${FETCH_LIMIT}` },
+        { market: 'BN-SPOT', url: `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(apiSymbol)}&interval=${tf}&limit=${FETCH_LIMIT}` }
+      ];
+
+      const result = await enqueueFetch(async () => {
+        for (const ep of endpoints) {
+          try {
+            const resp = await fetch(ep.url);
+            if (!resp.ok) continue;
+            const raw = await resp.json();
+            if (!Array.isArray(raw) || raw.length === 0) continue;
+            const candles = raw.map(k => ({
+              time: Number(k[0]),
+              open: parseFloat(k[1]),
+              high: parseFloat(k[2]),
+              low: parseFloat(k[3]),
+              close: parseFloat(k[4]),
+              volume: parseFloat(k[5]),
+              quoteVolume: parseFloat(k[7])
+            }));
+            return { market: ep.market, candles, error: null };
+          } catch (e) {
+            // Try fallback endpoint
+          }
+        }
+        return { market: 'N/A', candles: [], error: '無法取得 Binance K 線資料' };
+      });
+
+      state.klineCache.set(cacheKey, result);
+      return result;
+    }
+
+    function formatPrice(p) {
+      if (!Number.isFinite(p)) return '--';
+      const abs = Math.abs(p);
+      if (abs >= 1000) return p.toFixed(2);
+      if (abs >= 10) return p.toFixed(3);
+      if (abs >= 1) return p.toFixed(4);
+      if (abs >= 0.01) return p.toFixed(5);
+      return p.toFixed(7);
+    }
+
+    function formatVolume(v) {
+      if (!Number.isFinite(v)) return '--';
+      const abs = Math.abs(v);
+      if (abs >= 1e8) return `${(v / 1e8).toFixed(2)}億`;
+      if (abs >= 1e7) return `${(v / 1e7).toFixed(2)}千萬`;
+      if (abs >= 1e4) return `${(v / 1e4).toFixed(1)}萬`;
+      return `${Math.round(v)}`;
+    }
+
+    function formatTimeLabel(ts, tf) {
+      const d = new Date(ts);
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      if (tf === '1d') return `${mm}/${dd}`;
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${mm}/${dd} ${hh}:${mi}`;
+    }
+
+    function calc24hQuoteVolume(results, activeTfs) {
+      const priority = [
+        { tf: '1h', bars: 24 },
+        { tf: '30m', bars: 48 },
+        { tf: '4h', bars: 6 },
+        { tf: '1d', bars: 1 }
+      ];
+      for (const p of priority) {
+        const idx = activeTfs.indexOf(p.tf);
+        if (idx >= 0 && results[idx] && !results[idx].error && results[idx].candles.length > 0) {
+          const arr = results[idx].candles;
+          const slice = arr.slice(-Math.min(p.bars, arr.length));
+          return slice.reduce((acc, c) => acc + (c.quoteVolume || 0), 0);
+        }
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 5. Indicators (SMA / EMA, 24H Vol MA, Sudden Volume)
+    // =========================================================================
+    function computeMA(values, period, type = 'SMA') {
+      const out = new Array(values.length).fill(null);
+      if (values.length < period) return out;
+      if (type === 'EMA') {
+        const k = 2 / (period + 1);
+        let sum = 0;
+        for (let i = 0; i < period; i++) sum += values[i];
+        let ema = sum / period;
+        out[period - 1] = ema;
+        for (let i = period; i < values.length; i++) {
+          ema = values[i] * k + ema * (1 - k);
+          out[i] = ema;
+        }
+      } else {
+        let sum = 0;
+        for (let i = 0; i < values.length; i++) {
+          sum += values[i];
+          if (i >= period) sum -= values[i - period];
+          if (i >= period - 1) out[i] = sum / period;
+        }
+      }
+      return out;
+    }
+
+    function computeSuddenVolumeFlags(candles, mult1 = 2.5, mult2 = 5.0) {
+      return candles.map((c, i) => {
+        if (i === 0) return { level: 0, ratio: 0 };
+        const prevVol = candles[i - 1].volume;
+        if (!prevVol || prevVol <= 0) return { level: 0, ratio: 0 };
+        const ratio = c.volume / prevVol;
+        if (ratio >= mult2) return { level: 2, ratio };
+        if (ratio >= mult1) return { level: 1, ratio };
+        return { level: 0, ratio };
+      });
+    }
+
+    function getRecentSpike(flags, lookback = 5) {
+      if (!flags || flags.length === 0) return null;
+      const start = Math.max(0, flags.length - lookback);
+      let best = null;
+      for (let i = start; i < flags.length; i++) {
+        if (flags[i].level > 0 && (!best || flags[i].ratio > best.ratio)) {
+          best = flags[i];
+        }
+      }
+      return best;
+    }
+
+    // =========================================================================
+    // 6. High-DPI Canvas K-Line Renderer (Dark #292c35 & Cream #FAF0E1)
+    // =========================================================================
+    function drawKlineChart(canvas, res, item, tf, hoverIdx = -1) {
+      if (!canvas) return;
+      canvas._chartState = { res, item, tf };
+      activeCanvases.add(canvas);
+
+      const isCream = state.settings.chartTheme === 'cream';
+      const parentBox = canvas.parentElement;
+      if (parentBox) {
+        parentBox.classList.toggle('cream-chart', isCream);
+      }
+
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(120, Math.floor(rect.width));
+      const height = Math.max(120, Math.floor(rect.height));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+      }
+
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const palette = isCream
+        ? {
+            bg: '#FAF0E1',
+            grid: 'rgba(0, 0, 0, 0.06)',
+            text: '#4a453e',
+            watermark: 'rgba(0, 0, 0, 0.06)',
+            upFill: '#FAF0E1',
+            upStroke: '#1a1a1a',
+            downFill: '#1a1a1a',
+            downStroke: '#1a1a1a',
+            volUp: 'rgba(38, 166, 154, 0.55)',
+            volDown: 'rgba(239, 83, 80, 0.55)',
+            volMA: 'rgba(74, 69, 62, 0.75)',
+            ma30: '#5E1D8E',
+            ma45: '#4A90E2',
+            ma60: '#43A047',
+            spike1: '#ff9800',
+            spike2: '#c62828',
+            crosshair: 'rgba(0, 0, 0, 0.35)',
+            priceTagBg: '#222222',
+            priceTagText: '#ffffff'
+          }
+        : {
+            bg: '#292c35',
+            grid: 'rgba(255, 255, 255, 0.05)',
+            text: '#9aa3b2',
+            watermark: 'rgba(255, 255, 255, 0.055)',
+            upFill: '#5d6d9e',
+            upStroke: '#5d6d9e',
+            downFill: '#beb287',
+            downStroke: '#beb287',
+            volUp: 'rgba(93, 109, 158, 0.55)',
+            volDown: 'rgba(190, 178, 135, 0.55)',
+            volMA: 'rgba(215, 222, 232, 0.65)',
+            ma30: '#aeb7c4',
+            ma45: '#8b95a5',
+            ma60: '#6e788a',
+            spike1: '#4ade80',
+            spike2: '#dda0dd',
+            crosshair: 'rgba(255, 255, 255, 0.32)',
+            priceTagBg: '#3c4352',
+            priceTagText: '#e6edf3'
+          };
+
+      // Background
+      ctx.fillStyle = palette.bg;
+      ctx.fillRect(0, 0, width, height);
+
+      if (!res) {
+        ctx.fillStyle = palette.text;
+        ctx.font = '12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`載入 ${item.shortLabel} ${tf.toUpperCase()} 中...`, width / 2, height / 2);
+        return;
+      }
+
+      if (res.error || !res.candles || res.candles.length === 0) {
+        ctx.fillStyle = isCream ? '#b91c1c' : '#f87171';
+        ctx.font = '12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(res.error || '無資料', width / 2, height / 2);
+        return;
+      }
+
+      const allCandles = res.candles;
+      const closes = allCandles.map(c => c.close);
+      const qVols = allCandles.map(c => c.quoteVolume || 0);
+      const maType = state.settings.maType || 'SMA';
+      const ma30All = computeMA(closes, 30, maType);
+      const ma45All = computeMA(closes, 45, maType);
+      const ma60All = computeMA(closes, 60, maType);
+      const volMAPeriod = getVolMAPeriod(tf);
+      const volMAAll = computeMA(qVols, volMAPeriod, 'SMA');
+      const spikeFlagsAll = computeSuddenVolumeFlags(allCandles, state.settings.mult1, state.settings.mult2);
+
+      const startIdx = Math.max(0, allCandles.length - VISIBLE_CANDLES);
+      const candles = allCandles.slice(startIdx);
+      const ma30 = ma30All.slice(startIdx);
+      const ma45 = ma45All.slice(startIdx);
+      const ma60 = ma60All.slice(startIdx);
+      const volMA = volMAAll.slice(startIdx);
+      const spikeFlags = spikeFlagsAll.slice(startIdx);
+
+      const padTop = 26;
+      const padBottom = 22;
+      const padLeft = 8;
+      const padRight = 58;
+      const plotW = Math.max(40, width - padLeft - padRight);
+      const plotH = Math.max(50, height - padTop - padBottom);
+      const volH = state.settings.showVolume ? Math.floor(plotH * 0.22) : 0;
+      const priceH = plotH - volH;
+
+      // Price range
+      let minP = Infinity;
+      let maxP = -Infinity;
+      for (let i = 0; i < candles.length; i++) {
+        if (candles[i].low < minP) minP = candles[i].low;
+        if (candles[i].high > maxP) maxP = candles[i].high;
+        if (state.settings.showMa30 && ma30[i] != null) {
+          if (ma30[i] < minP) minP = ma30[i];
+          if (ma30[i] > maxP) maxP = ma30[i];
+        }
+        if (state.settings.showMa45 && ma45[i] != null) {
+          if (ma45[i] < minP) minP = ma45[i];
+          if (ma45[i] > maxP) maxP = ma45[i];
+        }
+        if (state.settings.showMa60 && ma60[i] != null) {
+          if (ma60[i] < minP) minP = ma60[i];
+          if (ma60[i] > maxP) maxP = ma60[i];
+        }
+      }
+      if (!Number.isFinite(minP) || !Number.isFinite(maxP) || minP === maxP) {
+        minP = (candles[0]?.close || 1) * 0.99;
+        maxP = (candles[0]?.close || 1) * 1.01;
+      }
+      const pPad = (maxP - minP) * 0.08;
+      minP -= pPad;
+      maxP += pPad;
+
+      const yOfPrice = p => padTop + ((maxP - p) / (maxP - minP)) * priceH;
+      const stepX = plotW / Math.max(candles.length, 1);
+      const xOfIdx = i => padLeft + (i + 0.5) * stepX;
+
+      canvas._chartGeo = { padLeft, padRight, padTop, padBottom, plotW, plotH, stepX, count: candles.length };
+
+      // Watermark
+      ctx.save();
+      ctx.fillStyle = palette.watermark;
+      ctx.font = `700 ${Math.min(34, Math.max(16, Math.floor(width / 12)))}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${item.displaySymbol}, ${tf.toUpperCase()}`, padLeft + plotW / 2, padTop + priceH / 2);
+      ctx.restore();
+
+      // Horizontal Grid & Right Price Axis
+      const gridLines = 4;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      for (let g = 0; g <= gridLines; g++) {
+        const y = padTop + (priceH * g) / gridLines;
+        const val = maxP - ((maxP - minP) * g) / gridLines;
+        ctx.strokeStyle = palette.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(width - padRight, y);
+        ctx.stroke();
+
+        ctx.fillStyle = palette.text;
+        ctx.fillText(formatPrice(val), width - padRight + 4, y);
+      }
+
+      // Volume Bars & 24H Vol MA
+      if (state.settings.showVolume && volH > 8) {
+        let maxQVol = 0;
+        for (let i = 0; i < candles.length; i++) {
+          if (candles[i].quoteVolume > maxQVol) maxQVol = candles[i].quoteVolume;
+          if (state.settings.showVolMA && volMA[i] != null && volMA[i] > maxQVol) maxQVol = volMA[i];
+        }
+        maxQVol = maxQVol || 1;
+
+        const volBaseY = padTop + plotH;
+        const barW = Math.max(1, Math.min(8, stepX * 0.68));
+        for (let i = 0; i < candles.length; i++) {
+          const c = candles[i];
+          const x = xOfIdx(i);
+          const h = (c.quoteVolume / maxQVol) * (volH - 4);
+          ctx.fillStyle = c.close >= c.open ? palette.volUp : palette.volDown;
+          ctx.fillRect(x - barW / 2, volBaseY - h, barW, h);
+        }
+
+        if (state.settings.showVolMA) {
+          ctx.strokeStyle = palette.volMA;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i < candles.length; i++) {
+            if (volMA[i] == null) continue;
+            const x = xOfIdx(i);
+            const y = volBaseY - (volMA[i] / maxQVol) * (volH - 4);
+            if (!started) { ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
+          }
+          ctx.stroke();
+        }
+      }
+
+      // Candlesticks
+      const candleW = Math.max(1.5, Math.min(9, stepX * 0.68));
+      for (let i = 0; i < candles.length; i++) {
+        const c = candles[i];
+        const x = xOfIdx(i);
+        const yO = yOfPrice(c.open);
+        const yC = yOfPrice(c.close);
+        const yH = yOfPrice(c.high);
+        const yL = yOfPrice(c.low);
+        const isUp = c.close >= c.open;
+        const spike = state.settings.showSuddenVol ? spikeFlags[i].level : 0;
+
+        let strokeCol = isUp ? palette.upStroke : palette.downStroke;
+        let fillCol = isUp ? palette.upFill : palette.downFill;
+        if (spike === 2) {
+          strokeCol = palette.spike2;
+          fillCol = isCream && isUp ? palette.bg : palette.spike2;
+        } else if (spike === 1) {
+          strokeCol = palette.spike1;
+          fillCol = isCream && isUp ? palette.bg : palette.spike1;
+        }
+
+        // Wick
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, yH);
+        ctx.lineTo(x, yL);
+        ctx.stroke();
+
+        // Body
+        const top = Math.min(yO, yC);
+        const bodyH = Math.max(1, Math.abs(yC - yO));
+        ctx.fillStyle = fillCol;
+        ctx.fillRect(x - candleW / 2, top, candleW, bodyH);
+        if (isCream && isUp) {
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x - candleW / 2, top, candleW, bodyH);
+        }
+      }
+
+      // Moving Averages
+      const drawLine = (arr, color) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i < arr.length; i++) {
+          if (arr[i] == null) continue;
+          const x = xOfIdx(i);
+          const y = yOfPrice(arr[i]);
+          if (!started) { ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
+        }
+        ctx.stroke();
+      };
+      if (state.settings.showMa30) drawLine(ma30, palette.ma30);
+      if (state.settings.showMa45) drawLine(ma45, palette.ma45);
+      if (state.settings.showMa60) drawLine(ma60, palette.ma60);
+
+      // Last Price Dashed Line & Tag
+      const lastC = candles[candles.length - 1];
+      const yLast = yOfPrice(lastC.close);
+      ctx.save();
+      ctx.setLineDash([2, 2]);
+      ctx.strokeStyle = isCream ? 'rgba(185, 28, 28, 0.5)' : 'rgba(147, 197, 253, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(padLeft, yLast);
+      ctx.lineTo(width - padRight, yLast);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = palette.priceTagBg;
+      ctx.fillRect(width - padRight + 1, yLast - 8, padRight - 2, 16);
+      ctx.fillStyle = palette.priceTagText;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(formatPrice(lastC.close), width - padRight + 4, yLast);
+
+      // X-axis Time Labels
+      ctx.fillStyle = palette.text;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      const labelStep = Math.max(1, Math.floor(candles.length / 4));
+      for (let i = labelStep; i < candles.length - 2; i += labelStep) {
+        ctx.fillText(formatTimeLabel(candles[i].time, tf), xOfIdx(i), height - padBottom + 5);
+      }
+
+      // Crosshair on Hover
+      const activeIdx = hoverIdx >= 0 && hoverIdx < candles.length ? hoverIdx : candles.length - 1;
+      if (hoverIdx >= 0 && hoverIdx < candles.length) {
+        const hx = xOfIdx(hoverIdx);
+        const hy = yOfPrice(candles[hoverIdx].close);
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = palette.crosshair;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hx, padTop);
+        ctx.lineTo(hx, padTop + plotH);
+        ctx.moveTo(padLeft, hy);
+        ctx.lineTo(width - padRight, hy);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Top-left Legend (clipped so it never overlaps right price axis)
+      const ac = candles[activeIdx];
+      const aSpike = spikeFlags[activeIdx];
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(padLeft, 0, plotW, padTop);
+      ctx.clip();
+
+      ctx.font = '600 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = isCream ? '#1f2937' : '#e6edf3';
+
+      const volText = `額 ${formatVolume(ac.quoteVolume)}`;
+      const volMaVal = volMA[activeIdx];
+      const volMaText = state.settings.showVolMA && volMaVal != null ? ` MA${volMAPeriod}:${formatVolume(volMaVal)}` : '';
+      const spikeText = state.settings.showSuddenVol && aSpike && aSpike.level > 0 ? ` ⚡${aSpike.ratio.toFixed(1)}x` : '';
+      const headerText = `${tf.toUpperCase()}  O:${formatPrice(ac.open)} H:${formatPrice(ac.high)} L:${formatPrice(ac.low)} C:${formatPrice(ac.close)}  ${volText}${volMaText}${spikeText}`;
+      ctx.fillText(headerText, padLeft + 2, 13);
+      ctx.restore();
+    }
+
+    function bindCanvasHover(canvas) {
+      if (!canvas || canvas.dataset.hoverBound === '1') return;
+      canvas.dataset.hoverBound = '1';
+
+      canvas.addEventListener('mousemove', e => {
+        const st = canvas._chartState;
+        const geo = canvas._chartGeo;
+        if (!st || !geo || !st.res || st.res.error) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const idx = Math.floor((x - geo.padLeft) / geo.stepX);
+        if (idx >= 0 && idx < geo.count) {
+          drawKlineChart(canvas, st.res, st.item, st.tf, idx);
+        }
+      });
+
+      canvas.addEventListener('mouseleave', () => {
+        const st = canvas._chartState;
+        if (!st) return;
+        drawKlineChart(canvas, st.res, st.item, st.tf, -1);
+      });
+    }
+
+    function redrawAllVisibleCanvases() {
+      activeCanvases.forEach(canvas => {
+        if (!document.body.contains(canvas)) {
+          activeCanvases.delete(canvas);
+          return;
+        }
+        const st = canvas._chartState;
+        if (st) drawKlineChart(canvas, st.res, st.item, st.tf, -1);
+      });
+    }
+
+    // =========================================================================
+    // 7. Card & UI Rendering
+    // =========================================================================
+    function getCardGridClass() {
+      const count = getActiveTimeframes().length;
+      if (count === 1) return 'chart-grid-1';
+      if (count === 2) return 'chart-grid-2';
+      if (count === 4) return 'chart-grid-4';
+      return state.layoutCols === 2 ? 'chart-grid-2' : 'chart-grid-3';
+    }
+
+    function applyCardsContainerLayout() {
+      const container = document.getElementById('cardsContainer');
+      if (!container) return;
+      const cols = state.settings.cardsPerRow || 1;
+      const hMode = state.settings.chartHeight || 'md';
+      container.className = `cards-cols-${cols} chart-h-${hMode}${cols >= 2 ? ' cards-compact' : ''}`;
+    }
+
+    function updateSummaryBanner() {
+      const list = getActiveList();
+      document.getElementById('statusListName').textContent = list.name;
+      const total = state.visibleItems.length;
+      const loaded = state.loadedCards.size;
+      document.getElementById('statusCounts').textContent = `總計 ${total} 檔 · 已載入 ${loaded} 檔`;
+
+      const suddenCount = state.suddenCardsMap.size;
+      const suddenEl = document.getElementById('statusSuddenCount');
+      if (suddenCount > 0) {
+        suddenEl.classList.remove('hidden');
+        suddenEl.textContent = `⚡ 近5根突兀量 ${suddenCount} 檔`;
+      } else {
+        suddenEl.classList.add('hidden');
+      }
+
+      const now = new Date();
+      document.getElementById('statusTimestamp').textContent =
+        `更新：${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      const delBtn = document.getElementById('deleteSnapshotBtn');
+      delBtn.classList.toggle('hidden', !list.isCustom);
+    }
+
+    function renderWatchlistSelect() {
+      const select = document.getElementById('watchlistSelect');
+      select.innerHTML = '';
+      state.lists.forEach(list => {
+        const opt = document.createElement('option');
+        opt.value = list.id;
+        const prefix = list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : '');
+        opt.textContent = `${prefix}${list.name}`;
+        if (list.id === state.activeListId) opt.selected = true;
+        select.appendChild(opt);
+      });
+    }
+
+    function renderCategoryBar(allItems) {
+      const bar = document.getElementById('categoryBar');
+      bar.innerHTML = '';
+
+      const counts = new Map();
+      allItems.forEach(it => counts.set(it.category, (counts.get(it.category) || 0) + 1));
+
+      const makePill = (label, key, count) => {
+        const active = state.activeCategory === key;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = active
+          ? 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500 text-[#0d1117] transition'
+          : 'px-3 py-1 rounded-full text-xs font-medium bg-[#1b1f29] border border-[#262b38] text-[#cbd5e1] hover:border-emerald-500/40 transition';
+        btn.textContent = `${label} (${count})`;
+        btn.addEventListener('click', () => {
+          state.activeCategory = key;
+          renderAllCardsView();
+        });
+        return btn;
+      };
+
+      bar.appendChild(makePill('全部', 'ALL', allItems.length));
+      for (const [catName, cnt] of counts.entries()) {
+        bar.appendChild(makePill(catName, catName, cnt));
+      }
+    }
+
+    function renderQuickJump(items) {
+      const bar = document.getElementById('quickJumpBar');
+      bar.innerHTML = '';
+      items.forEach(item => {
+        const read = !!state.readMap[item.readKey];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-2 py-0.5 rounded-full text-[11px] font-mono-num border transition ${
+          read
+            ? 'bg-[#14171f] text-[#555e70] border-[#222734] line-through'
+            : 'bg-[#1b1f29] text-[#cbd5e1] border-[#2c3344] hover:border-cyan-500/60 hover:text-cyan-300'
+        }`;
+        btn.textContent = item.shortLabel;
+        btn.addEventListener('click', () => {
+          const el = document.getElementById(`card-${item.displaySymbol}`);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        bar.appendChild(btn);
+      });
+    }
+
+    function createCardElement(item, index) {
+      const activeTfs = getActiveTimeframes();
+      const read = !!state.readMap[item.readKey];
+      const article = document.createElement('article');
+      article.id = `card-${item.displaySymbol}`;
+      article.dataset.symbol = item.displaySymbol;
+      article.dataset.index = index;
+      article.className = `bg-[#1b1f29] border rounded-xl p-3.5 transition scroll-mt-24 ${
+        read ? 'border-[#232834] opacity-70' : 'border-[#282e3d]'
+      }`;
+
+      const gridClass = getCardGridClass();
+      const chartBoxesHtml = activeTfs.map(tf => `
+        <div class="chart-box" data-tf="${tf}">
+          <canvas class="kline-canvas" data-tf="${tf}"></canvas>
+        </div>
+      `).join('');
+
+      article.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="px-2 py-0.5 rounded text-[11px] font-medium border ${item.badgeClass}">${item.category}</span>
+            <h2 class="text-sm sm:text-base font-bold text-[#e6edf3] font-mono-num">${item.displaySymbol}</h2>
+            <span class="text-xs text-[#8b949e] font-mono-num" data-market-label>(${item.defaultMarket})</span>
+            <span class="text-xs font-mono-num hidden" data-price-badge></span>
+            <span class="text-[11px] font-mono-num hidden px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/25" data-vol-badge></span>
+            <span class="text-[11px] font-mono-num hidden px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35" data-sudden-badge></span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-read-btn
+              class="px-2 py-1 rounded-lg text-xs border transition ${
+                read
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                  : 'bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border-[#2c3344]'
+              }">
+              ${read ? '✓ 已讀' : '○ 已讀'}
+            </button>
+            <button type="button" data-zoom-btn
+              class="px-2 py-1 rounded-lg text-xs bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition"
+              title="放大檢視">
+              🔍
+            </button>
+          </div>
+        </div>
+        <div class="${gridClass}" data-chart-grid>
+          ${chartBoxesHtml}
+        </div>
+      `;
+
+      // Bind Read Button
+      const readBtn = article.querySelector('[data-read-btn]');
+      readBtn.addEventListener('click', () => {
+        toggleReadStatus(item);
+      });
+
+      // Bind Zoom Button & Chart Double-Click
+      const zoomBtn = article.querySelector('[data-zoom-btn]');
+      zoomBtn.addEventListener('click', () => openLightbox(index));
+      article.querySelectorAll('.chart-box').forEach(box => {
+        box.addEventListener('dblclick', () => openLightbox(index, box.dataset.tf));
+      });
+
+      return article;
+    }
+
+    async function loadCardCharts(card, item, force = false) {
+      if (!force && card.dataset.loaded === '1') return;
+      card.dataset.loaded = '1';
+
+      const activeTfs = getActiveTimeframes();
+      const canvases = {};
+      activeTfs.forEach(tf => {
+        const c = card.querySelector(`canvas[data-tf="${tf}"]`);
+        if (c) {
+          canvases[tf] = c;
+          bindCanvasHover(c);
+          drawKlineChart(c, null, item, tf);
+        }
+      });
+
+      const results = await Promise.all(activeTfs.map(tf => fetchKlinesFromBinance(item.apiSymbol, tf, force)));
+      let maxSpikeRatio = 0;
+      let spikeTfs = [];
+
+      results.forEach((res, idx) => {
+        const tf = activeTfs[idx];
+        const canvas = canvases[tf];
+        if (canvas) drawKlineChart(canvas, res, item, tf);
+
+        if (res && !res.error && res.candles.length > 1) {
+          const flags = computeSuddenVolumeFlags(res.candles, state.settings.mult1, state.settings.mult2);
+          const recent = getRecentSpike(flags, 5);
+          if (recent) {
+            spikeTfs.push(tf.toUpperCase());
+            if (recent.ratio > maxSpikeRatio) maxSpikeRatio = recent.ratio;
+          }
+        }
+      });
+
+      const valid = results.find(r => r && !r.error && r.candles.length > 0);
+      if (valid) {
+        const marketEl = card.querySelector('[data-market-label]');
+        if (marketEl) marketEl.textContent = `(${valid.market})`;
+
+        const d1Idx = activeTfs.indexOf('1d');
+        const refCandles = (d1Idx >= 0 && results[d1Idx] && !results[d1Idx].error && results[d1Idx].candles.length >= 2)
+          ? results[d1Idx].candles
+          : valid.candles;
+        const last = refCandles[refCandles.length - 1];
+        const prev = refCandles[refCandles.length - 2] || last;
+        const pct = prev.close ? ((last.close - prev.close) / prev.close) * 100 : 0;
+
+        const priceEl = card.querySelector('[data-price-badge]');
+        if (priceEl) {
+          priceEl.classList.remove('hidden');
+          priceEl.className = `text-xs font-mono-num px-2 py-0.5 rounded ${
+            pct >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'
+          }`;
+          priceEl.textContent = `$${formatPrice(last.close)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+        }
+
+        const vol24h = calc24hQuoteVolume(results, activeTfs);
+        const volEl = card.querySelector('[data-vol-badge]');
+        if (volEl && vol24h !== null) {
+          volEl.classList.remove('hidden');
+          volEl.textContent = `24H量 ${formatVolume(vol24h)} USDT`;
+          volEl.title = `近 24 小時即時成交額：${Math.round(vol24h).toLocaleString()} USDT`;
+        }
+      }
+
+      const suddenEl = card.querySelector('[data-sudden-badge]');
+      if (maxSpikeRatio > 0) {
+        state.suddenCardsMap.set(item.displaySymbol, { ratio: maxSpikeRatio, tfs: spikeTfs });
+        if (suddenEl) {
+          suddenEl.classList.remove('hidden');
+          suddenEl.textContent = `⚡ ${spikeTfs.join('/')} ${maxSpikeRatio.toFixed(1)}x`;
+        }
+      } else {
+        state.suddenCardsMap.delete(item.displaySymbol);
+        if (suddenEl) suddenEl.classList.add('hidden');
+      }
+
+      if (state.suddenOnly && !state.suddenCardsMap.has(item.displaySymbol)) {
+        card.classList.add('hidden');
+      }
+
+      state.loadedCards.add(item.displaySymbol);
+      updateSummaryBanner();
+    }
+
+    function renderAllCardsView() {
+      const list = getActiveList();
+      const allItems = getFlattenedItems(list);
+      renderCategoryBar(allItems);
+
+      let filtered = allItems;
+      if (state.activeCategory !== 'ALL') {
+        filtered = filtered.filter(i => i.category === state.activeCategory);
+      }
+      if (state.unreadOnly) {
+        filtered = filtered.filter(i => !state.readMap[i.readKey]);
+      }
+
+      state.visibleItems = filtered;
+      renderQuickJump(filtered);
+
+      const container = document.getElementById('cardsContainer');
+      const emptyEl = document.getElementById('emptyState');
+      applyCardsContainerLayout();
+      container.innerHTML = '';
+
+      if (cardObserver) cardObserver.disconnect();
+
+      if (filtered.length === 0) {
+        const emptyText = document.getElementById('emptyStateText');
+        const emptyPasteBtn = document.getElementById('emptyPasteBtn');
+        if (allItems.length === 0) {
+          emptyText.textContent = `「${list.name}」目前尚未匯入標的。${list.note ? '（' + list.note + '）' : ''}`;
+          emptyPasteBtn.classList.remove('hidden');
+        } else {
+          emptyText.textContent = '目前篩選條件下沒有符合的標的。';
+          emptyPasteBtn.classList.add('hidden');
+        }
+        emptyEl.classList.remove('hidden');
+        updateSummaryBanner();
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      cardObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const card = entry.target;
+            const idx = Number(card.dataset.index);
+            const item = state.visibleItems[idx];
+            if (item) loadCardCharts(card, item);
+            cardObserver.unobserve(card);
+          }
+        });
+      }, { rootMargin: '320px 0px' });
+
+      filtered.forEach((item, idx) => {
+        const card = createCardElement(item, idx);
+        container.appendChild(card);
+        if (state.suddenOnly) {
+          loadCardCharts(card, item);
+        } else {
+          cardObserver.observe(card);
+        }
+      });
+
+      updateSummaryBanner();
+    }
+
+    function toggleReadStatus(item) {
+      if (state.readMap[item.readKey]) {
+        delete state.readMap[item.readKey];
+      } else {
+        state.readMap[item.readKey] = true;
+      }
+      saveReadMap();
+
+      const card = document.getElementById(`card-${item.displaySymbol}`);
+      const read = !!state.readMap[item.readKey];
+      if (card) {
+        card.classList.toggle('opacity-70', read);
+        card.classList.toggle('border-[#232834]', read);
+        card.classList.toggle('border-[#282e3d]', !read);
+        const btn = card.querySelector('[data-read-btn]');
+        if (btn) {
+          btn.className = `px-2 py-1 rounded-lg text-xs border transition ${
+            read
+              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+              : 'bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border-[#2c3344]'
+          }`;
+          btn.textContent = read ? '✓ 已讀' : '○ 已讀';
+        }
+        if (state.unreadOnly && read) {
+          card.remove();
+        }
+      }
+
+      renderQuickJump(state.visibleItems);
+      if (state.lightboxIndex >= 0) updateLightboxReadBtn();
+    }
+
+    // =========================================================================
+    // 8. Lightbox Modal
+    // =========================================================================
+    function updateLightboxReadBtn() {
+      const item = state.visibleItems[state.lightboxIndex];
+      if (!item) return;
+      const read = !!state.readMap[item.readKey];
+      const btn = document.getElementById('lbReadBtn');
+      btn.className = `px-2.5 py-1 rounded-lg text-xs border transition ${
+        read
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+          : 'bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border-[#2c3344]'
+      }`;
+      btn.textContent = read ? '✓ 已讀' : '○ 標記已讀';
+    }
+
+    async function openLightbox(index, mode = 'all') {
+      if (index < 0 || index >= state.visibleItems.length) return;
+      state.lightboxIndex = index;
+      state.lightboxMode = mode;
+
+      const modal = document.getElementById('lightboxModal');
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+
+      await renderLightboxContent();
+    }
+
+    function closeLightbox() {
+      state.lightboxIndex = -1;
+      document.getElementById('lightboxModal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    async function renderLightboxContent() {
+      const item = state.visibleItems[state.lightboxIndex];
+      if (!item) return;
+
+      const activeTfs = getActiveTimeframes();
+      if (state.lightboxMode !== 'all' && !activeTfs.includes(state.lightboxMode)) {
+        state.lightboxMode = 'all';
+      }
+
+      const catEl = document.getElementById('lbCategory');
+      catEl.className = `px-2 py-0.5 rounded text-xs font-medium border ${item.badgeClass}`;
+      catEl.textContent = item.category;
+      document.getElementById('lbSymbol').textContent = item.displaySymbol;
+      document.getElementById('lbMarket').textContent = `(${item.defaultMarket})`;
+      updateLightboxReadBtn();
+
+      // Mode tabs
+      const tabsEl = document.getElementById('lbModeTabs');
+      tabsEl.innerHTML = '';
+      const tabModes = [{ key: 'all', label: '全部週期' }, ...activeTfs.map(tf => ({ key: tf, label: tf.toUpperCase() }))];
+      tabModes.forEach(m => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = state.lightboxMode === m.key
+          ? 'px-2.5 py-0.5 rounded text-xs font-medium bg-cyan-500/20 text-cyan-300 transition'
+          : 'px-2.5 py-0.5 rounded text-xs font-medium text-[#8b949e] hover:text-white transition';
+        btn.textContent = m.label;
+        btn.addEventListener('click', () => {
+          state.lightboxMode = m.key;
+          renderLightboxContent();
+        });
+        tabsEl.appendChild(btn);
+      });
+
+      // Build Lightbox Charts
+      const grid = document.getElementById('lbChartGrid');
+      const tfsToShow = state.lightboxMode === 'all' ? activeTfs : [state.lightboxMode];
+      const isSingle = tfsToShow.length === 1;
+      grid.className = isSingle
+        ? 'grid grid-cols-1 gap-3'
+        : tfsToShow.length === 2
+          ? 'grid grid-cols-1 lg:grid-cols-2 gap-3'
+          : tfsToShow.length === 4
+            ? 'grid grid-cols-1 lg:grid-cols-2 gap-3'
+            : 'grid grid-cols-1 lg:grid-cols-3 gap-3';
+
+      grid.innerHTML = tfsToShow.map(tf => `
+        <div class="lightbox-chart-box ${isSingle ? 'single-view' : ''}">
+          <canvas class="kline-canvas" data-lb-tf="${tf}"></canvas>
+        </div>
+      `).join('');
+
+      const results = await Promise.all(activeTfs.map(tf => fetchKlinesFromBinance(item.apiSymbol, tf)));
+      const valid = results.find(r => r && !r.error && r.candles.length > 0);
+      const priceInfo = document.getElementById('lbPriceInfo');
+      const volInfo = document.getElementById('lbVolInfo');
+
+      if (valid) {
+        document.getElementById('lbMarket').textContent = `(${valid.market})`;
+        const d1Idx = activeTfs.indexOf('1d');
+        const refC = (d1Idx >= 0 && results[d1Idx] && !results[d1Idx].error && results[d1Idx].candles.length >= 2)
+          ? results[d1Idx].candles
+          : valid.candles;
+        const last = refC[refC.length - 1];
+        const prev = refC[refC.length - 2] || last;
+        const pct = prev.close ? ((last.close - prev.close) / prev.close) * 100 : 0;
+        priceInfo.className = `text-xs font-mono-num px-2 py-0.5 rounded ${
+          pct >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'
+        }`;
+        priceInfo.textContent = `$${formatPrice(last.close)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+
+        const vol24h = calc24hQuoteVolume(results, activeTfs);
+        if (vol24h !== null) {
+          volInfo.classList.remove('hidden');
+          volInfo.textContent = `24H量 ${formatVolume(vol24h)} USDT`;
+        } else {
+          volInfo.classList.add('hidden');
+        }
+      } else {
+        priceInfo.textContent = '';
+        volInfo.classList.add('hidden');
+      }
+
+      tfsToShow.forEach(tf => {
+        const resIdx = activeTfs.indexOf(tf);
+        const canvas = grid.querySelector(`canvas[data-lb-tf="${tf}"]`);
+        if (canvas) {
+          bindCanvasHover(canvas);
+          drawKlineChart(canvas, results[resIdx], item, tf);
+        }
+      });
+    }
+
+    // =========================================================================
+    // 9. Settings Sync & Event Wiring
+    // =========================================================================
+    function syncSettingsUI() {
+      const s = state.settings;
+      document.getElementById('settingsPillText').textContent =
+        `${s.maType} 30/45/60 · 突兀量 ${s.mult1}x/${s.mult2}x`;
+
+      const quickThemeBtn = document.getElementById('quickThemeBtn');
+      quickThemeBtn.textContent = s.chartTheme === 'cream' ? '☀️ 米黃' : '🌙 深色';
+
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        const active = btn.dataset.theme === s.chartTheme;
+        btn.className = active
+          ? 'theme-btn px-2.5 py-1.5 rounded-lg border text-center bg-cyan-500/20 text-cyan-300 border-cyan-500/50 transition'
+          : 'theme-btn px-2.5 py-1.5 rounded-lg border text-center bg-[#14171f] text-[#8b949e] border-[#2c3344] hover:text-white transition';
+      });
+
+      document.querySelectorAll('.ma-type-btn').forEach(btn => {
+        const active = btn.dataset.maType === s.maType;
+        btn.className = active
+          ? 'ma-type-btn px-2.5 py-1.5 rounded-lg border text-center font-mono-num bg-cyan-500/20 text-cyan-300 border-cyan-500/50 transition'
+          : 'ma-type-btn px-2.5 py-1.5 rounded-lg border text-center font-mono-num bg-[#14171f] text-[#8b949e] border-[#2c3344] hover:text-white transition';
+      });
+
+      document.querySelectorAll('.tf-toggle-btn').forEach(btn => {
+        const active = s.activeTimeframes.includes(btn.dataset.tfToggle);
+        btn.className = active
+          ? 'tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 transition'
+          : 'tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-medium text-[#6e7688] hover:text-[#cbd5e1] border border-transparent transition';
+      });
+
+      document.querySelectorAll('.cards-cols-btn').forEach(btn => {
+        const active = Number(btn.dataset.cardsCols) === (s.cardsPerRow || 1);
+        btn.className = active
+          ? 'cards-cols-btn px-1.5 py-0.5 rounded text-xs font-mono-num font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 transition'
+          : 'cards-cols-btn px-1.5 py-0.5 rounded text-xs font-mono-num font-medium text-[#6e7688] hover:text-[#cbd5e1] border border-transparent transition';
+      });
+
+      document.querySelectorAll('.chart-height-btn').forEach(btn => {
+        const active = btn.dataset.chartHeight === (s.chartHeight || 'md');
+        btn.className = active
+          ? 'chart-height-btn px-1.5 py-0.5 rounded text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/50 transition'
+          : 'chart-height-btn px-1.5 py-0.5 rounded text-xs font-medium text-[#6e7688] hover:text-[#cbd5e1] border border-transparent transition';
+      });
+
+      const layoutBtn = document.getElementById('layoutToggleBtn');
+      layoutBtn.classList.toggle('hidden', s.activeTimeframes.length !== 3 || (s.cardsPerRow || 1) > 1);
+      layoutBtn.textContent = `${state.layoutCols} 欄`;
+
+      document.getElementById('chkMa30').checked = s.showMa30;
+      document.getElementById('chkMa45').checked = s.showMa45;
+      document.getElementById('chkMa60').checked = s.showMa60;
+      document.getElementById('chkVolume').checked = s.showVolume;
+      document.getElementById('chkVolMA').checked = s.showVolMA;
+      document.getElementById('chkSuddenVol').checked = s.showSuddenVol;
+      document.getElementById('inputMult1').value = s.mult1;
+      document.getElementById('inputMult2').value = s.mult2;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function bindEvents() {
+      // Settings Popover
+      const settingsPopover = document.getElementById('settingsPopover');
+      document.getElementById('settingsBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        settingsPopover.classList.toggle('hidden');
+      });
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+        settingsPopover.classList.add('hidden');
+      });
+      document.addEventListener('click', e => {
+        if (!settingsPopover.contains(e.target) && e.target.id !== 'settingsBtn') {
+          settingsPopover.classList.add('hidden');
+        }
+      });
+
+      // Quick Theme Toggle
+      document.getElementById('quickThemeBtn').addEventListener('click', () => {
+        state.settings.chartTheme = state.settings.chartTheme === 'dark' ? 'cream' : 'dark';
+        saveSettings();
+        syncSettingsUI();
+        redrawAllVisibleCanvases();
+      });
+
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.settings.chartTheme = btn.dataset.theme;
+          saveSettings();
+          syncSettingsUI();
+          redrawAllVisibleCanvases();
+        });
+      });
+
+      document.querySelectorAll('.ma-type-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.settings.maType = btn.dataset.maType;
+          saveSettings();
+          syncSettingsUI();
+          redrawAllVisibleCanvases();
+        });
+      });
+
+      // Timeframe Toggle Pills
+      document.querySelectorAll('.tf-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tf = btn.dataset.tfToggle;
+          const list = state.settings.activeTimeframes;
+          if (list.includes(tf)) {
+            if (list.length <= 1) {
+              showToast('至少需保留 1 個週期');
+              return;
+            }
+            state.settings.activeTimeframes = list.filter(t => t !== tf);
+          } else {
+            state.settings.activeTimeframes = ALL_TIMEFRAMES.filter(t => t === tf || list.includes(t));
+          }
+          saveSettings();
+          syncSettingsUI();
+          state.loadedCards.clear();
+          state.suddenCardsMap.clear();
+          renderAllCardsView();
+        });
+      });
+
+      // Cards Per Row (1 / 2 / 3 / 4)
+      document.querySelectorAll('.cards-cols-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.settings.cardsPerRow = Number(btn.dataset.cardsCols);
+          saveSettings();
+          syncSettingsUI();
+          applyCardsContainerLayout();
+          setTimeout(redrawAllVisibleCanvases, 60);
+        });
+      });
+
+      // Chart Height (小 / 中 / 大)
+      document.querySelectorAll('.chart-height-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.settings.chartHeight = btn.dataset.chartHeight;
+          saveSettings();
+          syncSettingsUI();
+          applyCardsContainerLayout();
+          setTimeout(redrawAllVisibleCanvases, 60);
+        });
+      });
+
+      // Indicator Checkboxes
+      const bindCheckbox = (id, key) => {
+        document.getElementById(id).addEventListener('change', e => {
+          state.settings[key] = e.target.checked;
+          saveSettings();
+          redrawAllVisibleCanvases();
+        });
+      };
+      bindCheckbox('chkMa30', 'showMa30');
+      bindCheckbox('chkMa45', 'showMa45');
+      bindCheckbox('chkMa60', 'showMa60');
+      bindCheckbox('chkVolume', 'showVolume');
+      bindCheckbox('chkVolMA', 'showVolMA');
+      bindCheckbox('chkSuddenVol', 'showSuddenVol');
+
+      // Multiplier Inputs
+      document.getElementById('inputMult1').addEventListener('change', e => {
+        const v = parseFloat(e.target.value);
+        if (v >= 1.1) {
+          state.settings.mult1 = v;
+          saveSettings();
+          syncSettingsUI();
+          redrawAllVisibleCanvases();
+        }
+      });
+      document.getElementById('inputMult2').addEventListener('change', e => {
+        const v = parseFloat(e.target.value);
+        if (v >= 1.5) {
+          state.settings.mult2 = v;
+          saveSettings();
+          syncSettingsUI();
+          redrawAllVisibleCanvases();
+        }
+      });
+
+      // Watchlist Select
+      document.getElementById('watchlistSelect').addEventListener('change', e => {
+        state.activeListId = e.target.value;
+        state.activeCategory = 'ALL';
+        state.loadedCards.clear();
+        state.suddenCardsMap.clear();
+        renderAllCardsView();
+      });
+
+      // 3-col / 2-col Layout Toggle (for 3 active timeframes)
+      document.getElementById('layoutToggleBtn').addEventListener('click', () => {
+        state.layoutCols = state.layoutCols === 3 ? 2 : 3;
+        syncSettingsUI();
+        const gridCls = getCardGridClass();
+        document.querySelectorAll('[data-chart-grid]').forEach(g => {
+          g.className = gridCls;
+        });
+        setTimeout(redrawAllVisibleCanvases, 60);
+      });
+
+      // Reload Market Data
+      document.getElementById('reloadBtn').addEventListener('click', () => {
+        state.klineCache.clear();
+        state.loadedCards.clear();
+        state.suddenCardsMap.clear();
+        showToast('正在重新抓取 Binance 即時行情...');
+        renderAllCardsView();
+      });
+
+      // Sudden Volume Filter
+      document.getElementById('suddenFilterBtn').addEventListener('click', () => {
+        state.suddenOnly = !state.suddenOnly;
+        const btn = document.getElementById('suddenFilterBtn');
+        btn.className = state.suddenOnly
+          ? 'px-3 py-1 rounded-full text-xs font-semibold border border-emerald-500/50 bg-emerald-500/15 text-emerald-300 transition'
+          : 'px-3 py-1 rounded-full text-xs font-medium border border-[#283142] bg-[#131722] text-[#8b949e] hover:text-emerald-300 transition';
+        renderAllCardsView();
+      });
+
+      // Unread Only Filter
+      document.getElementById('unreadOnlyBtn').addEventListener('click', () => {
+        state.unreadOnly = !state.unreadOnly;
+        const btn = document.getElementById('unreadOnlyBtn');
+        btn.className = state.unreadOnly
+          ? 'px-3 py-1 rounded-full text-xs font-semibold border border-cyan-500/50 bg-cyan-500/15 text-cyan-300 transition'
+          : 'px-3 py-1 rounded-full text-xs font-medium border border-[#283142] bg-[#131722] text-[#8b949e] hover:text-[#e6edf3] transition';
+        renderAllCardsView();
+      });
+
+      // Clear Read
+      document.getElementById('clearReadBtn').addEventListener('click', () => {
+        const list = getActiveList();
+        const prefix = `${list.id}::`;
+        Object.keys(state.readMap).forEach(k => {
+          if (k.startsWith(prefix)) delete state.readMap[k];
+        });
+        saveReadMap();
+        showToast('已清除本清單的所有已讀標記');
+        renderAllCardsView();
+      });
+
+      // Delete Custom Snapshot
+      document.getElementById('deleteSnapshotBtn').addEventListener('click', () => {
+        const list = getActiveList();
+        if (!list.isCustom) return;
+        state.lists = state.lists.filter(l => l.id !== list.id);
+        saveCustomLists();
+        state.activeListId = state.lists[0].id;
+        state.activeCategory = 'ALL';
+        renderWatchlistSelect();
+        renderAllCardsView();
+        showToast(`已刪除自訂清單「${list.name}」`);
+      });
+      // TV Sync Modal & Manual JSON Sync
+      const syncModal = document.getElementById('syncModal');
+      document.getElementById('syncJsonBtn').addEventListener('click', () => syncRemoteWatchlists(false));
+      document.getElementById('syncHintBtn').addEventListener('click', () => syncModal.classList.remove('hidden'));
+      document.getElementById('closeSyncModal').addEventListener('click', () => syncModal.classList.add('hidden'));
+      document.getElementById('okSyncModal').addEventListener('click', () => syncModal.classList.add('hidden'));
+
+      // Paste Watchlist Modal
+      const pasteModal = document.getElementById('pasteModal');
+      const pasteErr = document.getElementById('pasteError');
+      const pasteModeOverwrite = document.getElementById('pasteModeOverwrite');
+      const pasteModeNew = document.getElementById('pasteModeNew');
+      const snapshotNameWrapper = document.getElementById('snapshotNameWrapper');
+
+      const syncPasteModeUI = () => {
+        snapshotNameWrapper.classList.toggle('hidden', pasteModeOverwrite.checked);
+      };
+      pasteModeOverwrite.addEventListener('change', syncPasteModeUI);
+      pasteModeNew.addEventListener('change', syncPasteModeUI);
+
+      const openPasteModal = (preferOverwrite = false) => {
+        const activeList = getActiveList();
+        pasteErr.classList.add('hidden');
+        document.getElementById('pasteTargetListName').textContent = activeList.name;
+        pasteModeOverwrite.checked = preferOverwrite;
+        pasteModeNew.checked = !preferOverwrite;
+        syncPasteModeUI();
+        const now = new Date();
+        document.getElementById('snapshotNameInput').value =
+          `自訂清單_${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+        document.getElementById('pasteTextarea').value = '';
+        pasteModal.classList.remove('hidden');
+      };
+
+      document.getElementById('pasteBtn').addEventListener('click', () => {
+        const activeList = getActiveList();
+        openPasteModal(getFlattenedItems(activeList).length === 0);
+      });
+      document.getElementById('emptyPasteBtn').addEventListener('click', () => openPasteModal(true));
+      document.getElementById('closePasteModal').addEventListener('click', () => pasteModal.classList.add('hidden'));
+      document.getElementById('cancelPasteBtn').addEventListener('click', () => pasteModal.classList.add('hidden'));
+      document.getElementById('savePasteBtn').addEventListener('click', () => {
+        const raw = document.getElementById('pasteTextarea').value.trim();
+        const categories = parsePastedWatchlist(raw);
+        if (categories.length === 0) {
+          pasteErr.textContent = '找不到有效的交易對，請確認貼上的文字格式（例如 BINANCE:BTCUSDT.P）。';
+          pasteErr.classList.remove('hidden');
+          return;
+        }
+
+        if (pasteModeOverwrite.checked) {
+          const activeList = getActiveList();
+          activeList.categories = categories;
+          activeList.createdAt = new Date().toISOString().slice(0, 10);
+          if (activeList.isCustom) {
+            saveCustomLists();
+          } else {
+            savePresetOverride(activeList.id, categories);
+          }
+          state.activeCategory = 'ALL';
+          state.loadedCards.clear();
+          state.suddenCardsMap.clear();
+          pasteModal.classList.add('hidden');
+          renderAllCardsView();
+          showToast(`已更新「${activeList.name}」`);
+          return;
+        }
+
+        const name = document.getElementById('snapshotNameInput').value.trim() || '自訂清單';
+        const newList = {
+          id: 'custom_' + Date.now(),
+          name,
+          createdAt: new Date().toISOString().slice(0, 10),
+          isCustom: true,
+          categories
+        };
+        state.lists.push(newList);
+        saveCustomLists();
+        state.activeListId = newList.id;
+        state.activeCategory = 'ALL';
+        state.loadedCards.clear();
+        state.suddenCardsMap.clear();
+        pasteModal.classList.add('hidden');
+        renderWatchlistSelect();
+        renderAllCardsView();
+        showToast(`已載入「${name}」`);
+      });
+
+      // Lightbox Controls & Keyboard Shortcuts
+      document.getElementById('lbCloseBtn').addEventListener('click', closeLightbox);
+      document.getElementById('lbPrevBtn').addEventListener('click', () => {
+        if (state.lightboxIndex > 0) openLightbox(state.lightboxIndex - 1, state.lightboxMode);
+      });
+      document.getElementById('lbNextBtn').addEventListener('click', () => {
+        if (state.lightboxIndex < state.visibleItems.length - 1) openLightbox(state.lightboxIndex + 1, state.lightboxMode);
+      });
+      document.getElementById('lbReadBtn').addEventListener('click', () => {
+        const item = state.visibleItems[state.lightboxIndex];
+        if (item) toggleReadStatus(item);
+      });
+      document.getElementById('lightboxModal').addEventListener('click', e => {
+        if (e.target.id === 'lightboxModal') closeLightbox();
+      });
+
+      document.addEventListener('keydown', e => {
+        if (state.lightboxIndex < 0) return;
+        if (e.key === 'Escape') closeLightbox();
+        else if (e.key === 'ArrowLeft' && state.lightboxIndex > 0) {
+          openLightbox(state.lightboxIndex - 1, state.lightboxMode);
+        } else if (e.key === 'ArrowRight' && state.lightboxIndex < state.visibleItems.length - 1) {
+          openLightbox(state.lightboxIndex + 1, state.lightboxMode);
+        } else if (e.key.toLowerCase() === 'r') {
+          const item = state.visibleItems[state.lightboxIndex];
+          if (item) toggleReadStatus(item);
+        }
+      });
+
+      // Responsive Canvas Redraw on Resize
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(redrawAllVisibleCanvases, 100);
+      });
+    }
+
+    // =========================================================================
+    // 10. Bootstrap
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadPersistedState();
+      syncSettingsUI();
+      renderWatchlistSelect();
+      bindEvents();
+      renderAllCardsView();
+      syncRemoteWatchlists(true);
+    });
+  </script>
+</body>
+</html>
