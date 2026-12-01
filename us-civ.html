@@ -52,6 +52,22 @@
       background: rgba(15, 23, 42, 0.78);
       border: 1px solid rgba(148, 163, 184, 0.22);
     }
+    /* 手機好讀：小螢幕放大介面字體與按鈕（2026-12-01） */
+    @media (max-width: 768px) {
+      .text-\[10px\] { font-size: 13px !important; line-height: 1.5 !important; }
+      .text-\[11px\] { font-size: 14px !important; line-height: 1.5 !important; }
+      .text-xs { font-size: 15px !important; line-height: 1.55 !important; }
+      .text-sm { font-size: 17px !important; line-height: 1.55 !important; }
+      .text-base { font-size: 19px !important; line-height: 1.55 !important; }
+      .text-lg { font-size: 22px !important; line-height: 1.4 !important; }
+      .text-xl { font-size: 24px !important; }
+      #regionSwitcher button { font-size: 15px !important; padding: 7px 18px !important; }
+      #btnGame, #btnLeaderboard, #btnSources { font-size: 15px !important; padding: 8px 12px !important; }
+      #btnToggleDock { font-size: 15px !important; padding: 8px 12px !important; }
+      #searchInput { font-size: 15px !important; height: 34px !important; }
+      #btnZoomIn, #btnZoomOut { min-width: 40px !important; min-height: 40px !important; }
+      #btnResetView { min-height: 40px !important; font-size: 15px !important; }
+    }
   </style>
 </head>
 <body class="relative w-screen h-screen overflow-hidden">
@@ -1526,25 +1542,46 @@ window.onload = () => {
     hexes.forEach(function (h) {
       if (!isTerritory(h)) return;
       drawHexPath(h.wx, h.wy, h.wr);
-      ctx.fillStyle = G.cities[h.id] ? 'rgba(234,179,8,0.18)' : 'rgba(234,179,8,0.07)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(234,179,8,0.55)';
-      ctx.lineWidth = 1.2 * invS;
-      ctx.stroke();
+      if (G.cities[h.id]) {
+        /* City hex: strong gold fill + thick border so it jumps out. */
+        ctx.fillStyle = 'rgba(234,179,8,0.32)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(234,179,8,0.95)';
+        ctx.lineWidth = 2.5 * invS;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(234,179,8,0.07)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(234,179,8,0.55)';
+        ctx.lineWidth = 1.2 * invS;
+        ctx.stroke();
+      }
     });
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     Object.keys(G.cities).forEach(function (id) {
       var h = hexById[+id];
-      /* Solid gold badge with a "城" glyph: visible even where emoji fonts are missing. */
+      /* Big badge: white halo ring + solid gold disc + "城" glyph, with a drop
+         shadow so the city is unmistakable even on a small phone screen. */
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.65)';
+      ctx.shadowBlur = 8 * invS;
+      ctx.shadowOffsetY = 2 * invS;
       ctx.beginPath();
-      ctx.arc(h.wx, h.wy - h.wr * 0.05, h.wr * 0.46, 0, Math.PI * 2);
+      ctx.arc(h.wx, h.wy - h.wr * 0.05, h.wr * 0.60, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(h.wx, h.wy - h.wr * 0.05, h.wr * 0.55, 0, Math.PI * 2);
       ctx.fillStyle = '#f59e0b';
       ctx.fill();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(h.wx, h.wy - h.wr * 0.05, h.wr * 0.55, 0, Math.PI * 2);
       ctx.strokeStyle = '#92400e';
-      ctx.lineWidth = 2.5 * invS;
+      ctx.lineWidth = 3 * invS;
       ctx.stroke();
-      ctx.font = 'bold ' + (h.wr * 0.52) + 'px "Noto Sans TC", sans-serif';
+      ctx.font = 'bold ' + (h.wr * 0.62) + 'px "Noto Sans TC", sans-serif';
       ctx.fillStyle = '#1c1917';
       ctx.fillText('城', h.wx, h.wy - h.wr * 0.05);
     });
@@ -1553,13 +1590,13 @@ window.onload = () => {
       var h = hexById[+id];
       /* Dark badge with a text glyph: visible even where emoji fonts are missing. */
       ctx.beginPath();
-      ctx.arc(h.wx, h.wy + h.wr * 0.45, h.wr * 0.30, 0, Math.PI * 2);
+      ctx.arc(h.wx, h.wy + h.wr * 0.45, h.wr * 0.34, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(15,23,42,0.88)';
       ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,0.7)';
       ctx.lineWidth = 1.5 * invS;
       ctx.stroke();
-      ctx.font = 'bold ' + (h.wr * 0.34) + 'px "Noto Sans TC", sans-serif';
+      ctx.font = 'bold ' + (h.wr * 0.38) + 'px "Noto Sans TC", sans-serif';
       ctx.fillStyle = '#ffffff';
       ctx.fillText(IMP_BADGE[G.improvements[id]], h.wx, h.wy + h.wr * 0.45);
     });
