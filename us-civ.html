@@ -1198,6 +1198,7 @@ window.onload = () => {
   requestAnimationFrame(render);
 };
 </script>
+
 <script>
 /* ============================================================================
    文明經營模式 (Turn-based) — add-on for the Civ hex map page.
@@ -1214,6 +1215,7 @@ window.onload = () => {
   if (!DATA) return;
   var REGION_KEY = HAS_TW ? 'c' : 's';
   var UNIT = HAS_TW ? '縣市' : '州';
+  var REGION_NAME = HAS_TW ? '台灣' : '美國';
 
   var MAX_TURNS = 20;
   var ACTIONS_PER_TURN = 2;
