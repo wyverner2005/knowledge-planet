@@ -110,6 +110,8 @@
       <button id="btnMute" class="p-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 transition" title="切換音效">
         <i id="muteIcon" data-lucide="volume-2" class="w-4 h-4 text-amber-300"></i>
       </button>
+
+      <button id="btnGame" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap" title="回合經營模式">🎮 經營</button>
     </div>
   </header>
 
@@ -1195,6 +1197,415 @@ window.onload = () => {
   resizeCanvas();
   requestAnimationFrame(render);
 };
+</script>
+<script>
+/* ============================================================================
+   文明經營模式 (Turn-based) — add-on for the Civ hex map page.
+   Works with either dataset: COUNTY_DATA (Taiwan) or STATE_DATA (USA).
+   Hooks into the page's own render loop, canvas, hex data and inspector.
+   ========================================================================== */
+(function () {
+  'use strict';
+  if (window.__civGameLoaded) return;
+  window.__civGameLoaded = true;
+
+  var HAS_TW = (typeof COUNTY_DATA !== 'undefined');
+  var DATA = HAS_TW ? COUNTY_DATA : ((typeof STATE_DATA !== 'undefined') ? STATE_DATA : null);
+  if (!DATA) return;
+  var REGION_KEY = HAS_TW ? 'c' : 's';
+  var UNIT = HAS_TW ? '縣市' : '州';
+
+  var MAX_TURNS = 20;
+  var ACTIONS_PER_TURN = 2;
+  var CITY_COST = 50;
+  var IMP_COST = 30;
+
+  /* Terrain yield multipliers applied to the county/state base yields. */
+  var TERRAIN_MULT = {
+    mountain:  { food: 0.5, gold: 1,   sci: 1.5, cult: 1   },
+    forest:    { food: 1.5, gold: 0.5, sci: 1,   cult: 1   },
+    hills:     { food: 1,   gold: 1.5, sci: 1,   cult: 1   },
+    plains:    { food: 2,   gold: 1,   sci: 0.5, cult: 1   },
+    grassland: { food: 1.5, gold: 1,   sci: 1,   cult: 1   },
+    urban:     { food: 0.5, gold: 2,   sci: 1.5, cult: 1.5 },
+    island:    { food: 1,   gold: 1.5, sci: 1,   cult: 1.5 }
+  };
+  var IMPROVEMENTS = {
+    farm:    { icon: '🌾', name: '農場', res: 'food', bonus: 2, favored: ['plains', 'grassland'] },
+    mine:    { icon: '⛏️', name: '礦場', res: 'gold', bonus: 2, favored: ['mountain', 'hills'] },
+    academy: { icon: '🎓', name: '學院', res: 'sci',  bonus: 2, favored: ['urban'] },
+    theater: { icon: '🎭', name: '劇場', res: 'cult', bonus: 2, favored: ['forest', 'island'] }
+  };
+  var EVENTS = [
+    { text: '🌾 大豐收！糧倉滿溢，糧食 +20', apply: function (g) { g.food += 20; } },
+    { text: '🐫 商隊來訪，貿易繁榮，金幣 +25', apply: function (g) { g.gold += 25; } },
+    { text: '🧑‍🎓 學者來訪，帶來新知，科技 +15', apply: function (g) { g.sci += 15; } },
+    { text: '🎶 藝術節慶典，全城歡騰，文化 +15', apply: function (g) { g.cult += 15; } },
+    { text: '🌋 地震！修繕受損設施，金幣 -15', apply: function (g) { g.gold = Math.max(0, g.gold - 15); } },
+    { text: '😷 疫情蔓延，糧食 -10', apply: function (g) { g.food = Math.max(0, g.food - 10); } }
+  ];
+
+  var G = null;
+  var hexById = {};
+  hexes.forEach(function (h) { hexById[h.id] = h; });
+
+  function newGame() {
+    return {
+      active: true, over: false, turn: 1, actions: ACTIONS_PER_TURN,
+      gold: 100, food: 0, sci: 0, cult: 0,
+      cities: {}, improvements: {},
+      earned: { food: 0, gold: 0, sci: 0, cult: 0 },
+      selectedHex: null, lastEvent: ''
+    };
+  }
+  function regionName(h) { return h[REGION_KEY]; }
+  function hexYield(h) {
+    var y = (DATA[regionName(h)] || {}).yields || { food: 1, gold: 1, sci: 1, cult: 1 };
+    var m = TERRAIN_MULT[h.t] || { food: 1, gold: 1, sci: 1, cult: 1 };
+    return {
+      food: Math.max(0, Math.round(y.food * m.food)),
+      gold: Math.max(0, Math.round(y.gold * m.gold)),
+      sci: Math.max(0, Math.round(y.sci * m.sci)),
+      cult: Math.max(0, Math.round(y.cult * m.cult))
+    };
+  }
+  function neighborsOf(h) {
+    var out = [];
+    for (var i = 0; i < 6; i++) { var nb = getNeighbor(h, i); if (nb) out.push(nb); }
+    return out;
+  }
+  function isTerritory(h) {
+    if (!G) return false;
+    if (G.cities[h.id]) return true;
+    return neighborsOf(h).some(function (nb) { return !!G.cities[nb.id]; });
+  }
+  function cityCount() { return G ? Object.keys(G.cities).length : 0; }
+  function impCount() { return G ? Object.keys(G.improvements).length : 0; }
+  function score() {
+    if (!G) return 0;
+    var e = G.earned;
+    return (e.food + e.gold + e.sci + e.cult) + cityCount() * 50 + impCount() * 15;
+  }
+  function production() {
+    var p = { food: 0, gold: 0, sci: 0, cult: 0 };
+    if (!G) return p;
+    Object.keys(G.cities).forEach(function (id) {
+      var y = hexYield(hexById[+id]);
+      p.food += y.food * 2; p.gold += y.gold * 2; p.sci += y.sci * 2; p.cult += y.cult * 2;
+    });
+    Object.keys(G.improvements).forEach(function (id) {
+      var imp = IMPROVEMENTS[G.improvements[id]];
+      var h = hexById[+id];
+      p[imp.res] += imp.bonus + (imp.favored.indexOf(h.t) >= 0 ? 1 : 0);
+    });
+    return p;
+  }
+  function rankFor(s) {
+    if (s >= 2000) return '🏆 傳奇帝國';
+    if (s >= 1200) return '👑 文明先驅';
+    if (s >= 700) return '⚔️ 地方霸主';
+    if (s >= 350) return '🌱 新興城邦';
+    return '🐣 見習領主';
+  }
+
+  /* ---------------- DOM: HUD, toast, modal, inspector panel ---------------- */
+  function mkEl(tag, cssText) {
+    var d = document.createElement(tag);
+    if (cssText) d.style.cssText = cssText;
+    return d;
+  }
+  var hud = mkEl('div', 'position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:45;display:none;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:rgba(7,17,31,0.95);border:1px solid rgba(234,179,8,0.45);box-shadow:0 8px 30px rgba(0,0,0,0.5);font-size:13px;color:#e2e8f0;white-space:nowrap;max-width:calc(100vw - 16px);overflow-x:auto;');
+  hud.id = 'gameHud';
+  document.body.appendChild(hud);
+
+  var toastEl = mkEl('div', 'position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:61;display:none;background:rgba(15,23,42,0.95);border:1px solid rgba(234,179,8,0.5);color:#fef08a;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.5);max-width:calc(100vw - 32px);text-align:center;');
+  toastEl.id = 'gameToast';
+  document.body.appendChild(toastEl);
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.style.display = 'none'; }, 2800);
+  }
+
+  var modal = mkEl('div', 'position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(2,6,16,0.72);padding:16px;');
+  modal.id = 'gameModal';
+  modal.innerHTML = '<div class="civ-panel rounded-2xl max-w-md w-full p-5" id="gameModalCard" style="max-height:calc(100vh - 40px);overflow-y:auto;"></div>';
+  document.body.appendChild(modal);
+  var modalCard = document.getElementById('gameModalCard');
+  function showModal(html) { modalCard.innerHTML = html; modal.style.display = 'flex'; }
+  function hideModal() { modal.style.display = 'none'; }
+
+  var panel = mkEl('div', 'display:none;border:1px solid rgba(234,179,8,0.4);border-radius:12px;padding:10px 12px;background:rgba(234,179,8,0.07);');
+  panel.id = 'gamePanel';
+  var scrollEl = document.querySelector('#inspectorPanel .overflow-y-auto');
+  if (scrollEl) scrollEl.insertBefore(panel, scrollEl.firstChild);
+  else { var insp = document.getElementById('inspectorPanel'); if (insp) insp.appendChild(panel); }
+
+  function sfx() {
+    try { if (typeof playSelectSound === 'function' && (!state || !state.muted)) playSelectSound(); } catch (e) {}
+  }
+
+  /* ---------------- Rendering: HUD + inspector panel ---------------- */
+  var BTN_PRIMARY = 'px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition whitespace-nowrap';
+  var BTN_GHOST = 'px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 text-xs font-semibold transition whitespace-nowrap';
+  var BTN_DISABLED = 'px-2.5 py-1.5 rounded-lg bg-slate-800/50 border border-slate-700/50 text-slate-500 text-xs font-semibold whitespace-nowrap cursor-not-allowed';
+
+  function refreshHud() {
+    if (!G || !G.active || G.over) { hud.style.display = 'none'; return; }
+    var dots = '';
+    for (var i = 0; i < ACTIONS_PER_TURN; i++) dots += (i < G.actions) ? '●' : '○';
+    hud.innerHTML =
+      '<span class="font-bold text-amber-300">🎮 第 ' + G.turn + '/' + MAX_TURNS + ' 回合</span>' +
+      '<span>🌾 ' + G.food + '</span><span>🪙 ' + G.gold + '</span><span>🔬 ' + G.sci + '</span><span>🎭 ' + G.cult + '</span>' +
+      '<span class="text-yellow-300 font-bold">⭐ ' + score() + '</span>' +
+      '<span class="text-slate-300">行動 ' + dots + '</span>' +
+      '<button data-act="end" class="' + BTN_PRIMARY + '">⏭ 結束回合</button>' +
+      '<button data-act="quit" class="' + BTN_GHOST + '" title="離開經營模式">✕</button>';
+    hud.style.display = 'flex';
+  }
+
+  function impButton(h, key) {
+    var imp = IMPROVEMENTS[key];
+    var c = canBuildImp(h, key);
+    var favored = imp.favored.indexOf(h.t) >= 0;
+    var label = imp.icon + ' ' + imp.name + ' ' + IMP_COST + '🪙' + (favored ? ' ★+' + (imp.bonus + 1) : ' +' + imp.bonus);
+    if (!c.ok) return '<button class="' + BTN_DISABLED + '" title="' + c.why + '">' + label + '</button>';
+    return '<button data-imp="' + key + '" class="' + BTN_GHOST + '" title="' + (favored ? '適合此地形，產出 +3' : '產出 +2') + '">' + label + '</button>';
+  }
+
+  function refreshPanel() {
+    if (!G || !G.active || G.selectedHex == null) { panel.style.display = 'none'; return; }
+    var h = hexById[G.selectedHex];
+    if (!h) { panel.style.display = 'none'; return; }
+    var y = hexYield(h);
+    var ti = (typeof TERRAIN_INFO !== 'undefined' && TERRAIN_INFO[h.t]) ? TERRAIN_INFO[h.t].name : h.t;
+    var isCity = !!G.cities[h.id];
+    var terr = isTerritory(h);
+    var status = isCity ? '🏙️ 城市（每回合產出 ×2）' : (terr ? '🟡 領地（可建設）' : '⚪ 未佔領');
+    var imp = G.improvements[h.id];
+    var p = production();
+    var cityCheck = canBuildCity(h);
+    var cityBtn = cityCheck.ok
+      ? '<button data-act="city" class="' + BTN_PRIMARY + '">🏙️ 建城 ' + CITY_COST + '🪙</button>'
+      : '<button class="' + BTN_DISABLED + '" title="' + cityCheck.why + '">🏙️ 建城 ' + CITY_COST + '🪙</button>';
+    var html =
+      '<div class="text-xs font-bold text-amber-300 mb-1">🎮 經營模式 · ' + regionName(h) + '（' + ti + '）</div>' +
+      '<div class="text-xs text-slate-200">此格產出：🌾' + y.food + ' 🪙' + y.gold + ' 🔬' + y.sci + ' 🎭' + y.cult + '　' + status + '</div>' +
+      (imp ? '<div class="text-xs text-slate-300 mt-1">已有建設：' + IMPROVEMENTS[imp].icon + IMPROVEMENTS[imp].name + '</div>' : '') +
+      '<div class="flex flex-wrap gap-1.5 mt-2">' + cityBtn +
+      impButton(h, 'farm') + impButton(h, 'mine') + impButton(h, 'academy') + impButton(h, 'theater') + '</div>' +
+      '<div class="text-[11px] text-slate-400 mt-2">本回合預計產出：🌾+' + p.food + ' 🪙+' + p.gold + ' 🔬+' + p.sci + ' 🎭+' + p.cult +
+      (G.lastEvent ? '<br>📰 ' + G.lastEvent : '') + '</div>';
+    panel.innerHTML = html;
+    panel.style.display = 'block';
+  }
+
+  function refreshAll() { refreshHud(); refreshPanel(); }
+
+  /* ---------------- Actions ---------------- */
+  function canBuildCity(h) {
+    if (!G || !G.active || G.over) return { ok: false, why: '遊戲已結束' };
+    if (G.actions <= 0) return { ok: false, why: '本回合行動點已用完，請結束回合' };
+    if (G.cities[h.id]) return { ok: false, why: '這裡已經有城市' };
+    if (G.gold < CITY_COST) return { ok: false, why: '金幣不足（建城需要 ' + CITY_COST + ' 🪙）' };
+    return { ok: true };
+  }
+  function buildCity(h) {
+    var c = canBuildCity(h);
+    if (!c.ok) { toast(c.why); return; }
+    G.gold -= CITY_COST; G.actions -= 1;
+    G.cities[h.id] = { hexId: h.id, name: regionName(h) };
+    toast('🏙️ 在' + regionName(h) + '建立城市！周圍 6 格成為領地');
+    sfx(); refreshAll();
+  }
+  function canBuildImp(h, key) {
+    if (!G || !G.active || G.over) return { ok: false, why: '遊戲已結束' };
+    if (G.actions <= 0) return { ok: false, why: '本回合行動點已用完，請結束回合' };
+    if (G.cities[h.id]) return { ok: false, why: '城市格不能再蓋建設' };
+    if (G.improvements[h.id]) return { ok: false, why: '此格已有建設' };
+    if (!isTerritory(h)) return { ok: false, why: '只能在城市周圍的領地建設（先在附近建城）' };
+    if (G.gold < IMP_COST) return { ok: false, why: '金幣不足（建設需要 ' + IMP_COST + ' 🪙）' };
+    return { ok: true };
+  }
+  function buildImp(h, key) {
+    var c = canBuildImp(h, key);
+    if (!c.ok) { toast(c.why); return; }
+    var imp = IMPROVEMENTS[key];
+    G.gold -= IMP_COST; G.actions -= 1;
+    G.improvements[h.id] = key;
+    var bonus = imp.bonus + (imp.favored.indexOf(h.t) >= 0 ? 1 : 0);
+    toast(imp.icon + imp.name + '落成！每回合 +' + bonus + ' ' + imp.name);
+    sfx(); refreshAll();
+  }
+  function endTurn() {
+    if (!G || !G.active || G.over) return;
+    var p = production();
+    G.food += p.food; G.gold += p.gold; G.sci += p.sci; G.cult += p.cult;
+    G.earned.food += p.food; G.earned.gold += p.gold; G.earned.sci += p.sci; G.earned.cult += p.cult;
+    var evt = '';
+    if (Math.random() < 0.35) {
+      var e = EVENTS[Math.floor(Math.random() * EVENTS.length)];
+      e.apply(G);
+      evt = e.text;
+    }
+    G.lastEvent = evt;
+    if (G.turn >= MAX_TURNS) {
+      G.over = true;
+      refreshAll();
+      showGameOver();
+      return;
+    }
+    G.turn += 1;
+    G.actions = ACTIONS_PER_TURN;
+    toast('⏭ 第 ' + G.turn + ' 回合開始' + (evt ? ' · ' + evt : ''));
+    sfx(); refreshAll();
+  }
+
+  /* ---------------- Modals ---------------- */
+  function showIntro() {
+    showModal(
+      '<h2 class="text-lg font-black text-amber-300">🎮 文明經營模式</h2>' +
+      '<p class="text-sm text-slate-300 mt-2">在 ' + MAX_TURNS + ' 回合內，運用' + REGION_NAME + '各' + UNIT + '的真實數據，打造最強文明！</p>' +
+      '<ul class="text-sm text-slate-200 mt-3 space-y-1.5 list-none">' +
+      '<li>🏙️ 點任意六角格，花 <b class="text-amber-300">' + CITY_COST + ' 🪙</b> 建城，城市每回合產出該格資源 <b>×2</b>，周圍 6 格成為領地</li>' +
+      '<li>🌾 在領地上花 <b class="text-amber-300">' + IMP_COST + ' 🪙</b> 蓋農場／礦場／學院／劇場，蓋在適合的地形上產出 <b>+3</b>，否則 +2</li>' +
+      '<li>⏭ 每回合有 <b>' + ACTIONS_PER_TURN + ' 個行動點</b>，結束回合結算產出，還可能遇到隨機事件</li>' +
+      '<li>⭐ 分數 = 累積資源 + 城市 ×50 + 建設 ×15</li>' +
+      '</ul>' +
+      '<div class="flex gap-2 mt-4">' +
+      '<button data-act="start" class="' + BTN_PRIMARY + ' flex-1 !py-2 !text-sm">▶ 開始遊戲</button>' +
+      '<button data-act="cancel" class="' + BTN_GHOST + ' !py-2 !text-sm">先逛逛</button>' +
+      '</div>'
+    );
+  }
+  function showGameOver() {
+    var s = score();
+    var e = G.earned;
+    showModal(
+      '<h2 class="text-lg font-black text-amber-300">🏁 ' + MAX_TURNS + ' 回合結束！</h2>' +
+      '<p class="text-2xl font-black text-yellow-300 mt-2">⭐ 總分 ' + s + '</p>' +
+      '<p class="text-base font-bold text-slate-100 mt-1">' + rankFor(s) + '</p>' +
+      '<div class="text-sm text-slate-200 mt-3 space-y-1">' +
+      '<div>🏙️ 城市 ' + cityCount() + ' 座 · 🔨 建設 ' + impCount() + ' 項</div>' +
+      '<div>累積資源：🌾 ' + e.food + '　🪙 ' + e.gold + '　🔬 ' + e.sci + '　🎭 ' + e.cult + '</div>' +
+      '<div class="text-xs text-slate-400">分數 = 累積資源 ' + (e.food + e.gold + e.sci + e.cult) + ' + 城市 ×50 + 建設 ×15</div>' +
+      '</div>' +
+      '<div class="flex gap-2 mt-4">' +
+      '<button data-act="again" class="' + BTN_PRIMARY + ' flex-1 !py-2 !text-sm">🔄 再玩一次</button>' +
+      '<button data-act="close" class="' + BTN_GHOST + ' !py-2 !text-sm">✕ 回到地圖</button>' +
+      '</div>'
+    );
+  }
+
+  /* ---------------- Game flow ---------------- */
+  function startGame() {
+    G = newGame();
+    hideModal();
+    refreshAll();
+    toast('🎮 經營模式開始！點一個六角格來建城');
+    sfx();
+  }
+  function quitGame() {
+    G = null;
+    hideModal();
+    refreshAll();
+    toast('已離開經營模式');
+  }
+
+  /* ---------------- Canvas overlay (wrapped around the page render) ---------------- */
+  function drawGameOverlay() {
+    if (!G || !G.active) return;
+    ctx.save();
+    ctx.translate(state.camera.x, state.camera.y);
+    ctx.scale(state.camera.scale, state.camera.scale);
+    var invS = 1 / state.camera.scale;
+    hexes.forEach(function (h) {
+      if (!isTerritory(h)) return;
+      drawHexPath(h.wx, h.wy, h.wr);
+      ctx.fillStyle = G.cities[h.id] ? 'rgba(234,179,8,0.18)' : 'rgba(234,179,8,0.07)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(234,179,8,0.55)';
+      ctx.lineWidth = 1.2 * invS;
+      ctx.stroke();
+    });
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    Object.keys(G.cities).forEach(function (id) {
+      var h = hexById[+id];
+      ctx.font = (h.wr * 1.05) + 'px "Noto Sans TC", sans-serif';
+      ctx.fillText('🏙️', h.wx, h.wy - h.wr * 0.1);
+    });
+    Object.keys(G.improvements).forEach(function (id) {
+      var h = hexById[+id];
+      var imp = IMPROVEMENTS[G.improvements[id]];
+      ctx.font = (h.wr * 0.7) + 'px "Noto Sans TC", sans-serif';
+      ctx.fillText(imp.icon, h.wx, h.wy + h.wr * 0.45);
+    });
+    if (G.selectedHex != null) {
+      var sh = hexById[G.selectedHex];
+      if (sh) {
+        drawHexPath(sh.wx, sh.wy, sh.wr * 1.03);
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.5 * invS;
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  var __origRender = render;
+  window.render = function (ts) { __origRender(ts); drawGameOverlay(); };
+
+  /* ---------------- Events ---------------- */
+  var downX = 0, downY = 0;
+  canvas.addEventListener('pointerdown', function (e) { downX = e.clientX; downY = e.clientY; });
+  canvas.addEventListener('pointerup', function (e) {
+    if (!G || !G.active) return;
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+    var h = findHexAtScreen(e.clientX, e.clientY);
+    if (!h) return;
+    G.selectedHex = h.id;
+    sfx();
+    refreshPanel();
+  });
+  hud.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'end') endTurn();
+    else if (act === 'quit') quitGame();
+  });
+  panel.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act],[data-imp]');
+    if (!b || !G || !G.active || G.selectedHex == null) return;
+    var h = hexById[G.selectedHex];
+    if (!h) return;
+    if (b.getAttribute('data-act') === 'city') buildCity(h);
+    else if (b.getAttribute('data-imp')) buildImp(h, b.getAttribute('data-imp'));
+  });
+  modal.addEventListener('click', function (e) {
+    if (e.target === modal) { hideModal(); return; }
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'start' || act === 'again') startGame();
+    else if (act === 'close' || act === 'cancel') hideModal();
+  });
+  var btnGame = document.getElementById('btnGame');
+  if (btnGame) btnGame.addEventListener('click', function () {
+    if (G && G.active) quitGame();
+    else showIntro();
+  });
+  /* Pause the Taiwan HUD while the US iframe is in front (TW page only). */
+  var btnUS = document.getElementById('btnRegionUS');
+  var btnTW = document.getElementById('btnRegionTW');
+  if (btnUS) btnUS.addEventListener('click', function () { if (G && G.active && !G.over) hud.style.display = 'none'; });
+  if (btnTW) btnTW.addEventListener('click', function () { if (G && G.active && !G.over) hud.style.display = 'flex'; });
+
+  window.CivGame = { start: startGame, quit: quitGame, state: function () { return G; } };
+})();
+
 </script>
 </body>
 </html>
