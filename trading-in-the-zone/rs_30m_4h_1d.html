@@ -247,6 +247,19 @@
                 class="w-full bg-[#14171f] border border-[#2c3344] rounded-lg px-2 py-1 text-xs font-mono-num text-[#e6edf3] focus:outline-none focus:border-cyan-500" />
             </div>
           </div>
+
+          <!-- Stock Proxy URL (Scheme A: Cloudflare Worker) -->
+          <div class="border-t border-[#262b38] pt-2.5 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="text-[11px] text-[#8b949e]" for="inputStockProxyUrl">台美股 Proxy 網址 (方案 A)</label>
+              <span id="proxyStatusBadge" class="text-[10px] font-mono-num text-[#6e7688]">未設定</span>
+            </div>
+            <input id="inputStockProxyUrl" type="url" placeholder="https://rs-stock-proxy.xxx.workers.dev"
+              class="w-full bg-[#14171f] border border-[#2c3344] rounded-lg px-2 py-1 text-[11px] font-mono-num text-[#e6edf3] focus:outline-none focus:border-cyan-500" />
+            <div class="text-[10px] text-[#6e7688] leading-snug">
+              部署 <code class="text-cyan-300">cf_stock_proxy_worker.js</code> 後貼入網址，即可即時掃 TWSE / TPEX / 美股。
+            </div>
+          </div>
         </div>
       </div>
 
@@ -500,11 +513,21 @@
     const STORAGE_SETTINGS_KEY = 'rs_tv_scanner_settings_v3';
     const REMOTE_WATCHLIST_URL = './watchlists.json';
 
-    function getVolMAPeriod(tf) {
-      if (tf === '30m') return 48; // 24 hours of 30m bars
-      if (tf === '1h') return 24;  // 24 hours of 1h bars
-      if (tf === '4h') return 6;   // 24 hours of 4h bars
-      return 20;                   // 1d -> 20-day MA
+    function getVolMAPeriod(tf, assetType = 'crypto') {
+      if (assetType === 'tw_stock') {
+        if (tf === '30m') return 9;  // 台股每日 4.5 小時 ≈ 9 根 30M
+        if (tf === '1h') return 5;   // 台股每日 ≈ 5 根 1H
+        return 20;
+      }
+      if (assetType === 'us_stock') {
+        if (tf === '30m') return 13; // 美股每日 6.5 小時 = 13 根 30M
+        if (tf === '1h') return 7;   // 美股每日 ≈ 7 根 1H
+        return 20;
+      }
+      if (tf === '30m') return 48;   // 加密貨幣 24 小時 = 48 根 30M
+      if (tf === '1h') return 24;    // 加密貨幣 24 小時 = 24 根 1H
+      if (tf === '4h') return 6;     // 加密貨幣 24 小時 = 6 根 4H
+      return 20;
     }
 
     const CATEGORY_COLORS = [
@@ -599,6 +622,22 @@
         isCustom: false,
         note: '可透過 sync_tv_watchlists.py 自動同步，或點「貼上清單 → 覆蓋目前清單」匯入',
         categories: []
+      },
+      {
+        id: 'preset_stocks_demo',
+        name: '台美股測試清單 (方案A)',
+        createdAt: '2026-12-02',
+        isCustom: false,
+        categories: [
+          {
+            name: '台股指標',
+            symbols: ['TWSE:2330', 'TWSE:2454', 'TWSE:2308', 'TPEX:8299']
+          },
+          {
+            name: '美股指標',
+            symbols: ['NASDAQ:NVDA', 'NYSE:TSM', 'NASDAQ:PLTR', 'NASDAQ:TSLA']
+          }
+        ]
       }
     ];
 
@@ -633,7 +672,8 @@
         showVolMA: true,
         showSuddenVol: true,
         mult1: 2.5,
-        mult2: 5.0
+        mult2: 5.0,
+        stockProxyUrl: ''
       }
     };
 
@@ -835,17 +875,57 @@
 
     function normalizeSymbol(raw) {
       const clean = String(raw || '').trim().toUpperCase();
-      const parts = clean.includes(':') ? clean.split(':') : ['', clean];
-      const sym = parts[1] || parts[0];
-      const isPerp = sym.endsWith('.P');
-      const apiSymbol = isPerp ? sym.slice(0, -2) : sym;
-      const shortLabel = apiSymbol.replace(/USDT$/, '').replace(/USDC$/, '');
+      const hasColon = clean.includes(':');
+      const exchange = hasColon ? clean.split(':')[0] : '';
+      const sym = hasColon ? clean.split(':')[1] : clean;
+
+      const CRYPTO_EXCHANGES = new Set(['BINANCE', 'BYBIT', 'OKX', 'GATE', 'MEXC', 'BITGET', 'COINBASE', 'KRAKEN']);
+      const US_EXCHANGES = new Set(['NASDAQ', 'NYSE', 'AMEX', 'ARCA', 'BATS', 'OTC', 'CBOE']);
+
+      const isCrypto = CRYPTO_EXCHANGES.has(exchange) || /USDT(\.P)?$|USDC(\.P)?$|BUSD(\.P)?$/.test(sym);
+      if (isCrypto) {
+        const isPerp = sym.endsWith('.P');
+        const apiSymbol = isPerp ? sym.slice(0, -2) : sym;
+        const shortLabel = apiSymbol.replace(/USDT$/, '').replace(/USDC$/, '');
+        return {
+          raw: clean,
+          assetType: 'crypto',
+          currency: 'USDT',
+          displaySymbol: sym,
+          apiSymbol,
+          yahooSymbol: '',
+          shortLabel: shortLabel || apiSymbol,
+          defaultMarket: isPerp ? 'BN-FUT' : 'BN-SPOT'
+        };
+      }
+
+      const isTwExchange = exchange === 'TWSE' || exchange === 'TPEX';
+      const isTwCode = !exchange && /^\d{4,6}[A-Z]?$/.test(sym);
+      if (isTwExchange || isTwCode) {
+        const suffix = exchange === 'TPEX' ? '.TWO' : '.TW';
+        return {
+          raw: clean,
+          assetType: 'tw_stock',
+          currency: 'TWD',
+          displaySymbol: sym,
+          apiSymbol: `${sym}${suffix}`,
+          yahooSymbol: `${sym}${suffix}`,
+          shortLabel: sym,
+          defaultMarket: exchange || 'TWSE'
+        };
+      }
+
+      // Default to US stock (NASDAQ / NYSE / AMEX / etc.)
+      const yahooSym = sym.replace(/\./g, '-');
       return {
         raw: clean,
+        assetType: 'us_stock',
+        currency: 'USD',
         displaySymbol: sym,
-        apiSymbol,
-        shortLabel: shortLabel || apiSymbol,
-        defaultMarket: isPerp ? 'BN-FUT' : 'BN-SPOT'
+        apiSymbol: yahooSym,
+        yahooSymbol: yahooSym,
+        shortLabel: sym,
+        defaultMarket: US_EXCHANGES.has(exchange) ? exchange : (exchange || 'US')
       };
     }
 
@@ -870,10 +950,10 @@
     }
 
     // =========================================================================
-    // 4. Binance Market Data Fetching & Formatting
+    // 4. Market Data Fetching (Binance Crypto + Cloudflare Worker Stocks)
     // =========================================================================
     async function fetchKlinesFromBinance(apiSymbol, tf, force = false) {
-      const cacheKey = `${apiSymbol}_${tf}`;
+      const cacheKey = `crypto_${apiSymbol}_${tf}`;
       if (!force && state.klineCache.has(cacheKey)) {
         return state.klineCache.get(cacheKey);
       }
@@ -899,16 +979,65 @@
               volume: parseFloat(k[5]),
               quoteVolume: parseFloat(k[7])
             }));
-            return { market: ep.market, candles, error: null };
+            return { market: ep.market, currency: 'USDT', candles, error: null };
           } catch (e) {
             // Try fallback endpoint
           }
         }
-        return { market: 'N/A', candles: [], error: '無法取得 Binance K 線資料' };
+        return { market: 'N/A', currency: 'USDT', candles: [], error: '無法取得 Binance K 線資料' };
       });
 
       state.klineCache.set(cacheKey, result);
       return result;
+    }
+
+    async function fetchKlinesFromStockProxy(item, tf, force = false) {
+      const proxyBase = (state.settings.stockProxyUrl || '').trim().replace(/\/+$/, '');
+      if (!proxyBase) {
+        return {
+          market: item.defaultMarket,
+          currency: item.currency,
+          candles: [],
+          error: '請先點上方 ⚙ 填入台美股 Worker 網址'
+        };
+      }
+
+      const cacheKey = `stock_${item.yahooSymbol}_${tf}`;
+      if (!force && state.klineCache.has(cacheKey)) {
+        return state.klineCache.get(cacheKey);
+      }
+
+      const result = await enqueueFetch(async () => {
+        try {
+          const url = `${proxyBase}/?symbol=${encodeURIComponent(item.yahooSymbol)}&interval=${encodeURIComponent(tf)}`;
+          const resp = await fetch(url);
+          if (!resp.ok) {
+            return { market: item.defaultMarket, currency: item.currency, candles: [], error: `Proxy HTTP ${resp.status}` };
+          }
+          const data = await resp.json();
+          if (!data || !data.ok || !Array.isArray(data.candles) || data.candles.length === 0) {
+            return { market: item.defaultMarket, currency: item.currency, candles: [], error: data?.error || '查無台美股資料' };
+          }
+          return {
+            market: data.market || item.defaultMarket,
+            currency: data.currency || item.currency,
+            candles: data.candles,
+            error: null
+          };
+        } catch (err) {
+          return { market: item.defaultMarket, currency: item.currency, candles: [], error: '無法連線到 Worker Proxy' };
+        }
+      });
+
+      state.klineCache.set(cacheKey, result);
+      return result;
+    }
+
+    function fetchKlinesForItem(item, tf, force = false) {
+      if (item.assetType === 'crypto') {
+        return fetchKlinesFromBinance(item.apiSymbol, tf, force);
+      }
+      return fetchKlinesFromStockProxy(item, tf, force);
     }
 
     function formatPrice(p) {
@@ -940,13 +1069,21 @@
       return `${mm}/${dd} ${hh}:${mi}`;
     }
 
-    function calc24hQuoteVolume(results, activeTfs) {
-      const priority = [
-        { tf: '1h', bars: 24 },
-        { tf: '30m', bars: 48 },
-        { tf: '4h', bars: 6 },
-        { tf: '1d', bars: 1 }
-      ];
+    function calc24hQuoteVolume(results, activeTfs, assetType = 'crypto') {
+      const priority = assetType === 'crypto'
+        ? [
+            { tf: '1h', bars: 24 },
+            { tf: '30m', bars: 48 },
+            { tf: '4h', bars: 6 },
+            { tf: '1d', bars: 1 }
+          ]
+        : [
+            { tf: '1d', bars: 1 },
+            { tf: '1h', bars: assetType === 'tw_stock' ? 5 : 7 },
+            { tf: '30m', bars: assetType === 'tw_stock' ? 9 : 13 },
+            { tf: '4h', bars: 2 }
+          ];
+
       for (const p of priority) {
         const idx = activeTfs.indexOf(p.tf);
         if (idx >= 0 && results[idx] && !results[idx].error && results[idx].candles.length > 0) {
@@ -1107,7 +1244,7 @@
       const ma30All = computeMA(closes, 30, maType);
       const ma45All = computeMA(closes, 45, maType);
       const ma60All = computeMA(closes, 60, maType);
-      const volMAPeriod = getVolMAPeriod(tf);
+      const volMAPeriod = getVolMAPeriod(tf, item.assetType);
       const volMAAll = computeMA(qVols, volMAPeriod, 'SMA');
       const spikeFlagsAll = computeSuddenVolumeFlags(allCandles, state.settings.mult1, state.settings.mult2);
 
@@ -1551,7 +1688,7 @@
         }
       });
 
-      const results = await Promise.all(activeTfs.map(tf => fetchKlinesFromBinance(item.apiSymbol, tf, force)));
+      const results = await Promise.all(activeTfs.map(tf => fetchKlinesForItem(item, tf, force)));
       let maxSpikeRatio = 0;
       let spikeTfs = [];
 
@@ -1589,15 +1726,18 @@
           priceEl.className = `text-xs font-mono-num px-2 py-0.5 rounded ${
             pct >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'
           }`;
-          priceEl.textContent = `$${formatPrice(last.close)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+          const pricePrefix = (valid.currency || item.currency) === 'TWD' ? 'NT$' : '$';
+          priceEl.textContent = `${pricePrefix}${formatPrice(last.close)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
         }
 
-        const vol24h = calc24hQuoteVolume(results, activeTfs);
+        const vol24h = calc24hQuoteVolume(results, activeTfs, item.assetType);
         const volEl = card.querySelector('[data-vol-badge]');
         if (volEl && vol24h !== null) {
+          const curLabel = valid.currency || item.currency || 'USDT';
+          const volPrefix = item.assetType === 'crypto' ? '24H量' : '日成交額';
           volEl.classList.remove('hidden');
-          volEl.textContent = `24H量 ${formatVolume(vol24h)} USDT`;
-          volEl.title = `近 24 小時即時成交額：${Math.round(vol24h).toLocaleString()} USDT`;
+          volEl.textContent = `${volPrefix} ${formatVolume(vol24h)} ${curLabel}`;
+          volEl.title = `估算成交額：${Math.round(vol24h).toLocaleString()} ${curLabel}`;
         }
       }
 
@@ -1801,7 +1941,7 @@
         </div>
       `).join('');
 
-      const results = await Promise.all(activeTfs.map(tf => fetchKlinesFromBinance(item.apiSymbol, tf)));
+      const results = await Promise.all(activeTfs.map(tf => fetchKlinesForItem(item, tf)));
       const valid = results.find(r => r && !r.error && r.candles.length > 0);
       const priceInfo = document.getElementById('lbPriceInfo');
       const volInfo = document.getElementById('lbVolInfo');
@@ -1815,15 +1955,18 @@
         const last = refC[refC.length - 1];
         const prev = refC[refC.length - 2] || last;
         const pct = prev.close ? ((last.close - prev.close) / prev.close) * 100 : 0;
+        const curLabel = valid.currency || item.currency || 'USDT';
+        const pricePrefix = curLabel === 'TWD' ? 'NT$' : '$';
         priceInfo.className = `text-xs font-mono-num px-2 py-0.5 rounded ${
           pct >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'
         }`;
-        priceInfo.textContent = `$${formatPrice(last.close)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+        priceInfo.textContent = `${pricePrefix}${formatPrice(last.close)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
 
-        const vol24h = calc24hQuoteVolume(results, activeTfs);
+        const vol24h = calc24hQuoteVolume(results, activeTfs, item.assetType);
         if (vol24h !== null) {
+          const volPrefix = item.assetType === 'crypto' ? '24H量' : '日成交額';
           volInfo.classList.remove('hidden');
-          volInfo.textContent = `24H量 ${formatVolume(vol24h)} USDT`;
+          volInfo.textContent = `${volPrefix} ${formatVolume(vol24h)} ${curLabel}`;
         } else {
           volInfo.classList.add('hidden');
         }
@@ -1900,6 +2043,17 @@
       document.getElementById('chkSuddenVol').checked = s.showSuddenVol;
       document.getElementById('inputMult1').value = s.mult1;
       document.getElementById('inputMult2').value = s.mult2;
+
+      const proxyInput = document.getElementById('inputStockProxyUrl');
+      const proxyBadge = document.getElementById('proxyStatusBadge');
+      if (proxyInput) proxyInput.value = s.stockProxyUrl || '';
+      if (proxyBadge) {
+        const hasProxy = !!(s.stockProxyUrl && s.stockProxyUrl.trim());
+        proxyBadge.textContent = hasProxy ? '已設定' : '未設定';
+        proxyBadge.className = hasProxy
+          ? 'text-[10px] font-mono-num text-emerald-400'
+          : 'text-[10px] font-mono-num text-[#6e7688]';
+      }
     }
 
     let toastTimer = null;
@@ -2064,12 +2218,18 @@
         }
       });
 
-      // Watchlist Select
-      document.getElementById('watchlistSelect').addEventListener('change', e => {
-        state.activeListId = e.target.value;
-        state.activeCategory = 'ALL';
+      // Stock Proxy URL Input (Cloudflare Worker)
+      document.getElementById('inputStockProxyUrl').addEventListener('change', e => {
+        state.settings.stockProxyUrl = e.target.value.trim().replace(/\/+$/, '');
+        saveSettings();
+        syncSettingsUI();
+        // Clear cached stock results and reload
+        for (const k of Array.from(state.klineCache.keys())) {
+          if (k.startsWith('stock_')) state.klineCache.delete(k);
+        }
         state.loadedCards.clear();
         state.suddenCardsMap.clear();
+        showToast(state.settings.stockProxyUrl ? '已儲存台美股 Proxy 網址，重新載入中...' : '已清除台美股 Proxy 網址');
         renderAllCardsView();
       });
 
@@ -2077,11 +2237,19 @@
       document.getElementById('layoutToggleBtn').addEventListener('click', () => {
         state.layoutCols = state.layoutCols === 3 ? 2 : 3;
         syncSettingsUI();
-        const gridCls = getCardGridClass();
         document.querySelectorAll('[data-chart-grid]').forEach(g => {
-          g.className = gridCls;
+          g.className = getCardGridClass();
         });
         setTimeout(redrawAllVisibleCanvases, 60);
+      });
+
+      // Watchlist Select Switch
+      document.getElementById('watchlistSelect').addEventListener('change', e => {
+        state.activeListId = e.target.value;
+        state.activeCategory = 'ALL';
+        state.loadedCards.clear();
+        state.suddenCardsMap.clear();
+        renderAllCardsView();
       });
 
       // Reload Market Data
