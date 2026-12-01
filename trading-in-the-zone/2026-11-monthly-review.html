@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>2026-11-30｜2026 年 11 月交易月度檢討報告 — 交易心流｜Trading in the Zone</title>
+<style>
+  :root {
+    --bg: #111317;
+    --surface: #181c22;
+    --surface-2: #1f242c;
+    --border: #2a313c;
+    --text: #e4e8ef;
+    --text-muted: #98a2b3;
+    --accent-green: #4ade80;
+    --accent-yellow: #fde047;
+    --accent-blue: #60a5fa;
+    --accent-orange: #fb923c;
+    --accent-red: #f87171;
+    --accent-purple: #c084fc;
+    --box-blue-bg: rgba(59, 130, 246, 0.10);
+    --box-blue-bd: rgba(96, 165, 250, 0.35);
+    --box-yellow-bg: rgba(234, 179, 8, 0.10);
+    --box-yellow-bd: rgba(253, 224, 71, 0.35);
+    --box-orange-bg: rgba(249, 115, 22, 0.10);
+    --box-orange-bd: rgba(251, 146, 60, 0.35);
+    --box-green-bg: rgba(34, 197, 94, 0.10);
+    --box-green-bd: rgba(74, 222, 128, 0.35);
+    --box-red-bg: rgba(239, 68, 68, 0.10);
+    --box-red-bd: rgba(248, 113, 113, 0.35);
+    --box-purple-bg: rgba(168, 85, 247, 0.10);
+    --box-purple-bd: rgba(192, 132, 252, 0.35);
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+  [data-theme="light"] {
+    --bg: #FDF9E7;
+    --surface: #ffffff;
+    --surface-2: #f3f0e6;
+    --border: #e2ddd0;
+    --text: #1e2430;
+    --text-muted: #5a6475;
+    --accent-green: #15803d;
+    --accent-yellow: #a16207;
+    --accent-blue: #1d4ed8;
+    --accent-orange: #c2410c;
+    --accent-red: #b91c1c;
+    --accent-purple: #7e22ce;
+    --box-blue-bg: #eff6ff;
+    --box-blue-bd: #93c5fd;
+    --box-yellow-bg: #fefce8;
+    --box-yellow-bd: #fde047;
+    --box-orange-bg: #fff7ed;
+    --box-orange-bd: #fdba74;
+    --box-green-bg: #f0fdf4;
+    --box-green-bd: #86efac;
+    --box-red-bg: #fef2f2;
+    --box-red-bd: #fca5a5;
+    --box-purple-bg: #faf5ff;
+    --box-purple-bd: #d8b4fe;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    font-size: 16px;
+  }
+
+  /* Header */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .header-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    flex-direction: column;
+  }
+  .brand-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent-green);
+    letter-spacing: 0.02em;
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .btn:hover { border-color: var(--accent-green); }
+
+  /* Layout */
+  .layout {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 20px 64px;
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+
+  /* Sidebar TOC */
+  .toc-sidebar {
+    position: sticky;
+    top: 78px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .toc-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent-green);
+    margin: 0 0 10px;
+    letter-spacing: 0.04em;
+  }
+  .toc-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .toc-list a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 13.5px;
+    display: block;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .toc-list a:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  /* Mobile TOC */
+  .mobile-toc {
+    display: none;
+    margin-bottom: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+  }
+  .mobile-toc summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--accent-green);
+    font-size: 14px;
+  }
+
+  /* Main article */
+  .article-hero {
+    margin-bottom: 26px;
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 12.5px;
+  }
+  .tag {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+  .tag.highlight {
+    color: var(--accent-green);
+    border-color: var(--box-green-bd);
+    background: var(--box-green-bg);
+  }
+  h1 {
+    font-size: clamp(24px, 3.2vw, 34px);
+    line-height: 1.3;
+    margin: 0 0 10px;
+    letter-spacing: -0.01em;
+  }
+  .hero-lead {
+    color: var(--text-muted);
+    margin: 0;
+    font-size: 15.5px;
+  }
+
+  section {
+    margin-bottom: 34px;
+    scroll-margin-top: 84px;
+  }
+  h2 {
+    font-size: 21px;
+    margin: 0 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--accent-green);
+  }
+  h3 {
+    font-size: 16.5px;
+    margin: 18px 0 10px;
+    color: var(--accent-yellow);
+  }
+
+  /* Cards & Callouts */
+  .tldr-box {
+    background: var(--box-blue-bg);
+    border: 1px solid var(--box-blue-bd);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .mini-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .mini-card .mc-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--accent-green);
+    margin-bottom: 6px;
+  }
+  .mini-card .mc-val {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--accent-yellow);
+    margin-bottom: 4px;
+  }
+  .mini-card p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+
+  .callout {
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+  }
+  .callout-blue { background: var(--box-blue-bg); border-color: var(--box-blue-bd); }
+  .callout-yellow { background: var(--box-yellow-bg); border-color: var(--box-yellow-bd); }
+  .callout-orange { background: var(--box-orange-bg); border-color: var(--box-orange-bd); }
+  .callout-green { background: var(--box-green-bg); border-color: var(--box-green-bd); }
+  .callout-red { background: var(--box-red-bg); border-color: var(--box-red-bd); }
+  .callout-purple { background: var(--box-purple-bg); border-color: var(--box-purple-bd); }
+  .callout-title {
+    font-weight: 700;
+    margin-bottom: 6px;
+    font-size: 15.5px;
+  }
+  .callout ul, .callout ol { margin: 8px 0 0; padding-left: 20px; }
+  .callout li { margin-bottom: 6px; }
+
+  .hl-yellow { color: var(--accent-yellow); font-weight: 700; }
+  .hl-green { color: var(--accent-green); font-weight: 700; }
+  .hl-red { color: var(--accent-red); font-weight: 700; }
+
+  /* Tables */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    margin: 14px 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    min-width: 640px;
+  }
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--surface-2);
+    color: var(--accent-yellow);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  td a { color: var(--accent-blue); text-decoration: none; font-weight: 600; }
+  td a:hover { text-decoration: underline; }
+
+  /* SVG Chart Container */
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    margin: 16px 0;
+    box-shadow: var(--shadow);
+  }
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .chart-title { font-weight: 700; font-size: 15.5px; color: var(--accent-green); }
+  .chart-sub { font-size: 12.5px; color: var(--text-muted); }
+  .chart-svg-wrap { width: 100%; overflow-x: auto; }
+  svg { display: block; max-width: 100%; height: auto; }
+
+  /* Interactive Checklist */
+  .checklist-card {
+    background: var(--surface);
+    border: 1px solid var(--box-orange-bd);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin: 14px 0;
+  }
+  .cl-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .cl-progress {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent-yellow);
+    background: var(--box-yellow-bg);
+    border: 1px solid var(--box-yellow-bd);
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .cl-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .cl-item:hover { background: var(--surface-2); }
+  .cl-item input { margin-top: 4px; width: 17px; height: 17px; accent-color: var(--accent-green); cursor: pointer; }
+  .cl-item.done span { text-decoration: line-through; color: var(--text-muted); }
+
+  /* Memory hook */
+  .mantra {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--accent-yellow);
+    padding: 14px 18px;
+    border-left: 4px solid var(--accent-yellow);
+    background: var(--box-yellow-bg);
+    border-radius: 0 10px 10px 0;
+    margin-top: 12px;
+  }
+
+  .one-liner {
+    background: var(--box-green-bg);
+    border: 1px solid var(--box-green-bd);
+    border-radius: 14px;
+    padding: 20px 22px;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* Filter buttons */
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .filter-btn {
+    background: var(--surface-2);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .filter-btn.active {
+    background: var(--box-green-bg);
+    color: var(--accent-green);
+    border-color: var(--box-green-bd);
+    font-weight: 700;
+  }
+
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding-top: 18px; }
+    .toc-sidebar { display: none; }
+    .mobile-toc { display: block; }
+    .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .card-grid { grid-template-columns: 1fr; }
+    body { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-title">交易心流｜Trading in the Zone</span>
+        <span class="brand-sub">靜下雜念，專注當下</span>
+      </div>
+      <div class="header-actions">
+        <a class="btn" href="./">← 返回交易心流</a>
+        <a class="btn" href="https://app.notion.com/p/429976ce173f81e2b104d7ff6dae5b39?pvs=204" target="_blank" rel="noopener">Notion 原稿</a>
+        <button class="btn" id="themeToggle" type="button">切換淺色模式</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="toc-sidebar" aria-label="文章目錄">
+      <p class="toc-title">🧭 快速導航</p>
+      <ul class="toc-list">
+        <li><a href="#tldr">📌 TL;DR｜導讀卡</a></li>
+        <li><a href="#takeaways">🔴 核心交易觀念</a></li>
+        <li><a href="#metrics">🟡 關鍵數據與交易總表</a></li>
+        <li><a href="#charts">🔵 視覺化績效與回吐分析</a></li>
+        <li><a href="#background">🟢 績效背後的運作邏輯</a></li>
+        <li><a href="#practice">🟠 12 月實戰 SOP 檢核</a></li>
+        <li><a href="#pitfalls">⚠️ 重複踩坑對照表</a></li>
+        <li><a href="#mynotes">🟣 我的交易思考與未進場</a></li>
+        <li><a href="#memory">🧠 交易桌面記憶卡</a></li>
+        <li><a href="#takeaway-line">💡 一句話帶走</a></li>
+      </ul>
+    </aside>
+
+    <main>
+      <details class="mobile-toc">
+        <summary>🧭 快速導航（展開目錄）</summary>
+        <ul class="toc-list" style="margin-top:10px;">
+          <li><a href="#tldr">📌 TL;DR｜導讀卡</a></li>
+          <li><a href="#takeaways">🔴 核心交易觀念</a></li>
+          <li><a href="#metrics">🟡 關鍵數據與交易總表</a></li>
+          <li><a href="#charts">🔵 視覺化績效與回吐分析</a></li>
+          <li><a href="#background">🟢 績效背後的運作邏輯</a></li>
+          <li><a href="#practice">🟠 12 月實戰 SOP 檢核</a></li>
+          <li><a href="#pitfalls">⚠️ 重複踩坑對照表</a></li>
+          <li><a href="#mynotes">🟣 我的交易思考與未進場</a></li>
+          <li><a href="#memory">🧠 交易桌面記憶卡</a></li>
+          <li><a href="#takeaway-line">💡 一句話帶走</a></li>
+        </ul>
+      </details>
+
+      <div class="article-hero">
+        <div class="meta-row">
+          <span class="tag highlight">月度檢討</span>
+          <span class="tag">風險管理</span>
+          <span class="tag">交易心態</span>
+          <span class="tag">2026-11-30</span>
+          <span class="tag">30M／4H 多週期動能共振</span>
+          <span class="tag">樣本數：11 筆已平倉</span>
+        </div>
+        <h1>2026 年 11 月交易月度檢討報告</h1>
+        <p class="hero-lead">彙整 Notion「交易紀錄2026Q4」11 筆實戰交易與「喜歡的走勢｜未進場圖庫」6 筆觀察，將本月盈虧與覆盤轉化為 12 月可執行的交易紀律。</p>
+      </div>
+
+      <section id="tldr">
+        <h2>📌 TL;DR｜導讀卡</h2>
+        <div class="tldr-box">
+          2026 年 11 月共執行 <strong>11 筆</strong> 30M 永續合約多單，淨盈虧 <span class="hl-green">+3,871.74 USDT（+4.78R）</span>，勝率 <span class="hl-yellow">45.5%</span>（5 勝 6 敗），獲利因子 <span class="hl-yellow">2.82</span>。本份檢討的核心價值在於鎖定兩個最直接的績效槓桿：<strong>把「見突兀量躁進」的違紀單歸零（本月 100% 虧損來源）</strong>，以及<strong>改善 5 筆獲利單高達 21.18R 的浮盈回吐</strong>。
+        </div>
+        <div class="card-grid">
+          <div class="mini-card">
+            <div class="mc-title">SOP 紀律分水嶺</div>
+            <div class="mc-val">100% vs 0%</div>
+            <p>SOP 4–5 分共 5 筆全勝（+7.68R）；SOP 1–3 分共 6 筆全敗（-2.90R）。</p>
+          </div>
+          <div class="mini-card">
+            <div class="mc-title">本月淨績效</div>
+            <div class="mc-val">+3,871.74 U</div>
+            <p>總獲利 +6,002.34 U、總虧損 -2,130.60 U，獲利因子 2.82。</p>
+          </div>
+          <div class="mini-card">
+            <div class="mc-title">浮盈留存率</div>
+            <div class="mc-val">26.6%</div>
+            <p>5 筆勝單合計最大浮盈 +28.86R，實際落袋 +7.68R，回吐 21.18R。</p>
+          </div>
+          <div class="mini-card">
+            <div class="mc-title">12 月頭號修正</div>
+            <div class="mc-val">突兀量降級</div>
+            <p>突兀量只作「觀察提醒」，等回踩守住＋均線準備發散再進場。</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="takeaways">
+        <h2>🔴 Key Takeaways｜核心交易觀念</h2>
+        <div class="callout callout-red">
+          <div class="callout-title">1. 系統本身具備正期望值，真正拉低績效的是「非系統內的躁進單」</div>
+          <ul>
+            <li><strong>為什麼？</strong>只要完整執行 4H 定位與 30M 偏好結構（SOP 4–5 分），11 月 5 筆全勝、平均每筆 +1.54R；反觀違紀的 6 筆交易全敗，直接吃掉超過三分之一的總獲利。</li>
+            <li><strong>高風險情境：</strong>盤面出現單根 30M 突兀量急拉、日線偏弱硬做，或人在戶外無法靜心觀察時。</li>
+            <li><strong>有效條件：</strong>4H 關鍵價位明確、30M 層層堆疊且未遠離均線、回踩收針守住與均線準備發散同時成立。</li>
+          </ul>
+        </div>
+        <div class="callout callout-red">
+          <div class="callout-title">2. 主動停損壓低了單筆虧損（均 -0.48R），但無法替代進場過濾</div>
+          <ul>
+            <li><strong>為什麼？</strong>6 筆虧損中有 5 筆（CAP、ICNT、ARIA 11/19、EVAA、SPACE）都是進場後覺得不對勁而主動停損，代表下單前就已經存在結構瑕疵或猶豫。</li>
+            <li><strong>辨識紅燈：</strong>只要腦中浮現「先用半 R 試試看」、「先上車再說」或「進場前很猶豫」，一律視為不符合條件，直接放棄。</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="metrics">
+        <h2>🟡 重點提升｜關鍵數據與 11 筆交易總表</h2>
+        <div class="callout callout-yellow">
+          <div class="callout-title">SOP 分層績效對比</div>
+          <div class="table-wrap" style="margin:10px 0 0;">
+            <table>
+              <thead>
+                <tr>
+                  <th>分組</th>
+                  <th>筆數</th>
+                  <th>勝／敗</th>
+                  <th>勝率</th>
+                  <th>淨盈虧 (USDT)</th>
+                  <th>累計實際 R</th>
+                  <th>平均單筆 R</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>SOP 4–5 分（紀律單）</strong></td>
+                  <td>5</td>
+                  <td>5 勝 0 敗</td>
+                  <td><span class="hl-green">100.0%</span></td>
+                  <td><span class="hl-green">+6,002.34</span></td>
+                  <td><span class="hl-green">+7.68R</span></td>
+                  <td>+1.54R</td>
+                </tr>
+                <tr>
+                  <td><strong>SOP 1–3 分（違紀／勉強單）</strong></td>
+                  <td>6</td>
+                  <td>0 勝 6 敗</td>
+                  <td><span class="hl-red">0.0%</span></td>
+                  <td><span class="hl-red">-2,130.60</span></td>
+                  <td><span class="hl-red">-2.90R</span></td>
+                  <td>-0.48R</td>
+                </tr>
+                <tr>
+                  <td><strong>11 月合計</strong></td>
+                  <td><strong>11</strong></td>
+                  <td><strong>5 勝 6 敗</strong></td>
+                  <td><strong>45.5%</strong></td>
+                  <td><span class="hl-yellow">+3,871.74</span></td>
+                  <td><span class="hl-yellow">+4.78R</span></td>
+                  <td><strong>+0.43R</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <h3>逐筆交易明細（可依 SOP 篩選）</h3>
+        <div class="filter-bar" role="group" aria-label="交易篩選">
+          <button class="filter-btn active" data-filter="all" type="button">全部（11 筆）</button>
+          <button class="filter-btn" data-filter="high" type="button">SOP 4–5 分（5 筆）</button>
+          <button class="filter-btn" data-filter="low" type="button">SOP 1–3 分（6 筆）</button>
+        </div>
+        <div class="table-wrap">
+          <table id="tradesTable">
+            <thead>
+              <tr>
+                <th>標的與日期</th>
+                <th>淨盈虧 (U)</th>
+                <th>實際 R</th>
+                <th>最大 R／回吐 R</th>
+                <th>SOP／自評</th>
+                <th>核心檢討與改進重點</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-sop="low">
+                <td><a href="https://app.notion.com/p/40e976ce173f81b38e32c2a1ab685907" target="_blank" rel="noopener">BIRB｜11/04</a></td>
+                <td><span class="hl-red">-491.04</span></td>
+                <td>-0.98R</td>
+                <td>+0.03R／1.01R</td>
+                <td>2/5・不合格</td>
+                <td>人在戶外受突兀量刺激躁進，30M 遠離均線；0.0885 突破位只作觀察提醒。</td>
+              </tr>
+              <tr data-sop="high">
+                <td><a href="https://app.notion.com/p/40f976ce173f81cfb669ca23bb6031af" target="_blank" rel="noopener">ARIA｜11/05</a></td>
+                <td><span class="hl-green">+246.74</span></td>
+                <td>+0.25R</td>
+                <td>+4.00R／3.75R</td>
+                <td>4/5・合格</td>
+                <td>睡前想保本提前上調停損（0.1365）易被回踩掃出；先區分 30M 與 4H 管理週期。</td>
+              </tr>
+              <tr data-sop="low">
+                <td><a href="https://app.notion.com/p/40f976ce173f8124aba6dc7a9c06d94a" target="_blank" rel="noopener">CAP｜11/05</a></td>
+                <td><span class="hl-red">-7.68</span></td>
+                <td>-0.01R</td>
+                <td>+0.71R／0.71R</td>
+                <td>3/5・尚可</td>
+                <td>持倉後 30M 偏離偏好結構，主動保本出場；記錄偏離時點以保留系統彈性。</td>
+              </tr>
+              <tr data-sop="low">
+                <td><a href="https://app.notion.com/p/411976ce173f8177a1fec7fca474b2e5" target="_blank" rel="noopener">ICNT｜11/07</a></td>
+                <td><span class="hl-red">-182.41</span></td>
+                <td>-0.18R</td>
+                <td>+1.06R／1.25R</td>
+                <td>2/5・不合格</td>
+                <td>進場前就猶豫且 4H K 線偏弱，勉強進場後主動停損；分開核對 4H 強度與 30M 延續。</td>
+              </tr>
+              <tr data-sop="high">
+                <td><a href="https://app.notion.com/p/413976ce173f81f6bde1c9b84f294bbb" target="_blank" rel="noopener">PIEVERSE｜11/09</a></td>
+                <td><span class="hl-green">+1,679.83</span></td>
+                <td>+3.36R</td>
+                <td>+5.68R／2.32R</td>
+                <td>5/5・合格</td>
+                <td>30M 突兀量重疊區（2.014）鎖利精準；4H 出現下方綠框時提早切換 Quiet Eye。</td>
+              </tr>
+              <tr data-sop="high">
+                <td><a href="https://app.notion.com/p/414976ce173f81b485a6d4a054416227" target="_blank" rel="noopener">ARIA｜11/10</a></td>
+                <td><span class="hl-green">+2,928.88</span></td>
+                <td>+2.93R</td>
+                <td>+7.69R／4.77R</td>
+                <td>5/5・滿意</td>
+                <td>本月最大獲利單；4H 0.30 失守後應明確定義切回 30M 上調停損的條件（候選 0.2685）。</td>
+              </tr>
+              <tr data-sop="low">
+                <td><a href="https://app.notion.com/p/41d976ce173f8190ae75c8edf619f509" target="_blank" rel="noopener">ARIA｜11/19</a></td>
+                <td><span class="hl-red">-847.71</span></td>
+                <td>-0.85R</td>
+                <td>待補（合併單）</td>
+                <td>1/5・不合格</td>
+                <td>30M 尚未成形就靠突兀量以半 R 試單、兩次進出皆虧；等層層堆疊緩步擴張再進。</td>
+              </tr>
+              <tr data-sop="low">
+                <td><a href="https://app.notion.com/p/41f976ce173f8155bb91ea9d93671c67" target="_blank" rel="noopener">EVAA｜11/20</a></td>
+                <td><span class="hl-red">-282.74</span></td>
+                <td>-0.57R</td>
+                <td>待補（合併單）</td>
+                <td>2/5・不合格</td>
+                <td>第一筆停滯主動出（+12.16 U），第二筆 FOMO 追 30M 突兀量偏離 4H 關鍵位（-294.90 U）。</td>
+              </tr>
+              <tr data-sop="high">
+                <td><a href="https://app.notion.com/p/41f976ce173f8192a520f378acd5523c" target="_blank" rel="noopener">BLESS｜11/21</a></td>
+                <td><span class="hl-green">+351.87</span></td>
+                <td>+0.35R</td>
+                <td>+5.13R／4.77R</td>
+                <td>5/5・滿意</td>
+                <td>做了喜歡的走勢但發現偏晚；覆盤評估提早進場（0.0139）與較窄停損的風險取捨。</td>
+              </tr>
+              <tr data-sop="high">
+                <td><a href="https://app.notion.com/p/420976ce173f81a1adc3f19451afe5fd" target="_blank" rel="noopener">PIEVERSE｜11/22</a></td>
+                <td><span class="hl-green">+795.02</span></td>
+                <td>+0.80R</td>
+                <td>+6.36R／5.57R</td>
+                <td>5/5・滿意</td>
+                <td>盤勢延續性不足導致回踩過深短線出場；更早辨識 4H 與 30M 同時成立的候選點。</td>
+              </tr>
+              <tr data-sop="low">
+                <td><a href="https://app.notion.com/p/428976ce173f81fdbc79ef8286be7da6" target="_blank" rel="noopener">SPACE｜11/28</a></td>
+                <td><span class="hl-red">-319.02</span></td>
+                <td>-0.32R</td>
+                <td>+0.13R／0.45R</td>
+                <td>2/5・不合格</td>
+                <td>突兀量後太急進場、未等回踩確認且日線偏弱；日線弱時重檢波動率與成交量。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:12.5px; color:var(--text-muted); margin-top:6px;">備註：盈虧以交易所平倉截圖為準，手續費與資金費計入口徑待核對。</p>
+      </section>
+
+      <section id="charts">
+        <h2>🔵 Chart Analysis｜視覺化績效與回吐分析</h2>
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">11 月各筆交易：最大浮盈 R（綠）vs. 實際落袋 R（藍／紅）</span>
+            <span class="chart-sub">依 Notion 交易紀錄2026Q4 實際數據繪製（ARIA 11/19、EVAA 11/20 為合併單未計最大 R）</span>
+          </div>
+          <div class="chart-svg-wrap">
+            <svg viewBox="0 0 860 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="11月交易最大浮盈R與實際R比較圖">
+              <!-- Grid lines: y from -1.5 to 8.5, range=10, top=24, bottom=264 (height=240 => 24px per R) -->
+              <!-- Zero line at y = 24 + 8.5*24 = 228 -->
+              <g stroke="currentColor" stroke-opacity="0.12" stroke-width="1">
+                <line x1="56" y1="36" x2="840" y2="36" /> <!-- +8R -->
+                <line x1="56" y1="84" x2="840" y2="84" /> <!-- +6R -->
+                <line x1="56" y1="132" x2="840" y2="132" /> <!-- +4R -->
+                <line x1="56" y1="180" x2="840" y2="180" /> <!-- +2R -->
+                <line x1="56" y1="228" x2="840" y2="228" stroke-opacity="0.45" stroke-width="1.5" /> <!-- 0R -->
+                <line x1="56" y1="252" x2="840" y2="252" /> <!-- -1R -->
+              </g>
+              <g fill="currentColor" fill-opacity="0.65" font-size="11" text-anchor="end">
+                <text x="48" y="40">+8R</text>
+                <text x="48" y="88">+6R</text>
+                <text x="48" y="136">+4R</text>
+                <text x="48" y="184">+2R</text>
+                <text x="48" y="232">0R</text>
+                <text x="48" y="256">-1R</text>
+              </g>
+              <!-- Legend -->
+              <g font-size="12" fill="currentColor">
+                <rect x="570" y="10" width="12" height="12" rx="3" fill="#4ade80" fill-opacity="0.7" />
+                <text x="588" y="20">最大浮盈 R</text>
+                <rect x="675" y="10" width="12" height="12" rx="3" fill="#60a5fa" />
+                <text x="693" y="20">實際正 R</text>
+                <rect x="765" y="10" width="12" height="12" rx="3" fill="#f87171" />
+                <text x="783" y="20">實際負 R</text>
+              </g>
+              <!-- Bars: 11 trades, x step = 70, start x = 76 -->
+              <!-- 1. BIRB 11/04: max 0.03, act -0.98 -->
+              <g transform="translate(76,0)">
+                <rect x="0" y="227" width="18" height="1" rx="2" fill="#4ade80" fill-opacity="0.7" />
+                <rect x="20" y="228" width="18" height="23.5" rx="2" fill="#f87171" />
+                <text x="19" y="284" font-size="10.5" fill="currentColor" text-anchor="middle">BIRB</text>
+                <text x="19" y="298" font-size="9.5" fill="currentColor" fill-opacity="0.6" text-anchor="middle">11/04</text>
+              </g>
+              <!-- 2. ARIA 11/05: max 4.00 (96px), act 0.25 (6px) -->
+              <g transform="translate(146,0)">
+                <rect x="0" y="132" width="18" height="96" rx="2" fill="#4ade80" fill-opacity="0.7" />
+                <rect x="20" y="222" width="18" height="6" rx="2" fill="#60a5fa" />
+                <text x="9" y="126" font-size="10" fill="#4ade80" text-anchor="middle">+4.0</text>
+                <text x="19" y="284" font-size="10.5" fill="currentColor" text-anchor="middle">ARIA</text>
+                <text x="19" y="298" font-size="9.5" fill="currentColor" fill-opacity="0.6" text-anchor="middle">11/05</text>
+              </g>
+              <!-- 3. CAP 11/05: max 0.71 (17px), act -0.01 -->
+              <g transform="translate(216,0)">
+                <rect x="0" y="211" width="18" height="17" rx="2" fill="#4ade80" fill-opacity="0.7" />
+                <rect x="20" y="228" width="18" height="1.5" rx="1" fill="#f87171" />
+                <text x="19" y="284" font-size="10.5" fill="currentColor" text-anchor="middle">CAP</text>
+                <text x="19" y="298" font-size="9.5" fill="currentColor" fill-opacity="0.6" text-anchor="middle">11/05</text>
+              </g>
+              <!-- 4. ICNT 11/07: max 1.06 (25.4px), act -0.18 (4.3px) -->
+              <g transform="translate(286,0)">
+                <rect x="0" y="202.6" width="18" height="25.4" rx="2" fill="#4ade80" fill-opacity="0.7" />
+                <rect x="20" y="228" width="18" height="4.3" rx="2" fill="#f87171" />
+                <text x="19" y="284" font-size="10.5" fill="currentColor" text-anchor="middle">ICNT</text>
+                <text x="19" y="298" font-size="9.5" fill="currentColor" fill-opacity="0.6" text-anchor="middle">11/07</text>
+              </g>
+              <!-- 5. PIEV 11/09: max 5.68 (136.3px), act 3.36 (80.6px) -->
+              <g transform="translate(356,0)">
+                <rect x="0" y="91.7" width="18" height="136.3" rx="2" fill="#4ade80" fill-opacity="0.7" />
+                <rect x="20" y="147.4" width="18" height="80.6" rx="2" fill="#60a5fa" />
+                <text x="9" y="86" font-size="10" fill="#4ade80" text-anchor="middle">+5.7</text>
+                <text x="29" y="142" font-size="10" fill="#60a5fa" text-anchor="middle">+3.4</text>
+                <text x="19" y="284" font-size="10.5" fill="currentColor" text-anchor="middle">PIEV</text>
+                <text x="19" y="298" font-size="9.5" fill="currentColor" fill-opacity="0.6" text-anchor="middle">11/09</text>
+              </g>
+              <!-- 6. ARIA 11/10: max 7.69 (184.6px), act 2.93 (70.3px) -->
+              <g transform="translate(426,0)">
+                <rect x="0" y="43.4" width="18" height="184.6" rx="2" fill="#4ade80" fill-opacity="0.7" />
+                <rect x="20" y="157.7" width="18" height="70.3" rx="2" fill="#60a5fa" />
+                <text x="9" y="38" font-size="10" fill="#4ade80" text-anchor="middle">+7.7</text>
+                <text x="29" y="152" font-size="10" fill="#60a5fa" text-anchor="middle">+2.9</text>
+                <text x="19" y="284" font-size="10.5" fill="currentColor" text-anchor="middle">ARIA</text>
+                <text x="19" y="298" font-size="9.5" fill="currentColor" fill-opacity="0.6" text-anchor="middle">11/10</text>
+              </g>
+              <!-- 7. ARIA 11/19: max null, act -0.85 (20.4px) -->
+              <g transform="translate(496,0)">
+                <rect x="20" y="228" width="18" height="20.4" rx="2" fill="#f87171" />
+                <text x="19" y="284" font-size="10.5" fill="currentColor" text-anchor="middle">ARIA</text>
+                <text x="19" y="298" font-size="9.5" fill="currentColor" fill-opacity="0.6" text-anchor="middle">11/19</text>
+              </g>
+              <!-- 8. EVAA 11/20: max null, act -0.57 (13.7px) -->
+              <g transform="translate(566,0)">
+                <rect x="20" y="228" width="18" height="13.7" rx="2" fill="#f87171" />
+                <text x="19" y="284" font-size="10.5" fill="currentColor" text-anchor="middle">EVAA</text>
+                <text x="19" y="298" font-size="9.5" fill="currentColor" fill-opacity="0.6" text-anchor="middle">11/20</text>
+              </g>
+              <!-- 9. BLESS 11/21: max 5.13 (123.1px), act 0.35 (8.4px) -->
+              <g transform="translate(636,0)">
+                <rect x="0" y="104.9" width="18" height="123.1" rx="2" fill="#4ade80" fill-opacity="0.7" />
+                <rect x="20" y="219.6" width="18" height="8.4" rx="2" fill="#60a5fa" />
+                <text x="9" y="99" font-size="10" fill="#4ade80" text-anchor="middle">+5.1</text>
+                <text x="19" y="284" font-size="10.5" fill="currentColor" text-anchor="middle">BLESS</text>
+                <text x="19" y="298" font-size="9.5" fill="currentColor" fill-opacity="0.6" text-anchor="middle">11/21</text>
+              </g>
+              <!-- 10. PIEV 11/22: max 6.36 (152.6px), act 0.80 (19.2px) -->
+              <g transform="translate(706,0)">
+                <rect x="0" y="75.4" width="18" height="152.6" rx="2" fill="#4ade80" fill-opacity="0.7" />
+                <rect x="20" y="208.8" width="18" height="19.2" rx="2" fill="#60a5fa" />
+                <text x="9" y="70" font-size="10" fill="#4ade80" text-anchor="middle">+6.4</text>
+                <text x="19" y="284" font-size="10.5" fill="currentColor" text-anchor="middle">PIEV</text>
+                <text x="19" y="298" font-size="9.5" fill="currentColor" fill-opacity="0.6" text-anchor="middle">11/22</text>
+              </g>
+              <!-- 11. SPACE 11/28: max 0.13 (3.1px), act -0.32 (7.7px) -->
+              <g transform="translate(776,0)">
+                <rect x="0" y="224.9" width="18" height="3.1" rx="2" fill="#4ade80" fill-opacity="0.7" />
+                <rect x="20" y="228" width="18" height="7.7" rx="2" fill="#f87171" />
+                <text x="19" y="284" font-size="10.5" fill="currentColor" text-anchor="middle">SPACE</text>
+                <text x="19" y="298" font-size="9.5" fill="currentColor" fill-opacity="0.6" text-anchor="middle">11/28</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <section id="background">
+        <h2>🟢 Background｜績效背後的運作邏輯</h2>
+        <div class="callout callout-green">
+          <div class="callout-title">為什麼 5 筆獲利單曾跑出 +28.86R，最終卻只留住 +7.68R（26.6%）？</div>
+          <ol>
+            <li><strong>盤勢延續性偏短（急衝後深回踩）：</strong>11 月下旬（BLESS 11/21、PIEVERSE 11/22）多檔強勢幣在短線拉升 5–6R 後未能高檔盤整，直接深回踩破壞 30M 結構。</li>
+            <li><strong>發現與進場時點偏晚：</strong>PIEVERSE（11/09、11/22）、ARIA（11/10）與 BLESS（11/21）在覆盤時都找到更早一階的 4H＋30M 共振點。進場偏晚會放大初始停損距離，讓同幅度拉升轉化為較小的 R 倍數，也更容易在首次回踩就接近保本線。</li>
+            <li><strong>30M 與 4H 移動停損切換界線尚未固定：</strong>ARIA（11/05）因睡前想保本而提早收緊停損被掃；ARIA（11/10）則在 4H 0.30 失守時猶豫是否切回 30M 守 0.2685，導致多回吐約 0.89R。</li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="practice">
+        <h2>🟠 Practice Points｜12 月實戰應用與進出場 SOP</h2>
+        <div class="checklist-card">
+          <div class="cl-header">
+            <strong style="color:var(--accent-orange); font-size:15.5px;">進場前強制檢核表（可點擊勾選，缺一不進）</strong>
+            <span class="cl-progress" id="clProgress">已完成 0 / 5</span>
+          </div>
+          <label class="cl-item"><input type="checkbox" /><span><strong>身心與環境狀態：</strong>人不在戶外或分心狀態，能靜下來完整檢視 1D → 4H → 30M。</span></label>
+          <label class="cl-item"><input type="checkbox" /><span><strong>1D 強弱濾網：</strong>日線偏弱時，先以波動率與成交量重檢是否屬於強勢標的（避免 SPACE 11/28）。</span></label>
+          <label class="cl-item"><input type="checkbox" /><span><strong>4H 定位確認：</strong>明確標出 4H 關鍵價位與 K 線強度，不因單根 30M 突兀量偏離 4H 定位。</span></label>
+          <label class="cl-item"><input type="checkbox" /><span><strong>30M 偏好結構：</strong>確認層層堆疊、緩步擴張、未遠離 MA30／45／60，且已回踩收針守住、均線準備發散。</span></label>
+          <label class="cl-item"><input type="checkbox" /><span><strong>預定管理週期：</strong>下單當下明確寫下這筆是以「30M 短線爆發」還是「4H 結構持有」管理停損。</span></label>
+        </div>
+
+        <div class="callout callout-orange">
+          <div class="callout-title">出場與移動停損決策流程</div>
+          <ol>
+            <li><strong>30M 趨勢管理：</strong>拉開後可較積極上調停損，以 30M 突兀量重疊區或明確結構低點防守（參考 PIEVERSE 11/09 的 2.014 鎖利範例）。</li>
+            <li><strong>4H 趨勢管理：</strong>初期容忍合理回調，不因睡前焦慮將停損緊貼短線回踩區（避免 ARIA 11/05）。</li>
+            <li><strong>4H 轉弱切換 30M 鎖利：</strong>4H 關鍵價位失守即視為「轉弱預警」切至 30M；一旦 30M 跌破關鍵位、反彈站不回且已有明確低點，果斷上調停損鎖利（參考 ARIA 11/10 回放）。</li>
+            <li><strong>突兀量鐵律：</strong>突兀量永遠只代表「切換 Quiet Eye 開始觀察」，嚴禁當根追進。</li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="pitfalls">
+        <h2>⚠️ Pitfalls｜11 月重複踩坑對照表</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>判斷維度</th>
+                <th>🟢 理想做法（本月成功範例）</th>
+                <th>🔴 常見陷阱（本月失敗範例）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>突兀量解讀</strong></td>
+                <td>視為觀察提醒，等回踩收針守住再進（ARIA 11/10、BLESS 11/21）</td>
+                <td>見突兀量直接追進或以半 R 勉強試單（BIRB 11/04、ARIA 11/19、EVAA 11/20、SPACE 11/28）</td>
+              </tr>
+              <tr>
+                <td><strong>4H 定位品質</strong></td>
+                <td>突破前高或突兀量回踩後定位清晰（PIEVERSE 11/09、ARIA 11/10）</td>
+                <td>4H K 線偏弱、定位模糊或進場價已遠離 4H 關鍵位（ICNT 11/07、EVAA 11/20）</td>
+              </tr>
+              <tr>
+                <td><strong>30M 結構與均線</strong></td>
+                <td>層層堆疊、緩步擴張、均線準備發散</td>
+                <td>價格遠離均線、尚未盤整成形即進場（BIRB 11/04、ARIA 11/19）</td>
+              </tr>
+              <tr>
+                <td><strong>持倉與出場管理</strong></td>
+                <td>依 30M 突兀量重疊區鎖利，跌破即接受趨勢結束（PIEVERSE 11/09）</td>
+                <td>進場前就猶豫導致頻繁主動停損，或睡前無結構依據提早收緊停損（ICNT 11/07、ARIA 11/05）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="mynotes">
+        <h2>🟣 My Notes｜我的交易思考與未進場觀察</h2>
+        <div class="callout callout-purple">
+          <div class="callout-title">與多週期動能共振系統（4H／30M、MA30 &gt; MA45 &gt; MA60）的連結</div>
+          <ul>
+            <li><strong>系統優勢獲得實戰驗證：</strong>只要 4H 方向明確且 30M 走完「層層堆疊 → 均線準備發散 → 關鍵位確認」，11 月 5 筆全部獲利，且其中 4 筆曾跑出 +4R 至 +7.69R 趨勢。</li>
+            <li><strong>12 月待驗證命題一（提早進場取捨）：</strong>在 4H 出現關鍵綠框時提早切換 Quiet Eye，能換取較窄停損與更高風報比，但需追蹤是否增加結構未確認被掃損的機率。</li>
+            <li><strong>12 月待驗證命題二（主動保本邊界）：</strong>如 CAP（11/05）在走勢偏離預期時主動保本出場，12 月應明確記錄「偏離的具體 K 線條件」，讓彈性成為可回測規則。</li>
+          </ul>
+        </div>
+        <div class="callout callout-blue">
+          <div class="callout-title">11 月未進場觀察紀錄（6 筆，待補文字覆盤）</div>
+          <p style="margin:0;">
+            <a href="https://app.notion.com/p/40e976ce173f816ca1f6d1e405162baf" target="_blank" rel="noopener">CLANKER｜11/05</a> ・
+            <a href="https://app.notion.com/p/411976ce173f81868dbdfe1b6bbc1aa8" target="_blank" rel="noopener">IDOL｜11/07</a> ・
+            <a href="https://app.notion.com/p/412976ce173f81989692d672ab0562e5" target="_blank" rel="noopener">AIOT｜11/08</a> ・
+            <a href="https://app.notion.com/p/41d976ce173f81e7ad89fc67809230d3" target="_blank" rel="noopener">PIEVERSE｜11/18</a> ・
+            <a href="https://app.notion.com/p/41d976ce173f8197accdde5f81625338" target="_blank" rel="noopener">MMT｜11/18</a> ・
+            <a href="https://app.notion.com/p/41d976ce173f81db86e8c095516482b2" target="_blank" rel="noopener">EVAA｜11/19</a>
+          </p>
+        </div>
+      </section>
+
+      <section id="memory">
+        <h2>🧠 Memory Hook｜12 月交易桌面記憶卡</h2>
+        <div class="callout callout-yellow">
+          <div class="callout-title">下單前 10 秒四問</div>
+          <ol>
+            <li><strong>我現在靜得下來嗎？</strong>（戶外／分心／FOMO → 直接關掉下單介面）</li>
+            <li><strong>4H 關鍵價位夠清楚嗎？</strong>（只見 30M 突兀量、沒有 4H 定位 → 不做）</li>
+            <li><strong>30M 有回踩守住且靠近均線嗎？</strong>（遠離均線或未確認 → 等，不追）</li>
+            <li><strong>這筆要跟 30M 還是 4H 出場？</strong>（先定週期，再決定停損調整節奏）</li>
+          </ol>
+          <div class="mantra">口訣：突兀量只叫醒眼睛，回踩收針＋均線發散才叫醒手指。</div>
+        </div>
+      </section>
+
+      <section id="takeaway-line">
+        <h2>💡 一句話帶走</h2>
+        <div class="one-liner">
+          11 月的數據已經證明：你不需要找更多機會，只要把「突兀量躁進單」歸零，並用更清楚的 30M／4H 切換條件守住浮盈，績效就會自然躍升一個層級。
+        </div>
+      </section>
+    </main>
+  </div>
+
+<script>
+  // Theme toggle
+  const htmlEl = document.documentElement;
+  const toggleBtn = document.getElementById('themeToggle');
+  const savedTheme = localStorage.getItem('zone-theme');
+  if (savedTheme === 'light' || savedTheme === 'dark') {
+    htmlEl.setAttribute('data-theme', savedTheme);
+  }
+  function syncToggleText() {
+    toggleBtn.textContent = htmlEl.getAttribute('data-theme') === 'dark' ? '切換淺色模式' : '切換深色模式';
+  }
+  syncToggleText();
+  toggleBtn.addEventListener('click', () => {
+    const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    htmlEl.setAttribute('data-theme', next);
+    localStorage.setItem('zone-theme', next);
+    syncToggleText();
+  });
+
+  // Table filter
+  const filterBtns = document.querySelectorAll('.filter-btn');
+  const rows = document.querySelectorAll('#tradesTable tbody tr');
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const mode = btn.dataset.filter;
+      rows.forEach(r => {
+        r.style.display = (mode === 'all' || r.dataset.sop === mode) ? '' : 'none';
+      });
+    });
+  });
+
+  // Interactive checklist
+  const clBoxes = document.querySelectorAll('.cl-item input[type="checkbox"]');
+  const clProgress = document.getElementById('clProgress');
+  function updateChecklist() {
+    let checked = 0;
+    clBoxes.forEach(cb => {
+      cb.closest('.cl-item').classList.toggle('done', cb.checked);
+      if (cb.checked) checked++;
+    });
+    clProgress.textContent = `已完成 ${checked} / ${clBoxes.length}`;
+  }
+  clBoxes.forEach(cb => cb.addEventListener('change', updateChecklist));
+</script>
+</body>
+</html>
