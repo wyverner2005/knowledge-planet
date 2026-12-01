@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TW-Civ 台灣文明圖鑑 — Real Open Data Hex Map</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+    :root {
+      --gold: #eab308;
+      --gold-soft: #fde047;
+      --navy-deep: #07111f;
+      --navy-panel: rgba(11, 23, 41, 0.92);
+      --border-gold: rgba(234, 179, 8, 0.35);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #07111f; color: #e2e8f0;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif;
+      user-select: none; -webkit-user-select: none;
+    }
+    .civ-panel {
+      background: var(--navy-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-gold);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+    .lens-btn {
+      transition: all 0.18s ease;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .lens-btn:hover {
+      background: rgba(234, 179, 8, 0.14);
+      border-color: rgba(234, 179, 8, 0.45);
+      transform: translateX(2px);
+    }
+    .lens-btn.active {
+      background: linear-gradient(135deg, rgba(234, 179, 8, 0.28), rgba(202, 138, 4, 0.14));
+      border-color: #eab308;
+      color: #fef08a;
+      box-shadow: 0 0 14px rgba(234, 179, 8, 0.25);
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15,23,42,0.4); }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(234,179,8,0.35); border-radius: 99px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(234,179,8,0.6); }
+    #mapCanvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    #mapCanvas.dragging { cursor: grabbing; }
+    .yield-pill {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    @media (max-width: 768px) {
+      .desktop-only { display: none !important; }
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+  <!-- Full-Viewport Interactive Hex Map Canvas -->
+  <canvas id="mapCanvas"></canvas>
+
+  <!-- TOP CIVILIZATION RESOURCE & EMPIRE HEADER BAR -->
+  <header class="fixed top-0 left-0 right-0 z-30 civ-panel border-t-0 border-x-0 px-3 py-2 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center shadow-lg shrink-0 text-slate-950 font-black text-sm border border-amber-200/60">
+        TW
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-amber-300 truncate">台灣文明圖鑑 · TW-CIV</h1>
+          <span class="hidden sm:inline-block text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/30 font-semibold">Open Data</span>
+        </div>
+        <p class="text-[10px] text-slate-400 truncate hidden md:block">g0v/twgeojson 真實疆界 × 內政部／主計總處／國科會／台電／農業部開放資料</p>
+      </div>
+    </div>
+
+    <!-- Empire Real-Data Resource Counters -->
+    <div class="hidden xl:flex items-center gap-2 text-xs shrink-0 whitespace-nowrap">
+      <div class="yield-pill px-2.5 py-1 rounded-full flex items-center gap-1.5 whitespace-nowrap shrink-0" title="內政部戶政司 2026年10月底總人口">
+        <span>👥</span><span class="text-slate-400">人口</span><span class="font-bold text-slate-100">2,320.4萬</span>
+      </div>
+      <div class="yield-pill px-2.5 py-1 rounded-full flex items-center gap-1.5 whitespace-nowrap shrink-0" title="主計總處 114年(2025)全台平均每戶可支配所得">
+        <span>💰</span><span class="text-slate-400">家戶所得</span><span class="font-bold text-amber-300">121.0萬</span>
+      </div>
+      <div class="yield-pill px-2.5 py-1 rounded-full flex items-center gap-1.5 whitespace-nowrap shrink-0" title="國科會 2025年三大科學園區總營收 (+21.83%)">
+        <span>🔬</span><span class="text-slate-400">科學園區</span><span class="font-bold text-cyan-300">5.80兆</span>
+      </div>
+      <div class="yield-pill px-2.5 py-1 rounded-full flex items-center gap-1.5 whitespace-nowrap shrink-0" title="全台發電總裝置容量 (2026年5月)">
+        <span>⚡</span><span class="text-slate-400">總裝置容量</span><span class="font-bold text-yellow-300">71.3 GW</span>
+      </div>
+      <div class="yield-pill px-2.5 py-1 rounded-full flex items-center gap-1.5 whitespace-nowrap shrink-0" title="農業部統計處 全台農業生產總值">
+        <span>🌾</span><span class="text-slate-400">農業產值</span><span class="font-bold text-emerald-300">6,121億</span>
+      </div>
+    </div>
+
+    <!-- Action Controls -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <div class="relative hidden sm:block">
+        <input id="searchInput" type="text" placeholder="搜尋縣市／地標..." class="w-36 md:w-44 bg-slate-900/90 border border-slate-600/70 focus:border-amber-400 rounded-lg pl-7 pr-2 py-1 text-xs text-slate-100 placeholder-slate-400 outline-none" />
+        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <div id="searchResults" class="hidden absolute right-0 mt-1 w-56 civ-panel rounded-lg overflow-hidden z-50 max-h-60 overflow-y-auto custom-scroll"></div>
+      </div>
+      <button id="btnLeaderboard" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 text-xs font-semibold flex items-center gap-1.5 transition" title="檢視22縣市開放資料排行表">
+        <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">22縣市總覽</span>
+      </button>
+      <button id="btnSources" class="px-2 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 text-xs font-medium flex items-center gap-1 transition" title="資料來源與授權說明">
+        <i data-lucide="database" class="w-3.5 h-3.5 text-cyan-400"></i>
+        <span class="hidden md:inline">資料來源</span>
+      </button>
+      <button id="btnMute" class="p-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 transition" title="切換音效">
+        <i id="muteIcon" data-lucide="volume-2" class="w-4 h-4 text-amber-300"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- LEFT FLOATING LENS & LAYER CONTROL DOCK -->
+  <aside id="leftDock" class="fixed top-16 left-3 z-20 flex flex-col gap-2 max-h-[calc(100vh-115px)]">
+    <button id="btnToggleDock" class="sm:hidden civ-panel px-2.5 py-1.5 rounded-lg text-xs font-bold text-amber-300 flex items-center gap-1.5 w-fit">
+      <i data-lucide="layers" class="w-3.5 h-3.5"></i> 視角濾鏡
+    </button>
+
+    <div id="dockBody" class="hidden sm:flex flex-col gap-2 w-48 md:w-52 overflow-y-auto custom-scroll pr-0.5">
+      <!-- Viewing Lenses -->
+      <div class="civ-panel rounded-xl p-2.5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400/90 flex items-center gap-1">
+            <i data-lucide="eye" class="w-3.5 h-3.5"></i> 地圖視角濾鏡
+          </span>
+          <span class="text-[10px] text-slate-400">8 視角</span>
+        </div>
+        <div id="lensContainer" class="flex flex-col gap-1"></div>
+      </div>
+
+      <!-- Map Overlays -->
+      <div class="civ-panel rounded-xl p-2.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400/90 mb-2 flex items-center gap-1">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 圖層顯示
+        </div>
+        <div class="flex flex-col gap-1.5 text-xs text-slate-200">
+          <label class="flex items-center justify-between cursor-pointer hover:text-amber-200">
+            <span>縣市疆界線</span>
+            <input id="chkBorders" type="checkbox" checked class="accent-amber-500 w-3.5 h-3.5 cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer hover:text-amber-200">
+            <span>城市旗幟</span>
+            <input id="chkCities" type="checkbox" checked class="accent-amber-500 w-3.5 h-3.5 cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer hover:text-amber-200">
+            <span>高鐵／海運貿易線</span>
+            <input id="chkRoutes" type="checkbox" checked class="accent-amber-500 w-3.5 h-3.5 cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer hover:text-amber-200">
+            <span>奇觀與關鍵設施</span>
+            <input id="chkLandmarks" type="checkbox" checked class="accent-amber-500 w-3.5 h-3.5 cursor-pointer" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- BOTTOM-LEFT LEGEND & CAMERA CONTROLS -->
+  <div class="fixed bottom-3 left-3 z-20 flex flex-col sm:flex-row items-start sm:items-end gap-2 pointer-events-none">
+    <!-- Camera Controls -->
+    <div class="civ-panel rounded-xl p-1.5 flex items-center gap-1 pointer-events-auto">
+      <button id="btnZoomIn" class="w-7 h-7 rounded-lg hover:bg-amber-500/20 text-slate-200 flex items-center justify-center transition" title="放大">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+      </button>
+      <button id="btnZoomOut" class="w-7 h-7 rounded-lg hover:bg-amber-500/20 text-slate-200 flex items-center justify-center transition" title="縮小">
+        <i data-lucide="minus" class="w-4 h-4"></i>
+      </button>
+      <button id="btnResetView" class="px-2 h-7 rounded-lg hover:bg-amber-500/20 text-xs font-medium text-amber-200 flex items-center gap-1 transition" title="重置視角">
+        <i data-lucide="compass" class="w-3.5 h-3.5"></i> 重置
+      </button>
+    </div>
+
+    <!-- Active Lens Legend -->
+    <div id="legendBox" class="civ-panel rounded-xl px-3 py-2 text-xs pointer-events-auto max-w-xs sm:max-w-sm">
+      <div id="legendTitle" class="font-bold text-amber-300 text-[11px] mb-1">文明地形圖</div>
+      <div id="legendItems" class="flex flex-wrap gap-x-2.5 gap-y-1 text-[10px] text-slate-300"></div>
+    </div>
+  </div>
+
+  <!-- FLOATING HOVER TOOLTIP -->
+  <div id="hoverTooltip" class="hidden fixed z-40 pointer-events-none civ-panel rounded-lg px-2.5 py-1.5 text-xs shadow-xl max-w-[230px]"></div>
+
+  <!-- RIGHT CITY VIEW / COUNTY INSPECTOR PANEL -->
+  <aside id="inspectorPanel" class="fixed top-16 right-3 bottom-3 z-25 w-[calc(100vw-24px)] sm:w-80 md:w-96 civ-panel rounded-xl flex flex-col overflow-hidden transition-transform duration-300 translate-x-[115%]">
+    <div class="p-3.5 border-b border-amber-500/25 bg-gradient-to-r from-slate-900/90 via-slate-800/80 to-amber-950/40 flex items-start justify-between gap-2 shrink-0">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span id="inspBadge" class="text-lg">🏛️</span>
+          <h2 id="inspName" class="text-lg font-black text-amber-300 truncate">臺北市</h2>
+          <span id="inspType" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/80 text-slate-200 border border-slate-500/40">直轄市</span>
+        </div>
+        <p id="inspSubtitle" class="text-xs text-slate-300 mt-0.5 truncate">政經金融首都・高密度都會核心</p>
+      </div>
+      <button id="btnCloseInspector" class="p-1 rounded-lg hover:bg-slate-700/80 text-slate-300 transition shrink-0" title="關閉城市視圖">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-3.5">
+      <!-- Civ 5-Yield Bar -->
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-1.5">文明產出評級（依開放資料正規化 1–10）</div>
+        <div id="inspYields" class="grid grid-cols-5 gap-1.5 text-center"></div>
+      </div>
+
+      <!-- Real Open Data KPI Grid -->
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div class="bg-slate-900/75 border border-slate-700/60 rounded-lg p-2.5">
+          <div class="text-[10px] text-slate-400">總人口（2026年10月）</div>
+          <div id="kpiPop" class="text-sm font-extrabold text-white mt-0.5">-</div>
+          <div id="kpiPopShare" class="text-[10px] text-slate-400 mt-0.5">-</div>
+        </div>
+        <div class="bg-slate-900/75 border border-slate-700/60 rounded-lg p-2.5">
+          <div class="text-[10px] text-slate-400">人口密度／面積</div>
+          <div id="kpiDensity" class="text-sm font-extrabold text-cyan-300 mt-0.5">-</div>
+          <div id="kpiArea" class="text-[10px] text-slate-400 mt-0.5">-</div>
+        </div>
+        <div class="bg-slate-900/75 border border-slate-700/60 rounded-lg p-2.5">
+          <div class="text-[10px] text-slate-400">每戶可支配所得（2025）</div>
+          <div id="kpiIncome" class="text-sm font-extrabold text-amber-300 mt-0.5">-</div>
+          <div id="kpiMedian" class="text-[10px] text-slate-400 mt-0.5">-</div>
+        </div>
+        <div class="bg-slate-900/75 border border-slate-700/60 rounded-lg p-2.5">
+          <div class="text-[10px] text-slate-400">人口消長（2024→2025）</div>
+          <div id="kpiGrowth" class="text-sm font-extrabold mt-0.5">-</div>
+          <div id="kpiSaving" class="text-[10px] text-slate-400 mt-0.5">-</div>
+        </div>
+      </div>
+
+      <!-- Chart.js Comparative Benchmark -->
+      <div class="bg-slate-900/70 border border-slate-700/60 rounded-lg p-2.5">
+        <div class="text-[11px] font-bold text-slate-200 mb-1.5 flex items-center justify-between">
+          <span>與全台平均基準對照</span>
+          <span class="text-[10px] text-slate-400">全台平均 = 100</span>
+        </div>
+        <div class="relative h-40">
+          <canvas id="countyChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Districts / Wonders / Infrastructure -->
+      <div>
+        <div class="text-[11px] font-bold text-amber-300 mb-1.5 flex items-center gap-1">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 特色區域、奇觀與關鍵設施
+        </div>
+        <div id="inspLandmarks" class="space-y-1.5 text-xs"></div>
+      </div>
+
+      <!-- Clicked Hex Tile Info -->
+      <div id="inspHexBox" class="bg-slate-950/75 border border-slate-700/50 rounded-lg p-2.5 text-xs">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-1">目前選取地格資訊</div>
+        <div id="inspHexDetail" class="text-slate-200"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 22-COUNTY LEADERBOARD MODAL -->
+  <div id="leaderboardModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="civ-panel rounded-2xl w-full max-w-4xl max-h-[86vh] flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-amber-500/25 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-amber-300 flex items-center gap-2">
+            <i data-lucide="crown" class="w-5 h-5"></i> 全臺 22 縣市文明總覽表
+          </h2>
+          <p class="text-xs text-slate-400">點擊欄位標題可排序；點擊任一縣市可立即定位至地圖視圖</p>
+        </div>
+        <button id="btnCloseLeaderboard" class="p-1.5 rounded-lg hover:bg-slate-700 text-slate-300">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="flex-1 overflow-auto custom-scroll">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="sticky top-0 bg-slate-900/95 text-amber-200 border-b border-amber-500/30">
+            <tr>
+              <th class="py-2.5 px-3 cursor-pointer hover:text-white" data-sort="name">縣市</th>
+              <th class="py-2.5 px-3 text-right cursor-pointer hover:text-white" data-sort="pop">總人口 (2026/10) ↕</th>
+              <th class="py-2.5 px-3 text-right cursor-pointer hover:text-white" data-sort="density">密度 (人/km²) ↕</th>
+              <th class="py-2.5 px-3 text-right cursor-pointer hover:text-white" data-sort="income">家戶所得 (2025) ↕</th>
+              <th class="py-2.5 px-3 text-right cursor-pointer hover:text-white" data-sort="growth">年人口消長 ↕</th>
+              <th class="py-2.5 px-3 text-right cursor-pointer hover:text-white" data-sort="area">面積 (km²) ↕</th>
+              <th class="py-2.5 px-3">核心特色</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPEN DATA SOURCES MODAL -->
+  <div id="sourcesModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="civ-panel rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-amber-500/25 flex items-center justify-between">
+        <h2 class="text-base sm:text-lg font-extrabold text-amber-300 flex items-center gap-2">
+          <i data-lucide="database" class="w-5 h-5 text-cyan-400"></i> 台灣開放資料來源與說明
+        </h2>
+        <button id="btnCloseSources" class="p-1.5 rounded-lg hover:bg-slate-700 text-slate-300">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 overflow-y-auto custom-scroll space-y-3 text-xs text-slate-300 leading-relaxed">
+        <p class="text-slate-200">本互動地圖靈感來自 Andrej Karpathy 的美國文明帝國實景地圖（USACiv），全數地理輪廓與指標皆建置於真實台灣開放資料：</p>
+        <ul class="space-y-2 list-disc pl-4">
+          <li><strong class="text-amber-200">地理疆界（g0v/twgeojson）</strong>：由 <a href="https://github.com/g0v/twgeojson" target="_blank" rel="noopener" class="text-cyan-400 underline">g0v/twgeojson</a> <code>twCounty2010.geo.json</code> 真實 22 縣市多邊形進行六角格採樣生成（共 543 格真實陸地六角格，含澎湖及金門／馬祖離島插圖框）。</li>
+          <li><strong class="text-amber-200">開放資料生態與策展（Twinkle Hub）</strong>：對接 <a href="https://hub.twinkleai.tw/data/country/tw" target="_blank" rel="noopener" class="text-cyan-400 underline">Twinkle Hub Taiwan Open Data</a> 所彙整之台灣政府開放資料目錄脈絡。</li>
+          <li><strong class="text-amber-200">人口、面積與密度</strong>：內政部戶政司 2026 年 10 月底戶籍人口統計與 2024→2025 年人口消長（全台總人口 23,204,000 人）。</li>
+          <li><strong class="text-amber-200">家戶可支配所得與儲蓄</strong>：行政院主計總處《114 年（2025）家庭收支調查報告》第 2 表按區域別分（全台平均每戶可支配所得 1,210,367 元、中位數 1,017,802 元；金門縣與連江縣依官方抽樣架構未納入本島調查，圖中標示為無資料）。</li>
+          <li><strong class="text-amber-200">三大科學園區營收</strong>：國家科學及技術委員會（國科會）2025 年營運統計（總營收 5.80 兆元，年增 21.83%；南科 2.97 兆、竹科 1.70 兆、中科 1.13 兆）。</li>
+          <li><strong class="text-amber-200">發電廠與電網容量</strong>：台灣電力公司公開資訊（全台總裝置容量 71,324 MW；大潭電廠額定 7,540.2 MW、台中電廠 5,780 MW、興達電廠 4,326 MW、大林電廠 2,650 MW 等）。</li>
+          <li><strong class="text-amber-200">農業產值、國家公園與國際樞紐</strong>：農業部統計處（全台農業生產總值 6,121 億元；雲林、屏東、彰化等農業重鎮）、內政部國家公園署（9 座國家公園 + 1 座國家自然公園）、桃園國際機場 2025 統計（4,780 萬人次、貨運 250 萬公噸）與臺灣港務公司。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ============================================================================
+// 1. REAL TAIWAN HEX GRID (Programmatically generated from g0v/twgeojson)
+// ============================================================================
+const HEX_GRID = {"R":0.048,"cosLat":0.91566,"hexes":[{"q":24,"r":1,"lng":121.4745,"lat":25.268,"c":"新北市","inset":0,"id":0,"t":"grassland"},{"q":25,"r":1,"lng":121.5653,"lat":25.268,"c":"新北市","inset":0,"id":1,"t":"grassland"},{"q":24,"r":2,"lng":121.4291,"lat":25.196,"c":"新北市","inset":0,"id":2,"t":"grassland"},{"q":25,"r":2,"lng":121.5199,"lat":25.196,"c":"新北市","inset":0,"id":3,"t":"grassland"},{"q":26,"r":2,"lng":121.6107,"lat":25.196,"c":"新北市","inset":0,"id":4,"t":"grassland"},{"q":27,"r":2,"lng":121.7015,"lat":25.196,"c":"新北市","inset":0,"id":5,"t":"grassland"},{"q":22,"r":3,"lng":121.2929,"lat":25.124,"c":"新北市","inset":0,"id":6,"t":"grassland"},{"q":23,"r":3,"lng":121.3837,"lat":25.124,"c":"新北市","inset":0,"id":7,"t":"grassland"},{"q":24,"r":3,"lng":121.4745,"lat":25.124,"c":"臺北市","inset":0,"id":8,"t":"urban"},{"q":25,"r":3,"lng":121.5653,"lat":25.124,"c":"臺北市","inset":0,"id":9,"t":"urban"},{"q":26,"r":3,"lng":121.6561,"lat":25.124,"c":"基隆市","inset":0,"id":10,"t":"hills"},{"q":27,"r":3,"lng":121.7469,"lat":25.124,"c":"基隆市","inset":0,"id":11,"t":"hills"},{"q":28,"r":3,"lng":121.8377,"lat":25.124,"c":"新北市","inset":0,"id":12,"t":"grassland"},{"q":20,"r":4,"lng":121.0659,"lat":25.052,"c":"桃園市","inset":0,"id":13,"t":"grassland"},{"q":21,"r":4,"lng":121.1567,"lat":25.052,"c":"桃園市","inset":0,"id":14,"t":"grassland"},{"q":22,"r":4,"lng":121.2475,"lat":25.052,"c":"桃園市","inset":0,"id":15,"t":"urban"},{"q":23,"r":4,"lng":121.3383,"lat":25.052,"c":"桃園市","inset":0,"id":16,"t":"urban"},{"q":24,"r":4,"lng":121.4291,"lat":25.052,"c":"新北市","inset":0,"id":17,"t":"urban"},{"q":25,"r":4,"lng":121.5199,"lat":25.052,"c":"臺北市","inset":0,"id":18,"t":"urban"},{"q":26,"r":4,"lng":121.6107,"lat":25.052,"c":"臺北市","inset":0,"id":19,"t":"urban"},{"q":27,"r":4,"lng":121.7015,"lat":25.052,"c":"新北市","inset":0,"id":20,"t":"grassland"},{"q":28,"r":4,"lng":121.7923,"lat":25.052,"c":"新北市","inset":0,"id":21,"t":"grassland"},{"q":29,"r":4,"lng":121.8831,"lat":25.052,"c":"新北市","inset":0,"id":22,"t":"grassland"},{"q":19,"r":5,"lng":121.0205,"lat":24.98,"c":"桃園市","inset":0,"id":23,"t":"grassland"},{"q":20,"r":5,"lng":121.1113,"lat":24.98,"c":"桃園市","inset":0,"id":24,"t":"grassland"},{"q":21,"r":5,"lng":121.2021,"lat":24.98,"c":"桃園市","inset":0,"id":25,"t":"urban"},{"q":22,"r":5,"lng":121.2929,"lat":24.98,"c":"桃園市","inset":0,"id":26,"t":"urban"},{"q":23,"r":5,"lng":121.3837,"lat":24.98,"c":"新北市","inset":0,"id":27,"t":"urban"},{"q":24,"r":5,"lng":121.4745,"lat":24.98,"c":"新北市","inset":0,"id":28,"t":"urban"},{"q":25,"r":5,"lng":121.5653,"lat":24.98,"c":"臺北市","inset":0,"id":29,"t":"urban"},{"q":26,"r":5,"lng":121.6561,"lat":24.98,"c":"新北市","inset":0,"id":30,"t":"grassland"},{"q":27,"r":5,"lng":121.7469,"lat":24.98,"c":"新北市","inset":0,"id":31,"t":"grassland"},{"q":28,"r":5,"lng":121.8377,"lat":24.98,"c":"新北市","inset":0,"id":32,"t":"grassland"},{"q":29,"r":5,"lng":121.9285,"lat":24.98,"c":"新北市","inset":0,"id":33,"t":"grassland"},{"q":19,"r":6,"lng":120.9751,"lat":24.908,"c":"新竹縣","inset":0,"id":34,"t":"grassland"},{"q":20,"r":6,"lng":121.0659,"lat":24.908,"c":"桃園市","inset":0,"id":35,"t":"grassland"},{"q":21,"r":6,"lng":121.1567,"lat":24.908,"c":"桃園市","inset":0,"id":36,"t":"grassland"},{"q":22,"r":6,"lng":121.2475,"lat":24.908,"c":"桃園市","inset":0,"id":37,"t":"urban"},{"q":23,"r":6,"lng":121.3383,"lat":24.908,"c":"新北市","inset":0,"id":38,"t":"urban"},{"q":24,"r":6,"lng":121.4291,"lat":24.908,"c":"新北市","inset":0,"id":39,"t":"grassland"},{"q":25,"r":6,"lng":121.5199,"lat":24.908,"c":"新北市","inset":0,"id":40,"t":"grassland"},{"q":26,"r":6,"lng":121.6107,"lat":24.908,"c":"新北市","inset":0,"id":41,"t":"grassland"},{"q":27,"r":6,"lng":121.7015,"lat":24.908,"c":"新北市","inset":0,"id":42,"t":"grassland"},{"q":28,"r":6,"lng":121.7923,"lat":24.908,"c":"新北市","inset":0,"id":43,"t":"grassland"},{"q":29,"r":6,"lng":121.8831,"lat":24.908,"c":"宜蘭縣","inset":0,"id":44,"t":"plains"},{"q":18,"r":7,"lng":120.9297,"lat":24.836,"c":"新竹市","inset":0,"id":45,"t":"urban"},{"q":19,"r":7,"lng":121.0205,"lat":24.836,"c":"新竹縣","inset":0,"id":46,"t":"urban"},{"q":20,"r":7,"lng":121.1113,"lat":24.836,"c":"新竹縣","inset":0,"id":47,"t":"grassland"},{"q":21,"r":7,"lng":121.2021,"lat":24.836,"c":"桃園市","inset":0,"id":48,"t":"grassland"},{"q":22,"r":7,"lng":121.2929,"lat":24.836,"c":"桃園市","inset":0,"id":49,"t":"forest"},{"q":23,"r":7,"lng":121.3837,"lat":24.836,"c":"桃園市","inset":0,"id":50,"t":"forest"},{"q":24,"r":7,"lng":121.4745,"lat":24.836,"c":"新北市","inset":0,"id":51,"t":"forest"},{"q":25,"r":7,"lng":121.5653,"lat":24.836,"c":"新北市","inset":0,"id":52,"t":"forest"},{"q":26,"r":7,"lng":121.6561,"lat":24.836,"c":"新北市","inset":0,"id":53,"t":"forest"},{"q":27,"r":7,"lng":121.7469,"lat":24.836,"c":"宜蘭縣","inset":0,"id":54,"t":"forest"},{"q":28,"r":7,"lng":121.8377,"lat":24.836,"c":"宜蘭縣","inset":0,"id":55,"t":"plains"},{"q":18,"r":8,"lng":120.8843,"lat":24.764,"c":"新竹市","inset":0,"id":56,"t":"urban"},{"q":19,"r":8,"lng":120.9751,"lat":24.764,"c":"新竹市","inset":0,"id":57,"t":"urban"},{"q":20,"r":8,"lng":121.0659,"lat":24.764,"c":"新竹縣","inset":0,"id":58,"t":"grassland"},{"q":21,"r":8,"lng":121.1567,"lat":24.764,"c":"新竹縣","inset":0,"id":59,"t":"grassland"},{"q":22,"r":8,"lng":121.2475,"lat":24.764,"c":"新竹縣","inset":0,"id":60,"t":"forest"},{"q":23,"r":8,"lng":121.3383,"lat":24.764,"c":"桃園市","inset":0,"id":61,"t":"forest"},{"q":24,"r":8,"lng":121.4291,"lat":24.764,"c":"新北市","inset":0,"id":62,"t":"forest"},{"q":25,"r":8,"lng":121.5199,"lat":24.764,"c":"新北市","inset":0,"id":63,"t":"forest"},{"q":26,"r":8,"lng":121.6107,"lat":24.764,"c":"宜蘭縣","inset":0,"id":64,"t":"forest"},{"q":27,"r":8,"lng":121.7015,"lat":24.764,"c":"宜蘭縣","inset":0,"id":65,"t":"forest"},{"q":28,"r":8,"lng":121.7923,"lat":24.764,"c":"宜蘭縣","inset":0,"id":66,"t":"forest"},{"q":17,"r":9,"lng":120.8389,"lat":24.692,"c":"苗栗縣","inset":0,"id":67,"t":"grassland"},{"q":18,"r":9,"lng":120.9297,"lat":24.692,"c":"苗栗縣","inset":0,"id":68,"t":"grassland"},{"q":19,"r":9,"lng":121.0205,"lat":24.692,"c":"新竹縣","inset":0,"id":69,"t":"grassland"},{"q":20,"r":9,"lng":121.1113,"lat":24.692,"c":"新竹縣","inset":0,"id":70,"t":"grassland"},{"q":21,"r":9,"lng":121.2021,"lat":24.692,"c":"新竹縣","inset":0,"id":71,"t":"forest"},{"q":22,"r":9,"lng":121.2929,"lat":24.692,"c":"新竹縣","inset":0,"id":72,"t":"forest"},{"q":23,"r":9,"lng":121.3837,"lat":24.692,"c":"桃園市","inset":0,"id":73,"t":"forest"},{"q":24,"r":9,"lng":121.4745,"lat":24.692,"c":"新北市","inset":0,"id":74,"t":"forest"},{"q":25,"r":9,"lng":121.5653,"lat":24.692,"c":"宜蘭縣","inset":0,"id":75,"t":"forest"},{"q":26,"r":9,"lng":121.6561,"lat":24.692,"c":"宜蘭縣","inset":0,"id":76,"t":"forest"},{"q":27,"r":9,"lng":121.7469,"lat":24.692,"c":"宜蘭縣","inset":0,"id":77,"t":"forest"},{"q":28,"r":9,"lng":121.8377,"lat":24.692,"c":"宜蘭縣","inset":0,"id":78,"t":"plains"},{"q":17,"r":10,"lng":120.7935,"lat":24.62,"c":"苗栗縣","inset":0,"id":79,"t":"grassland"},{"q":18,"r":10,"lng":120.8843,"lat":24.62,"c":"苗栗縣","inset":0,"id":80,"t":"grassland"},{"q":19,"r":10,"lng":120.9751,"lat":24.62,"c":"苗栗縣","inset":0,"id":81,"t":"hills"},{"q":20,"r":10,"lng":121.0659,"lat":24.62,"c":"新竹縣","inset":0,"id":82,"t":"grassland"},{"q":21,"r":10,"lng":121.1567,"lat":24.62,"c":"新竹縣","inset":0,"id":83,"t":"forest"},{"q":22,"r":10,"lng":121.2475,"lat":24.62,"c":"新竹縣","inset":0,"id":84,"t":"forest"},{"q":23,"r":10,"lng":121.3383,"lat":24.62,"c":"新竹縣","inset":0,"id":85,"t":"forest"},{"q":24,"r":10,"lng":121.4291,"lat":24.62,"c":"桃園市","inset":0,"id":86,"t":"forest"},{"q":25,"r":10,"lng":121.5199,"lat":24.62,"c":"宜蘭縣","inset":0,"id":87,"t":"forest"},{"q":26,"r":10,"lng":121.6107,"lat":24.62,"c":"宜蘭縣","inset":0,"id":88,"t":"forest"},{"q":27,"r":10,"lng":121.7015,"lat":24.62,"c":"宜蘭縣","inset":0,"id":89,"t":"forest"},{"q":28,"r":10,"lng":121.7923,"lat":24.62,"c":"宜蘭縣","inset":0,"id":90,"t":"plains"},{"q":29,"r":10,"lng":121.8831,"lat":24.62,"c":"宜蘭縣","inset":0,"id":91,"t":"plains"},{"q":16,"r":11,"lng":120.7481,"lat":24.548,"c":"苗栗縣","inset":0,"id":92,"t":"grassland"},{"q":17,"r":11,"lng":120.8389,"lat":24.548,"c":"苗栗縣","inset":0,"id":93,"t":"grassland"},{"q":18,"r":11,"lng":120.9297,"lat":24.548,"c":"苗栗縣","inset":0,"id":94,"t":"hills"},{"q":19,"r":11,"lng":121.0205,"lat":24.548,"c":"苗栗縣","inset":0,"id":95,"t":"hills"},{"q":20,"r":11,"lng":121.1113,"lat":24.548,"c":"新竹縣","inset":0,"id":96,"t":"forest"},{"q":21,"r":11,"lng":121.2021,"lat":24.548,"c":"新竹縣","inset":0,"id":97,"t":"mountain"},{"q":22,"r":11,"lng":121.2929,"lat":24.548,"c":"新竹縣","inset":0,"id":98,"t":"mountain"},{"q":23,"r":11,"lng":121.3837,"lat":24.548,"c":"新竹縣","inset":0,"id":99,"t":"mountain"},{"q":24,"r":11,"lng":121.4745,"lat":24.548,"c":"宜蘭縣","inset":0,"id":100,"t":"mountain"},{"q":25,"r":11,"lng":121.5653,"lat":24.548,"c":"宜蘭縣","inset":0,"id":101,"t":"forest"},{"q":26,"r":11,"lng":121.6561,"lat":24.548,"c":"宜蘭縣","inset":0,"id":102,"t":"forest"},{"q":27,"r":11,"lng":121.7469,"lat":24.548,"c":"宜蘭縣","inset":0,"id":103,"t":"plains"},{"q":28,"r":11,"lng":121.8377,"lat":24.548,"c":"宜蘭縣","inset":0,"id":104,"t":"plains"},{"q":16,"r":12,"lng":120.7027,"lat":24.476,"c":"苗栗縣","inset":0,"id":105,"t":"grassland"},{"q":17,"r":12,"lng":120.7935,"lat":24.476,"c":"苗栗縣","inset":0,"id":106,"t":"grassland"},{"q":18,"r":12,"lng":120.8843,"lat":24.476,"c":"苗栗縣","inset":0,"id":107,"t":"hills"},{"q":19,"r":12,"lng":120.9751,"lat":24.476,"c":"苗栗縣","inset":0,"id":108,"t":"hills"},{"q":20,"r":12,"lng":121.0659,"lat":24.476,"c":"苗栗縣","inset":0,"id":109,"t":"forest"},{"q":21,"r":12,"lng":121.1567,"lat":24.476,"c":"苗栗縣","inset":0,"id":110,"t":"mountain"},{"q":22,"r":12,"lng":121.2475,"lat":24.476,"c":"新竹縣","inset":0,"id":111,"t":"mountain"},{"q":23,"r":12,"lng":121.3383,"lat":24.476,"c":"新竹縣","inset":0,"id":112,"t":"mountain"},{"q":24,"r":12,"lng":121.4291,"lat":24.476,"c":"宜蘭縣","inset":0,"id":113,"t":"mountain"},{"q":25,"r":12,"lng":121.5199,"lat":24.476,"c":"宜蘭縣","inset":0,"id":114,"t":"forest"},{"q":26,"r":12,"lng":121.6107,"lat":24.476,"c":"宜蘭縣","inset":0,"id":115,"t":"forest"},{"q":27,"r":12,"lng":121.7015,"lat":24.476,"c":"宜蘭縣","inset":0,"id":116,"t":"plains"},{"q":28,"r":12,"lng":121.7923,"lat":24.476,"c":"宜蘭縣","inset":0,"id":117,"t":"plains"},{"q":15,"r":13,"lng":120.6573,"lat":24.404,"c":"臺中市","inset":0,"id":118,"t":"grassland"},{"q":16,"r":13,"lng":120.7481,"lat":24.404,"c":"苗栗縣","inset":0,"id":119,"t":"grassland"},{"q":17,"r":13,"lng":120.8389,"lat":24.404,"c":"苗栗縣","inset":0,"id":120,"t":"grassland"},{"q":18,"r":13,"lng":120.9297,"lat":24.404,"c":"苗栗縣","inset":0,"id":121,"t":"hills"},{"q":19,"r":13,"lng":121.0205,"lat":24.404,"c":"苗栗縣","inset":0,"id":122,"t":"forest"},{"q":20,"r":13,"lng":121.1113,"lat":24.404,"c":"苗栗縣","inset":0,"id":123,"t":"mountain"},{"q":21,"r":13,"lng":121.2021,"lat":24.404,"c":"苗栗縣","inset":0,"id":124,"t":"mountain"},{"q":22,"r":13,"lng":121.2929,"lat":24.404,"c":"臺中市","inset":0,"id":125,"t":"mountain"},{"q":23,"r":13,"lng":121.3837,"lat":24.404,"c":"宜蘭縣","inset":0,"id":126,"t":"mountain"},{"q":24,"r":13,"lng":121.4745,"lat":24.404,"c":"宜蘭縣","inset":0,"id":127,"t":"forest"},{"q":25,"r":13,"lng":121.5653,"lat":24.404,"c":"宜蘭縣","inset":0,"id":128,"t":"forest"},{"q":26,"r":13,"lng":121.6561,"lat":24.404,"c":"宜蘭縣","inset":0,"id":129,"t":"plains"},{"q":27,"r":13,"lng":121.7469,"lat":24.404,"c":"宜蘭縣","inset":0,"id":130,"t":"plains"},{"q":15,"r":14,"lng":120.6119,"lat":24.332,"c":"臺中市","inset":0,"id":131,"t":"grassland"},{"q":16,"r":14,"lng":120.7027,"lat":24.332,"c":"臺中市","inset":0,"id":132,"t":"grassland"},{"q":17,"r":14,"lng":120.7935,"lat":24.332,"c":"苗栗縣","inset":0,"id":133,"t":"grassland"},{"q":18,"r":14,"lng":120.8843,"lat":24.332,"c":"苗栗縣","inset":0,"id":134,"t":"hills"},{"q":19,"r":14,"lng":120.9751,"lat":24.332,"c":"臺中市","inset":0,"id":135,"t":"grassland"},{"q":20,"r":14,"lng":121.0659,"lat":24.332,"c":"苗栗縣","inset":0,"id":136,"t":"forest"},{"q":21,"r":14,"lng":121.1567,"lat":24.332,"c":"臺中市","inset":0,"id":137,"t":"mountain"},{"q":22,"r":14,"lng":121.2475,"lat":24.332,"c":"臺中市","inset":0,"id":138,"t":"mountain"},{"q":23,"r":14,"lng":121.3383,"lat":24.332,"c":"臺中市","inset":0,"id":139,"t":"mountain"},{"q":24,"r":14,"lng":121.4291,"lat":24.332,"c":"臺中市","inset":0,"id":140,"t":"forest"},{"q":25,"r":14,"lng":121.5199,"lat":24.332,"c":"花蓮縣","inset":0,"id":141,"t":"forest"},{"q":26,"r":14,"lng":121.6107,"lat":24.332,"c":"花蓮縣","inset":0,"id":142,"t":"grassland"},{"q":27,"r":14,"lng":121.7015,"lat":24.332,"c":"宜蘭縣","inset":0,"id":143,"t":"plains"},{"q":13,"r":15,"lng":120.4757,"lat":24.26,"c":"臺中市","inset":0,"id":144,"t":"grassland"},{"q":14,"r":15,"lng":120.5665,"lat":24.26,"c":"臺中市","inset":0,"id":145,"t":"grassland"},{"q":15,"r":15,"lng":120.6573,"lat":24.26,"c":"臺中市","inset":0,"id":146,"t":"grassland"},{"q":16,"r":15,"lng":120.7481,"lat":24.26,"c":"臺中市","inset":0,"id":147,"t":"grassland"},{"q":17,"r":15,"lng":120.8389,"lat":24.26,"c":"臺中市","inset":0,"id":148,"t":"grassland"},{"q":18,"r":15,"lng":120.9297,"lat":24.26,"c":"臺中市","inset":0,"id":149,"t":"grassland"},{"q":19,"r":15,"lng":121.0205,"lat":24.26,"c":"臺中市","inset":0,"id":150,"t":"forest"},{"q":20,"r":15,"lng":121.1113,"lat":24.26,"c":"臺中市","inset":0,"id":151,"t":"forest"},{"q":21,"r":15,"lng":121.2021,"lat":24.26,"c":"臺中市","inset":0,"id":152,"t":"mountain"},{"q":22,"r":15,"lng":121.2929,"lat":24.26,"c":"臺中市","inset":0,"id":153,"t":"mountain"},{"q":23,"r":15,"lng":121.3837,"lat":24.26,"c":"臺中市","inset":0,"id":154,"t":"mountain"},{"q":24,"r":15,"lng":121.4745,"lat":24.26,"c":"花蓮縣","inset":0,"id":155,"t":"forest"},{"q":25,"r":15,"lng":121.5653,"lat":24.26,"c":"花蓮縣","inset":0,"id":156,"t":"grassland"},{"q":26,"r":15,"lng":121.6561,"lat":24.26,"c":"花蓮縣","inset":0,"id":157,"t":"grassland"},{"q":27,"r":15,"lng":121.7469,"lat":24.26,"c":"花蓮縣","inset":0,"id":158,"t":"grassland"},{"q":14,"r":16,"lng":120.5211,"lat":24.188,"c":"臺中市","inset":0,"id":159,"t":"grassland"},{"q":15,"r":16,"lng":120.6119,"lat":24.188,"c":"臺中市","inset":0,"id":160,"t":"urban"},{"q":16,"r":16,"lng":120.7027,"lat":24.188,"c":"臺中市","inset":0,"id":161,"t":"urban"},{"q":17,"r":16,"lng":120.7935,"lat":24.188,"c":"臺中市","inset":0,"id":162,"t":"grassland"},{"q":18,"r":16,"lng":120.8843,"lat":24.188,"c":"臺中市","inset":0,"id":163,"t":"grassland"},{"q":19,"r":16,"lng":120.9751,"lat":24.188,"c":"臺中市","inset":0,"id":164,"t":"grassland"},{"q":20,"r":16,"lng":121.0659,"lat":24.188,"c":"臺中市","inset":0,"id":165,"t":"forest"},{"q":21,"r":16,"lng":121.1567,"lat":24.188,"c":"南投縣","inset":0,"id":166,"t":"mountain"},{"q":22,"r":16,"lng":121.2475,"lat":24.188,"c":"南投縣","inset":0,"id":167,"t":"mountain"},{"q":23,"r":16,"lng":121.3383,"lat":24.188,"c":"花蓮縣","inset":0,"id":168,"t":"mountain"},{"q":24,"r":16,"lng":121.4291,"lat":24.188,"c":"花蓮縣","inset":0,"id":169,"t":"forest"},{"q":25,"r":16,"lng":121.5199,"lat":24.188,"c":"花蓮縣","inset":0,"id":170,"t":"forest"},{"q":26,"r":16,"lng":121.6107,"lat":24.188,"c":"花蓮縣","inset":0,"id":171,"t":"grassland"},{"q":12,"r":17,"lng":120.3849,"lat":24.116,"c":"彰化縣","inset":0,"id":172,"t":"plains"},{"q":13,"r":17,"lng":120.4757,"lat":24.116,"c":"彰化縣","inset":0,"id":173,"t":"plains"},{"q":14,"r":17,"lng":120.5665,"lat":24.116,"c":"臺中市","inset":0,"id":174,"t":"urban"},{"q":15,"r":17,"lng":120.6573,"lat":24.116,"c":"臺中市","inset":0,"id":175,"t":"urban"},{"q":16,"r":17,"lng":120.7481,"lat":24.116,"c":"臺中市","inset":0,"id":176,"t":"urban"},{"q":17,"r":17,"lng":120.8389,"lat":24.116,"c":"南投縣","inset":0,"id":177,"t":"hills"},{"q":18,"r":17,"lng":120.9297,"lat":24.116,"c":"臺中市","inset":0,"id":178,"t":"grassland"},{"q":19,"r":17,"lng":121.0205,"lat":24.116,"c":"南投縣","inset":0,"id":179,"t":"forest"},{"q":20,"r":17,"lng":121.1113,"lat":24.116,"c":"南投縣","inset":0,"id":180,"t":"mountain"},{"q":21,"r":17,"lng":121.2021,"lat":24.116,"c":"南投縣","inset":0,"id":181,"t":"mountain"},{"q":22,"r":17,"lng":121.2929,"lat":24.116,"c":"南投縣","inset":0,"id":182,"t":"mountain"},{"q":23,"r":17,"lng":121.3837,"lat":24.116,"c":"花蓮縣","inset":0,"id":183,"t":"mountain"},{"q":24,"r":17,"lng":121.4745,"lat":24.116,"c":"花蓮縣","inset":0,"id":184,"t":"forest"},{"q":25,"r":17,"lng":121.5653,"lat":24.116,"c":"花蓮縣","inset":0,"id":185,"t":"grassland"},{"q":26,"r":17,"lng":121.6561,"lat":24.116,"c":"花蓮縣","inset":0,"id":186,"t":"grassland"},{"q":13,"r":18,"lng":120.4303,"lat":24.044,"c":"彰化縣","inset":0,"id":187,"t":"plains"},{"q":14,"r":18,"lng":120.5211,"lat":24.044,"c":"彰化縣","inset":0,"id":188,"t":"plains"},{"q":15,"r":18,"lng":120.6119,"lat":24.044,"c":"彰化縣","inset":0,"id":189,"t":"plains"},{"q":16,"r":18,"lng":120.7027,"lat":24.044,"c":"臺中市","inset":0,"id":190,"t":"grassland"},{"q":17,"r":18,"lng":120.7935,"lat":24.044,"c":"臺中市","inset":0,"id":191,"t":"grassland"},{"q":18,"r":18,"lng":120.8843,"lat":24.044,"c":"南投縣","inset":0,"id":192,"t":"hills"},{"q":19,"r":18,"lng":120.9751,"lat":24.044,"c":"南投縣","inset":0,"id":193,"t":"forest"},{"q":20,"r":18,"lng":121.0659,"lat":24.044,"c":"南投縣","inset":0,"id":194,"t":"forest"},{"q":21,"r":18,"lng":121.1567,"lat":24.044,"c":"南投縣","inset":0,"id":195,"t":"mountain"},{"q":22,"r":18,"lng":121.2475,"lat":24.044,"c":"南投縣","inset":0,"id":196,"t":"mountain"},{"q":23,"r":18,"lng":121.3383,"lat":24.044,"c":"花蓮縣","inset":0,"id":197,"t":"mountain"},{"q":24,"r":18,"lng":121.4291,"lat":24.044,"c":"花蓮縣","inset":0,"id":198,"t":"forest"},{"q":25,"r":18,"lng":121.5199,"lat":24.044,"c":"花蓮縣","inset":0,"id":199,"t":"forest"},{"q":26,"r":18,"lng":121.6107,"lat":24.044,"c":"花蓮縣","inset":0,"id":200,"t":"grassland"},{"q":12,"r":19,"lng":120.3849,"lat":23.972,"c":"彰化縣","inset":0,"id":201,"t":"plains"},{"q":13,"r":19,"lng":120.4757,"lat":23.972,"c":"彰化縣","inset":0,"id":202,"t":"plains"},{"q":14,"r":19,"lng":120.5665,"lat":23.972,"c":"彰化縣","inset":0,"id":203,"t":"plains"},{"q":15,"r":19,"lng":120.6573,"lat":23.972,"c":"南投縣","inset":0,"id":204,"t":"grassland"},{"q":16,"r":19,"lng":120.7481,"lat":23.972,"c":"南投縣","inset":0,"id":205,"t":"grassland"},{"q":17,"r":19,"lng":120.8389,"lat":23.972,"c":"南投縣","inset":0,"id":206,"t":"hills"},{"q":18,"r":19,"lng":120.9297,"lat":23.972,"c":"南投縣","inset":0,"id":207,"t":"forest"},{"q":19,"r":19,"lng":121.0205,"lat":23.972,"c":"南投縣","inset":0,"id":208,"t":"forest"},{"q":20,"r":19,"lng":121.1113,"lat":23.972,"c":"南投縣","inset":0,"id":209,"t":"mountain"},{"q":21,"r":19,"lng":121.2021,"lat":23.972,"c":"南投縣","inset":0,"id":210,"t":"mountain"},{"q":22,"r":19,"lng":121.2929,"lat":23.972,"c":"花蓮縣","inset":0,"id":211,"t":"mountain"},{"q":23,"r":19,"lng":121.3837,"lat":23.972,"c":"花蓮縣","inset":0,"id":212,"t":"forest"},{"q":24,"r":19,"lng":121.4745,"lat":23.972,"c":"花蓮縣","inset":0,"id":213,"t":"forest"},{"q":25,"r":19,"lng":121.5653,"lat":23.972,"c":"花蓮縣","inset":0,"id":214,"t":"grassland"},{"q":12,"r":20,"lng":120.3396,"lat":23.9,"c":"彰化縣","inset":0,"id":215,"t":"plains"},{"q":13,"r":20,"lng":120.4303,"lat":23.9,"c":"彰化縣","inset":0,"id":216,"t":"plains"},{"q":14,"r":20,"lng":120.5211,"lat":23.9,"c":"彰化縣","inset":0,"id":217,"t":"plains"},{"q":15,"r":20,"lng":120.6119,"lat":23.9,"c":"彰化縣","inset":0,"id":218,"t":"plains"},{"q":16,"r":20,"lng":120.7027,"lat":23.9,"c":"南投縣","inset":0,"id":219,"t":"grassland"},{"q":17,"r":20,"lng":120.7935,"lat":23.9,"c":"南投縣","inset":0,"id":220,"t":"hills"},{"q":18,"r":20,"lng":120.8843,"lat":23.9,"c":"南投縣","inset":0,"id":221,"t":"forest"},{"q":19,"r":20,"lng":120.9751,"lat":23.9,"c":"南投縣","inset":0,"id":222,"t":"forest"},{"q":20,"r":20,"lng":121.0659,"lat":23.9,"c":"南投縣","inset":0,"id":223,"t":"mountain"},{"q":21,"r":20,"lng":121.1567,"lat":23.9,"c":"南投縣","inset":0,"id":224,"t":"mountain"},{"q":22,"r":20,"lng":121.2475,"lat":23.9,"c":"南投縣","inset":0,"id":225,"t":"mountain"},{"q":23,"r":20,"lng":121.3383,"lat":23.9,"c":"花蓮縣","inset":0,"id":226,"t":"forest"},{"q":24,"r":20,"lng":121.4291,"lat":23.9,"c":"花蓮縣","inset":0,"id":227,"t":"hills"},{"q":25,"r":20,"lng":121.5199,"lat":23.9,"c":"花蓮縣","inset":0,"id":228,"t":"hills"},{"q":26,"r":20,"lng":121.6107,"lat":23.9,"c":"花蓮縣","inset":0,"id":229,"t":"hills"},{"q":10,"r":21,"lng":120.2034,"lat":23.828,"c":"雲林縣","inset":0,"id":230,"t":"plains"},{"q":11,"r":21,"lng":120.2942,"lat":23.828,"c":"彰化縣","inset":0,"id":231,"t":"plains"},{"q":12,"r":21,"lng":120.3849,"lat":23.828,"c":"雲林縣","inset":0,"id":232,"t":"plains"},{"q":13,"r":21,"lng":120.4757,"lat":23.828,"c":"彰化縣","inset":0,"id":233,"t":"plains"},{"q":14,"r":21,"lng":120.5665,"lat":23.828,"c":"彰化縣","inset":0,"id":234,"t":"plains"},{"q":15,"r":21,"lng":120.6573,"lat":23.828,"c":"南投縣","inset":0,"id":235,"t":"grassland"},{"q":16,"r":21,"lng":120.7481,"lat":23.828,"c":"南投縣","inset":0,"id":236,"t":"hills"},{"q":17,"r":21,"lng":120.8389,"lat":23.828,"c":"南投縣","inset":0,"id":237,"t":"forest"},{"q":18,"r":21,"lng":120.9297,"lat":23.828,"c":"南投縣","inset":0,"id":238,"t":"forest"},{"q":19,"r":21,"lng":121.0205,"lat":23.828,"c":"南投縣","inset":0,"id":239,"t":"mountain"},{"q":20,"r":21,"lng":121.1113,"lat":23.828,"c":"南投縣","inset":0,"id":240,"t":"mountain"},{"q":21,"r":21,"lng":121.2021,"lat":23.828,"c":"南投縣","inset":0,"id":241,"t":"mountain"},{"q":22,"r":21,"lng":121.2929,"lat":23.828,"c":"花蓮縣","inset":0,"id":242,"t":"forest"},{"q":23,"r":21,"lng":121.3837,"lat":23.828,"c":"花蓮縣","inset":0,"id":243,"t":"hills"},{"q":24,"r":21,"lng":121.4745,"lat":23.828,"c":"花蓮縣","inset":0,"id":244,"t":"hills"},{"q":25,"r":21,"lng":121.5653,"lat":23.828,"c":"花蓮縣","inset":0,"id":245,"t":"hills"},{"q":11,"r":22,"lng":120.2488,"lat":23.756,"c":"雲林縣","inset":0,"id":246,"t":"plains"},{"q":12,"r":22,"lng":120.3396,"lat":23.756,"c":"雲林縣","inset":0,"id":247,"t":"plains"},{"q":13,"r":22,"lng":120.4303,"lat":23.756,"c":"雲林縣","inset":0,"id":248,"t":"plains"},{"q":14,"r":22,"lng":120.5211,"lat":23.756,"c":"雲林縣","inset":0,"id":249,"t":"plains"},{"q":15,"r":22,"lng":120.6119,"lat":23.756,"c":"雲林縣","inset":0,"id":250,"t":"plains"},{"q":16,"r":22,"lng":120.7027,"lat":23.756,"c":"南投縣","inset":0,"id":251,"t":"hills"},{"q":17,"r":22,"lng":120.7935,"lat":23.756,"c":"南投縣","inset":0,"id":252,"t":"hills"},{"q":18,"r":22,"lng":120.8843,"lat":23.756,"c":"南投縣","inset":0,"id":253,"t":"forest"},{"q":19,"r":22,"lng":120.9751,"lat":23.756,"c":"南投縣","inset":0,"id":254,"t":"mountain"},{"q":20,"r":22,"lng":121.0659,"lat":23.756,"c":"南投縣","inset":0,"id":255,"t":"mountain"},{"q":21,"r":22,"lng":121.1567,"lat":23.756,"c":"南投縣","inset":0,"id":256,"t":"mountain"},{"q":22,"r":22,"lng":121.2475,"lat":23.756,"c":"花蓮縣","inset":0,"id":257,"t":"forest"},{"q":23,"r":22,"lng":121.3383,"lat":23.756,"c":"花蓮縣","inset":0,"id":258,"t":"forest"},{"q":24,"r":22,"lng":121.4291,"lat":23.756,"c":"花蓮縣","inset":0,"id":259,"t":"hills"},{"q":25,"r":22,"lng":121.5199,"lat":23.756,"c":"花蓮縣","inset":0,"id":260,"t":"hills"},{"q":3,"r":23,"lng":119.5678,"lat":23.684,"c":"澎湖縣","inset":0,"id":261,"t":"island"},{"q":10,"r":23,"lng":120.2034,"lat":23.684,"c":"雲林縣","inset":0,"id":262,"t":"plains"},{"q":11,"r":23,"lng":120.2942,"lat":23.684,"c":"雲林縣","inset":0,"id":263,"t":"plains"},{"q":12,"r":23,"lng":120.3849,"lat":23.684,"c":"雲林縣","inset":0,"id":264,"t":"plains"},{"q":13,"r":23,"lng":120.4757,"lat":23.684,"c":"雲林縣","inset":0,"id":265,"t":"plains"},{"q":14,"r":23,"lng":120.5665,"lat":23.684,"c":"雲林縣","inset":0,"id":266,"t":"plains"},{"q":15,"r":23,"lng":120.6573,"lat":23.684,"c":"南投縣","inset":0,"id":267,"t":"hills"},{"q":16,"r":23,"lng":120.7481,"lat":23.684,"c":"南投縣","inset":0,"id":268,"t":"hills"},{"q":17,"r":23,"lng":120.8389,"lat":23.684,"c":"南投縣","inset":0,"id":269,"t":"forest"},{"q":18,"r":23,"lng":120.9297,"lat":23.684,"c":"南投縣","inset":0,"id":270,"t":"mountain"},{"q":19,"r":23,"lng":121.0205,"lat":23.684,"c":"南投縣","inset":0,"id":271,"t":"mountain"},{"q":20,"r":23,"lng":121.1113,"lat":23.684,"c":"南投縣","inset":0,"id":272,"t":"mountain"},{"q":21,"r":23,"lng":121.2021,"lat":23.684,"c":"南投縣","inset":0,"id":273,"t":"mountain"},{"q":22,"r":23,"lng":121.2929,"lat":23.684,"c":"花蓮縣","inset":0,"id":274,"t":"forest"},{"q":23,"r":23,"lng":121.3837,"lat":23.684,"c":"花蓮縣","inset":0,"id":275,"t":"hills"},{"q":24,"r":23,"lng":121.4745,"lat":23.684,"c":"花蓮縣","inset":0,"id":276,"t":"hills"},{"q":25,"r":23,"lng":121.5653,"lat":23.684,"c":"花蓮縣","inset":0,"id":277,"t":"hills"},{"q":3,"r":24,"lng":119.5224,"lat":23.612,"c":"澎湖縣","inset":0,"id":278,"t":"island"},{"q":4,"r":24,"lng":119.6132,"lat":23.612,"c":"澎湖縣","inset":0,"id":279,"t":"island"},{"q":10,"r":24,"lng":120.158,"lat":23.612,"c":"雲林縣","inset":0,"id":280,"t":"plains"},{"q":11,"r":24,"lng":120.2488,"lat":23.612,"c":"雲林縣","inset":0,"id":281,"t":"plains"},{"q":12,"r":24,"lng":120.3396,"lat":23.612,"c":"雲林縣","inset":0,"id":282,"t":"plains"},{"q":13,"r":24,"lng":120.4303,"lat":23.612,"c":"嘉義縣","inset":0,"id":283,"t":"plains"},{"q":14,"r":24,"lng":120.5211,"lat":23.612,"c":"雲林縣","inset":0,"id":284,"t":"plains"},{"q":15,"r":24,"lng":120.6119,"lat":23.612,"c":"雲林縣","inset":0,"id":285,"t":"plains"},{"q":16,"r":24,"lng":120.7027,"lat":23.612,"c":"雲林縣","inset":0,"id":286,"t":"plains"},{"q":17,"r":24,"lng":120.7935,"lat":23.612,"c":"南投縣","inset":0,"id":287,"t":"forest"},{"q":18,"r":24,"lng":120.8843,"lat":23.612,"c":"南投縣","inset":0,"id":288,"t":"mountain"},{"q":19,"r":24,"lng":120.9751,"lat":23.612,"c":"南投縣","inset":0,"id":289,"t":"mountain"},{"q":20,"r":24,"lng":121.0659,"lat":23.612,"c":"南投縣","inset":0,"id":290,"t":"mountain"},{"q":21,"r":24,"lng":121.1567,"lat":23.612,"c":"南投縣","inset":0,"id":291,"t":"mountain"},{"q":22,"r":24,"lng":121.2475,"lat":23.612,"c":"花蓮縣","inset":0,"id":292,"t":"forest"},{"q":23,"r":24,"lng":121.3383,"lat":23.612,"c":"花蓮縣","inset":0,"id":293,"t":"grassland"},{"q":24,"r":24,"lng":121.4291,"lat":23.612,"c":"花蓮縣","inset":0,"id":294,"t":"hills"},{"q":25,"r":24,"lng":121.5199,"lat":23.612,"c":"花蓮縣","inset":0,"id":295,"t":"hills"},{"q":3,"r":25,"lng":119.5678,"lat":23.54,"c":"澎湖縣","inset":0,"id":296,"t":"island"},{"q":9,"r":25,"lng":120.1126,"lat":23.54,"c":"雲林縣","inset":0,"id":297,"t":"plains"},{"q":10,"r":25,"lng":120.2034,"lat":23.54,"c":"雲林縣","inset":0,"id":298,"t":"plains"},{"q":11,"r":25,"lng":120.2942,"lat":23.54,"c":"嘉義縣","inset":0,"id":299,"t":"plains"},{"q":12,"r":25,"lng":120.3849,"lat":23.54,"c":"嘉義縣","inset":0,"id":300,"t":"plains"},{"q":13,"r":25,"lng":120.4757,"lat":23.54,"c":"嘉義縣","inset":0,"id":301,"t":"plains"},{"q":14,"r":25,"lng":120.5665,"lat":23.54,"c":"嘉義縣","inset":0,"id":302,"t":"plains"},{"q":15,"r":25,"lng":120.6573,"lat":23.54,"c":"嘉義縣","inset":0,"id":303,"t":"plains"},{"q":16,"r":25,"lng":120.7481,"lat":23.54,"c":"嘉義縣","inset":0,"id":304,"t":"forest"},{"q":17,"r":25,"lng":120.8389,"lat":23.54,"c":"南投縣","inset":0,"id":305,"t":"mountain"},{"q":18,"r":25,"lng":120.9297,"lat":23.54,"c":"南投縣","inset":0,"id":306,"t":"mountain"},{"q":19,"r":25,"lng":121.0205,"lat":23.54,"c":"南投縣","inset":0,"id":307,"t":"mountain"},{"q":20,"r":25,"lng":121.1113,"lat":23.54,"c":"南投縣","inset":0,"id":308,"t":"mountain"},{"q":21,"r":25,"lng":121.2021,"lat":23.54,"c":"花蓮縣","inset":0,"id":309,"t":"forest"},{"q":22,"r":25,"lng":121.2929,"lat":23.54,"c":"花蓮縣","inset":0,"id":310,"t":"grassland"},{"q":23,"r":25,"lng":121.3837,"lat":23.54,"c":"花蓮縣","inset":0,"id":311,"t":"hills"},{"q":24,"r":25,"lng":121.4745,"lat":23.54,"c":"花蓮縣","inset":0,"id":312,"t":"hills"},{"q":3,"r":26,"lng":119.5224,"lat":23.468,"c":"澎湖縣","inset":0,"id":313,"t":"island"},{"q":10,"r":26,"lng":120.158,"lat":23.468,"c":"嘉義縣","inset":0,"id":314,"t":"plains"},{"q":11,"r":26,"lng":120.2488,"lat":23.468,"c":"嘉義縣","inset":0,"id":315,"t":"plains"},{"q":12,"r":26,"lng":120.3396,"lat":23.468,"c":"嘉義縣","inset":0,"id":316,"t":"plains"},{"q":13,"r":26,"lng":120.4303,"lat":23.468,"c":"嘉義市","inset":0,"id":317,"t":"urban"},{"q":14,"r":26,"lng":120.5211,"lat":23.468,"c":"嘉義縣","inset":0,"id":318,"t":"plains"},{"q":15,"r":26,"lng":120.6119,"lat":23.468,"c":"嘉義縣","inset":0,"id":319,"t":"plains"},{"q":16,"r":26,"lng":120.7027,"lat":23.468,"c":"嘉義縣","inset":0,"id":320,"t":"forest"},{"q":17,"r":26,"lng":120.7935,"lat":23.468,"c":"嘉義縣","inset":0,"id":321,"t":"forest"},{"q":18,"r":26,"lng":120.8843,"lat":23.468,"c":"嘉義縣","inset":0,"id":322,"t":"mountain"},{"q":19,"r":26,"lng":120.9751,"lat":23.468,"c":"高雄市","inset":0,"id":323,"t":"mountain"},{"q":20,"r":26,"lng":121.0659,"lat":23.468,"c":"花蓮縣","inset":0,"id":324,"t":"mountain"},{"q":21,"r":26,"lng":121.1567,"lat":23.468,"c":"花蓮縣","inset":0,"id":325,"t":"forest"},{"q":22,"r":26,"lng":121.2475,"lat":23.468,"c":"花蓮縣","inset":0,"id":326,"t":"forest"},{"q":23,"r":26,"lng":121.3383,"lat":23.468,"c":"花蓮縣","inset":0,"id":327,"t":"grassland"},{"q":24,"r":26,"lng":121.4291,"lat":23.468,"c":"花蓮縣","inset":0,"id":328,"t":"hills"},{"q":25,"r":26,"lng":121.5199,"lat":23.468,"c":"花蓮縣","inset":0,"id":329,"t":"hills"},{"q":10,"r":27,"lng":120.2034,"lat":23.396,"c":"嘉義縣","inset":0,"id":330,"t":"plains"},{"q":11,"r":27,"lng":120.2942,"lat":23.396,"c":"嘉義縣","inset":0,"id":331,"t":"plains"},{"q":12,"r":27,"lng":120.3849,"lat":23.396,"c":"臺南市","inset":0,"id":332,"t":"plains"},{"q":13,"r":27,"lng":120.4757,"lat":23.396,"c":"嘉義縣","inset":0,"id":333,"t":"plains"},{"q":14,"r":27,"lng":120.5665,"lat":23.396,"c":"嘉義縣","inset":0,"id":334,"t":"plains"},{"q":15,"r":27,"lng":120.6573,"lat":23.396,"c":"嘉義縣","inset":0,"id":335,"t":"plains"},{"q":16,"r":27,"lng":120.7481,"lat":23.396,"c":"嘉義縣","inset":0,"id":336,"t":"forest"},{"q":17,"r":27,"lng":120.8389,"lat":23.396,"c":"嘉義縣","inset":0,"id":337,"t":"mountain"},{"q":18,"r":27,"lng":120.9297,"lat":23.396,"c":"高雄市","inset":0,"id":338,"t":"mountain"},{"q":19,"r":27,"lng":121.0205,"lat":23.396,"c":"花蓮縣","inset":0,"id":339,"t":"mountain"},{"q":20,"r":27,"lng":121.1113,"lat":23.396,"c":"花蓮縣","inset":0,"id":340,"t":"forest"},{"q":21,"r":27,"lng":121.2021,"lat":23.396,"c":"花蓮縣","inset":0,"id":341,"t":"forest"},{"q":22,"r":27,"lng":121.2929,"lat":23.396,"c":"花蓮縣","inset":0,"id":342,"t":"grassland"},{"q":23,"r":27,"lng":121.3837,"lat":23.396,"c":"花蓮縣","inset":0,"id":343,"t":"hills"},{"q":24,"r":27,"lng":121.4745,"lat":23.396,"c":"臺東縣","inset":0,"id":344,"t":"hills"},{"q":10,"r":28,"lng":120.158,"lat":23.324,"c":"嘉義縣","inset":0,"id":345,"t":"plains"},{"q":11,"r":28,"lng":120.2488,"lat":23.324,"c":"臺南市","inset":0,"id":346,"t":"plains"},{"q":12,"r":28,"lng":120.3396,"lat":23.324,"c":"臺南市","inset":0,"id":347,"t":"plains"},{"q":13,"r":28,"lng":120.4303,"lat":23.324,"c":"臺南市","inset":0,"id":348,"t":"plains"},{"q":14,"r":28,"lng":120.5211,"lat":23.324,"c":"臺南市","inset":0,"id":349,"t":"plains"},{"q":15,"r":28,"lng":120.6119,"lat":23.324,"c":"嘉義縣","inset":0,"id":350,"t":"plains"},{"q":16,"r":28,"lng":120.7027,"lat":23.324,"c":"嘉義縣","inset":0,"id":351,"t":"forest"},{"q":17,"r":28,"lng":120.7935,"lat":23.324,"c":"高雄市","inset":0,"id":352,"t":"forest"},{"q":18,"r":28,"lng":120.8843,"lat":23.324,"c":"高雄市","inset":0,"id":353,"t":"mountain"},{"q":19,"r":28,"lng":120.9751,"lat":23.324,"c":"高雄市","inset":0,"id":354,"t":"mountain"},{"q":20,"r":28,"lng":121.0659,"lat":23.324,"c":"花蓮縣","inset":0,"id":355,"t":"mountain"},{"q":21,"r":28,"lng":121.1567,"lat":23.324,"c":"花蓮縣","inset":0,"id":356,"t":"forest"},{"q":22,"r":28,"lng":121.2475,"lat":23.324,"c":"花蓮縣","inset":0,"id":357,"t":"grassland"},{"q":23,"r":28,"lng":121.3383,"lat":23.324,"c":"花蓮縣","inset":0,"id":358,"t":"grassland"},{"q":24,"r":28,"lng":121.4291,"lat":23.324,"c":"臺東縣","inset":0,"id":359,"t":"hills"},{"q":9,"r":29,"lng":120.1126,"lat":23.252,"c":"臺南市","inset":0,"id":360,"t":"plains"},{"q":10,"r":29,"lng":120.2034,"lat":23.252,"c":"臺南市","inset":0,"id":361,"t":"plains"},{"q":11,"r":29,"lng":120.2942,"lat":23.252,"c":"臺南市","inset":0,"id":362,"t":"plains"},{"q":12,"r":29,"lng":120.3849,"lat":23.252,"c":"臺南市","inset":0,"id":363,"t":"plains"},{"q":13,"r":29,"lng":120.4757,"lat":23.252,"c":"臺南市","inset":0,"id":364,"t":"plains"},{"q":14,"r":29,"lng":120.5665,"lat":23.252,"c":"嘉義縣","inset":0,"id":365,"t":"plains"},{"q":15,"r":29,"lng":120.6573,"lat":23.252,"c":"高雄市","inset":0,"id":366,"t":"grassland"},{"q":16,"r":29,"lng":120.7481,"lat":23.252,"c":"高雄市","inset":0,"id":367,"t":"forest"},{"q":17,"r":29,"lng":120.8389,"lat":23.252,"c":"高雄市","inset":0,"id":368,"t":"mountain"},{"q":18,"r":29,"lng":120.9297,"lat":23.252,"c":"高雄市","inset":0,"id":369,"t":"mountain"},{"q":19,"r":29,"lng":121.0205,"lat":23.252,"c":"臺東縣","inset":0,"id":370,"t":"mountain"},{"q":20,"r":29,"lng":121.1113,"lat":23.252,"c":"花蓮縣","inset":0,"id":371,"t":"forest"},{"q":21,"r":29,"lng":121.2021,"lat":23.252,"c":"花蓮縣","inset":0,"id":372,"t":"forest"},{"q":22,"r":29,"lng":121.2929,"lat":23.252,"c":"花蓮縣","inset":0,"id":373,"t":"grassland"},{"q":23,"r":29,"lng":121.3837,"lat":23.252,"c":"臺東縣","inset":0,"id":374,"t":"hills"},{"q":2,"r":30,"lng":119.4316,"lat":23.18,"c":"澎湖縣","inset":0,"id":375,"t":"island"},{"q":9,"r":30,"lng":120.0672,"lat":23.18,"c":"臺南市","inset":0,"id":376,"t":"plains"},{"q":10,"r":30,"lng":120.158,"lat":23.18,"c":"臺南市","inset":0,"id":377,"t":"plains"},{"q":11,"r":30,"lng":120.2488,"lat":23.18,"c":"臺南市","inset":0,"id":378,"t":"plains"},{"q":12,"r":30,"lng":120.3396,"lat":23.18,"c":"臺南市","inset":0,"id":379,"t":"plains"},{"q":13,"r":30,"lng":120.4303,"lat":23.18,"c":"臺南市","inset":0,"id":380,"t":"plains"},{"q":14,"r":30,"lng":120.5211,"lat":23.18,"c":"臺南市","inset":0,"id":381,"t":"plains"},{"q":15,"r":30,"lng":120.6119,"lat":23.18,"c":"臺南市","inset":0,"id":382,"t":"plains"},{"q":16,"r":30,"lng":120.7027,"lat":23.18,"c":"高雄市","inset":0,"id":383,"t":"forest"},{"q":17,"r":30,"lng":120.7935,"lat":23.18,"c":"高雄市","inset":0,"id":384,"t":"forest"},{"q":18,"r":30,"lng":120.8843,"lat":23.18,"c":"高雄市","inset":0,"id":385,"t":"mountain"},{"q":19,"r":30,"lng":120.9751,"lat":23.18,"c":"臺東縣","inset":0,"id":386,"t":"mountain"},{"q":20,"r":30,"lng":121.0659,"lat":23.18,"c":"臺東縣","inset":0,"id":387,"t":"mountain"},{"q":21,"r":30,"lng":121.1567,"lat":23.18,"c":"臺東縣","inset":0,"id":388,"t":"forest"},{"q":22,"r":30,"lng":121.2475,"lat":23.18,"c":"花蓮縣","inset":0,"id":389,"t":"grassland"},{"q":23,"r":30,"lng":121.3383,"lat":23.18,"c":"臺東縣","inset":0,"id":390,"t":"grassland"},{"q":8,"r":31,"lng":120.0218,"lat":23.108,"c":"臺南市","inset":0,"id":391,"t":"plains"},{"q":9,"r":31,"lng":120.1126,"lat":23.108,"c":"臺南市","inset":0,"id":392,"t":"plains"},{"q":10,"r":31,"lng":120.2034,"lat":23.108,"c":"臺南市","inset":0,"id":393,"t":"plains"},{"q":11,"r":31,"lng":120.2942,"lat":23.108,"c":"臺南市","inset":0,"id":394,"t":"plains"},{"q":12,"r":31,"lng":120.3849,"lat":23.108,"c":"臺南市","inset":0,"id":395,"t":"plains"},{"q":13,"r":31,"lng":120.4757,"lat":23.108,"c":"臺南市","inset":0,"id":396,"t":"plains"},{"q":14,"r":31,"lng":120.5665,"lat":23.108,"c":"臺南市","inset":0,"id":397,"t":"plains"},{"q":15,"r":31,"lng":120.6573,"lat":23.108,"c":"高雄市","inset":0,"id":398,"t":"grassland"},{"q":16,"r":31,"lng":120.7481,"lat":23.108,"c":"高雄市","inset":0,"id":399,"t":"forest"},{"q":17,"r":31,"lng":120.8389,"lat":23.108,"c":"高雄市","inset":0,"id":400,"t":"mountain"},{"q":18,"r":31,"lng":120.9297,"lat":23.108,"c":"臺東縣","inset":0,"id":401,"t":"mountain"},{"q":19,"r":31,"lng":121.0205,"lat":23.108,"c":"臺東縣","inset":0,"id":402,"t":"mountain"},{"q":20,"r":31,"lng":121.1113,"lat":23.108,"c":"臺東縣","inset":0,"id":403,"t":"forest"},{"q":21,"r":31,"lng":121.2021,"lat":23.108,"c":"臺東縣","inset":0,"id":404,"t":"forest"},{"q":22,"r":31,"lng":121.2929,"lat":23.108,"c":"臺東縣","inset":0,"id":405,"t":"grassland"},{"q":23,"r":31,"lng":121.3837,"lat":23.108,"c":"臺東縣","inset":0,"id":406,"t":"hills"},{"q":9,"r":32,"lng":120.0672,"lat":23.036,"c":"臺南市","inset":0,"id":407,"t":"plains"},{"q":10,"r":32,"lng":120.158,"lat":23.036,"c":"臺南市","inset":0,"id":408,"t":"urban"},{"q":11,"r":32,"lng":120.2488,"lat":23.036,"c":"臺南市","inset":0,"id":409,"t":"urban"},{"q":12,"r":32,"lng":120.3396,"lat":23.036,"c":"臺南市","inset":0,"id":410,"t":"plains"},{"q":13,"r":32,"lng":120.4303,"lat":23.036,"c":"臺南市","inset":0,"id":411,"t":"plains"},{"q":14,"r":32,"lng":120.5211,"lat":23.036,"c":"高雄市","inset":0,"id":412,"t":"grassland"},{"q":15,"r":32,"lng":120.6119,"lat":23.036,"c":"高雄市","inset":0,"id":413,"t":"grassland"},{"q":16,"r":32,"lng":120.7027,"lat":23.036,"c":"高雄市","inset":0,"id":414,"t":"forest"},{"q":17,"r":32,"lng":120.7935,"lat":23.036,"c":"高雄市","inset":0,"id":415,"t":"mountain"},{"q":18,"r":32,"lng":120.8843,"lat":23.036,"c":"臺東縣","inset":0,"id":416,"t":"mountain"},{"q":19,"r":32,"lng":120.9751,"lat":23.036,"c":"臺東縣","inset":0,"id":417,"t":"mountain"},{"q":20,"r":32,"lng":121.0659,"lat":23.036,"c":"臺東縣","inset":0,"id":418,"t":"mountain"},{"q":21,"r":32,"lng":121.1567,"lat":23.036,"c":"臺東縣","inset":0,"id":419,"t":"forest"},{"q":22,"r":32,"lng":121.2475,"lat":23.036,"c":"臺東縣","inset":0,"id":420,"t":"grassland"},{"q":23,"r":32,"lng":121.3383,"lat":23.036,"c":"臺東縣","inset":0,"id":421,"t":"grassland"},{"q":10,"r":33,"lng":120.2034,"lat":22.964,"c":"臺南市","inset":0,"id":422,"t":"urban"},{"q":11,"r":33,"lng":120.2942,"lat":22.964,"c":"臺南市","inset":0,"id":423,"t":"urban"},{"q":12,"r":33,"lng":120.3849,"lat":22.964,"c":"臺南市","inset":0,"id":424,"t":"plains"},{"q":13,"r":33,"lng":120.4757,"lat":22.964,"c":"高雄市","inset":0,"id":425,"t":"grassland"},{"q":14,"r":33,"lng":120.5665,"lat":22.964,"c":"高雄市","inset":0,"id":426,"t":"grassland"},{"q":15,"r":33,"lng":120.6573,"lat":22.964,"c":"高雄市","inset":0,"id":427,"t":"forest"},{"q":16,"r":33,"lng":120.7481,"lat":22.964,"c":"高雄市","inset":0,"id":428,"t":"mountain"},{"q":17,"r":33,"lng":120.8389,"lat":22.964,"c":"臺東縣","inset":0,"id":429,"t":"mountain"},{"q":18,"r":33,"lng":120.9297,"lat":22.964,"c":"臺東縣","inset":0,"id":430,"t":"mountain"},{"q":19,"r":33,"lng":121.0205,"lat":22.964,"c":"臺東縣","inset":0,"id":431,"t":"mountain"},{"q":20,"r":33,"lng":121.1113,"lat":22.964,"c":"臺東縣","inset":0,"id":432,"t":"forest"},{"q":21,"r":33,"lng":121.2021,"lat":22.964,"c":"臺東縣","inset":0,"id":433,"t":"grassland"},{"q":22,"r":33,"lng":121.2929,"lat":22.964,"c":"臺東縣","inset":0,"id":434,"t":"grassland"},{"q":11,"r":34,"lng":120.2488,"lat":22.892,"c":"高雄市","inset":0,"id":435,"t":"grassland"},{"q":12,"r":34,"lng":120.3396,"lat":22.892,"c":"臺南市","inset":0,"id":436,"t":"plains"},{"q":13,"r":34,"lng":120.4303,"lat":22.892,"c":"高雄市","inset":0,"id":437,"t":"grassland"},{"q":14,"r":34,"lng":120.5211,"lat":22.892,"c":"高雄市","inset":0,"id":438,"t":"grassland"},{"q":15,"r":34,"lng":120.6119,"lat":22.892,"c":"高雄市","inset":0,"id":439,"t":"forest"},{"q":16,"r":34,"lng":120.7027,"lat":22.892,"c":"高雄市","inset":0,"id":440,"t":"forest"},{"q":17,"r":34,"lng":120.7935,"lat":22.892,"c":"高雄市","inset":0,"id":441,"t":"mountain"},{"q":18,"r":34,"lng":120.8843,"lat":22.892,"c":"臺東縣","inset":0,"id":442,"t":"mountain"},{"q":19,"r":34,"lng":120.9751,"lat":22.892,"c":"臺東縣","inset":0,"id":443,"t":"mountain"},{"q":20,"r":34,"lng":121.0659,"lat":22.892,"c":"臺東縣","inset":0,"id":444,"t":"forest"},{"q":21,"r":34,"lng":121.1567,"lat":22.892,"c":"臺東縣","inset":0,"id":445,"t":"grassland"},{"q":22,"r":34,"lng":121.2475,"lat":22.892,"c":"臺東縣","inset":0,"id":446,"t":"grassland"},{"q":10,"r":35,"lng":120.2034,"lat":22.82,"c":"高雄市","inset":0,"id":447,"t":"grassland"},{"q":11,"r":35,"lng":120.2942,"lat":22.82,"c":"高雄市","inset":0,"id":448,"t":"grassland"},{"q":12,"r":35,"lng":120.3849,"lat":22.82,"c":"高雄市","inset":0,"id":449,"t":"grassland"},{"q":13,"r":35,"lng":120.4757,"lat":22.82,"c":"屏東縣","inset":0,"id":450,"t":"plains"},{"q":14,"r":35,"lng":120.5665,"lat":22.82,"c":"屏東縣","inset":0,"id":451,"t":"forest"},{"q":15,"r":35,"lng":120.6573,"lat":22.82,"c":"屏東縣","inset":0,"id":452,"t":"forest"},{"q":16,"r":35,"lng":120.7481,"lat":22.82,"c":"屏東縣","inset":0,"id":453,"t":"mountain"},{"q":17,"r":35,"lng":120.8389,"lat":22.82,"c":"屏東縣","inset":0,"id":454,"t":"mountain"},{"q":18,"r":35,"lng":120.9297,"lat":22.82,"c":"臺東縣","inset":0,"id":455,"t":"mountain"},{"q":19,"r":35,"lng":121.0205,"lat":22.82,"c":"臺東縣","inset":0,"id":456,"t":"forest"},{"q":20,"r":35,"lng":121.1113,"lat":22.82,"c":"臺東縣","inset":0,"id":457,"t":"forest"},{"q":21,"r":35,"lng":121.2021,"lat":22.82,"c":"臺東縣","inset":0,"id":458,"t":"grassland"},{"q":11,"r":36,"lng":120.2488,"lat":22.748,"c":"高雄市","inset":0,"id":459,"t":"grassland"},{"q":12,"r":36,"lng":120.3396,"lat":22.748,"c":"高雄市","inset":0,"id":460,"t":"grassland"},{"q":13,"r":36,"lng":120.4303,"lat":22.748,"c":"高雄市","inset":0,"id":461,"t":"grassland"},{"q":14,"r":36,"lng":120.5211,"lat":22.748,"c":"屏東縣","inset":0,"id":462,"t":"forest"},{"q":15,"r":36,"lng":120.6119,"lat":22.748,"c":"屏東縣","inset":0,"id":463,"t":"forest"},{"q":16,"r":36,"lng":120.7027,"lat":22.748,"c":"屏東縣","inset":0,"id":464,"t":"mountain"},{"q":17,"r":36,"lng":120.7935,"lat":22.748,"c":"屏東縣","inset":0,"id":465,"t":"mountain"},{"q":18,"r":36,"lng":120.8843,"lat":22.748,"c":"屏東縣","inset":0,"id":466,"t":"mountain"},{"q":19,"r":36,"lng":120.9751,"lat":22.748,"c":"臺東縣","inset":0,"id":467,"t":"forest"},{"q":20,"r":36,"lng":121.0659,"lat":22.748,"c":"臺東縣","inset":0,"id":468,"t":"forest"},{"q":21,"r":36,"lng":121.1567,"lat":22.748,"c":"臺東縣","inset":0,"id":469,"t":"grassland"},{"q":11,"r":37,"lng":120.2942,"lat":22.676,"c":"高雄市","inset":0,"id":470,"t":"urban"},{"q":12,"r":37,"lng":120.3849,"lat":22.676,"c":"高雄市","inset":0,"id":471,"t":"urban"},{"q":13,"r":37,"lng":120.4757,"lat":22.676,"c":"屏東縣","inset":0,"id":472,"t":"plains"},{"q":14,"r":37,"lng":120.5665,"lat":22.676,"c":"屏東縣","inset":0,"id":473,"t":"forest"},{"q":15,"r":37,"lng":120.6573,"lat":22.676,"c":"屏東縣","inset":0,"id":474,"t":"mountain"},{"q":16,"r":37,"lng":120.7481,"lat":22.676,"c":"屏東縣","inset":0,"id":475,"t":"mountain"},{"q":17,"r":37,"lng":120.8389,"lat":22.676,"c":"臺東縣","inset":0,"id":476,"t":"mountain"},{"q":18,"r":37,"lng":120.9297,"lat":22.676,"c":"臺東縣","inset":0,"id":477,"t":"mountain"},{"q":19,"r":37,"lng":121.0205,"lat":22.676,"c":"臺東縣","inset":0,"id":478,"t":"forest"},{"q":24,"r":37,"lng":121.4745,"lat":22.676,"c":"臺東縣","inset":0,"id":479,"t":"island"},{"q":12,"r":38,"lng":120.3396,"lat":22.604,"c":"高雄市","inset":0,"id":480,"t":"urban"},{"q":13,"r":38,"lng":120.4303,"lat":22.604,"c":"高雄市","inset":0,"id":481,"t":"grassland"},{"q":14,"r":38,"lng":120.5211,"lat":22.604,"c":"屏東縣","inset":0,"id":482,"t":"forest"},{"q":15,"r":38,"lng":120.6119,"lat":22.604,"c":"屏東縣","inset":0,"id":483,"t":"forest"},{"q":16,"r":38,"lng":120.7027,"lat":22.604,"c":"屏東縣","inset":0,"id":484,"t":"forest"},{"q":17,"r":38,"lng":120.7935,"lat":22.604,"c":"臺東縣","inset":0,"id":485,"t":"forest"},{"q":18,"r":38,"lng":120.8843,"lat":22.604,"c":"臺東縣","inset":0,"id":486,"t":"forest"},{"q":19,"r":38,"lng":120.9751,"lat":22.604,"c":"臺東縣","inset":0,"id":487,"t":"forest"},{"q":12,"r":39,"lng":120.3849,"lat":22.532,"c":"高雄市","inset":0,"id":488,"t":"grassland"},{"q":13,"r":39,"lng":120.4757,"lat":22.532,"c":"屏東縣","inset":0,"id":489,"t":"plains"},{"q":14,"r":39,"lng":120.5665,"lat":22.532,"c":"屏東縣","inset":0,"id":490,"t":"forest"},{"q":15,"r":39,"lng":120.6573,"lat":22.532,"c":"屏東縣","inset":0,"id":491,"t":"forest"},{"q":16,"r":39,"lng":120.7481,"lat":22.532,"c":"屏東縣","inset":0,"id":492,"t":"forest"},{"q":17,"r":39,"lng":120.8389,"lat":22.532,"c":"臺東縣","inset":0,"id":493,"t":"forest"},{"q":18,"r":39,"lng":120.9297,"lat":22.532,"c":"臺東縣","inset":0,"id":494,"t":"forest"},{"q":13,"r":40,"lng":120.4303,"lat":22.46,"c":"屏東縣","inset":0,"id":495,"t":"plains"},{"q":14,"r":40,"lng":120.5211,"lat":22.46,"c":"屏東縣","inset":0,"id":496,"t":"forest"},{"q":15,"r":40,"lng":120.6119,"lat":22.46,"c":"屏東縣","inset":0,"id":497,"t":"forest"},{"q":16,"r":40,"lng":120.7027,"lat":22.46,"c":"屏東縣","inset":0,"id":498,"t":"forest"},{"q":17,"r":40,"lng":120.7935,"lat":22.46,"c":"臺東縣","inset":0,"id":499,"t":"forest"},{"q":18,"r":40,"lng":120.8843,"lat":22.46,"c":"臺東縣","inset":0,"id":500,"t":"forest"},{"q":14,"r":41,"lng":120.5665,"lat":22.388,"c":"屏東縣","inset":0,"id":501,"t":"forest"},{"q":15,"r":41,"lng":120.6573,"lat":22.388,"c":"屏東縣","inset":0,"id":502,"t":"forest"},{"q":16,"r":41,"lng":120.7481,"lat":22.388,"c":"屏東縣","inset":0,"id":503,"t":"forest"},{"q":17,"r":41,"lng":120.8389,"lat":22.388,"c":"臺東縣","inset":0,"id":504,"t":"forest"},{"q":18,"r":41,"lng":120.9297,"lat":22.388,"c":"臺東縣","inset":0,"id":505,"t":"forest"},{"q":15,"r":42,"lng":120.6119,"lat":22.316,"c":"屏東縣","inset":0,"id":506,"t":"forest"},{"q":16,"r":42,"lng":120.7027,"lat":22.316,"c":"屏東縣","inset":0,"id":507,"t":"forest"},{"q":17,"r":42,"lng":120.7935,"lat":22.316,"c":"屏東縣","inset":0,"id":508,"t":"forest"},{"q":18,"r":42,"lng":120.8843,"lat":22.316,"c":"臺東縣","inset":0,"id":509,"t":"forest"},{"q":15,"r":43,"lng":120.6573,"lat":22.244,"c":"屏東縣","inset":0,"id":510,"t":"plains"},{"q":16,"r":43,"lng":120.7481,"lat":22.244,"c":"屏東縣","inset":0,"id":511,"t":"plains"},{"q":17,"r":43,"lng":120.8389,"lat":22.244,"c":"臺東縣","inset":0,"id":512,"t":"grassland"},{"q":16,"r":44,"lng":120.7027,"lat":22.172,"c":"屏東縣","inset":0,"id":513,"t":"plains"},{"q":17,"r":44,"lng":120.7935,"lat":22.172,"c":"屏東縣","inset":0,"id":514,"t":"plains"},{"q":18,"r":44,"lng":120.8843,"lat":22.172,"c":"屏東縣","inset":0,"id":515,"t":"plains"},{"q":16,"r":45,"lng":120.7481,"lat":22.1,"c":"屏東縣","inset":0,"id":516,"t":"plains"},{"q":17,"r":45,"lng":120.8389,"lat":22.1,"c":"屏東縣","inset":0,"id":517,"t":"plains"},{"q":25,"r":45,"lng":121.5653,"lat":22.1,"c":"臺東縣","inset":0,"id":518,"t":"island"},{"q":16,"r":46,"lng":120.7027,"lat":22.028,"c":"屏東縣","inset":0,"id":519,"t":"plains"},{"q":17,"r":46,"lng":120.7935,"lat":22.028,"c":"屏東縣","inset":0,"id":520,"t":"plains"},{"q":18,"r":46,"lng":120.8843,"lat":22.028,"c":"屏東縣","inset":0,"id":521,"t":"plains"},{"q":25,"r":46,"lng":121.5199,"lat":22.028,"c":"臺東縣","inset":0,"id":522,"t":"island"},{"q":26,"r":46,"lng":121.6107,"lat":22.028,"c":"臺東縣","inset":0,"id":523,"t":"island"},{"q":16,"r":47,"lng":120.7481,"lat":21.956,"c":"屏東縣","inset":0,"id":524,"t":"plains"},{"q":17,"r":47,"lng":120.8389,"lat":21.956,"c":"屏東縣","inset":0,"id":525,"t":"plains"},{"q":4,"r":1,"lng":118.4141,"lat":24.5025,"c":"金門縣","inset":1,"id":526,"t":"island"},{"q":2,"r":2,"lng":118.2951,"lat":24.465,"c":"金門縣","inset":1,"id":527,"t":"island"},{"q":3,"r":2,"lng":118.3427,"lat":24.465,"c":"金門縣","inset":1,"id":528,"t":"island"},{"q":4,"r":2,"lng":118.3903,"lat":24.465,"c":"金門縣","inset":1,"id":529,"t":"island"},{"q":5,"r":2,"lng":118.4378,"lat":24.465,"c":"金門縣","inset":1,"id":530,"t":"island"},{"q":0,"r":3,"lng":118.2238,"lat":24.4275,"c":"金門縣","inset":1,"id":531,"t":"island"},{"q":1,"r":3,"lng":118.2714,"lat":24.4275,"c":"金門縣","inset":1,"id":532,"t":"island"},{"q":2,"r":3,"lng":118.3189,"lat":24.4275,"c":"金門縣","inset":1,"id":533,"t":"island"},{"q":3,"r":3,"lng":118.3665,"lat":24.4275,"c":"金門縣","inset":1,"id":534,"t":"island"},{"q":4,"r":3,"lng":118.4141,"lat":24.4275,"c":"金門縣","inset":1,"id":535,"t":"island"},{"q":5,"r":3,"lng":118.4616,"lat":24.4275,"c":"金門縣","inset":1,"id":536,"t":"island"},{"q":2,"r":4,"lng":118.2951,"lat":24.39,"c":"金門縣","inset":1,"id":537,"t":"island"},{"q":3,"r":4,"lng":118.3427,"lat":24.39,"c":"金門縣","inset":1,"id":538,"t":"island"},{"q":1,"r":3,"lng":119.9926,"lat":26.246,"c":"連江縣","inset":2,"id":539,"t":"island"},{"q":1,"r":4,"lng":119.9618,"lat":26.198,"c":"連江縣","inset":2,"id":540,"t":"island"},{"q":0,"r":5,"lng":119.9309,"lat":26.15,"c":"連江縣","inset":2,"id":541,"t":"island"},{"q":1,"r":9,"lng":119.9926,"lat":25.958,"c":"連江縣","inset":2,"id":542,"t":"island"}],"cityHex":{"新北市":28,"臺北市":18,"基隆市":11,"桃園市":26,"新竹縣":46,"宜蘭縣":66,"新竹市":57,"苗栗縣":93,"臺中市":161,"花蓮縣":214,"南投縣":219,"彰化縣":188,"雲林縣":266,"澎湖縣":296,"嘉義縣":316,"嘉義市":317,"高雄市":480,"臺南市":422,"臺東縣":469,"屏東縣":472,"金門縣":533,"連江縣":541}};
+
+// ============================================================================
+// 2. GROUNDED REAL-WORLD TAIWAN OPEN DATA (22 Counties / Cities)
+// ============================================================================
+const TAIWAN_AVG = {
+  pop: 23204000,
+  density: 641.05,
+  income: 1210367,
+  median: 1017802,
+  saving: 289970
+};
+
+const COUNTY_DATA = {
+  '臺北市': {
+    type: '直轄市', seat: '信義區', icon: '🏛️', tag: '首都金融與政經核心',
+    pop: 2418066, area: 271.80, density: 8896.50, share: 10.42, growth: -51362,
+    income: 1554620, median: 1364172, consumption: 1169990, saving: 384630,
+    scienceT: 0.2, powerMW: 0, agriScore: 1, wonderCount: 1,
+    yields: { food: 2, prod: 7, gold: 10, sci: 9, cult: 10 },
+    color: '#f59e0b',
+    highlights: [
+      { icon: '🏙️', title: '政經與金融中樞', desc: '全台人口密度第一（8,896.5 人/km²），2025 家戶所得中位數 136.4 萬元居全台之冠。' },
+      { icon: '🌋', title: '陽明山國家公園', desc: '面積 11,338 公頃，火山地熱與大屯火山群生態奇觀。' }
+    ]
+  },
+  '新北市': {
+    type: '直轄市', seat: '板橋區', icon: '🌆', tag: '全台第一人口大城',
+    pop: 4033118, area: 2052.57, density: 1964.91, share: 17.38, growth: -2170,
+    income: 1263026, median: 1109492, consumption: 940068, saving: 322958,
+    scienceT: 0.1, powerMW: 2400, agriScore: 3, wonderCount: 1,
+    yields: { food: 4, prod: 8, gold: 8, sci: 7, cult: 8 },
+    color: '#38bdf8',
+    highlights: [
+      { icon: '👥', title: '403 萬人口超級都會圈', desc: '全國人口最多縣市（佔全台 17.38%），板橋區 54.7 萬人為全台最大區；永和區人口密度 36,674 人/km² 全國第一。' },
+      { icon: '⚓', title: '臺北港（八里）', desc: '北台灣重要自由貿易商港，年貨櫃裝卸量達 161.8 萬 TEU。' }
+    ]
+  },
+  '基隆市': {
+    type: '市', seat: '中正區', icon: '⚓', tag: '北台灣深水商港門戶',
+    pop: 357271, area: 132.76, density: 2691.13, share: 1.54, growth: -1605,
+    income: 982179, median: 830281, consumption: 772618, saving: 209561,
+    scienceT: 0, powerMW: 1000, agriScore: 3, wonderCount: 0,
+    yields: { food: 4, prod: 6, gold: 6, sci: 4, cult: 7 },
+    color: '#0ea5e9',
+    highlights: [
+      { icon: '⚓', title: '基隆港國際商港', desc: '台灣港務公司轄管七大國際商港之一，緊鄰大台北消費市場與郵輪母港。' },
+      { icon: '⚡', title: '協和發電廠', desc: '北台灣重要濱海發電據點，支撐大台北東側電網負載。' }
+    ]
+  },
+  '桃園市': {
+    type: '直轄市', seat: '桃園區', icon: '✈️', tag: '國際航空城・人口成長冠軍',
+    pop: 2358720, area: 1220.95, density: 1931.87, share: 10.17, growth: 16458,
+    income: 1281683, median: 1124001, consumption: 963862, saving: 317821,
+    scienceT: 0.3, powerMW: 7540, agriScore: 4, wonderCount: 0,
+    yields: { food: 5, prod: 10, gold: 8, sci: 7, cult: 6 },
+    color: '#a855f7',
+    highlights: [
+      { icon: '📈', title: '全台人口成長第一', desc: '2024→2025 淨增 +16,458 人居全台之冠；桃園區與中壢區分居全台人口第 2、3 大區。' },
+      { icon: '✈️', title: '臺灣桃園國際機場', desc: '2025 年客運量 4,780 萬人次、貨運量 250 萬公噸，串聯全球 27 國 106 城。' },
+      { icon: '⚡', title: '大潭發電廠（觀音）', desc: '全台最大燃氣複循環電廠，總額定容量達 7,540.2 MW，為北台灣電力命脈。' }
+    ]
+  },
+  '新竹市': {
+    type: '市', seat: '北區', icon: '🔬', tag: '矽盾核心・全台最富科技城',
+    pop: 456038, area: 104.15, density: 4378.56, share: 1.97, growth: -1502,
+    income: 1604946, median: 1312743, consumption: 1142694, saving: 462252,
+    scienceT: 1.70, powerMW: 0, agriScore: 1, wonderCount: 0,
+    yields: { food: 2, prod: 9, gold: 10, sci: 10, cult: 7 },
+    color: '#06b6d4',
+    highlights: [
+      { icon: '💰', title: '2025 全台最富縣市冠軍', desc: '平均每戶可支配所得 160.5 萬元（年增 6.7%）、每戶儲蓄 46.2 萬元皆居全台第一！' },
+      { icon: '🔬', title: '新竹科學園區（竹科）', desc: '2025 年營業額達新台幣 1.70 兆元（+12.25%），台灣半導體研發樞紐與全球 AI 晶片核心。' }
+    ]
+  },
+  '新竹縣': {
+    type: '縣', seat: '竹北市', icon: '💻', tag: '竹科雙雄・超車北市亞軍',
+    pop: 598017, area: 1427.54, density: 418.92, share: 2.58, growth: 2594,
+    income: 1569915, median: 1288660, consumption: 1116811, saving: 453104,
+    scienceT: 0.85, powerMW: 0, agriScore: 4, wonderCount: 1,
+    yields: { food: 5, prod: 8, gold: 10, sci: 9, cult: 6 },
+    color: '#22d3ee',
+    highlights: [
+      { icon: '🚀', title: '家戶所得超車臺北市躍居第 2', desc: '2025 每戶可支配所得 157.0 萬元、每戶儲蓄 45.3 萬元；竹北市 22.1 萬人為全國人口最多縣轄市。' },
+      { icon: '🌲', title: '雪霸國家公園北界', desc: '涵蓋觀霧等高山森林生態系，與科技廊帶形成鮮明地景對比。' }
+    ]
+  },
+  '苗栗縣': {
+    type: '縣', seat: '苗栗市', icon: '⛰️', tag: '山城丘陵與竹南科技延伸帶',
+    pop: 528706, area: 1820.31, density: 290.45, share: 2.28, growth: -1682,
+    income: 1165539, median: 1013539, consumption: 846385, saving: 319154,
+    scienceT: 0.25, powerMW: 3800, agriScore: 5, wonderCount: 1,
+    yields: { food: 6, prod: 7, gold: 7, sci: 6, cult: 6 },
+    color: '#84cc16',
+    highlights: [
+      { icon: '🌲', title: '雪霸國家公園（76,850 公頃）', desc: '坐擁雪山群峰與櫻花鉤吻鮭棲地，涵蓋苗栗、新竹與台中高山地帶。' },
+      { icon: '⚡', title: '通霄發電廠 & 竹南科學園區', desc: '承接竹科外溢效應（頭份市 10.8 萬人、竹南鎮 9.2 萬人），並設通霄燃氣複循環電廠。' }
+    ]
+  },
+  '臺中市': {
+    type: '直轄市', seat: '西屯區', icon: '⚙️', tag: '精密機械重鎮・中台灣核心',
+    pop: 2866088, area: 2214.90, density: 1294.01, share: 12.35, growth: 7864,
+    income: 1216050, median: 1028842, consumption: 986883, saving: 229167,
+    scienceT: 1.13, powerMW: 5780, agriScore: 6, wonderCount: 1,
+    yields: { food: 6, prod: 10, gold: 8, sci: 9, cult: 8 },
+    color: '#fb923c',
+    highlights: [
+      { icon: '🔬', title: '中部科學園區（中科）', desc: '2025 年營業額達新台幣 1.13 兆元（+9.29%），整合半導體與精密機械聚落。' },
+      { icon: '⚡', title: '台中發電廠（龍井）', desc: '現有 10 部燃煤與 4 部氣渦輪機組，合計裝置容量 5,780 MW，並新建 260 萬瓩燃氣機組。' },
+      { icon: '⚓', title: '臺中港 & 人口第二大都', desc: '總人口 286.6 萬人居全台第 2（年增 +7,864 人）；臺中港年貨櫃量約 158 萬 TEU。' }
+    ]
+  },
+  '彰化縣': {
+    type: '縣', seat: '彰化市', icon: '🌾', tag: '中部稻米糧倉・中小企業隱形冠軍',
+    pop: 1199552, area: 1074.40, density: 1116.49, share: 5.17, growth: -15469,
+    income: 922379, median: 739884, consumption: 665772, saving: 256606,
+    scienceT: 0, powerMW: 1200, agriScore: 9, wonderCount: 0,
+    yields: { food: 10, prod: 8, gold: 5, sci: 4, cult: 7 },
+    color: '#eab308',
+    highlights: [
+      { icon: '🌾', title: '全台第一大縣與稻米蛋雞重鎮', desc: '人口 120.0 萬人為全台第一大縣；稻米產值逾 80 億元，雞蛋、葡萄、花卉（田尾）具全國最高區位優勢。' },
+      { icon: '🌬️', title: '離岸風電核心海域', desc: '彰化外海風場條件居全球前列，是台灣再生能源轉型關鍵基地。' }
+    ]
+  },
+  '南投縣': {
+    type: '縣', seat: '南投市', icon: '🏔️', tag: '台灣之心・玉山聖山與高山茶鄉',
+    pop: 465596, area: 4106.44, density: 113.38, share: 2.01, growth: -4418,
+    income: 916281, median: 796253, consumption: 640835, saving: 275446,
+    scienceT: 0, powerMW: 1600, agriScore: 7, wonderCount: 2,
+    yields: { food: 7, prod: 5, gold: 5, sci: 3, cult: 9 },
+    color: '#10b981',
+    highlights: [
+      { icon: '🏔️', title: '自然奇觀：玉山主峰（3,952m）', desc: '東北亞最高峰（23°28′N, 120°57′E），玉山國家公園面積達 103,121 公頃為全台陸域最大。' },
+      { icon: '🏘️', title: '草屯鎮（全國人口最多鎮）', desc: '南投縣唯一不靠海縣市，草屯鎮 98,245 人為全國人口最多的鎮；日月潭與抽蓄水力發電亦為台灣能源調度重鎮。' }
+    ]
+  },
+  '雲林縣': {
+    type: '縣', seat: '斗六市', icon: '🥬', tag: '台灣第一農業首都',
+    pop: 645308, area: 1290.83, density: 499.92, share: 2.78, growth: -7438,
+    income: 935705, median: 818079, consumption: 652768, saving: 282937,
+    scienceT: 0, powerMW: 1800, agriScore: 10, wonderCount: 0,
+    yields: { food: 10, prod: 7, gold: 5, sci: 3, cult: 6 },
+    color: '#22c55e',
+    highlights: [
+      { icon: '🌾', title: '全國農林漁牧業產值冠軍', desc: '農業產值高達 793.78 億元居全台第一，西螺果菜市場與嘉南平原北段供應全台蔬果與畜產。' },
+      { icon: '🏭', title: '麥寮六輕石化與電廠', desc: '沿海重化工業與發電機組據點，帶動地方產值與能源供應。' }
+    ]
+  },
+  '嘉義市': {
+    type: '市', seat: '東區', icon: '🪵', tag: '阿里山林業門戶・高密度人文市',
+    pop: 261477, area: 60.03, density: 4356.09, share: 1.13, growth: -585,
+    income: 1213702, median: 1011081, consumption: 897095, saving: 316607,
+    scienceT: 0, powerMW: 0, agriScore: 3, wonderCount: 0,
+    yields: { food: 4, prod: 5, gold: 8, sci: 5, cult: 8 },
+    color: '#f43f5e',
+    highlights: [
+      { icon: '💰', title: '家戶所得高於全台平均', desc: '2025 平均每戶可支配所得 121.4 萬元（高於全台平均 121.0 萬），人口密度 4,356 人/km² 居全台第 3。' },
+      { icon: '🚂', title: '林業文化與醫療生活圈', desc: '百年阿里山林業鐵路起點，雲嘉南核心商業與教育醫療中心。' }
+    ]
+  },
+  '嘉義縣': {
+    type: '縣', seat: '太保市', icon: '🍵', tag: '嘉南平原農漁重鎮與無人機新基地',
+    pop: 468402, area: 1903.64, density: 246.06, share: 2.02, growth: -5605,
+    income: 889260, median: 678103, consumption: 712495, saving: 176765,
+    scienceT: 0.1, powerMW: 0, agriScore: 8, wonderCount: 1,
+    yields: { food: 9, prod: 5, gold: 4, sci: 5, cult: 7 },
+    color: '#4ade80',
+    highlights: [
+      { icon: '🌲', title: '阿里山與玉山國家公園西麓', desc: '高山茶、咖啡與森林鐵道奇觀，兼具東石布袋沿海養殖漁業。' },
+      { icon: '🛰️', title: '太保高鐵特區與嘉義科學園區', desc: '太保市人口逆勢成長（+581 人），串聯南科半導體先進封裝廊帶。' }
+    ]
+  },
+  '臺南市': {
+    type: '直轄市', seat: '安平區', icon: '🏯', tag: '文化古都 × 全台最大營收南科',
+    pop: 1844309, area: 2191.65, density: 841.52, share: 7.95, growth: -6174,
+    income: 1044835, median: 890413, consumption: 811229, saving: 233607,
+    scienceT: 2.97, powerMW: 0, agriScore: 8, wonderCount: 1,
+    yields: { food: 8, prod: 9, gold: 6, sci: 10, cult: 10 },
+    color: '#ec4899',
+    highlights: [
+      { icon: '🔬', title: '南部科學園區（南科）全台營收王', desc: '2025 年營業額飆上新台幣 2.97 兆元（年增 +34.26%），穩居全台三大科學園區之首！' },
+      { icon: '🦩', title: '台江國家公園與四百年古都', desc: '融合安平古堡、黑面琵鷺濕地生態與 3nm 先進晶圓製程的雙重文明奇蹟。' }
+    ]
+  },
+  '高雄市': {
+    type: '直轄市', seat: '苓雅區', icon: '🚢', tag: '南台灣海港重工與半導體 S 廊帶',
+    pop: 2703895, area: 2951.85, density: 916.00, share: 11.65, growth: -12867,
+    income: 1206020, median: 975683, consumption: 955299, saving: 250721,
+    scienceT: 0.45, powerMW: 6976, agriScore: 7, wonderCount: 2,
+    yields: { food: 7, prod: 10, gold: 7, sci: 8, cult: 8 },
+    color: '#ef4444',
+    highlights: [
+      { icon: '🚢', title: '高雄港國際商港', desc: '台灣第一大海運樞紐，結合重工業、航運貿易與楠梓半導體先進製程轉型。' },
+      { icon: '⚡', title: '興達電廠（4,326 MW）＆大林電廠（2,650 MW）', desc: '南台灣關鍵發電雙基地，興達正推進 390 萬瓩燃氣複循環新機組。' },
+      { icon: '🌿', title: '壽山國家自然公園 & 玉山南麓', desc: '全台首座國家自然公園（1,131 公頃），兼具珊瑚礁石灰岩與歷史遺跡。' }
+    ]
+  },
+  '屏東縣': {
+    type: '縣', seat: '屏東市', icon: '🌴', tag: '國境之南・農漁大縣與熱帶國家公園',
+    pop: 776465, area: 2775.60, density: 279.75, share: 3.35, growth: -6983,
+    income: 965466, median: 847029, consumption: 758838, saving: 206629,
+    scienceT: 0, powerMW: 0, agriScore: 9, wonderCount: 1,
+    yields: { food: 10, prod: 5, gold: 5, sci: 3, cult: 8 },
+    color: '#14b8a6',
+    highlights: [
+      { icon: '🥭', title: '全台農林漁牧產值第 2 名', desc: '農業產值達 668.48 億元，涵蓋熱帶水果、水產養殖與東港遠洋漁業。' },
+      { icon: '🏖️', title: '墾丁國家公園（全台首座）', desc: '1982 年公告成立，擁有熱帶珊瑚礁海岸與南仁山生態保護區；琉球鄉為全國人口密度最高鄉。' }
+    ]
+  },
+  '宜蘭縣': {
+    type: '縣', seat: '宜蘭市', icon: '🌧️', tag: '蘭陽平原・北宜生態與溫泉門戶',
+    pop: 447613, area: 2143.63, density: 208.81, share: 1.93, growth: 124,
+    income: 997168, median: 925106, consumption: 828255, saving: 168913,
+    scienceT: 0, powerMW: 0, agriScore: 6, wonderCount: 0,
+    yields: { food: 7, prod: 5, gold: 6, sci: 4, cult: 8 },
+    color: '#34d399',
+    highlights: [
+      { icon: '🌱', title: '人口正成長與蘭陽平原', desc: '2024→2025 人口淨增 +124 人；羅東鎮密度 5,997 人/km² 為全國人口密度最高鎮。' },
+      { icon: '⚓', title: '蘇澳港＆宜蘭科學園區', desc: '東北部國際商港與地熱溫泉資源重鎮，透過雪山隧道緊密銜接大台北。' }
+    ]
+  },
+  '花蓮縣': {
+    type: '縣', seat: '花蓮市', icon: '🏞️', tag: '全台面積最大縣・太魯閣大理石峽谷',
+    pop: 310443, area: 4628.57, density: 67.07, share: 1.34, growth: -2567,
+    income: 900801, median: 718014, consumption: 591696, saving: 309105,
+    scienceT: 0, powerMW: 1300, agriScore: 6, wonderCount: 2,
+    yields: { food: 6, prod: 6, gold: 5, sci: 3, cult: 10 },
+    color: '#6366f1',
+    highlights: [
+      { icon: '🏞️', title: '自然奇觀：太魯閣國家公園（92,000 公頃）', desc: '世界級大理石峽谷與板塊造山奇景，全縣面積 4,628.6 km² 為全台最大縣市。' },
+      { icon: '⚓', title: '花蓮港與儲蓄率亮點', desc: '東台灣國際商港，2025 平均每戶儲蓄達 30.9 萬元（消費支出全台最低）。' }
+    ]
+  },
+  '臺東縣': {
+    type: '縣', seat: '臺東市', icon: '🌊', tag: '太平洋蔚藍海岸・慢活與原民文化',
+    pop: 207321, area: 3515.25, density: 58.98, share: 0.89, growth: -1899,
+    income: 825085, median: 656831, consumption: 604783, saving: 220302,
+    scienceT: 0, powerMW: 11, agriScore: 6, wonderCount: 0,
+    yields: { food: 7, prod: 4, gold: 4, sci: 3, cult: 9 },
+    color: '#8b5cf6',
+    highlights: [
+      { icon: '🌊', title: '全台人口密度最低（59.0 人/km²）', desc: '擁有漫長太平洋海岸、花東縱谷良質米（池上、關山）與深厚原住民族文化。' },
+      { icon: '🏝️', title: '綠島與蘭嶼離島群', desc: '火山島礁與海洋生態奇觀，綠島設有 11 MW 獨立電網發電廠。' }
+    ]
+  },
+  '澎湖縣': {
+    type: '縣', seat: '馬公市', icon: '🐚', tag: '臺灣海峽玄武岩群島奇觀',
+    pop: 106701, area: 126.86, density: 841.07, share: 0.46, growth: -1185,
+    income: 955205, median: 869874, consumption: 657775, saving: 297430,
+    scienceT: 0, powerMW: 130, agriScore: 5, wonderCount: 1,
+    yields: { food: 6, prod: 4, gold: 5, sci: 3, cult: 9 },
+    color: '#0284c7',
+    highlights: [
+      { icon: '🌋', title: '澎湖南方四島國家公園', desc: '保存中新世玄武岩柱狀節理與健康亞熱帶珊瑚礁生態系，具世界遺產潛力。' },
+      { icon: '🐟', title: '海峽漁業與觀光重鎮', desc: '馬公市人口 6.3 萬人，2025 平均每戶可支配所得 95.5 萬元、儲蓄 29.7 萬元。' }
+    ]
+  },
+  '金門縣': {
+    type: '縣', seat: '金城鎮', icon: '🏰', tag: '戰地文化堡壘・閩南僑鄉',
+    pop: 137255, area: 151.66, density: 905.04, share: 0.59, growth: -4288,
+    income: null, median: null, consumption: null, saving: null,
+    scienceT: 0, powerMW: 91, agriScore: 4, wonderCount: 1,
+    yields: { food: 5, prod: 5, gold: 6, sci: 3, cult: 9 },
+    color: '#d97706',
+    highlights: [
+      { icon: '🏰', title: '金門國家公園（3,528 公頃）', desc: '首座以維護歷史文化資產、戰役紀念與閩南古厝聚落為主的國家公園。' },
+      { icon: '⚡', title: '塔山發電廠（含夏興、麒麟分廠）', desc: '離島獨立電力系統，合計裝置容量約 91 MW；金酒高粱為重要地方特色產業。' }
+    ]
+  },
+  '連江縣': {
+    type: '縣', seat: '南竿鄉', icon: '🏮', tag: '馬祖藍眼淚・閩東石頭聚落',
+    pop: 13639, area: 28.80, density: 473.58, share: 0.06, growth: -329,
+    income: null, median: null, consumption: null, saving: null,
+    scienceT: 0, powerMW: 15.4, agriScore: 3, wonderCount: 0,
+    yields: { food: 4, prod: 3, gold: 5, sci: 2, cult: 8 },
+    color: '#f97316',
+    highlights: [
+      { icon: '✨', title: '閩東聚落與藍眼淚生態', desc: '全台面積最小（28.8 km²）與人口最少縣市（13,639 人），保存獨特芹壁閩東花崗岩建築。' },
+      { icon: '⚡', title: '珠山發電廠（15.4 MW）', desc: '協和發電廠珠山分廠供應南竿與馬祖離島日常用電。' }
+    ]
+  }
+};
+
+// Special Landmarks & Wonders plotted on real geographic coordinates
+const LANDMARKS = [
+  { id: 'yushan', name: '玉山主峰', sub: '3,952m 台灣最高峰', county: '南投縣', lng: 120.957, lat: 23.470, kind: 'wonder', icon: '🏔️' },
+  { id: 'taroko', name: '太魯閣峽谷', sub: '92,000 公頃國家公園', county: '花蓮縣', lng: 121.490, lat: 24.160, kind: 'wonder', icon: '🏞️' },
+  { id: 'sheipa', name: '雪霸國家公園', sub: '76,850 公頃高山生態', county: '苗栗縣', lng: 121.230, lat: 24.380, kind: 'wonder', icon: '🌲' },
+  { id: 'yangming', name: '陽明山國家公園', sub: '11,338 公頃火山群', county: '臺北市', lng: 121.555, lat: 25.170, kind: 'wonder', icon: '🌋' },
+  { id: 'kenting', name: '墾丁國家公園', sub: '全台首座國家公園', county: '屏東縣', lng: 120.780, lat: 21.950, kind: 'wonder', icon: '🌴' },
+  { id: 'hsp', name: '新竹科學園區', sub: '2025營收 1.70兆', county: '新竹市', lng: 121.005, lat: 24.782, kind: 'science', icon: '🔬' },
+  { id: 'ctsp', name: '中部科學園區', sub: '2025營收 1.13兆', county: '臺中市', lng: 120.618, lat: 24.212, kind: 'science', icon: '🔬' },
+  { id: 'stsp', name: '南部科學園區', sub: '2025營收 2.97兆', county: '臺南市', lng: 120.275, lat: 23.112, kind: 'science', icon: '🔬' },
+  { id: 'tatan', name: '大潭發電廠', sub: '7,540 MW 燃氣樞紐', county: '桃園市', lng: 121.047, lat: 25.026, kind: 'energy', icon: '⚡' },
+  { id: 'taichung_pp', name: '台中發電廠', sub: '5,780 MW 火力電廠', county: '臺中市', lng: 120.483, lat: 24.213, kind: 'energy', icon: '⚡' },
+  { id: 'hsinta', name: '興達發電廠', sub: '4,326 MW 煤氣雙燃料', county: '高雄市', lng: 120.197, lat: 22.856, kind: 'energy', icon: '⚡' },
+  { id: 'tpe_air', name: '桃園國際機場', sub: '4,780萬人次／250萬噸貨', county: '桃園市', lng: 121.233, lat: 25.078, kind: 'hub', icon: '✈️' },
+  { id: 'khh_port', name: '高雄港', sub: '台灣第一大國際商港', county: '高雄市', lng: 120.270, lat: 22.610, kind: 'hub', icon: '🚢' },
+  { id: 'penghu_np', name: '澎湖南方四島', sub: '玄武岩珊瑚礁奇觀', county: '澎湖縣', lng: 119.570, lat: 23.300, kind: 'wonder', icon: '🐚' }
+];
+
+// Trade routes (Taiwan High Speed Rail Corridor + Maritime Shipping Lanes)
+const HSR_ROUTE = ['臺北市', '新北市', '桃園市', '新竹縣', '苗栗縣', '臺中市', '彰化縣', '雲林縣', '嘉義縣', '臺南市', '高雄市'];
+const SEA_ROUTES = [
+  ['高雄市', '澎湖縣'],
+  ['臺中市', '金門縣'],
+  ['基隆市', '連江縣'],
+  ['基隆市', '花蓮縣'],
+  ['高雄市', '臺東縣']
+];
+
+const LENSES = [
+  { id: 'terrain', name: '文明地形', icon: '🗺️', desc: '真實山脈、林地、平原、都會與離島地貌' },
+  { id: 'density', name: '人口密度', icon: '👥', desc: '2026年10月內政部人口密度（人/km²）' },
+  { id: 'income', name: '家戶所得', icon: '💰', desc: '2025年主計總處平均每戶可支配所得' },
+  { id: 'growth', name: '人口消長', icon: '📈', desc: '2024→2025 淨人口增減趨勢' },
+  { id: 'science', name: '科技神山', icon: '🔬', desc: '2025年三大科學園區 5.80 兆營收聚落' },
+  { id: 'energy', name: '能源電網', icon: '⚡', desc: '台電主力發電廠裝置容量分布' },
+  { id: 'agriculture', name: '農漁糧倉', icon: '🌾', desc: '台灣農林漁牧產值核心地帶' },
+  { id: 'wonders', name: '國家公園', icon: '🏔️', desc: '9 座國家公園與自然奇觀分布' }
+];
+
+const TERRAIN_INFO = {
+  mountain: { name: '高山雪峰（中央／玉山山脈）', fill: '#64748b', accent: '#cbd5e1', elev: '2,500m – 3,952m' },
+  forest:   { name: '山麓密林（中低海拔林帶）', fill: '#1e5631', accent: '#2e7d32', elev: '600m – 2,500m' },
+  hills:    { name: '丘陵台地（淺山與海岸山脈）', fill: '#4d7c0f', accent: '#84cc16', elev: '150m – 600m' },
+  plains:   { name: '沖積平原（肥沃農業糧倉）', fill: '#857526', accent: '#ca8a04', elev: '0m – 150m' },
+  grassland:{ name: '縱谷草地（河谷與沿海平地）', fill: '#3f7d45', accent: '#4ade80', elev: '0m – 200m' },
+  urban:    { name: '都會核心（高密度城市區）', fill: '#9a5b32', accent: '#f59e0b', elev: '都會建城區' },
+  island:   { name: '海峽離島（火山玄武岩／礁岩）', fill: '#1d6f72', accent: '#2dd4bf', elev: '離島海防區' }
+};
+
+// ============================================================================
+// 3. STATE & WEB AUDIO SYNTHESIZER
+// ============================================================================
+const state = {
+  lens: 'terrain',
+  selectedCounty: null,
+  selectedHexId: null,
+  hoverHexId: null,
+  showBorders: true,
+  showCities: true,
+  showRoutes: true,
+  showLandmarks: true,
+  muted: false,
+  sortKey: 'pop',
+  sortAsc: false,
+  camera: { x: 0, y: 0, scale: 1 },
+  animTime: 0
+};
+
+let audioCtx = null;
+function playTone(freq, dur = 0.08, type = 'sine', vol = 0.06) {
+  if (state.muted) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+function playSelectSound() {
+  playTone(523.25, 0.09, 'triangle', 0.06);
+  setTimeout(() => playTone(659.25, 0.12, 'triangle', 0.05), 55);
+}
+
+function playLensSound() {
+  playTone(440, 0.07, 'sine', 0.05);
+  setTimeout(() => playTone(587.33, 0.09, 'sine', 0.045), 45);
+}
+
+// ============================================================================
+// 4. MAP PROJECTION & HEX GEOMETRY PRECOMPUTATION
+// ============================================================================
+const canvas = document.getElementById('mapCanvas');
+const ctx = canvas.getContext('2d');
+
+// Map world coordinates (normalized centered around Taiwan main island)
+const WORLD_CENTER_LNG = 120.78;
+const WORLD_CENTER_LAT = 23.62;
+const WORLD_SCALE = 220; // pixels per degree lat at scale=1
+const COS_LAT = HEX_GRID.cosLat;
+const HEX_R_WORLD = HEX_GRID.R * WORLD_SCALE;
+
+// Inset boxes in world coordinates (top-left ocean area)
+const INSET_CONFIG = {
+  1: { // 金門縣
+    title: '金門縣 KINMEN',
+    cx: -235, cy: -185, w: 126, h: 90,
+    refLng: 118.35, refLat: 24.455, scale: 360, hexR: 0.025 * 360
+  },
+  2: { // 連江縣
+    title: '連江縣 MATSU',
+    cx: -235, cy: -290, w: 126, h: 88,
+    refLng: 120.15, refLat: 26.15, scale: 170, hexR: 0.032 * 170
+  }
+};
+
+function projectHex(h) {
+  if (h.inset === 0) {
+    return {
+      x: (h.lng - WORLD_CENTER_LNG) * COS_LAT * WORLD_SCALE,
+      y: -(h.lat - WORLD_CENTER_LAT) * WORLD_SCALE,
+      r: HEX_R_WORLD
+    };
+  }
+  const cfg = INSET_CONFIG[h.inset];
+  const cosI = Math.cos(cfg.refLat * Math.PI / 180);
+  return {
+    x: cfg.cx + (h.lng - cfg.refLng) * cosI * cfg.scale,
+    y: cfg.cy - (h.lat - cfg.refLat) * cfg.scale,
+    r: cfg.hexR
+  };
+}
+
+function projectCoord(lng, lat) {
+  return {
+    x: (lng - WORLD_CENTER_LNG) * COS_LAT * WORLD_SCALE,
+    y: -(lat - WORLD_CENTER_LAT) * WORLD_SCALE
+  };
+}
+
+// Precompute world positions and neighbor lookup for county borders
+const hexLookup = new Map();
+const hexes = HEX_GRID.hexes.map(h => {
+  const pos = projectHex(h);
+  const obj = { ...h, wx: pos.x, wy: pos.y, wr: pos.r };
+  hexLookup.set(`${h.inset}:${h.q}:${h.r}`, obj);
+  return obj;
+});
+
+// Pointy-top hex vertices (angles -30, 30, 90, 150, 210, 270 deg)
+const HEX_ANGLES = [-30, 30, 90, 150, 210, 270].map(a => a * Math.PI / 180);
+
+// Neighbor offsets for odd-r offset coordinates (pointy-top, row increases downward)
+// Edge i connects vertex i to vertex (i+1)%6:
+// v0(-30°)->v1(30°): East (+1, 0)
+// v1(30°)->v2(90°): South-East
+// v2(90°)->v3(150°): South-West
+// v3(150°)->v4(210°): West (-1, 0)
+// v4(210°)->v5(270°): North-West
+// v5(270°)->v0(-30°): North-East
+function getNeighbor(h, edgeIdx) {
+  const odd = h.r % 2 === 1;
+  const dirsEven = [[1,0], [0,1], [-1,1], [-1,0], [-1,-1], [0,-1]];
+  const dirsOdd  = [[1,0], [1,1], [0,1],  [-1,0], [0,-1],  [1,-1]];
+  const [dq, dr] = (odd ? dirsOdd : dirsEven)[edgeIdx];
+  return hexLookup.get(`${h.inset}:${h.q + dq}:${h.r + dr}`);
+}
+
+// Precompute border edges (different county or coastal edge)
+hexes.forEach(h => {
+  h.diffEdges = [];
+  h.isCoast = false;
+  for (let i = 0; i < 6; i++) {
+    const nb = getNeighbor(h, i);
+    if (!nb) {
+      h.isCoast = true;
+      h.diffEdges.push({ edge: i, coast: true });
+    } else if (nb.c !== h.c) {
+      h.diffEdges.push({ edge: i, coast: false });
+    }
+  }
+});
+
+// ============================================================================
+// 5. COLOR SCALES PER VIEWING LENS
+// ============================================================================
+function lerpColor(c1, c2, t) {
+  t = Math.max(0, Math.min(1, t));
+  const r1 = parseInt(c1.slice(1,3), 16), g1 = parseInt(c1.slice(3,5), 16), b1 = parseInt(c1.slice(5,7), 16);
+  const r2 = parseInt(c2.slice(1,3), 16), g2 = parseInt(c2.slice(3,5), 16), b2 = parseInt(c2.slice(5,7), 16);
+  const r = Math.round(r1 + (r2 - r1) * t);
+  const g = Math.round(g1 + (g2 - g1) * t);
+  const b = Math.round(b1 + (b2 - b1) * t);
+  return `rgb(${r},${g},${b})`;
+}
+
+function getHexFillColor(h) {
+  const cd = COUNTY_DATA[h.c];
+  if (!cd) return '#334155';
+  switch (state.lens) {
+    case 'terrain':
+      return TERRAIN_INFO[h.t]?.fill || '#3f7d45';
+    case 'density': {
+      const v = Math.log10(Math.max(50, cd.density));
+      const t = (v - 1.75) / (3.95 - 1.75);
+      if (t < 0.5) return lerpColor('#1e3a5f', '#f59e0b', t * 2);
+      return lerpColor('#f59e0b', '#dc2626', (t - 0.5) * 2);
+    }
+    case 'income': {
+      if (cd.income === null) return '#334155';
+      const t = (cd.income - 820000) / (1610000 - 820000);
+      if (t < 0.5) return lerpColor('#1e293b', '#10b981', t * 2);
+      return lerpColor('#10b981', '#facc15', (t - 0.5) * 2);
+    }
+    case 'growth': {
+      if (cd.growth > 0) {
+        const t = Math.min(1, cd.growth / 16500);
+        return lerpColor('#065f46', '#34d399', t);
+      } else {
+        const t = Math.min(1, Math.abs(cd.growth) / 25000);
+        return lerpColor('#475569', '#e11d48', t);
+      }
+    }
+    case 'science': {
+      if (cd.scienceT >= 2.0) return '#0891b2';
+      if (cd.scienceT >= 1.0) return '#06b6d4';
+      if (cd.scienceT >= 0.2) return '#155e75';
+      return '#1e293b';
+    }
+    case 'energy': {
+      if (cd.powerMW >= 5000) return '#eab308';
+      if (cd.powerMW >= 2000) return '#ca8a04';
+      if (cd.powerMW >= 500)  return '#854d0e';
+      if (cd.powerMW > 0)     return '#422006';
+      return '#1e293b';
+    }
+    case 'agriculture': {
+      const t = (cd.agriScore - 1) / 9;
+      return lerpColor('#1e293b', '#22c55e', t);
+    }
+    case 'wonders': {
+      if (cd.wonderCount >= 2) return '#8b5cf6';
+      if (cd.wonderCount === 1) return '#4f46e5';
+      return '#1e293b';
+    }
+    default:
+      return '#3f7d45';
+  }
+}
+
+// ============================================================================
+// 6. CANVAS RENDERING ENGINE
+// ============================================================================
+let viewW = 1200, viewH = 800, dpr = 1;
+
+function resizeCanvas() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  viewW = window.innerWidth;
+  viewH = window.innerHeight;
+  canvas.width = Math.floor(viewW * dpr);
+  canvas.height = Math.floor(viewH * dpr);
+  canvas.style.width = viewW + 'px';
+  canvas.style.height = viewH + 'px';
+  if (state.camera.x === 0 && state.camera.y === 0) resetCamera(false);
+}
+
+function resetCamera(animate = true) {
+  const fitScale = Math.min(viewW / 680, (viewH - 80) / 860);
+  state.camera.scale = Math.max(0.72, Math.min(1.35, fitScale));
+  state.camera.x = viewW * 0.5 + (viewW > 900 ? 25 : 0);
+  state.camera.y = viewH * 0.52;
+  if (animate) playTone(392, 0.06, 'sine', 0.04);
+}
+
+function screenToWorld(sx, sy) {
+  return {
+    x: (sx - state.camera.x) / state.camera.scale,
+    y: (sy - state.camera.y) / state.camera.scale
+  };
+}
+
+function worldToScreen(wx, wy) {
+  return {
+    x: wx * state.camera.scale + state.camera.x,
+    y: wy * state.camera.scale + state.camera.y
+  };
+}
+
+function drawHexPath(x, y, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const px = x + r * Math.cos(HEX_ANGLES[i]);
+    const py = y + r * Math.sin(HEX_ANGLES[i]);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+function drawTerrainDetail(h) {
+  const { wx: x, wy: y, wr: r, t } = h;
+  if (r * state.camera.scale < 6) return;
+  ctx.save();
+  if (t === 'mountain') {
+    // Snow-capped peak
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.moveTo(x, y - r * 0.55);
+    ctx.lineTo(x + r * 0.52, y + r * 0.35);
+    ctx.lineTo(x - r * 0.52, y + r * 0.35);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#f1f5f9';
+    ctx.beginPath();
+    ctx.moveTo(x, y - r * 0.55);
+    ctx.lineTo(x + r * 0.21, y - r * 0.16);
+    ctx.lineTo(x, y - r * 0.06);
+    ctx.lineTo(x - r * 0.21, y - r * 0.16);
+    ctx.closePath();
+    ctx.fill();
+  } else if (t === 'forest') {
+    ctx.fillStyle = 'rgba(20, 83, 45, 0.85)';
+    for (const [ox, oy] of [[-0.25, 0.1], [0.25, 0.12], [0, -0.22]]) {
+      ctx.beginPath();
+      ctx.arc(x + r * ox, y + r * oy, r * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (t === 'hills') {
+    ctx.strokeStyle = 'rgba(190, 242, 100, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(x, y + r * 0.25, r * 0.38, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+  } else if (t === 'urban') {
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.55)';
+    ctx.fillRect(x - r * 0.28, y - r * 0.25, r * 0.22, r * 0.45);
+    ctx.fillRect(x + r * 0.04, y - r * 0.1, r * 0.24, r * 0.3);
+  } else if (t === 'plains') {
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.26)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x - r * 0.38, y - r * 0.1);
+    ctx.lineTo(x + r * 0.38, y - r * 0.1);
+    ctx.moveTo(x - r * 0.32, y + r * 0.15);
+    ctx.lineTo(x + r * 0.32, y + r * 0.15);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function render(ts) {
+  state.animTime = ts * 0.001;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // 1. Deep Ocean Cartographic Background
+  const grad = ctx.createRadialGradient(viewW * 0.5, viewH * 0.5, 40, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.78);
+  grad.addColorStop(0, '#0f2544');
+  grad.addColorStop(0.6, '#0a1930');
+  grad.addColorStop(1, '#050c18');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, viewW, viewH);
+
+  // Apply World Camera Transform
+  ctx.save();
+  ctx.translate(state.camera.x, state.camera.y);
+  ctx.scale(state.camera.scale, state.camera.scale);
+
+  // 2. Subtle Latitude / Longitude Cartographic Grid
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+  ctx.lineWidth = 1 / state.camera.scale;
+  for (let lng = 118; lng <= 123; lng += 0.5) {
+    const p1 = projectCoord(lng, 21.0);
+    const p2 = projectCoord(lng, 26.0);
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+  }
+  for (let lat = 21.5; lat <= 26.0; lat += 0.5) {
+    const p1 = projectCoord(118.0, lat);
+    const p2 = projectCoord(123.0, lat);
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+  }
+
+  // Ocean Labels
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.18)';
+  ctx.font = '700 16px Inter, "Noto Sans TC", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('臺 灣 海 峽', -195, 55);
+  ctx.fillText('TAIWAN STRAIT', -195, 76);
+  ctx.fillText('太 平 洋', 240, 20);
+  ctx.fillText('PACIFIC OCEAN', 240, 41);
+
+  // 3. Inset Cartographic Frames (Kinmen & Matsu)
+  Object.values(INSET_CONFIG).forEach(cfg => {
+    const x0 = cfg.cx - cfg.w / 2, y0 = cfg.cy - cfg.h / 2;
+    ctx.fillStyle = 'rgba(10, 25, 48, 0.78)';
+    ctx.strokeStyle = 'rgba(234, 179, 8, 0.45)';
+    ctx.lineWidth = 1.4 / state.camera.scale;
+    ctx.setLineDash([5, 4]);
+    ctx.fillRect(x0, y0, cfg.w, cfg.h);
+    ctx.strokeRect(x0, y0, cfg.w, cfg.h);
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.85)';
+    ctx.font = '700 9px Inter, "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(cfg.title, x0 + 6, y0 + 13);
+  });
+
+  // 4. Coastal Shallow Water Glow Halo
+  ctx.save();
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.11)';
+  for (let i = 0; i < hexes.length; i++) {
+    const h = hexes[i];
+    if (h.isCoast) {
+      drawHexPath(h.wx, h.wy, h.wr * 1.45);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // 5. Render Land Hex Tiles
+  for (let i = 0; i < hexes.length; i++) {
+    const h = hexes[i];
+    const isSelCounty = state.selectedCounty && h.c === state.selectedCounty;
+    const isHover = state.hoverHexId === h.id;
+    const isSelHex = state.selectedHexId === h.id;
+
+    drawHexPath(h.wx, h.wy, h.wr * 0.99);
+    ctx.fillStyle = getHexFillColor(h);
+    ctx.fill();
+
+    // Subtle tile grid stroke
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.42)';
+    ctx.lineWidth = 0.8 / state.camera.scale;
+    ctx.stroke();
+
+    // Terrain detail artwork in terrain lens
+    if (state.lens === 'terrain') {
+      drawTerrainDetail(h);
+    }
+
+    // Selected county warm highlight tint
+    if (isSelCounty) {
+      drawHexPath(h.wx, h.wy, h.wr * 0.98);
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.16)';
+      ctx.fill();
+    }
+    if (isHover || isSelHex) {
+      drawHexPath(h.wx, h.wy, h.wr * 0.96);
+      ctx.strokeStyle = isSelHex ? '#fde047' : 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = (isSelHex ? 2.4 : 1.6) / state.camera.scale;
+      ctx.stroke();
+    }
+  }
+
+  // 6. County Political Borders
+  if (state.showBorders) {
+    ctx.lineCap = 'round';
+    for (let i = 0; i < hexes.length; i++) {
+      const h = hexes[i];
+      const isSel = state.selectedCounty && h.c === state.selectedCounty;
+      for (let j = 0; j < h.diffEdges.length; j++) {
+        const { edge, coast } = h.diffEdges[j];
+        const a1 = HEX_ANGLES[edge];
+        const a2 = HEX_ANGLES[(edge + 1) % 6];
+        const x1 = h.wx + h.wr * Math.cos(a1), y1 = h.wy + h.wr * Math.sin(a1);
+        const x2 = h.wx + h.wr * Math.cos(a2), y2 = h.wy + h.wr * Math.sin(a2);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        if (isSel) {
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2.6 / state.camera.scale;
+        } else if (coast) {
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+          ctx.lineWidth = 1.3 / state.camera.scale;
+        } else {
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
+          ctx.lineWidth = 1.1 / state.camera.scale;
+        }
+        ctx.stroke();
+      }
+    }
+  }
+
+  // 7. Animated Trade Routes (HSR Corridor & Maritime Shipping)
+  if (state.showRoutes) {
+    // Sea Routes
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.lineWidth = 1.4 / state.camera.scale;
+    ctx.setLineDash([5, 5]);
+    ctx.lineDashOffset = -state.animTime * 18;
+    SEA_ROUTES.forEach(([c1, c2]) => {
+      const h1 = hexes[HEX_GRID.cityHex[c1]];
+      const h2 = hexes[HEX_GRID.cityHex[c2]];
+      if (!h1 || !h2) return;
+      ctx.beginPath();
+      ctx.moveTo(h1.wx, h1.wy);
+      const mx = (h1.wx + h2.wx) / 2 - 22;
+      const my = (h1.wy + h2.wy) / 2 + 12;
+      ctx.quadraticCurveTo(mx, my, h2.wx, h2.wy);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // Taiwan High Speed Rail (West Coast Golden Spine)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
+    ctx.lineWidth = 2.4 / state.camera.scale;
+    ctx.setLineDash([8, 4]);
+    ctx.lineDashOffset = -state.animTime * 28;
+    ctx.beginPath();
+    HSR_ROUTE.forEach((cname, idx) => {
+      const h = hexes[HEX_GRID.cityHex[cname]];
+      if (!h) return;
+      if (idx === 0) ctx.moveTo(h.wx, h.wy);
+      else ctx.lineTo(h.wx, h.wy);
+    });
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 8. Special Landmarks & Wonders
+  if (state.showLandmarks) {
+    const pulse = 0.5 + 0.5 * Math.sin(state.animTime * 3.2);
+    LANDMARKS.forEach(lm => {
+      // Emphasize landmarks matching active lens
+      const highlight =
+        (state.lens === 'science' && lm.kind === 'science') ||
+        (state.lens === 'energy' && lm.kind === 'energy') ||
+        (state.lens === 'wonders' && lm.kind === 'wonder');
+      const p = projectCoord(lm.lng, lm.lat);
+      const rad = (highlight ? 12 : 8.5) / Math.sqrt(state.camera.scale);
+
+      ctx.save();
+      if (highlight) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rad * (1.35 + pulse * 0.45), 0, Math.PI * 2);
+        ctx.fillStyle = lm.kind === 'science' ? 'rgba(6, 182, 212, 0.28)' :
+                        lm.kind === 'energy' ? 'rgba(234, 179, 8, 0.30)' : 'rgba(139, 92, 246, 0.30)';
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.fill();
+      ctx.strokeStyle = lm.kind === 'science' ? '#22d3ee' :
+                        lm.kind === 'energy' ? '#facc15' :
+                        lm.kind === 'wonder' ? '#c084fc' : '#f8fafc';
+      ctx.lineWidth = 1.6 / Math.sqrt(state.camera.scale);
+      ctx.stroke();
+
+      ctx.font = `${Math.round(rad * 1.25)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lm.icon, p.x, p.y + 0.5);
+      ctx.restore();
+    });
+  }
+
+  // 9. Civilization-Style City Banners
+  if (state.showCities) {
+    const majorCities = new Set(['臺北市', '新北市', '桃園市', '新竹市', '臺中市', '彰化縣', '南投縣', '雲林縣', '嘉義市', '臺南市', '高雄市', '屏東縣', '宜蘭縣', '花蓮縣', '臺東縣', '澎湖縣', '金門縣', '連江縣']);
+    Object.entries(HEX_GRID.cityHex).forEach(([cname, hid]) => {
+      if (state.camera.scale < 1.15 && !majorCities.has(cname) && state.selectedCounty !== cname) return;
+      const h = hexes[hid];
+      const cd = COUNTY_DATA[cname];
+      if (!h || !cd) return;
+
+      const isSel = state.selectedCounty === cname;
+      const popTier = Math.max(1, Math.round(cd.pop / 200000));
+      const invS = 1 / Math.sqrt(state.camera.scale);
+      const bx = h.wx;
+      const by = h.wy - 14 * invS;
+
+      ctx.save();
+      ctx.font = `700 ${10.5 * invS}px "Noto Sans TC", Inter, sans-serif`;
+      const label = cname.replace('市','').replace('縣','');
+      const textW = ctx.measureText(label).width;
+      const pillW = textW + 30 * invS;
+      const pillH = 18 * invS;
+
+      // Pill shadow & body
+      ctx.fillStyle = isSel ? 'rgba(234, 179, 8, 0.95)' : 'rgba(11, 23, 41, 0.88)';
+      ctx.strokeStyle = isSel ? '#fef08a' : cd.color;
+      ctx.lineWidth = (isSel ? 1.8 : 1.2) * invS;
+      roundRect(ctx, bx - pillW / 2, by - pillH / 2, pillW, pillH, 9 * invS);
+      ctx.fill();
+      ctx.stroke();
+
+      // Pop badge circle on left
+      ctx.beginPath();
+      ctx.arc(bx - pillW / 2 + 9 * invS, by, 7 * invS, 0, Math.PI * 2);
+      ctx.fillStyle = isSel ? '#0f172a' : cd.color;
+      ctx.fill();
+      ctx.fillStyle = isSel ? '#fde047' : '#0f172a';
+      ctx.font = `800 ${8.5 * invS}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(popTier, bx - pillW / 2 + 9 * invS, by + 0.5 * invS);
+
+      // City Name
+      ctx.fillStyle = isSel ? '#0f172a' : '#f8fafc';
+      ctx.font = `700 ${10 * invS}px "Noto Sans TC", Inter, sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.fillText(label, bx - pillW / 2 + 20 * invS, by + 0.5 * invS);
+      ctx.restore();
+    });
+  }
+
+  ctx.restore();
+  requestAnimationFrame(render);
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// ============================================================================
+// 7. HIT TESTING & INTERACTION (PAN, ZOOM, HOVER, CLICK)
+// ============================================================================
+function findHexAtScreen(sx, sy) {
+  const w = screenToWorld(sx, sy);
+  let best = null, bestD = Infinity;
+  for (let i = 0; i < hexes.length; i++) {
+    const h = hexes[i];
+    const d = Math.hypot(w.x - h.wx, w.y - h.wy);
+    if (d < h.wr * 0.98 && d < bestD) {
+      bestD = d;
+      best = h;
+    }
+  }
+  return best;
+}
+
+let isDragging = false, dragMoved = false, dragStartX = 0, dragStartY = 0, camStartX = 0, camStartY = 0;
+
+canvas.addEventListener('pointerdown', e => {
+  isDragging = true;
+  dragMoved = false;
+  dragStartX = e.clientX;
+  dragStartY = e.clientY;
+  camStartX = state.camera.x;
+  camStartY = state.camera.y;
+  canvas.classList.add('dragging');
+  canvas.setPointerCapture(e.pointerId);
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (isDragging) {
+    const dx = e.clientX - dragStartX;
+    const dy = e.clientY - dragStartY;
+    if (Math.hypot(dx, dy) > 4) dragMoved = true;
+    state.camera.x = camStartX + dx;
+    state.camera.y = camStartY + dy;
+    hideTooltip();
+    return;
+  }
+  const h = findHexAtScreen(e.clientX, e.clientY);
+  state.hoverHexId = h ? h.id : null;
+  if (h) showTooltip(h, e.clientX, e.clientY);
+  else hideTooltip();
+});
+
+canvas.addEventListener('pointerup', e => {
+  canvas.classList.remove('dragging');
+  if (isDragging && !dragMoved) {
+    const h = findHexAtScreen(e.clientX, e.clientY);
+    if (h) {
+      selectCounty(h.c, h.id);
+    }
+  }
+  isDragging = false;
+});
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.14 : 0.88;
+  zoomAt(e.clientX, e.clientY, factor);
+}, { passive: false });
+
+function zoomAt(sx, sy, factor) {
+  const newScale = Math.max(0.55, Math.min(3.5, state.camera.scale * factor));
+  const wx = (sx - state.camera.x) / state.camera.scale;
+  const wy = (sy - state.camera.y) / state.camera.scale;
+  state.camera.scale = newScale;
+  state.camera.x = sx - wx * newScale;
+  state.camera.y = sy - wy * newScale;
+}
+
+const tooltipEl = document.getElementById('hoverTooltip');
+function showTooltip(h, sx, sy) {
+  const cd = COUNTY_DATA[h.c];
+  const ti = TERRAIN_INFO[h.t];
+  let lensLine = '';
+  if (state.lens === 'density') lensLine = `<div class="text-cyan-300 font-semibold mt-0.5">人口密度：${cd.density.toLocaleString()} 人/km²</div>`;
+  else if (state.lens === 'income') lensLine = `<div class="text-amber-300 font-semibold mt-0.5">家戶所得：${cd.income ? (cd.income/10000).toFixed(1) + ' 萬元' : '未納入本島抽樣'}</div>`;
+  else if (state.lens === 'growth') lensLine = `<div class="${cd.growth >= 0 ? 'text-emerald-300' : 'text-rose-300'} font-semibold mt-0.5">人口消長：${cd.growth >= 0 ? '+' : ''}${cd.growth.toLocaleString()} 人</div>`;
+  else if (state.lens === 'science') lensLine = `<div class="text-cyan-300 font-semibold mt-0.5">科學園區營收：${cd.scienceT > 0 ? cd.scienceT.toFixed(2) + ' 兆元' : '無主要園區'}</div>`;
+  else if (state.lens === 'energy') lensLine = `<div class="text-yellow-300 font-semibold mt-0.5">主力電廠容量：${cd.powerMW > 0 ? cd.powerMW.toLocaleString() + ' MW' : '區域配電'}</div>`;
+
+  tooltipEl.innerHTML = `
+    <div class="font-bold text-amber-300 flex items-center gap-1.5">${cd.icon} ${h.c} <span class="text-[10px] font-normal text-slate-400">(${cd.seat})</span></div>
+    <div class="text-[11px] text-slate-300 mt-0.5">${ti.name}</div>
+    ${lensLine}
+    <div class="text-[10px] text-slate-400 mt-1">點擊檢視城市詳情 · ${h.lat.toFixed(2)}°N, ${h.lng.toFixed(2)}°E</div>
+  `;
+  tooltipEl.classList.remove('hidden');
+  const left = Math.min(viewW - 245, sx + 16);
+  const top = Math.min(viewH - 110, sy + 16);
+  tooltipEl.style.left = left + 'px';
+  tooltipEl.style.top = top + 'px';
+}
+
+function hideTooltip() {
+  tooltipEl.classList.add('hidden');
+}
+
+// ============================================================================
+// 8. CITY VIEW INSPECTOR & CHART.JS BENCHMARK
+// ============================================================================
+let countyChart = null;
+const inspectorEl = document.getElementById('inspectorPanel');
+
+function selectCounty(cname, hexId = null, centerMap = false) {
+  const cd = COUNTY_DATA[cname];
+  if (!cd) return;
+  state.selectedCounty = cname;
+  state.selectedHexId = hexId !== null ? hexId : HEX_GRID.cityHex[cname];
+  playSelectSound();
+
+  if (centerMap) {
+    const h = hexes[state.selectedHexId];
+    if (h) {
+      state.camera.scale = Math.max(state.camera.scale, 1.35);
+      state.camera.x = viewW * 0.44 - h.wx * state.camera.scale;
+      state.camera.y = viewH * 0.52 - h.wy * state.camera.scale;
+    }
+  }
+
+  document.getElementById('inspBadge').textContent = cd.icon;
+  document.getElementById('inspName').textContent = cname;
+  document.getElementById('inspType').textContent = cd.type;
+  document.getElementById('inspSubtitle').textContent = `${cd.tag} · 治所：${cd.seat}`;
+
+  // Yields
+  const yieldMeta = [
+    { key: 'food', icon: '🌾', label: '糧食', color: 'text-emerald-300' },
+    { key: 'prod', icon: '⚙️', label: '生產', color: 'text-orange-300' },
+    { key: 'gold', icon: '💰', label: '金幣', color: 'text-amber-300' },
+    { key: 'sci',  icon: '🔬', label: '科技', color: 'text-cyan-300' },
+    { key: 'cult', icon: '🎭', label: '文化', color: 'text-purple-300' }
+  ];
+  document.getElementById('inspYields').innerHTML = yieldMeta.map(m => `
+    <div class="bg-slate-900/80 border border-slate-700/60 rounded-lg py-1.5 px-1">
+      <div class="text-sm">${m.icon}</div>
+      <div class="text-xs font-extrabold ${m.color}">${cd.yields[m.key]}</div>
+      <div class="text-[9px] text-slate-400">${m.label}</div>
+    </div>
+  `).join('');
+
+  // KPIs
+  document.getElementById('kpiPop').textContent = cd.pop.toLocaleString() + ' 人';
+  document.getElementById('kpiPopShare').textContent = `佔全台 ${cd.share}%`;
+  document.getElementById('kpiDensity').textContent = cd.density.toLocaleString() + ' 人/km²';
+  document.getElementById('kpiArea').textContent = `面積 ${cd.area.toLocaleString()} km²`;
+  document.getElementById('kpiIncome').textContent = cd.income ? `${(cd.income / 10000).toFixed(1)} 萬元` : '未納入抽樣';
+  document.getElementById('kpiMedian').textContent = cd.median ? `中位數 ${(cd.median / 10000).toFixed(1)} 萬` : '主計總處本島抽樣';
+
+  const gEl = document.getElementById('kpiGrowth');
+  gEl.textContent = `${cd.growth >= 0 ? '+' : ''}${cd.growth.toLocaleString()} 人`;
+  gEl.className = `text-sm font-extrabold mt-0.5 ${cd.growth >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+  document.getElementById('kpiSaving').textContent = cd.saving ? `每戶儲蓄 ${(cd.saving / 10000).toFixed(1)} 萬` : '離島獨立統計';
+
+  // Highlights
+  document.getElementById('inspLandmarks').innerHTML = cd.highlights.map(item => `
+    <div class="bg-slate-900/75 border border-slate-700/60 rounded-lg p-2.5 flex items-start gap-2">
+      <span class="text-base shrink-0 mt-0.5">${item.icon}</span>
+      <div>
+        <div class="font-bold text-slate-100">${item.title}</div>
+        <div class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">${item.desc}</div>
+      </div>
+    </div>
+  `).join('');
+
+  // Tile Info
+  const h = hexes[state.selectedHexId];
+  if (h) {
+    const ti = TERRAIN_INFO[h.t];
+    document.getElementById('inspHexDetail').innerHTML = `
+      <div class="flex items-center justify-between">
+        <span class="font-semibold text-amber-200">${ti.name}</span>
+        <span class="text-[10px] text-slate-400">${ti.elev}</span>
+      </div>
+      <div class="text-[11px] text-slate-400 mt-1">六角格座標：(${h.q}, ${h.r}) · 經緯度：${h.lat.toFixed(4)}°N, ${h.lng.toFixed(4)}°E</div>
+    `;
+  }
+
+  // Update Chart.js
+  const incomeIdx = cd.income ? Math.round((cd.income / TAIWAN_AVG.income) * 100) : 0;
+  const savingIdx = cd.saving ? Math.round((cd.saving / TAIWAN_AVG.saving) * 100) : 0;
+  const densityIdx = Math.min(300, Math.round((cd.density / TAIWAN_AVG.density) * 100));
+
+  const chartCtx = document.getElementById('countyChart').getContext('2d');
+  if (countyChart) countyChart.destroy();
+  countyChart = new Chart(chartCtx, {
+    type: 'bar',
+    data: {
+      labels: ['家戶所得指數', '家戶儲蓄指數', '人口密度指數'],
+      datasets: [{
+        label: cname,
+        data: [incomeIdx, savingIdx, densityIdx],
+        backgroundColor: ['rgba(250, 204, 21, 0.78)', 'rgba(52, 211, 153, 0.78)', 'rgba(56, 189, 248, 0.78)'],
+        borderRadius: 5,
+        barThickness: 16
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ctx.raw === 0 ? '無本島抽樣資料' : `${ctx.raw}（全台平均 = 100）`
+          }
+        }
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
+          suggestedMax: 160,
+          grid: { color: 'rgba(148, 163, 184, 0.12)' },
+          ticks: { color: '#94a3b8', font: { size: 10 } }
+        },
+        y: {
+          grid: { display: false },
+          ticks: { color: '#e2e8f0', font: { size: 10 } }
+        }
+      }
+    }
+  });
+
+  inspectorEl.classList.remove('translate-x-[115%]');
+  inspectorEl.classList.add('translate-x-0');
+}
+
+document.getElementById('btnCloseInspector').addEventListener('click', () => {
+  inspectorEl.classList.add('translate-x-[115%]');
+  inspectorEl.classList.remove('translate-x-0');
+  state.selectedCounty = null;
+  state.selectedHexId = null;
+});
+
+// ============================================================================
+// 9. LENS SWITCHING, LEGENDS, SEARCH & MODALS
+// ============================================================================
+function renderLenses() {
+  const container = document.getElementById('lensContainer');
+  container.innerHTML = LENSES.map(l => `
+    <button data-lens="${l.id}" class="lens-btn ${state.lens === l.id ? 'active' : 'bg-slate-900/60 text-slate-300'} w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-2">
+      <span>${l.icon}</span>
+      <span class="truncate">${l.name}</span>
+    </button>
+  `).join('');
+
+  container.querySelectorAll('button[data-lens]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.lens = btn.dataset.lens;
+      playLensSound();
+      renderLenses();
+      updateLegend();
+    });
+  });
+}
+
+function updateLegend() {
+  const titleEl = document.getElementById('legendTitle');
+  const itemsEl = document.getElementById('legendItems');
+  const active = LENSES.find(l => l.id === state.lens);
+  titleEl.textContent = `${active.icon} ${active.name} — ${active.desc}`;
+
+  const legends = {
+    terrain: [
+      ['#64748b', '高山雪峰'], ['#1e5631', '山麓密林'], ['#4d7c0f', '丘陵台地'],
+      ['#857526', '農業平原'], ['#9a5b32', '都會核心'], ['#1d6f72', '海峽離島']
+    ],
+    density: [['#1e3a5f', '< 200 人/km²'], ['#f59e0b', '~1,000 人/km²'], ['#dc2626', '> 4,000 人/km²']],
+    income: [['#1e293b', '~82萬'], ['#10b981', '121萬(平均)'], ['#facc15', '160萬(竹市)'], ['#334155', '無抽樣(金馬)']],
+    growth: [['#34d399', '人口淨流入 (+1.6萬)'], ['#475569', '持平'], ['#e11d48', '人口淨流出']],
+    science: [['#0891b2', '南科 2.97兆'], ['#06b6d4', '竹科 1.70兆 / 中科 1.13兆'], ['#155e75', '延伸廊帶']],
+    energy: [['#eab308', '> 5,000 MW (大潭/台中)'], ['#ca8a04', '2,000–5,000 MW'], ['#854d0e', '500–2,000 MW']],
+    agriculture: [['#22c55e', '農業核心 (雲林/屏東/彰化)'], ['#166534', '中度農業'], ['#1e293b', '都會非農區']],
+    wonders: [['#8b5cf6', '多座國家公園'], ['#4f46e5', '單座國家公園'], ['#1e293b', '一般行政區']]
+  };
+
+  itemsEl.innerHTML = (legends[state.lens] || []).map(([col, txt]) => `
+    <span class="inline-flex items-center gap-1">
+      <span class="w-2.5 h-2.5 rounded-sm inline-block border border-white/20" style="background:${col}"></span>
+      <span>${txt}</span>
+    </span>
+  `).join('');
+}
+
+// Overlay Checkboxes
+document.getElementById('chkBorders').addEventListener('change', e => { state.showBorders = e.target.checked; playTone(480, 0.04); });
+document.getElementById('chkCities').addEventListener('change', e => { state.showCities = e.target.checked; playTone(480, 0.04); });
+document.getElementById('chkRoutes').addEventListener('change', e => { state.showRoutes = e.target.checked; playTone(480, 0.04); });
+document.getElementById('chkLandmarks').addEventListener('change', e => { state.showLandmarks = e.target.checked; playTone(480, 0.04); });
+
+// Camera Buttons
+document.getElementById('btnZoomIn').addEventListener('click', () => zoomAt(viewW / 2, viewH / 2, 1.25));
+document.getElementById('btnZoomOut').addEventListener('click', () => zoomAt(viewW / 2, viewH / 2, 0.8));
+document.getElementById('btnResetView').addEventListener('click', () => resetCamera(true));
+
+// Mobile Dock Toggle
+document.getElementById('btnToggleDock').addEventListener('click', () => {
+  const body = document.getElementById('dockBody');
+  body.classList.toggle('hidden');
+  body.classList.toggle('flex');
+});
+
+// Sound Toggle
+document.getElementById('btnMute').addEventListener('click', () => {
+  state.muted = !state.muted;
+  const icon = document.getElementById('muteIcon');
+  icon.setAttribute('data-lucide', state.muted ? 'volume-x' : 'volume-2');
+  lucide.createIcons();
+  if (!state.muted) playTone(523, 0.06);
+});
+
+// Search Box
+const searchInput = document.getElementById('searchInput');
+const searchResults = document.getElementById('searchResults');
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim();
+  if (!q) { searchResults.classList.add('hidden'); return; }
+  const matches = [];
+  Object.entries(COUNTY_DATA).forEach(([name, cd]) => {
+    if (name.includes(q) || cd.seat.includes(q) || cd.tag.includes(q)) {
+      matches.push({ label: `${cd.icon} ${name}`, sub: cd.tag, county: name });
+    }
+  });
+  LANDMARKS.forEach(lm => {
+    if (lm.name.includes(q) || lm.sub.includes(q)) {
+      matches.push({ label: `${lm.icon} ${lm.name}`, sub: `${lm.county} · ${lm.sub}`, county: lm.county });
+    }
+  });
+  if (matches.length === 0) {
+    searchResults.innerHTML = `<div class="p-2.5 text-xs text-slate-400">找不到符合「${q}」的縣市或地標</div>`;
+  } else {
+    searchResults.innerHTML = matches.slice(0, 8).map(m => `
+      <button data-county="${m.county}" class="w-full text-left px-3 py-2 hover:bg-amber-500/20 border-b border-slate-800/70 last:border-0 transition">
+        <div class="text-xs font-bold text-amber-200">${m.label}</div>
+        <div class="text-[10px] text-slate-400 truncate">${m.sub}</div>
+      </button>
+    `).join('');
+    searchResults.querySelectorAll('button[data-county]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectCounty(btn.dataset.county, null, true);
+        searchResults.classList.add('hidden');
+        searchInput.value = '';
+      });
+    });
+  }
+  searchResults.classList.remove('hidden');
+});
+
+document.addEventListener('click', e => {
+  if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+    searchResults.classList.add('hidden');
+  }
+});
+
+// Leaderboard Modal
+const lbModal = document.getElementById('leaderboardModal');
+function renderLeaderboard() {
+  const rows = Object.entries(COUNTY_DATA).map(([name, cd]) => ({ name, ...cd }));
+  rows.sort((a, b) => {
+    let va = a[state.sortKey], vb = b[state.sortKey];
+    if (va === null) va = -1;
+    if (vb === null) vb = -1;
+    if (typeof va === 'string') return state.sortAsc ? va.localeCompare(vb, 'zh-Hant') : vb.localeCompare(va, 'zh-Hant');
+    return state.sortAsc ? va - vb : vb - va;
+  });
+
+  document.getElementById('leaderboardBody').innerHTML = rows.map(r => `
+    <tr data-county="${r.name}" class="hover:bg-amber-500/15 cursor-pointer transition">
+      <td class="py-2 px-3 font-bold text-amber-200 whitespace-nowrap">${r.icon} ${r.name}</td>
+      <td class="py-2 px-3 text-right font-mono">${r.pop.toLocaleString()}</td>
+      <td class="py-2 px-3 text-right font-mono text-cyan-300">${r.density.toLocaleString()}</td>
+      <td class="py-2 px-3 text-right font-mono text-amber-300">${r.income ? (r.income / 10000).toFixed(1) + ' 萬' : '—'}</td>
+      <td class="py-2 px-3 text-right font-mono ${r.growth >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${r.growth >= 0 ? '+' : ''}${r.growth.toLocaleString()}</td>
+      <td class="py-2 px-3 text-right font-mono text-slate-400">${r.area.toLocaleString()}</td>
+      <td class="py-2 px-3 text-slate-300 truncate max-w-[200px]">${r.tag}</td>
+    </tr>
+  `).join('');
+
+  document.querySelectorAll('#leaderboardBody tr[data-county]').forEach(tr => {
+    tr.addEventListener('click', () => {
+      lbModal.classList.add('hidden');
+      selectCounty(tr.dataset.county, null, true);
+    });
+  });
+}
+
+document.querySelectorAll('#leaderboardModal th[data-sort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.dataset.sort;
+    if (state.sortKey === key) state.sortAsc = !state.sortAsc;
+    else { state.sortKey = key; state.sortAsc = false; }
+    renderLeaderboard();
+  });
+});
+
+document.getElementById('btnLeaderboard').addEventListener('click', () => {
+  renderLeaderboard();
+  lbModal.classList.remove('hidden');
+  playLensSound();
+});
+document.getElementById('btnCloseLeaderboard').addEventListener('click', () => lbModal.classList.add('hidden'));
+
+// Sources Modal
+const srcModal = document.getElementById('sourcesModal');
+document.getElementById('btnSources').addEventListener('click', () => {
+  srcModal.classList.remove('hidden');
+  playTone(520, 0.05);
+});
+document.getElementById('btnCloseSources').addEventListener('click', () => srcModal.classList.add('hidden'));
+
+// Close modals on backdrop click
+[lbModal, srcModal].forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.add('hidden'); });
+});
+
+// ============================================================================
+// 10. INITIALIZATION
+// ============================================================================
+window.addEventListener('resize', resizeCanvas);
+window.onload = () => {
+  lucide.createIcons();
+  renderLenses();
+  updateLegend();
+  resizeCanvas();
+  requestAnimationFrame(render);
+  // Open Hsinchu City or Taipei? Let's leave full map unobstructed on load, or gently showcase Taiwan!
+};
+</script>
+</body>
+</html>
