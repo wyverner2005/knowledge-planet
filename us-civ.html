@@ -1536,14 +1536,32 @@ window.onload = () => {
     ctx.textBaseline = 'middle';
     Object.keys(G.cities).forEach(function (id) {
       var h = hexById[+id];
-      ctx.font = (h.wr * 1.05) + 'px "Noto Sans TC", sans-serif';
-      ctx.fillText('🏙️', h.wx, h.wy - h.wr * 0.1);
+      /* Solid gold badge with a "城" glyph: visible even where emoji fonts are missing. */
+      ctx.beginPath();
+      ctx.arc(h.wx, h.wy - h.wr * 0.05, h.wr * 0.46, 0, Math.PI * 2);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fill();
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 2.5 * invS;
+      ctx.stroke();
+      ctx.font = 'bold ' + (h.wr * 0.52) + 'px "Noto Sans TC", sans-serif';
+      ctx.fillStyle = '#1c1917';
+      ctx.fillText('城', h.wx, h.wy - h.wr * 0.05);
     });
+    var IMP_BADGE = { farm: '糧', mine: '金', academy: '科', theater: '藝' };
     Object.keys(G.improvements).forEach(function (id) {
       var h = hexById[+id];
-      var imp = IMPROVEMENTS[G.improvements[id]];
-      ctx.font = (h.wr * 0.7) + 'px "Noto Sans TC", sans-serif';
-      ctx.fillText(imp.icon, h.wx, h.wy + h.wr * 0.45);
+      /* Dark badge with a text glyph: visible even where emoji fonts are missing. */
+      ctx.beginPath();
+      ctx.arc(h.wx, h.wy + h.wr * 0.45, h.wr * 0.30, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(15,23,42,0.88)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 1.5 * invS;
+      ctx.stroke();
+      ctx.font = 'bold ' + (h.wr * 0.34) + 'px "Noto Sans TC", sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(IMP_BADGE[G.improvements[id]], h.wx, h.wy + h.wr * 0.45);
     });
     if (G.selectedHex != null) {
       var sh = hexById[G.selectedHex];
