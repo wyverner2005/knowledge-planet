@@ -753,7 +753,7 @@
      grows proportionally, so SVG text scales together with its bars
      instead of overflowing them. Captions already follow the root
      font size and are not scaled here. */
-  .figure-img-wrap img { max-width: calc(100% * var(--kp-fig-zoom, 1)); }
+  .figure-img-wrap img { width: calc(100% * var(--kp-fig-zoom, 1)); max-width: calc(100% * var(--kp-fig-zoom, 1)); }
   .svg-box svg { width: calc(100% * var(--kp-fig-zoom, 1)); }
   .font-size-group { display: inline-flex; gap: .25rem; margin-left: .5rem; vertical-align: middle; }
   .font-size-btn { min-width: 2.4rem; padding: .35rem .45rem; font-weight: 700; }
