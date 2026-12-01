@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>US-Civ 美國文明圖鑑 — Real Open Data Hex Map</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+    :root {
+      --gold: #eab308;
+      --navy-panel: rgba(11, 23, 41, 0.92);
+      --border-gold: rgba(234, 179, 8, 0.35);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #07111f; color: #e2e8f0;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif;
+      user-select: none; -webkit-user-select: none;
+    }
+    .civ-panel {
+      background: var(--navy-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-gold);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+    .lens-btn {
+      transition: all 0.18s ease;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .lens-btn:hover {
+      background: rgba(234, 179, 8, 0.14);
+      border-color: rgba(234, 179, 8, 0.45);
+      transform: translateX(2px);
+    }
+    .lens-btn.active {
+      background: linear-gradient(135deg, rgba(234, 179, 8, 0.28), rgba(202, 138, 4, 0.14));
+      border-color: #eab308;
+      color: #fef08a;
+      box-shadow: 0 0 14px rgba(234, 179, 8, 0.25);
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15,23,42,0.4); }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(234,179,8,0.35); border-radius: 99px; }
+    #mapCanvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    #mapCanvas.dragging { cursor: grabbing; }
+    .yield-pill {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+  <canvas id="mapCanvas"></canvas>
+
+  <!-- TOP CIVILIZATION RESOURCE BAR -->
+  <header class="fixed top-0 left-0 right-0 z-30 civ-panel border-t-0 border-x-0 px-3 py-2 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 shrink-0">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 via-indigo-600 to-rose-600 flex items-center justify-center shadow-lg shrink-0 text-white font-black text-sm border border-amber-300/60">
+        US
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-amber-300 truncate">美國文明圖鑑 · US-CIV</h1>
+          <span class="hidden sm:inline-block text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/30 font-semibold whitespace-nowrap">Real Data</span>
+        </div>
+        <p class="text-[10px] text-slate-400 truncate hidden md:block">US Census 2025 × BEA GDP 2025 × EIA 能源 × USDA 農業 × NPS 國家公園</p>
+      </div>
+    </div>
+
+    <!-- Empire Real-Data Resource Counters -->
+    <div class="hidden 2xl:flex items-center gap-2 text-xs shrink-0 whitespace-nowrap">
+      <div class="yield-pill px-2.5 py-1 rounded-full flex items-center gap-1.5 whitespace-nowrap shrink-0" title="US Census Bureau 2025年7月估計總人口 (50州+DC)">
+        <span>👥</span><span class="text-slate-400">人口</span><span class="font-bold text-slate-100">3.418億</span>
+      </div>
+      <div class="yield-pill px-2.5 py-1 rounded-full flex items-center gap-1.5 whitespace-nowrap shrink-0" title="BEA 2025年美國名目總GDP">
+        <span>💵</span><span class="text-slate-400">GDP</span><span class="font-bold text-amber-300">$30.76兆</span>
+      </div>
+      <div class="yield-pill px-2.5 py-1 rounded-full flex items-center gap-1.5 whitespace-nowrap shrink-0" title="US Census ACS 全美家戶所得中位數">
+        <span>💰</span><span class="text-slate-400">所得中位數</span><span class="font-bold text-emerald-300">$77.7K</span>
+      </div>
+      <div class="yield-pill px-2.5 py-1 rounded-full flex items-center gap-1.5 whitespace-nowrap shrink-0" title="EIA 2025年全美總發電量 (40%氣 / 26%綠能 / 17%核)">
+        <span>⚡</span><span class="text-slate-400">年發電</span><span class="font-bold text-yellow-300">4.5兆度</span>
+      </div>
+      <div class="yield-pill px-2.5 py-1 rounded-full flex items-center gap-1.5 whitespace-nowrap shrink-0" title="USDA ERS 2025年全美農業總收入">
+        <span>🌾</span><span class="text-slate-400">農業總收</span><span class="font-bold text-lime-300">$6,530億</span>
+      </div>
+    </div>
+
+    <!-- Action Controls -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <div class="relative hidden sm:block">
+        <input id="searchInput" type="text" placeholder="搜尋州名／簡稱／奇觀..." class="w-36 md:w-44 bg-slate-900/90 border border-slate-600/70 focus:border-amber-400 rounded-lg pl-7 pr-2 py-1 text-xs text-slate-100 placeholder-slate-400 outline-none" />
+        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <div id="searchResults" class="hidden absolute right-0 mt-1 w-60 civ-panel rounded-lg overflow-hidden z-50 max-h-60 overflow-y-auto custom-scroll"></div>
+      </div>
+      <button id="btnLeaderboard" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap" title="檢視全美50州+DC排行表">
+        <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">50州總覽</span>
+      </button>
+      <button id="btnSources" class="px-2 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 text-xs font-medium flex items-center gap-1 transition whitespace-nowrap" title="資料來源">
+        <i data-lucide="database" class="w-3.5 h-3.5 text-cyan-400"></i>
+        <span class="hidden md:inline">資料來源</span>
+      </button>
+      <button id="btnMute" class="p-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 transition" title="切換音效">
+        <i id="muteIcon" data-lucide="volume-2" class="w-4 h-4 text-amber-300"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- LEFT FLOATING LENS & LAYER CONTROL DOCK -->
+  <aside id="leftDock" class="fixed top-16 left-3 z-20 flex flex-col gap-2 max-h-[calc(100vh-125px)]">
+    <button id="btnToggleDock" class="sm:hidden civ-panel px-2.5 py-1.5 rounded-lg text-xs font-bold text-amber-300 flex items-center gap-1.5 w-fit">
+      <i data-lucide="layers" class="w-3.5 h-3.5"></i> 視角濾鏡
+    </button>
+
+    <div id="dockBody" class="hidden sm:flex flex-col gap-2 w-48 md:w-52 overflow-y-auto custom-scroll pr-0.5">
+      <div class="civ-panel rounded-xl p-2.5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400/90 flex items-center gap-1">
+            <i data-lucide="eye" class="w-3.5 h-3.5"></i> 地圖視角濾鏡
+          </span>
+          <span class="text-[10px] text-slate-400">8 視角</span>
+        </div>
+        <div id="lensContainer" class="flex flex-col gap-1"></div>
+      </div>
+
+      <div class="civ-panel rounded-xl p-2.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400/90 mb-2 flex items-center gap-1">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 圖層顯示
+        </div>
+        <div class="flex flex-col gap-1.5 text-xs text-slate-200">
+          <label class="flex items-center justify-between cursor-pointer hover:text-amber-200">
+            <span>州界與海岸線</span>
+            <input id="chkBorders" type="checkbox" checked class="accent-amber-500 w-3.5 h-3.5 cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer hover:text-amber-200">
+            <span>州旗與人口徽章</span>
+            <input id="chkCities" type="checkbox" checked class="accent-amber-500 w-3.5 h-3.5 cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer hover:text-amber-200">
+            <span>跨洲貿易走廊</span>
+            <input id="chkRoutes" type="checkbox" checked class="accent-amber-500 w-3.5 h-3.5 cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer hover:text-amber-200">
+            <span>國家公園與地標</span>
+            <input id="chkLandmarks" type="checkbox" checked class="accent-amber-500 w-3.5 h-3.5 cursor-pointer" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- BOTTOM-LEFT LEGEND & CAMERA CONTROLS -->
+  <div class="fixed bottom-3 left-3 z-20 flex flex-col sm:flex-row items-start sm:items-end gap-2 pointer-events-none">
+    <div class="civ-panel rounded-xl p-1.5 flex items-center gap-1 pointer-events-auto">
+      <button id="btnZoomIn" class="w-7 h-7 rounded-lg hover:bg-amber-500/20 text-slate-200 flex items-center justify-center transition" title="放大">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+      </button>
+      <button id="btnZoomOut" class="w-7 h-7 rounded-lg hover:bg-amber-500/20 text-slate-200 flex items-center justify-center transition" title="縮小">
+        <i data-lucide="minus" class="w-4 h-4"></i>
+      </button>
+      <button id="btnResetView" class="px-2 h-7 rounded-lg hover:bg-amber-500/20 text-xs font-medium text-amber-200 flex items-center gap-1 transition" title="重置視角">
+        <i data-lucide="compass" class="w-3.5 h-3.5"></i> 重置
+      </button>
+    </div>
+
+    <div id="legendBox" class="civ-panel rounded-xl px-3 py-2 text-xs pointer-events-auto max-w-xs sm:max-w-md">
+      <div id="legendTitle" class="font-bold text-amber-300 text-[11px] mb-1">文明地形圖</div>
+      <div id="legendItems" class="flex flex-wrap gap-x-2.5 gap-y-1 text-[10px] text-slate-300"></div>
+    </div>
+  </div>
+
+  <!-- FLOATING HOVER TOOLTIP -->
+  <div id="hoverTooltip" class="hidden fixed z-40 pointer-events-none civ-panel rounded-lg px-2.5 py-1.5 text-xs shadow-xl max-w-[240px]"></div>
+
+  <!-- RIGHT STATE / CITY VIEW INSPECTOR PANEL -->
+  <aside id="inspectorPanel" class="fixed top-16 right-3 bottom-3 z-25 w-[calc(100vw-24px)] sm:w-80 md:w-96 civ-panel rounded-xl flex flex-col overflow-hidden transition-transform duration-300 translate-x-[115%]">
+    <div class="p-3.5 border-b border-amber-500/25 bg-gradient-to-r from-slate-900/90 via-slate-800/80 to-indigo-950/50 flex items-start justify-between gap-2 shrink-0">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span id="inspBadge" class="text-lg">🔬</span>
+          <h2 id="inspName" class="text-lg font-black text-amber-300 truncate">加州 California</h2>
+          <span id="inspAbbr" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/80 text-amber-200 border border-amber-500/40 font-bold">CA</span>
+        </div>
+        <p id="inspSubtitle" class="text-xs text-slate-300 mt-0.5 truncate">矽谷科技・全美第一經濟體</p>
+      </div>
+      <button id="btnCloseInspector" class="p-1 rounded-lg hover:bg-slate-700/80 text-slate-300 transition shrink-0" title="關閉州視圖">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-3.5">
+      <!-- 5 Civ Yields -->
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-1.5">文明產出評級（依美國官方資料正規化 1–10）</div>
+        <div id="inspYields" class="grid grid-cols-5 gap-1.5 text-center"></div>
+      </div>
+
+      <!-- Real Open Data KPIs -->
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div class="bg-slate-900/75 border border-slate-700/60 rounded-lg p-2.5">
+          <div class="text-[10px] text-slate-400">2025 名目 GDP（BEA）</div>
+          <div id="kpiGdp" class="text-sm font-extrabold text-amber-300 mt-0.5">-</div>
+          <div id="kpiGdpPc" class="text-[10px] text-slate-400 mt-0.5">-</div>
+        </div>
+        <div class="bg-slate-900/75 border border-slate-700/60 rounded-lg p-2.5">
+          <div class="text-[10px] text-slate-400">2025 人口（Census）</div>
+          <div id="kpiPop" class="text-sm font-extrabold text-white mt-0.5">-</div>
+          <div id="kpiGrowth" class="text-[10px] mt-0.5">-</div>
+        </div>
+        <div class="bg-slate-900/75 border border-slate-700/60 rounded-lg p-2.5">
+          <div class="text-[10px] text-slate-400">家戶所得中位數（ACS）</div>
+          <div id="kpiIncome" class="text-sm font-extrabold text-emerald-300 mt-0.5">-</div>
+          <div id="kpiDensity" class="text-[10px] text-slate-400 mt-0.5">-</div>
+        </div>
+        <div class="bg-slate-900/75 border border-slate-700/60 rounded-lg p-2.5">
+          <div class="text-[10px] text-slate-400">再生能源／農業總收</div>
+          <div id="kpiRenew" class="text-sm font-extrabold text-cyan-300 mt-0.5">-</div>
+          <div id="kpiFarm" class="text-[10px] text-slate-400 mt-0.5">-</div>
+        </div>
+      </div>
+
+      <!-- Chart.js Benchmark -->
+      <div class="bg-slate-900/70 border border-slate-700/60 rounded-lg p-2.5">
+        <div class="text-[11px] font-bold text-slate-200 mb-1.5 flex items-center justify-between">
+          <span>與全美平均基準對照</span>
+          <span class="text-[10px] text-slate-400">美國平均 = 100</span>
+        </div>
+        <div class="relative h-40">
+          <canvas id="stateChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Highlights & Wonders -->
+      <div>
+        <div class="text-[11px] font-bold text-amber-300 mb-1.5 flex items-center gap-1">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 區域特色與文明地標
+        </div>
+        <div id="inspHighlights" class="space-y-1.5 text-xs"></div>
+      </div>
+
+      <!-- Selected Hex Tile Info -->
+      <div class="bg-slate-950/75 border border-slate-700/50 rounded-lg p-2.5 text-xs">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-1">目前選取地格資訊</div>
+        <div id="inspHexDetail" class="text-slate-200"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 51-STATE LEADERBOARD MODAL -->
+  <div id="leaderboardModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="civ-panel rounded-2xl w-full max-w-5xl max-h-[86vh] flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-amber-500/25 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-amber-300 flex items-center gap-2">
+            <i data-lucide="crown" class="w-5 h-5"></i> 全美 50 州＋華盛頓特區文明總覽表
+          </h2>
+          <p class="text-xs text-slate-400">點擊欄位標題可排序；點擊任一州列可立即定位至地圖視圖</p>
+        </div>
+        <button id="btnCloseLeaderboard" class="p-1.5 rounded-lg hover:bg-slate-700 text-slate-300">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="flex-1 overflow-auto custom-scroll">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="sticky top-0 bg-slate-900/95 text-amber-200 border-b border-amber-500/30">
+            <tr>
+              <th class="py-2.5 px-3 cursor-pointer hover:text-white" data-sort="zh">州名</th>
+              <th class="py-2.5 px-3 text-right cursor-pointer hover:text-white" data-sort="gdpM">2025 GDP ($B) ↕</th>
+              <th class="py-2.5 px-3 text-right cursor-pointer hover:text-white" data-sort="gdpPc">人均 GDP ($) ↕</th>
+              <th class="py-2.5 px-3 text-right cursor-pointer hover:text-white" data-sort="pop">2025 人口 ↕</th>
+              <th class="py-2.5 px-3 text-right cursor-pointer hover:text-white" data-sort="popGrowthPct">5年人口成長 ↕</th>
+              <th class="py-2.5 px-3 text-right cursor-pointer hover:text-white" data-sort="medIncome">家戶所得中位數 ↕</th>
+              <th class="py-2.5 px-3 text-right cursor-pointer hover:text-white" data-sort="renewPct">綠電占比 ↕</th>
+              <th class="py-2.5 px-3 text-right cursor-pointer hover:text-white" data-sort="farmB">農業總收 ($B) ↕</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPEN DATA SOURCES MODAL -->
+  <div id="sourcesModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="civ-panel rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-amber-500/25 flex items-center justify-between">
+        <h2 class="text-base sm:text-lg font-extrabold text-amber-300 flex items-center gap-2">
+          <i data-lucide="database" class="w-5 h-5 text-cyan-400"></i> 美國開放資料來源與說明
+        </h2>
+        <button id="btnCloseSources" class="p-1.5 rounded-lg hover:bg-slate-700 text-slate-300">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 overflow-y-auto custom-scroll space-y-3 text-xs text-slate-300 leading-relaxed">
+        <p class="text-slate-200">本互動地圖向 Andrej Karpathy 的美國文明帝國實景地圖（USACiv）致敬，整合美國聯邦政府公開數據與真實州界六角格網格：</p>
+        <ul class="space-y-2 list-disc pl-4">
+          <li><strong class="text-amber-200">地理疆界（US States GeoJSON）</strong>：由真實 50 州＋華盛頓特區多邊形採樣生成（共 <span id="srcHexCount">-</span> 格陸地六角格），含阿拉斯加與夏威夷獨立比例插圖框。</li>
+          <li><strong class="text-amber-200">人口與陸地面積（U.S. Census Bureau）</strong>：Vintage 2025（2025 年 7 月 1 日估計，全美 341,784,857 人）與 2020 年普查對照，以及各州官方陸地面積。</li>
+          <li><strong class="text-amber-200">州級 GDP 與人均 GDP（U.S. Bureau of Economic Analysis, BEA）</strong>：2025 全年名目 GDP（全美 $30.762 兆、人均 $90,004）與 2024–2025 實質成長率。</li>
+          <li><strong class="text-amber-200">家戶所得中位數（U.S. Census ACS）</strong>：各州與華盛頓特區家戶所得中位數（全美中位數 $77,719）。</li>
+          <li><strong class="text-amber-200">能源與再生電力（U.S. EIA 2025）</strong>：2025 年全美發電 4.5 兆度（天然氣 40%、再生能源 26%、核能 17%），含前 20 名州級綠電發電占比（佛蒙特 99.85%、南達科他 79.53%、華盛頓 73.22%、德州綠電總量全美第一）。</li>
+          <li><strong class="text-amber-200">農業產值（USDA ERS 2025）</strong>：2025 年全美農業總收入約 $6,530 億（加州 $720 億、愛荷華 $470 億、德州 $430 億、內布拉斯加 $410 億）。</li>
+          <li><strong class="text-amber-200">自然奇觀座標（U.S. National Park Service, NPS）</strong>：黃石、大峽谷、優勝美地、迪納利、雷尼爾山、大沼澤地、死谷、洛磯山、錫安等國家公園官方經緯度。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+<script>
+const HEX_GRID = {"R":0.62,"cosLat":0.77715,"hexes":[{"q":1,"r":1,"lng":-122.927,"lat":48.57,"s":"Washington","inset":0,"id":0,"t":"forest"},{"q":2,"r":1,"lng":-121.545,"lat":48.57,"s":"Washington","inset":0,"id":1,"t":"mountain"},{"q":3,"r":1,"lng":-120.164,"lat":48.57,"s":"Washington","inset":0,"id":2,"t":"mountain"},{"q":4,"r":1,"lng":-118.782,"lat":48.57,"s":"Washington","inset":0,"id":3,"t":"mountain"},{"q":5,"r":1,"lng":-117.4,"lat":48.57,"s":"Washington","inset":0,"id":4,"t":"forest"},{"q":6,"r":1,"lng":-116.018,"lat":48.57,"s":"Montana","inset":0,"id":5,"t":"mountain"},{"q":7,"r":1,"lng":-114.636,"lat":48.57,"s":"Montana","inset":0,"id":6,"t":"mountain"},{"q":8,"r":1,"lng":-113.255,"lat":48.57,"s":"Montana","inset":0,"id":7,"t":"mountain"},{"q":9,"r":1,"lng":-111.873,"lat":48.57,"s":"Montana","inset":0,"id":8,"t":"mountain"},{"q":10,"r":1,"lng":-110.491,"lat":48.57,"s":"Montana","inset":0,"id":9,"t":"mountain"},{"q":11,"r":1,"lng":-109.109,"lat":48.57,"s":"Montana","inset":0,"id":10,"t":"mountain"},{"q":12,"r":1,"lng":-107.727,"lat":48.57,"s":"Montana","inset":0,"id":11,"t":"mountain"},{"q":13,"r":1,"lng":-106.346,"lat":48.57,"s":"Montana","inset":0,"id":12,"t":"mountain"},{"q":14,"r":1,"lng":-104.964,"lat":48.57,"s":"Montana","inset":0,"id":13,"t":"mountain"},{"q":15,"r":1,"lng":-103.582,"lat":48.57,"s":"North Dakota","inset":0,"id":14,"t":"plains"},{"q":16,"r":1,"lng":-102.2,"lat":48.57,"s":"North Dakota","inset":0,"id":15,"t":"plains"},{"q":17,"r":1,"lng":-100.818,"lat":48.57,"s":"North Dakota","inset":0,"id":16,"t":"plains"},{"q":18,"r":1,"lng":-99.436,"lat":48.57,"s":"North Dakota","inset":0,"id":17,"t":"plains"},{"q":19,"r":1,"lng":-98.055,"lat":48.57,"s":"North Dakota","inset":0,"id":18,"t":"plains"},{"q":20,"r":1,"lng":-96.673,"lat":48.57,"s":"Minnesota","inset":0,"id":19,"t":"forest"},{"q":21,"r":1,"lng":-95.291,"lat":48.57,"s":"Minnesota","inset":0,"id":20,"t":"forest"},{"q":22,"r":1,"lng":-93.909,"lat":48.57,"s":"Minnesota","inset":0,"id":21,"t":"forest"},{"q":23,"r":1,"lng":-92.527,"lat":48.57,"s":"Minnesota","inset":0,"id":22,"t":"forest"},{"q":1,"r":2,"lng":-123.618,"lat":47.64,"s":"Washington","inset":0,"id":23,"t":"forest"},{"q":2,"r":2,"lng":-122.236,"lat":47.64,"s":"Washington","inset":0,"id":24,"t":"urban"},{"q":3,"r":2,"lng":-120.855,"lat":47.64,"s":"Washington","inset":0,"id":25,"t":"mountain"},{"q":4,"r":2,"lng":-119.473,"lat":47.64,"s":"Washington","inset":0,"id":26,"t":"mountain"},{"q":5,"r":2,"lng":-118.091,"lat":47.64,"s":"Washington","inset":0,"id":27,"t":"forest"},{"q":6,"r":2,"lng":-116.709,"lat":47.64,"s":"Idaho","inset":0,"id":28,"t":"mountain"},{"q":7,"r":2,"lng":-115.327,"lat":47.64,"s":"Montana","inset":0,"id":29,"t":"mountain"},{"q":8,"r":2,"lng":-113.945,"lat":47.64,"s":"Montana","inset":0,"id":30,"t":"mountain"},{"q":9,"r":2,"lng":-112.564,"lat":47.64,"s":"Montana","inset":0,"id":31,"t":"mountain"},{"q":10,"r":2,"lng":-111.182,"lat":47.64,"s":"Montana","inset":0,"id":32,"t":"mountain"},{"q":11,"r":2,"lng":-109.8,"lat":47.64,"s":"Montana","inset":0,"id":33,"t":"mountain"},{"q":12,"r":2,"lng":-108.418,"lat":47.64,"s":"Montana","inset":0,"id":34,"t":"mountain"},{"q":13,"r":2,"lng":-107.036,"lat":47.64,"s":"Montana","inset":0,"id":35,"t":"mountain"},{"q":14,"r":2,"lng":-105.655,"lat":47.64,"s":"Montana","inset":0,"id":36,"t":"mountain"},{"q":15,"r":2,"lng":-104.273,"lat":47.64,"s":"Montana","inset":0,"id":37,"t":"grassland"},{"q":16,"r":2,"lng":-102.891,"lat":47.64,"s":"North Dakota","inset":0,"id":38,"t":"plains"},{"q":17,"r":2,"lng":-101.509,"lat":47.64,"s":"North Dakota","inset":0,"id":39,"t":"plains"},{"q":18,"r":2,"lng":-100.127,"lat":47.64,"s":"North Dakota","inset":0,"id":40,"t":"plains"},{"q":19,"r":2,"lng":-98.746,"lat":47.64,"s":"North Dakota","inset":0,"id":41,"t":"plains"},{"q":20,"r":2,"lng":-97.364,"lat":47.64,"s":"North Dakota","inset":0,"id":42,"t":"plains"},{"q":21,"r":2,"lng":-95.982,"lat":47.64,"s":"Minnesota","inset":0,"id":43,"t":"forest"},{"q":22,"r":2,"lng":-94.6,"lat":47.64,"s":"Minnesota","inset":0,"id":44,"t":"forest"},{"q":23,"r":2,"lng":-93.218,"lat":47.64,"s":"Minnesota","inset":0,"id":45,"t":"forest"},{"q":24,"r":2,"lng":-91.836,"lat":47.64,"s":"Minnesota","inset":0,"id":46,"t":"forest"},{"q":25,"r":2,"lng":-90.455,"lat":47.64,"s":"Minnesota","inset":0,"id":47,"t":"forest"},{"q":26,"r":2,"lng":-89.073,"lat":47.64,"s":"Michigan","inset":0,"id":48,"t":"forest"},{"q":0,"r":3,"lng":-124.309,"lat":46.71,"s":"Washington","inset":0,"id":49,"t":"forest"},{"q":1,"r":3,"lng":-122.927,"lat":46.71,"s":"Washington","inset":0,"id":50,"t":"forest"},{"q":2,"r":3,"lng":-121.545,"lat":46.71,"s":"Washington","inset":0,"id":51,"t":"mountain"},{"q":3,"r":3,"lng":-120.164,"lat":46.71,"s":"Washington","inset":0,"id":52,"t":"mountain"},{"q":4,"r":3,"lng":-118.782,"lat":46.71,"s":"Washington","inset":0,"id":53,"t":"mountain"},{"q":5,"r":3,"lng":-117.4,"lat":46.71,"s":"Washington","inset":0,"id":54,"t":"forest"},{"q":6,"r":3,"lng":-116.018,"lat":46.71,"s":"Idaho","inset":0,"id":55,"t":"mountain"},{"q":7,"r":3,"lng":-114.636,"lat":46.71,"s":"Idaho","inset":0,"id":56,"t":"mountain"},{"q":8,"r":3,"lng":-113.255,"lat":46.71,"s":"Montana","inset":0,"id":57,"t":"mountain"},{"q":9,"r":3,"lng":-111.873,"lat":46.71,"s":"Montana","inset":0,"id":58,"t":"mountain"},{"q":10,"r":3,"lng":-110.491,"lat":46.71,"s":"Montana","inset":0,"id":59,"t":"mountain"},{"q":11,"r":3,"lng":-109.109,"lat":46.71,"s":"Montana","inset":0,"id":60,"t":"mountain"},{"q":12,"r":3,"lng":-107.727,"lat":46.71,"s":"Montana","inset":0,"id":61,"t":"mountain"},{"q":13,"r":3,"lng":-106.346,"lat":46.71,"s":"Montana","inset":0,"id":62,"t":"mountain"},{"q":14,"r":3,"lng":-104.964,"lat":46.71,"s":"Montana","inset":0,"id":63,"t":"mountain"},{"q":15,"r":3,"lng":-103.582,"lat":46.71,"s":"North Dakota","inset":0,"id":64,"t":"plains"},{"q":16,"r":3,"lng":-102.2,"lat":46.71,"s":"North Dakota","inset":0,"id":65,"t":"plains"},{"q":17,"r":3,"lng":-100.818,"lat":46.71,"s":"North Dakota","inset":0,"id":66,"t":"plains"},{"q":18,"r":3,"lng":-99.436,"lat":46.71,"s":"North Dakota","inset":0,"id":67,"t":"plains"},{"q":19,"r":3,"lng":-98.055,"lat":46.71,"s":"North Dakota","inset":0,"id":68,"t":"plains"},{"q":20,"r":3,"lng":-96.673,"lat":46.71,"s":"Minnesota","inset":0,"id":69,"t":"forest"},{"q":21,"r":3,"lng":-95.291,"lat":46.71,"s":"Minnesota","inset":0,"id":70,"t":"forest"},{"q":22,"r":3,"lng":-93.909,"lat":46.71,"s":"Minnesota","inset":0,"id":71,"t":"forest"},{"q":23,"r":3,"lng":-92.527,"lat":46.71,"s":"Minnesota","inset":0,"id":72,"t":"forest"},{"q":24,"r":3,"lng":-91.146,"lat":46.71,"s":"Wisconsin","inset":0,"id":73,"t":"forest"},{"q":25,"r":3,"lng":-89.764,"lat":46.71,"s":"Michigan","inset":0,"id":74,"t":"forest"},{"q":26,"r":3,"lng":-88.382,"lat":46.71,"s":"Michigan","inset":0,"id":75,"t":"forest"},{"q":27,"r":3,"lng":-87.0,"lat":46.71,"s":"Michigan","inset":0,"id":76,"t":"forest"},{"q":28,"r":3,"lng":-85.618,"lat":46.71,"s":"Michigan","inset":0,"id":77,"t":"forest"},{"q":29,"r":3,"lng":-84.236,"lat":46.71,"s":"Michigan","inset":0,"id":78,"t":"forest"},{"q":40,"r":3,"lng":-69.037,"lat":46.71,"s":"Maine","inset":0,"id":79,"t":"forest"},{"q":41,"r":3,"lng":-67.655,"lat":46.71,"s":"Maine","inset":0,"id":80,"t":"forest"},{"q":1,"r":4,"lng":-123.618,"lat":45.78,"s":"Oregon","inset":0,"id":81,"t":"forest"},{"q":2,"r":4,"lng":-122.236,"lat":45.78,"s":"Washington","inset":0,"id":82,"t":"mountain"},{"q":3,"r":4,"lng":-120.855,"lat":45.78,"s":"Washington","inset":0,"id":83,"t":"mountain"},{"q":4,"r":4,"lng":-119.473,"lat":45.78,"s":"Oregon","inset":0,"id":84,"t":"mountain"},{"q":5,"r":4,"lng":-118.091,"lat":45.78,"s":"Oregon","inset":0,"id":85,"t":"forest"},{"q":6,"r":4,"lng":-116.709,"lat":45.78,"s":"Oregon","inset":0,"id":86,"t":"forest"},{"q":7,"r":4,"lng":-115.327,"lat":45.78,"s":"Idaho","inset":0,"id":87,"t":"mountain"},{"q":8,"r":4,"lng":-113.945,"lat":45.78,"s":"Montana","inset":0,"id":88,"t":"mountain"},{"q":9,"r":4,"lng":-112.564,"lat":45.78,"s":"Montana","inset":0,"id":89,"t":"mountain"},{"q":10,"r":4,"lng":-111.182,"lat":45.78,"s":"Montana","inset":0,"id":90,"t":"mountain"},{"q":11,"r":4,"lng":-109.8,"lat":45.78,"s":"Montana","inset":0,"id":91,"t":"mountain"},{"q":12,"r":4,"lng":-108.418,"lat":45.78,"s":"Montana","inset":0,"id":92,"t":"mountain"},{"q":13,"r":4,"lng":-107.036,"lat":45.78,"s":"Montana","inset":0,"id":93,"t":"mountain"},{"q":14,"r":4,"lng":-105.655,"lat":45.78,"s":"Montana","inset":0,"id":94,"t":"mountain"},{"q":15,"r":4,"lng":-104.273,"lat":45.78,"s":"Montana","inset":0,"id":95,"t":"grassland"},{"q":16,"r":4,"lng":-102.891,"lat":45.78,"s":"South Dakota","inset":0,"id":96,"t":"plains"},{"q":17,"r":4,"lng":-101.509,"lat":45.78,"s":"South Dakota","inset":0,"id":97,"t":"plains"},{"q":18,"r":4,"lng":-100.127,"lat":45.78,"s":"South Dakota","inset":0,"id":98,"t":"plains"},{"q":19,"r":4,"lng":-98.746,"lat":45.78,"s":"South Dakota","inset":0,"id":99,"t":"plains"},{"q":20,"r":4,"lng":-97.364,"lat":45.78,"s":"South Dakota","inset":0,"id":100,"t":"plains"},{"q":21,"r":4,"lng":-95.982,"lat":45.78,"s":"Minnesota","inset":0,"id":101,"t":"forest"},{"q":22,"r":4,"lng":-94.6,"lat":45.78,"s":"Minnesota","inset":0,"id":102,"t":"forest"},{"q":23,"r":4,"lng":-93.218,"lat":45.78,"s":"Minnesota","inset":0,"id":103,"t":"forest"},{"q":24,"r":4,"lng":-91.836,"lat":45.78,"s":"Wisconsin","inset":0,"id":104,"t":"forest"},{"q":25,"r":4,"lng":-90.455,"lat":45.78,"s":"Wisconsin","inset":0,"id":105,"t":"forest"},{"q":26,"r":4,"lng":-89.073,"lat":45.78,"s":"Wisconsin","inset":0,"id":106,"t":"forest"},{"q":27,"r":4,"lng":-87.691,"lat":45.78,"s":"Michigan","inset":0,"id":107,"t":"forest"},{"q":28,"r":4,"lng":-86.309,"lat":45.78,"s":"Michigan","inset":0,"id":108,"t":"forest"},{"q":29,"r":4,"lng":-84.927,"lat":45.78,"s":"Michigan","inset":0,"id":109,"t":"forest"},{"q":30,"r":4,"lng":-83.546,"lat":45.78,"s":"Michigan","inset":0,"id":110,"t":"forest"},{"q":40,"r":4,"lng":-69.727,"lat":45.78,"s":"Maine","inset":0,"id":111,"t":"forest"},{"q":41,"r":4,"lng":-68.346,"lat":45.78,"s":"Maine","inset":0,"id":112,"t":"forest"},{"q":0,"r":5,"lng":-124.309,"lat":44.85,"s":"Oregon","inset":0,"id":113,"t":"forest"},{"q":1,"r":5,"lng":-122.927,"lat":44.85,"s":"Oregon","inset":0,"id":114,"t":"forest"},{"q":2,"r":5,"lng":-121.545,"lat":44.85,"s":"Oregon","inset":0,"id":115,"t":"mountain"},{"q":3,"r":5,"lng":-120.164,"lat":44.85,"s":"Oregon","inset":0,"id":116,"t":"mountain"},{"q":4,"r":5,"lng":-118.782,"lat":44.85,"s":"Oregon","inset":0,"id":117,"t":"mountain"},{"q":5,"r":5,"lng":-117.4,"lat":44.85,"s":"Oregon","inset":0,"id":118,"t":"forest"},{"q":6,"r":5,"lng":-116.018,"lat":44.85,"s":"Idaho","inset":0,"id":119,"t":"mountain"},{"q":7,"r":5,"lng":-114.636,"lat":44.85,"s":"Idaho","inset":0,"id":120,"t":"mountain"},{"q":8,"r":5,"lng":-113.255,"lat":44.85,"s":"Montana","inset":0,"id":121,"t":"mountain"},{"q":9,"r":5,"lng":-111.873,"lat":44.85,"s":"Montana","inset":0,"id":122,"t":"mountain"},{"q":10,"r":5,"lng":-110.491,"lat":44.85,"s":"Wyoming","inset":0,"id":123,"t":"mountain"},{"q":11,"r":5,"lng":-109.109,"lat":44.85,"s":"Wyoming","inset":0,"id":124,"t":"mountain"},{"q":12,"r":5,"lng":-107.727,"lat":44.85,"s":"Wyoming","inset":0,"id":125,"t":"mountain"},{"q":13,"r":5,"lng":-106.346,"lat":44.85,"s":"Wyoming","inset":0,"id":126,"t":"mountain"},{"q":14,"r":5,"lng":-104.964,"lat":44.85,"s":"Wyoming","inset":0,"id":127,"t":"mountain"},{"q":15,"r":5,"lng":-103.582,"lat":44.85,"s":"South Dakota","inset":0,"id":128,"t":"plains"},{"q":16,"r":5,"lng":-102.2,"lat":44.85,"s":"South Dakota","inset":0,"id":129,"t":"plains"},{"q":17,"r":5,"lng":-100.818,"lat":44.85,"s":"South Dakota","inset":0,"id":130,"t":"plains"},{"q":18,"r":5,"lng":-99.436,"lat":44.85,"s":"South Dakota","inset":0,"id":131,"t":"plains"},{"q":19,"r":5,"lng":-98.055,"lat":44.85,"s":"South Dakota","inset":0,"id":132,"t":"plains"},{"q":20,"r":5,"lng":-96.673,"lat":44.85,"s":"South Dakota","inset":0,"id":133,"t":"plains"},{"q":21,"r":5,"lng":-95.291,"lat":44.85,"s":"Minnesota","inset":0,"id":134,"t":"plains"},{"q":22,"r":5,"lng":-93.909,"lat":44.85,"s":"Minnesota","inset":0,"id":135,"t":"plains"},{"q":23,"r":5,"lng":-92.527,"lat":44.85,"s":"Wisconsin","inset":0,"id":136,"t":"grassland"},{"q":24,"r":5,"lng":-91.146,"lat":44.85,"s":"Wisconsin","inset":0,"id":137,"t":"grassland"},{"q":25,"r":5,"lng":-89.764,"lat":44.85,"s":"Wisconsin","inset":0,"id":138,"t":"grassland"},{"q":26,"r":5,"lng":-88.382,"lat":44.85,"s":"Wisconsin","inset":0,"id":139,"t":"grassland"},{"q":28,"r":5,"lng":-85.618,"lat":44.85,"s":"Michigan","inset":0,"id":140,"t":"grassland"},{"q":29,"r":5,"lng":-84.236,"lat":44.85,"s":"Michigan","inset":0,"id":141,"t":"grassland"},{"q":36,"r":5,"lng":-74.564,"lat":44.85,"s":"New York","inset":0,"id":142,"t":"grassland"},{"q":37,"r":5,"lng":-73.182,"lat":44.85,"s":"Vermont","inset":0,"id":143,"t":"forest"},{"q":38,"r":5,"lng":-71.8,"lat":44.85,"s":"Vermont","inset":0,"id":144,"t":"forest"},{"q":39,"r":5,"lng":-70.418,"lat":44.85,"s":"Maine","inset":0,"id":145,"t":"forest"},{"q":40,"r":5,"lng":-69.037,"lat":44.85,"s":"Maine","inset":0,"id":146,"t":"forest"},{"q":41,"r":5,"lng":-67.655,"lat":44.85,"s":"Maine","inset":0,"id":147,"t":"forest"},{"q":1,"r":6,"lng":-123.618,"lat":43.92,"s":"Oregon","inset":0,"id":148,"t":"forest"},{"q":2,"r":6,"lng":-122.236,"lat":43.92,"s":"Oregon","inset":0,"id":149,"t":"mountain"},{"q":3,"r":6,"lng":-120.855,"lat":43.92,"s":"Oregon","inset":0,"id":150,"t":"mountain"},{"q":4,"r":6,"lng":-119.473,"lat":43.92,"s":"Oregon","inset":0,"id":151,"t":"mountain"},{"q":5,"r":6,"lng":-118.091,"lat":43.92,"s":"Oregon","inset":0,"id":152,"t":"forest"},{"q":6,"r":6,"lng":-116.709,"lat":43.92,"s":"Idaho","inset":0,"id":153,"t":"mountain"},{"q":7,"r":6,"lng":-115.327,"lat":43.92,"s":"Idaho","inset":0,"id":154,"t":"mountain"},{"q":8,"r":6,"lng":-113.945,"lat":43.92,"s":"Idaho","inset":0,"id":155,"t":"mountain"},{"q":9,"r":6,"lng":-112.564,"lat":43.92,"s":"Idaho","inset":0,"id":156,"t":"mountain"},{"q":10,"r":6,"lng":-111.182,"lat":43.92,"s":"Idaho","inset":0,"id":157,"t":"mountain"},{"q":11,"r":6,"lng":-109.8,"lat":43.92,"s":"Wyoming","inset":0,"id":158,"t":"mountain"},{"q":12,"r":6,"lng":-108.418,"lat":43.92,"s":"Wyoming","inset":0,"id":159,"t":"mountain"},{"q":13,"r":6,"lng":-107.036,"lat":43.92,"s":"Wyoming","inset":0,"id":160,"t":"mountain"},{"q":14,"r":6,"lng":-105.655,"lat":43.92,"s":"Wyoming","inset":0,"id":161,"t":"mountain"},{"q":15,"r":6,"lng":-104.273,"lat":43.92,"s":"Wyoming","inset":0,"id":162,"t":"grassland"},{"q":16,"r":6,"lng":-102.891,"lat":43.92,"s":"South Dakota","inset":0,"id":163,"t":"plains"},{"q":17,"r":6,"lng":-101.509,"lat":43.92,"s":"South Dakota","inset":0,"id":164,"t":"plains"},{"q":18,"r":6,"lng":-100.127,"lat":43.92,"s":"South Dakota","inset":0,"id":165,"t":"plains"},{"q":19,"r":6,"lng":-98.746,"lat":43.92,"s":"South Dakota","inset":0,"id":166,"t":"plains"},{"q":20,"r":6,"lng":-97.364,"lat":43.92,"s":"South Dakota","inset":0,"id":167,"t":"plains"},{"q":21,"r":6,"lng":-95.982,"lat":43.92,"s":"Minnesota","inset":0,"id":168,"t":"plains"},{"q":22,"r":6,"lng":-94.6,"lat":43.92,"s":"Minnesota","inset":0,"id":169,"t":"plains"},{"q":23,"r":6,"lng":-93.218,"lat":43.92,"s":"Minnesota","inset":0,"id":170,"t":"plains"},{"q":24,"r":6,"lng":-91.836,"lat":43.92,"s":"Minnesota","inset":0,"id":171,"t":"plains"},{"q":25,"r":6,"lng":-90.455,"lat":43.92,"s":"Wisconsin","inset":0,"id":172,"t":"grassland"},{"q":26,"r":6,"lng":-89.073,"lat":43.92,"s":"Wisconsin","inset":0,"id":173,"t":"grassland"},{"q":27,"r":6,"lng":-87.691,"lat":43.92,"s":"Wisconsin","inset":0,"id":174,"t":"grassland"},{"q":28,"r":6,"lng":-86.309,"lat":43.92,"s":"Michigan","inset":0,"id":175,"t":"grassland"},{"q":29,"r":6,"lng":-84.927,"lat":43.92,"s":"Michigan","inset":0,"id":176,"t":"grassland"},{"q":30,"r":6,"lng":-83.546,"lat":43.92,"s":"Michigan","inset":0,"id":177,"t":"grassland"},{"q":36,"r":6,"lng":-75.255,"lat":43.92,"s":"New York","inset":0,"id":178,"t":"grassland"},{"q":37,"r":6,"lng":-73.873,"lat":43.92,"s":"New York","inset":0,"id":179,"t":"grassland"},{"q":38,"r":6,"lng":-72.491,"lat":43.92,"s":"Vermont","inset":0,"id":180,"t":"forest"},{"q":39,"r":6,"lng":-71.109,"lat":43.92,"s":"New Hampshire","inset":0,"id":181,"t":"forest"},{"q":40,"r":6,"lng":-69.727,"lat":43.92,"s":"Maine","inset":0,"id":182,"t":"forest"},{"q":0,"r":7,"lng":-124.309,"lat":42.99,"s":"Oregon","inset":0,"id":183,"t":"forest"},{"q":1,"r":7,"lng":-122.927,"lat":42.99,"s":"Oregon","inset":0,"id":184,"t":"forest"},{"q":2,"r":7,"lng":-121.545,"lat":42.99,"s":"Oregon","inset":0,"id":185,"t":"mountain"},{"q":3,"r":7,"lng":-120.164,"lat":42.99,"s":"Oregon","inset":0,"id":186,"t":"mountain"},{"q":4,"r":7,"lng":-118.782,"lat":42.99,"s":"Oregon","inset":0,"id":187,"t":"mountain"},{"q":5,"r":7,"lng":-117.4,"lat":42.99,"s":"Oregon","inset":0,"id":188,"t":"forest"},{"q":6,"r":7,"lng":-116.018,"lat":42.99,"s":"Idaho","inset":0,"id":189,"t":"mountain"},{"q":7,"r":7,"lng":-114.636,"lat":42.99,"s":"Idaho","inset":0,"id":190,"t":"mountain"},{"q":8,"r":7,"lng":-113.255,"lat":42.99,"s":"Idaho","inset":0,"id":191,"t":"mountain"},{"q":9,"r":7,"lng":-111.873,"lat":42.99,"s":"Idaho","inset":0,"id":192,"t":"mountain"},{"q":10,"r":7,"lng":-110.491,"lat":42.99,"s":"Wyoming","inset":0,"id":193,"t":"mountain"},{"q":11,"r":7,"lng":-109.109,"lat":42.99,"s":"Wyoming","inset":0,"id":194,"t":"mountain"},{"q":12,"r":7,"lng":-107.727,"lat":42.99,"s":"Wyoming","inset":0,"id":195,"t":"mountain"},{"q":13,"r":7,"lng":-106.346,"lat":42.99,"s":"Wyoming","inset":0,"id":196,"t":"mountain"},{"q":14,"r":7,"lng":-104.964,"lat":42.99,"s":"Wyoming","inset":0,"id":197,"t":"mountain"},{"q":15,"r":7,"lng":-103.582,"lat":42.99,"s":"Nebraska","inset":0,"id":198,"t":"plains"},{"q":16,"r":7,"lng":-102.2,"lat":42.99,"s":"Nebraska","inset":0,"id":199,"t":"plains"},{"q":17,"r":7,"lng":-100.818,"lat":42.99,"s":"Nebraska","inset":0,"id":200,"t":"plains"},{"q":18,"r":7,"lng":-99.436,"lat":42.99,"s":"Nebraska","inset":0,"id":201,"t":"plains"},{"q":19,"r":7,"lng":-98.055,"lat":42.99,"s":"South Dakota","inset":0,"id":202,"t":"plains"},{"q":20,"r":7,"lng":-96.673,"lat":42.99,"s":"South Dakota","inset":0,"id":203,"t":"plains"},{"q":21,"r":7,"lng":-95.291,"lat":42.99,"s":"Iowa","inset":0,"id":204,"t":"plains"},{"q":22,"r":7,"lng":-93.909,"lat":42.99,"s":"Iowa","inset":0,"id":205,"t":"plains"},{"q":23,"r":7,"lng":-92.527,"lat":42.99,"s":"Iowa","inset":0,"id":206,"t":"plains"},{"q":24,"r":7,"lng":-91.146,"lat":42.99,"s":"Wisconsin","inset":0,"id":207,"t":"grassland"},{"q":25,"r":7,"lng":-89.764,"lat":42.99,"s":"Wisconsin","inset":0,"id":208,"t":"grassland"},{"q":26,"r":7,"lng":-88.382,"lat":42.99,"s":"Wisconsin","inset":0,"id":209,"t":"grassland"},{"q":28,"r":7,"lng":-85.618,"lat":42.99,"s":"Michigan","inset":0,"id":210,"t":"grassland"},{"q":29,"r":7,"lng":-84.236,"lat":42.99,"s":"Michigan","inset":0,"id":211,"t":"grassland"},{"q":30,"r":7,"lng":-82.855,"lat":42.99,"s":"Michigan","inset":0,"id":212,"t":"grassland"},{"q":33,"r":7,"lng":-78.709,"lat":42.99,"s":"New York","inset":0,"id":213,"t":"grassland"},{"q":34,"r":7,"lng":-77.327,"lat":42.99,"s":"New York","inset":0,"id":214,"t":"grassland"},{"q":35,"r":7,"lng":-75.946,"lat":42.99,"s":"New York","inset":0,"id":215,"t":"grassland"},{"q":36,"r":7,"lng":-74.564,"lat":42.99,"s":"New York","inset":0,"id":216,"t":"grassland"},{"q":37,"r":7,"lng":-73.182,"lat":42.99,"s":"Vermont","inset":0,"id":217,"t":"forest"},{"q":38,"r":7,"lng":-71.8,"lat":42.99,"s":"New Hampshire","inset":0,"id":218,"t":"urban"},{"q":1,"r":8,"lng":-123.618,"lat":42.06,"s":"Oregon","inset":0,"id":219,"t":"forest"},{"q":2,"r":8,"lng":-122.236,"lat":42.06,"s":"Oregon","inset":0,"id":220,"t":"mountain"},{"q":3,"r":8,"lng":-120.855,"lat":42.06,"s":"Oregon","inset":0,"id":221,"t":"mountain"},{"q":4,"r":8,"lng":-119.473,"lat":42.06,"s":"Oregon","inset":0,"id":222,"t":"mountain"},{"q":5,"r":8,"lng":-118.091,"lat":42.06,"s":"Oregon","inset":0,"id":223,"t":"forest"},{"q":6,"r":8,"lng":-116.709,"lat":42.06,"s":"Idaho","inset":0,"id":224,"t":"mountain"},{"q":7,"r":8,"lng":-115.327,"lat":42.06,"s":"Idaho","inset":0,"id":225,"t":"mountain"},{"q":8,"r":8,"lng":-113.945,"lat":42.06,"s":"Idaho","inset":0,"id":226,"t":"mountain"},{"q":9,"r":8,"lng":-112.564,"lat":42.06,"s":"Idaho","inset":0,"id":227,"t":"mountain"},{"q":10,"r":8,"lng":-111.182,"lat":42.06,"s":"Idaho","inset":0,"id":228,"t":"mountain"},{"q":11,"r":8,"lng":-109.8,"lat":42.06,"s":"Wyoming","inset":0,"id":229,"t":"mountain"},{"q":12,"r":8,"lng":-108.418,"lat":42.06,"s":"Wyoming","inset":0,"id":230,"t":"mountain"},{"q":13,"r":8,"lng":-107.036,"lat":42.06,"s":"Wyoming","inset":0,"id":231,"t":"mountain"},{"q":14,"r":8,"lng":-105.655,"lat":42.06,"s":"Wyoming","inset":0,"id":232,"t":"mountain"},{"q":15,"r":8,"lng":-104.273,"lat":42.06,"s":"Wyoming","inset":0,"id":233,"t":"grassland"},{"q":16,"r":8,"lng":-102.891,"lat":42.06,"s":"Nebraska","inset":0,"id":234,"t":"plains"},{"q":17,"r":8,"lng":-101.509,"lat":42.06,"s":"Nebraska","inset":0,"id":235,"t":"plains"},{"q":18,"r":8,"lng":-100.127,"lat":42.06,"s":"Nebraska","inset":0,"id":236,"t":"plains"},{"q":19,"r":8,"lng":-98.746,"lat":42.06,"s":"Nebraska","inset":0,"id":237,"t":"plains"},{"q":20,"r":8,"lng":-97.364,"lat":42.06,"s":"Nebraska","inset":0,"id":238,"t":"plains"},{"q":21,"r":8,"lng":-95.982,"lat":42.06,"s":"Iowa","inset":0,"id":239,"t":"plains"},{"q":22,"r":8,"lng":-94.6,"lat":42.06,"s":"Iowa","inset":0,"id":240,"t":"plains"},{"q":23,"r":8,"lng":-93.218,"lat":42.06,"s":"Iowa","inset":0,"id":241,"t":"plains"},{"q":24,"r":8,"lng":-91.836,"lat":42.06,"s":"Iowa","inset":0,"id":242,"t":"plains"},{"q":25,"r":8,"lng":-90.455,"lat":42.06,"s":"Iowa","inset":0,"id":243,"t":"plains"},{"q":26,"r":8,"lng":-89.073,"lat":42.06,"s":"Illinois","inset":0,"id":244,"t":"plains"},{"q":27,"r":8,"lng":-87.691,"lat":42.06,"s":"Illinois","inset":0,"id":245,"t":"urban"},{"q":28,"r":8,"lng":-86.309,"lat":42.06,"s":"Michigan","inset":0,"id":246,"t":"grassland"},{"q":29,"r":8,"lng":-84.927,"lat":42.06,"s":"Michigan","inset":0,"id":247,"t":"grassland"},{"q":30,"r":8,"lng":-83.546,"lat":42.06,"s":"Michigan","inset":0,"id":248,"t":"grassland"},{"q":32,"r":8,"lng":-80.782,"lat":42.06,"s":"Ohio","inset":0,"id":249,"t":"plains"},{"q":33,"r":8,"lng":-79.4,"lat":42.06,"s":"New York","inset":0,"id":250,"t":"forest"},{"q":34,"r":8,"lng":-78.018,"lat":42.06,"s":"New York","inset":0,"id":251,"t":"forest"},{"q":35,"r":8,"lng":-76.636,"lat":42.06,"s":"New York","inset":0,"id":252,"t":"grassland"},{"q":36,"r":8,"lng":-75.255,"lat":42.06,"s":"New York","inset":0,"id":253,"t":"grassland"},{"q":37,"r":8,"lng":-73.873,"lat":42.06,"s":"New York","inset":0,"id":254,"t":"grassland"},{"q":38,"r":8,"lng":-72.491,"lat":42.06,"s":"Massachusetts","inset":0,"id":255,"t":"grassland"},{"q":39,"r":8,"lng":-71.109,"lat":42.06,"s":"Massachusetts","inset":0,"id":256,"t":"urban"},{"q":0,"r":9,"lng":-124.309,"lat":41.13,"s":"California","inset":0,"id":257,"t":"forest"},{"q":1,"r":9,"lng":-122.927,"lat":41.13,"s":"California","inset":0,"id":258,"t":"forest"},{"q":2,"r":9,"lng":-121.545,"lat":41.13,"s":"California","inset":0,"id":259,"t":"mountain"},{"q":3,"r":9,"lng":-120.164,"lat":41.13,"s":"California","inset":0,"id":260,"t":"mountain"},{"q":4,"r":9,"lng":-118.782,"lat":41.13,"s":"Nevada","inset":0,"id":261,"t":"grassland"},{"q":5,"r":9,"lng":-117.4,"lat":41.13,"s":"Nevada","inset":0,"id":262,"t":"grassland"},{"q":6,"r":9,"lng":-116.018,"lat":41.13,"s":"Nevada","inset":0,"id":263,"t":"grassland"},{"q":7,"r":9,"lng":-114.636,"lat":41.13,"s":"Nevada","inset":0,"id":264,"t":"grassland"},{"q":8,"r":9,"lng":-113.255,"lat":41.13,"s":"Utah","inset":0,"id":265,"t":"mountain"},{"q":9,"r":9,"lng":-111.873,"lat":41.13,"s":"Utah","inset":0,"id":266,"t":"mountain"},{"q":10,"r":9,"lng":-110.491,"lat":41.13,"s":"Wyoming","inset":0,"id":267,"t":"mountain"},{"q":11,"r":9,"lng":-109.109,"lat":41.13,"s":"Wyoming","inset":0,"id":268,"t":"mountain"},{"q":12,"r":9,"lng":-107.727,"lat":41.13,"s":"Wyoming","inset":0,"id":269,"t":"mountain"},{"q":13,"r":9,"lng":-106.346,"lat":41.13,"s":"Wyoming","inset":0,"id":270,"t":"mountain"},{"q":14,"r":9,"lng":-104.964,"lat":41.13,"s":"Wyoming","inset":0,"id":271,"t":"mountain"},{"q":15,"r":9,"lng":-103.582,"lat":41.13,"s":"Nebraska","inset":0,"id":272,"t":"plains"},{"q":16,"r":9,"lng":-102.2,"lat":41.13,"s":"Nebraska","inset":0,"id":273,"t":"plains"},{"q":17,"r":9,"lng":-100.818,"lat":41.13,"s":"Nebraska","inset":0,"id":274,"t":"plains"},{"q":18,"r":9,"lng":-99.436,"lat":41.13,"s":"Nebraska","inset":0,"id":275,"t":"plains"},{"q":19,"r":9,"lng":-98.055,"lat":41.13,"s":"Nebraska","inset":0,"id":276,"t":"plains"},{"q":20,"r":9,"lng":-96.673,"lat":41.13,"s":"Nebraska","inset":0,"id":277,"t":"plains"},{"q":21,"r":9,"lng":-95.291,"lat":41.13,"s":"Iowa","inset":0,"id":278,"t":"plains"},{"q":22,"r":9,"lng":-93.909,"lat":41.13,"s":"Iowa","inset":0,"id":279,"t":"plains"},{"q":23,"r":9,"lng":-92.527,"lat":41.13,"s":"Iowa","inset":0,"id":280,"t":"plains"},{"q":24,"r":9,"lng":-91.146,"lat":41.13,"s":"Iowa","inset":0,"id":281,"t":"plains"},{"q":25,"r":9,"lng":-89.764,"lat":41.13,"s":"Illinois","inset":0,"id":282,"t":"plains"},{"q":26,"r":9,"lng":-88.382,"lat":41.13,"s":"Illinois","inset":0,"id":283,"t":"urban"},{"q":27,"r":9,"lng":-87.0,"lat":41.13,"s":"Indiana","inset":0,"id":284,"t":"urban"},{"q":28,"r":9,"lng":-85.618,"lat":41.13,"s":"Indiana","inset":0,"id":285,"t":"plains"},{"q":29,"r":9,"lng":-84.236,"lat":41.13,"s":"Ohio","inset":0,"id":286,"t":"plains"},{"q":30,"r":9,"lng":-82.855,"lat":41.13,"s":"Ohio","inset":0,"id":287,"t":"plains"},{"q":31,"r":9,"lng":-81.473,"lat":41.13,"s":"Ohio","inset":0,"id":288,"t":"plains"},{"q":32,"r":9,"lng":-80.091,"lat":41.13,"s":"Pennsylvania","inset":0,"id":289,"t":"forest"},{"q":33,"r":9,"lng":-78.709,"lat":41.13,"s":"Pennsylvania","inset":0,"id":290,"t":"forest"},{"q":34,"r":9,"lng":-77.327,"lat":41.13,"s":"Pennsylvania","inset":0,"id":291,"t":"forest"},{"q":35,"r":9,"lng":-75.946,"lat":41.13,"s":"Pennsylvania","inset":0,"id":292,"t":"grassland"},{"q":36,"r":9,"lng":-74.564,"lat":41.13,"s":"New Jersey","inset":0,"id":293,"t":"urban"},{"q":37,"r":9,"lng":-73.182,"lat":41.13,"s":"Connecticut","inset":0,"id":294,"t":"urban"},{"q":38,"r":9,"lng":-71.8,"lat":41.13,"s":"Rhode Island","inset":0,"id":295,"t":"grassland"},{"q":1,"r":10,"lng":-123.618,"lat":40.2,"s":"California","inset":0,"id":296,"t":"forest"},{"q":2,"r":10,"lng":-122.236,"lat":40.2,"s":"California","inset":0,"id":297,"t":"mountain"},{"q":3,"r":10,"lng":-120.855,"lat":40.2,"s":"California","inset":0,"id":298,"t":"mountain"},{"q":4,"r":10,"lng":-119.473,"lat":40.2,"s":"Nevada","inset":0,"id":299,"t":"grassland"},{"q":5,"r":10,"lng":-118.091,"lat":40.2,"s":"Nevada","inset":0,"id":300,"t":"grassland"},{"q":6,"r":10,"lng":-116.709,"lat":40.2,"s":"Nevada","inset":0,"id":301,"t":"grassland"},{"q":7,"r":10,"lng":-115.327,"lat":40.2,"s":"Nevada","inset":0,"id":302,"t":"grassland"},{"q":8,"r":10,"lng":-113.945,"lat":40.2,"s":"Utah","inset":0,"id":303,"t":"mountain"},{"q":9,"r":10,"lng":-112.564,"lat":40.2,"s":"Utah","inset":0,"id":304,"t":"mountain"},{"q":10,"r":10,"lng":-111.182,"lat":40.2,"s":"Utah","inset":0,"id":305,"t":"mountain"},{"q":11,"r":10,"lng":-109.8,"lat":40.2,"s":"Utah","inset":0,"id":306,"t":"mountain"},{"q":12,"r":10,"lng":-108.418,"lat":40.2,"s":"Colorado","inset":0,"id":307,"t":"mountain"},{"q":13,"r":10,"lng":-107.036,"lat":40.2,"s":"Colorado","inset":0,"id":308,"t":"mountain"},{"q":14,"r":10,"lng":-105.655,"lat":40.2,"s":"Colorado","inset":0,"id":309,"t":"urban"},{"q":15,"r":10,"lng":-104.273,"lat":40.2,"s":"Colorado","inset":0,"id":310,"t":"urban"},{"q":16,"r":10,"lng":-102.891,"lat":40.2,"s":"Colorado","inset":0,"id":311,"t":"grassland"},{"q":17,"r":10,"lng":-101.509,"lat":40.2,"s":"Nebraska","inset":0,"id":312,"t":"plains"},{"q":18,"r":10,"lng":-100.127,"lat":40.2,"s":"Nebraska","inset":0,"id":313,"t":"plains"},{"q":19,"r":10,"lng":-98.746,"lat":40.2,"s":"Nebraska","inset":0,"id":314,"t":"plains"},{"q":20,"r":10,"lng":-97.364,"lat":40.2,"s":"Nebraska","inset":0,"id":315,"t":"plains"},{"q":21,"r":10,"lng":-95.982,"lat":40.2,"s":"Nebraska","inset":0,"id":316,"t":"plains"},{"q":22,"r":10,"lng":-94.6,"lat":40.2,"s":"Missouri","inset":0,"id":317,"t":"plains"},{"q":23,"r":10,"lng":-93.218,"lat":40.2,"s":"Missouri","inset":0,"id":318,"t":"plains"},{"q":24,"r":10,"lng":-91.836,"lat":40.2,"s":"Missouri","inset":0,"id":319,"t":"plains"},{"q":25,"r":10,"lng":-90.455,"lat":40.2,"s":"Illinois","inset":0,"id":320,"t":"plains"},{"q":26,"r":10,"lng":-89.073,"lat":40.2,"s":"Illinois","inset":0,"id":321,"t":"plains"},{"q":27,"r":10,"lng":-87.691,"lat":40.2,"s":"Illinois","inset":0,"id":322,"t":"plains"},{"q":28,"r":10,"lng":-86.309,"lat":40.2,"s":"Indiana","inset":0,"id":323,"t":"plains"},{"q":29,"r":10,"lng":-84.927,"lat":40.2,"s":"Indiana","inset":0,"id":324,"t":"plains"},{"q":30,"r":10,"lng":-83.546,"lat":40.2,"s":"Ohio","inset":0,"id":325,"t":"plains"},{"q":31,"r":10,"lng":-82.164,"lat":40.2,"s":"Ohio","inset":0,"id":326,"t":"plains"},{"q":32,"r":10,"lng":-80.782,"lat":40.2,"s":"Ohio","inset":0,"id":327,"t":"plains"},{"q":33,"r":10,"lng":-79.4,"lat":40.2,"s":"Pennsylvania","inset":0,"id":328,"t":"forest"},{"q":34,"r":10,"lng":-78.018,"lat":40.2,"s":"Pennsylvania","inset":0,"id":329,"t":"forest"},{"q":35,"r":10,"lng":-76.636,"lat":40.2,"s":"Pennsylvania","inset":0,"id":330,"t":"grassland"},{"q":36,"r":10,"lng":-75.255,"lat":40.2,"s":"Pennsylvania","inset":0,"id":331,"t":"urban"},{"q":37,"r":10,"lng":-73.873,"lat":40.2,"s":"New Jersey","inset":0,"id":332,"t":"urban"},{"q":1,"r":11,"lng":-122.927,"lat":39.27,"s":"California","inset":0,"id":333,"t":"forest"},{"q":2,"r":11,"lng":-121.545,"lat":39.27,"s":"California","inset":0,"id":334,"t":"mountain"},{"q":3,"r":11,"lng":-120.164,"lat":39.27,"s":"California","inset":0,"id":335,"t":"mountain"},{"q":4,"r":11,"lng":-118.782,"lat":39.27,"s":"Nevada","inset":0,"id":336,"t":"desert"},{"q":5,"r":11,"lng":-117.4,"lat":39.27,"s":"Nevada","inset":0,"id":337,"t":"desert"},{"q":6,"r":11,"lng":-116.018,"lat":39.27,"s":"Nevada","inset":0,"id":338,"t":"desert"},{"q":7,"r":11,"lng":-114.636,"lat":39.27,"s":"Nevada","inset":0,"id":339,"t":"desert"},{"q":8,"r":11,"lng":-113.255,"lat":39.27,"s":"Utah","inset":0,"id":340,"t":"mountain"},{"q":9,"r":11,"lng":-111.873,"lat":39.27,"s":"Utah","inset":0,"id":341,"t":"mountain"},{"q":10,"r":11,"lng":-110.491,"lat":39.27,"s":"Utah","inset":0,"id":342,"t":"mountain"},{"q":11,"r":11,"lng":-109.109,"lat":39.27,"s":"Utah","inset":0,"id":343,"t":"mountain"},{"q":12,"r":11,"lng":-107.727,"lat":39.27,"s":"Colorado","inset":0,"id":344,"t":"mountain"},{"q":13,"r":11,"lng":-106.346,"lat":39.27,"s":"Colorado","inset":0,"id":345,"t":"mountain"},{"q":14,"r":11,"lng":-104.964,"lat":39.27,"s":"Colorado","inset":0,"id":346,"t":"urban"},{"q":15,"r":11,"lng":-103.582,"lat":39.27,"s":"Colorado","inset":0,"id":347,"t":"grassland"},{"q":16,"r":11,"lng":-102.2,"lat":39.27,"s":"Colorado","inset":0,"id":348,"t":"grassland"},{"q":17,"r":11,"lng":-100.818,"lat":39.27,"s":"Kansas","inset":0,"id":349,"t":"plains"},{"q":18,"r":11,"lng":-99.436,"lat":39.27,"s":"Kansas","inset":0,"id":350,"t":"plains"},{"q":19,"r":11,"lng":-98.055,"lat":39.27,"s":"Kansas","inset":0,"id":351,"t":"plains"},{"q":20,"r":11,"lng":-96.673,"lat":39.27,"s":"Kansas","inset":0,"id":352,"t":"plains"},{"q":21,"r":11,"lng":-95.291,"lat":39.27,"s":"Kansas","inset":0,"id":353,"t":"plains"},{"q":22,"r":11,"lng":-93.909,"lat":39.27,"s":"Missouri","inset":0,"id":354,"t":"plains"},{"q":23,"r":11,"lng":-92.527,"lat":39.27,"s":"Missouri","inset":0,"id":355,"t":"plains"},{"q":24,"r":11,"lng":-91.146,"lat":39.27,"s":"Missouri","inset":0,"id":356,"t":"plains"},{"q":25,"r":11,"lng":-89.764,"lat":39.27,"s":"Illinois","inset":0,"id":357,"t":"plains"},{"q":26,"r":11,"lng":-88.382,"lat":39.27,"s":"Illinois","inset":0,"id":358,"t":"plains"},{"q":27,"r":11,"lng":-87.0,"lat":39.27,"s":"Indiana","inset":0,"id":359,"t":"plains"},{"q":28,"r":11,"lng":-85.618,"lat":39.27,"s":"Indiana","inset":0,"id":360,"t":"plains"},{"q":29,"r":11,"lng":-84.236,"lat":39.27,"s":"Ohio","inset":0,"id":361,"t":"plains"},{"q":30,"r":11,"lng":-82.855,"lat":39.27,"s":"Ohio","inset":0,"id":362,"t":"plains"},{"q":31,"r":11,"lng":-81.473,"lat":39.27,"s":"West Virginia","inset":0,"id":363,"t":"forest"},{"q":32,"r":11,"lng":-80.091,"lat":39.27,"s":"West Virginia","inset":0,"id":364,"t":"forest"},{"q":33,"r":11,"lng":-78.709,"lat":39.27,"s":"West Virginia","inset":0,"id":365,"t":"forest"},{"q":34,"r":11,"lng":-77.327,"lat":39.27,"s":"District of Columbia","inset":0,"id":366,"t":"urban"},{"q":35,"r":11,"lng":-75.946,"lat":39.27,"s":"Delaware","inset":0,"id":367,"t":"grassland"},{"q":36,"r":11,"lng":-74.564,"lat":39.27,"s":"New Jersey","inset":0,"id":368,"t":"grassland"},{"q":2,"r":12,"lng":-122.236,"lat":38.34,"s":"California","inset":0,"id":369,"t":"urban"},{"q":3,"r":12,"lng":-120.855,"lat":38.34,"s":"California","inset":0,"id":370,"t":"mountain"},{"q":4,"r":12,"lng":-119.473,"lat":38.34,"s":"California","inset":0,"id":371,"t":"mountain"},{"q":5,"r":12,"lng":-118.091,"lat":38.34,"s":"Nevada","inset":0,"id":372,"t":"desert"},{"q":6,"r":12,"lng":-116.709,"lat":38.34,"s":"Nevada","inset":0,"id":373,"t":"desert"},{"q":7,"r":12,"lng":-115.327,"lat":38.34,"s":"Nevada","inset":0,"id":374,"t":"desert"},{"q":8,"r":12,"lng":-113.945,"lat":38.34,"s":"Utah","inset":0,"id":375,"t":"desert"},{"q":9,"r":12,"lng":-112.564,"lat":38.34,"s":"Utah","inset":0,"id":376,"t":"desert"},{"q":10,"r":12,"lng":-111.182,"lat":38.34,"s":"Utah","inset":0,"id":377,"t":"desert"},{"q":11,"r":12,"lng":-109.8,"lat":38.34,"s":"Utah","inset":0,"id":378,"t":"desert"},{"q":12,"r":12,"lng":-108.418,"lat":38.34,"s":"Colorado","inset":0,"id":379,"t":"mountain"},{"q":13,"r":12,"lng":-107.036,"lat":38.34,"s":"Colorado","inset":0,"id":380,"t":"mountain"},{"q":14,"r":12,"lng":-105.655,"lat":38.34,"s":"Colorado","inset":0,"id":381,"t":"mountain"},{"q":15,"r":12,"lng":-104.273,"lat":38.34,"s":"Colorado","inset":0,"id":382,"t":"grassland"},{"q":16,"r":12,"lng":-102.891,"lat":38.34,"s":"Colorado","inset":0,"id":383,"t":"grassland"},{"q":17,"r":12,"lng":-101.509,"lat":38.34,"s":"Kansas","inset":0,"id":384,"t":"plains"},{"q":18,"r":12,"lng":-100.127,"lat":38.34,"s":"Kansas","inset":0,"id":385,"t":"plains"},{"q":19,"r":12,"lng":-98.746,"lat":38.34,"s":"Kansas","inset":0,"id":386,"t":"plains"},{"q":20,"r":12,"lng":-97.364,"lat":38.34,"s":"Kansas","inset":0,"id":387,"t":"plains"},{"q":21,"r":12,"lng":-95.982,"lat":38.34,"s":"Kansas","inset":0,"id":388,"t":"plains"},{"q":22,"r":12,"lng":-94.6,"lat":38.34,"s":"Missouri","inset":0,"id":389,"t":"plains"},{"q":23,"r":12,"lng":-93.218,"lat":38.34,"s":"Missouri","inset":0,"id":390,"t":"plains"},{"q":24,"r":12,"lng":-91.836,"lat":38.34,"s":"Missouri","inset":0,"id":391,"t":"plains"},{"q":25,"r":12,"lng":-90.455,"lat":38.34,"s":"Missouri","inset":0,"id":392,"t":"plains"},{"q":26,"r":12,"lng":-89.073,"lat":38.34,"s":"Illinois","inset":0,"id":393,"t":"plains"},{"q":27,"r":12,"lng":-87.691,"lat":38.34,"s":"Indiana","inset":0,"id":394,"t":"plains"},{"q":28,"r":12,"lng":-86.309,"lat":38.34,"s":"Indiana","inset":0,"id":395,"t":"plains"},{"q":29,"r":12,"lng":-84.927,"lat":38.34,"s":"Kentucky","inset":0,"id":396,"t":"grassland"},{"q":30,"r":12,"lng":-83.546,"lat":38.34,"s":"Kentucky","inset":0,"id":397,"t":"forest"},{"q":31,"r":12,"lng":-82.164,"lat":38.34,"s":"West Virginia","inset":0,"id":398,"t":"forest"},{"q":32,"r":12,"lng":-80.782,"lat":38.34,"s":"West Virginia","inset":0,"id":399,"t":"forest"},{"q":33,"r":12,"lng":-79.4,"lat":38.34,"s":"Virginia","inset":0,"id":400,"t":"forest"},{"q":34,"r":12,"lng":-78.018,"lat":38.34,"s":"Virginia","inset":0,"id":401,"t":"forest"},{"q":35,"r":12,"lng":-76.636,"lat":38.34,"s":"Maryland","inset":0,"id":402,"t":"grassland"},{"q":36,"r":12,"lng":-75.255,"lat":38.34,"s":"Maryland","inset":0,"id":403,"t":"grassland"},{"q":2,"r":13,"lng":-121.545,"lat":37.41,"s":"California","inset":0,"id":404,"t":"urban"},{"q":3,"r":13,"lng":-120.164,"lat":37.41,"s":"California","inset":0,"id":405,"t":"mountain"},{"q":4,"r":13,"lng":-118.782,"lat":37.41,"s":"California","inset":0,"id":406,"t":"mountain"},{"q":5,"r":13,"lng":-117.4,"lat":37.41,"s":"Nevada","inset":0,"id":407,"t":"desert"},{"q":6,"r":13,"lng":-116.018,"lat":37.41,"s":"Nevada","inset":0,"id":408,"t":"desert"},{"q":7,"r":13,"lng":-114.636,"lat":37.41,"s":"Nevada","inset":0,"id":409,"t":"desert"},{"q":8,"r":13,"lng":-113.255,"lat":37.41,"s":"Utah","inset":0,"id":410,"t":"desert"},{"q":9,"r":13,"lng":-111.873,"lat":37.41,"s":"Utah","inset":0,"id":411,"t":"desert"},{"q":10,"r":13,"lng":-110.491,"lat":37.41,"s":"Utah","inset":0,"id":412,"t":"desert"},{"q":11,"r":13,"lng":-109.109,"lat":37.41,"s":"Utah","inset":0,"id":413,"t":"desert"},{"q":12,"r":13,"lng":-107.727,"lat":37.41,"s":"Colorado","inset":0,"id":414,"t":"mountain"},{"q":13,"r":13,"lng":-106.346,"lat":37.41,"s":"Colorado","inset":0,"id":415,"t":"mountain"},{"q":14,"r":13,"lng":-104.964,"lat":37.41,"s":"Colorado","inset":0,"id":416,"t":"mountain"},{"q":15,"r":13,"lng":-103.582,"lat":37.41,"s":"Colorado","inset":0,"id":417,"t":"grassland"},{"q":16,"r":13,"lng":-102.2,"lat":37.41,"s":"Colorado","inset":0,"id":418,"t":"grassland"},{"q":17,"r":13,"lng":-100.818,"lat":37.41,"s":"Kansas","inset":0,"id":419,"t":"plains"},{"q":18,"r":13,"lng":-99.436,"lat":37.41,"s":"Kansas","inset":0,"id":420,"t":"plains"},{"q":19,"r":13,"lng":-98.055,"lat":37.41,"s":"Kansas","inset":0,"id":421,"t":"plains"},{"q":20,"r":13,"lng":-96.673,"lat":37.41,"s":"Kansas","inset":0,"id":422,"t":"plains"},{"q":21,"r":13,"lng":-95.291,"lat":37.41,"s":"Kansas","inset":0,"id":423,"t":"plains"},{"q":22,"r":13,"lng":-93.909,"lat":37.41,"s":"Missouri","inset":0,"id":424,"t":"plains"},{"q":23,"r":13,"lng":-92.527,"lat":37.41,"s":"Missouri","inset":0,"id":425,"t":"plains"},{"q":24,"r":13,"lng":-91.146,"lat":37.41,"s":"Missouri","inset":0,"id":426,"t":"plains"},{"q":25,"r":13,"lng":-89.764,"lat":37.41,"s":"Missouri","inset":0,"id":427,"t":"plains"},{"q":26,"r":13,"lng":-88.382,"lat":37.41,"s":"Kentucky","inset":0,"id":428,"t":"grassland"},{"q":27,"r":13,"lng":-87.0,"lat":37.41,"s":"Kentucky","inset":0,"id":429,"t":"grassland"},{"q":28,"r":13,"lng":-85.618,"lat":37.41,"s":"Kentucky","inset":0,"id":430,"t":"grassland"},{"q":29,"r":13,"lng":-84.236,"lat":37.41,"s":"Kentucky","inset":0,"id":431,"t":"grassland"},{"q":30,"r":13,"lng":-82.855,"lat":37.41,"s":"Kentucky","inset":0,"id":432,"t":"forest"},{"q":31,"r":13,"lng":-81.473,"lat":37.41,"s":"West Virginia","inset":0,"id":433,"t":"forest"},{"q":32,"r":13,"lng":-80.091,"lat":37.41,"s":"Virginia","inset":0,"id":434,"t":"forest"},{"q":33,"r":13,"lng":-78.709,"lat":37.41,"s":"Virginia","inset":0,"id":435,"t":"forest"},{"q":34,"r":13,"lng":-77.327,"lat":37.41,"s":"Virginia","inset":0,"id":436,"t":"forest"},{"q":35,"r":13,"lng":-75.946,"lat":37.41,"s":"Virginia","inset":0,"id":437,"t":"grassland"},{"q":3,"r":14,"lng":-120.855,"lat":36.48,"s":"California","inset":0,"id":438,"t":"mountain"},{"q":4,"r":14,"lng":-119.473,"lat":36.48,"s":"California","inset":0,"id":439,"t":"mountain"},{"q":5,"r":14,"lng":-118.091,"lat":36.48,"s":"California","inset":0,"id":440,"t":"plains"},{"q":6,"r":14,"lng":-116.709,"lat":36.48,"s":"California","inset":0,"id":441,"t":"desert"},{"q":7,"r":14,"lng":-115.327,"lat":36.48,"s":"Nevada","inset":0,"id":442,"t":"desert"},{"q":8,"r":14,"lng":-113.945,"lat":36.48,"s":"Arizona","inset":0,"id":443,"t":"desert"},{"q":9,"r":14,"lng":-112.564,"lat":36.48,"s":"Arizona","inset":0,"id":444,"t":"desert"},{"q":10,"r":14,"lng":-111.182,"lat":36.48,"s":"Arizona","inset":0,"id":445,"t":"desert"},{"q":11,"r":14,"lng":-109.8,"lat":36.48,"s":"Arizona","inset":0,"id":446,"t":"desert"},{"q":12,"r":14,"lng":-108.418,"lat":36.48,"s":"New Mexico","inset":0,"id":447,"t":"desert"},{"q":13,"r":14,"lng":-107.036,"lat":36.48,"s":"New Mexico","inset":0,"id":448,"t":"desert"},{"q":14,"r":14,"lng":-105.655,"lat":36.48,"s":"New Mexico","inset":0,"id":449,"t":"desert"},{"q":15,"r":14,"lng":-104.273,"lat":36.48,"s":"New Mexico","inset":0,"id":450,"t":"desert"},{"q":16,"r":14,"lng":-102.891,"lat":36.48,"s":"Texas","inset":0,"id":451,"t":"plains"},{"q":17,"r":14,"lng":-101.509,"lat":36.48,"s":"Texas","inset":0,"id":452,"t":"plains"},{"q":18,"r":14,"lng":-100.127,"lat":36.48,"s":"Texas","inset":0,"id":453,"t":"plains"},{"q":19,"r":14,"lng":-98.746,"lat":36.48,"s":"Oklahoma","inset":0,"id":454,"t":"plains"},{"q":20,"r":14,"lng":-97.364,"lat":36.48,"s":"Oklahoma","inset":0,"id":455,"t":"plains"},{"q":21,"r":14,"lng":-95.982,"lat":36.48,"s":"Oklahoma","inset":0,"id":456,"t":"plains"},{"q":22,"r":14,"lng":-94.6,"lat":36.48,"s":"Arkansas","inset":0,"id":457,"t":"plains"},{"q":23,"r":14,"lng":-93.218,"lat":36.48,"s":"Arkansas","inset":0,"id":458,"t":"plains"},{"q":24,"r":14,"lng":-91.836,"lat":36.48,"s":"Arkansas","inset":0,"id":459,"t":"plains"},{"q":25,"r":14,"lng":-90.455,"lat":36.48,"s":"Arkansas","inset":0,"id":460,"t":"plains"},{"q":26,"r":14,"lng":-89.073,"lat":36.48,"s":"Tennessee","inset":0,"id":461,"t":"grassland"},{"q":27,"r":14,"lng":-87.691,"lat":36.48,"s":"Tennessee","inset":0,"id":462,"t":"grassland"},{"q":28,"r":14,"lng":-86.309,"lat":36.48,"s":"Tennessee","inset":0,"id":463,"t":"grassland"},{"q":29,"r":14,"lng":-84.927,"lat":36.48,"s":"Tennessee","inset":0,"id":464,"t":"grassland"},{"q":30,"r":14,"lng":-83.546,"lat":36.48,"s":"Tennessee","inset":0,"id":465,"t":"forest"},{"q":31,"r":14,"lng":-82.164,"lat":36.48,"s":"Tennessee","inset":0,"id":466,"t":"forest"},{"q":32,"r":14,"lng":-80.782,"lat":36.48,"s":"North Carolina","inset":0,"id":467,"t":"forest"},{"q":33,"r":14,"lng":-79.4,"lat":36.48,"s":"North Carolina","inset":0,"id":468,"t":"forest"},{"q":34,"r":14,"lng":-78.018,"lat":36.48,"s":"North Carolina","inset":0,"id":469,"t":"forest"},{"q":35,"r":14,"lng":-76.636,"lat":36.48,"s":"North Carolina","inset":0,"id":470,"t":"grassland"},{"q":3,"r":15,"lng":-120.164,"lat":35.55,"s":"California","inset":0,"id":471,"t":"plains"},{"q":4,"r":15,"lng":-118.782,"lat":35.55,"s":"California","inset":0,"id":472,"t":"plains"},{"q":5,"r":15,"lng":-117.4,"lat":35.55,"s":"California","inset":0,"id":473,"t":"desert"},{"q":6,"r":15,"lng":-116.018,"lat":35.55,"s":"California","inset":0,"id":474,"t":"desert"},{"q":7,"r":15,"lng":-114.636,"lat":35.55,"s":"Arizona","inset":0,"id":475,"t":"desert"},{"q":8,"r":15,"lng":-113.255,"lat":35.55,"s":"Arizona","inset":0,"id":476,"t":"desert"},{"q":9,"r":15,"lng":-111.873,"lat":35.55,"s":"Arizona","inset":0,"id":477,"t":"desert"},{"q":10,"r":15,"lng":-110.491,"lat":35.55,"s":"Arizona","inset":0,"id":478,"t":"desert"},{"q":11,"r":15,"lng":-109.109,"lat":35.55,"s":"Arizona","inset":0,"id":479,"t":"desert"},{"q":12,"r":15,"lng":-107.727,"lat":35.55,"s":"New Mexico","inset":0,"id":480,"t":"desert"},{"q":13,"r":15,"lng":-106.346,"lat":35.55,"s":"New Mexico","inset":0,"id":481,"t":"desert"},{"q":14,"r":15,"lng":-104.964,"lat":35.55,"s":"New Mexico","inset":0,"id":482,"t":"desert"},{"q":15,"r":15,"lng":-103.582,"lat":35.55,"s":"New Mexico","inset":0,"id":483,"t":"desert"},{"q":16,"r":15,"lng":-102.2,"lat":35.55,"s":"Texas","inset":0,"id":484,"t":"plains"},{"q":17,"r":15,"lng":-100.818,"lat":35.55,"s":"Texas","inset":0,"id":485,"t":"plains"},{"q":18,"r":15,"lng":-99.436,"lat":35.55,"s":"Oklahoma","inset":0,"id":486,"t":"plains"},{"q":19,"r":15,"lng":-98.055,"lat":35.55,"s":"Oklahoma","inset":0,"id":487,"t":"plains"},{"q":20,"r":15,"lng":-96.673,"lat":35.55,"s":"Oklahoma","inset":0,"id":488,"t":"plains"},{"q":21,"r":15,"lng":-95.291,"lat":35.55,"s":"Oklahoma","inset":0,"id":489,"t":"plains"},{"q":22,"r":15,"lng":-93.909,"lat":35.55,"s":"Arkansas","inset":0,"id":490,"t":"plains"},{"q":23,"r":15,"lng":-92.527,"lat":35.55,"s":"Arkansas","inset":0,"id":491,"t":"plains"},{"q":24,"r":15,"lng":-91.146,"lat":35.55,"s":"Arkansas","inset":0,"id":492,"t":"plains"},{"q":25,"r":15,"lng":-89.764,"lat":35.55,"s":"Tennessee","inset":0,"id":493,"t":"grassland"},{"q":26,"r":15,"lng":-88.382,"lat":35.55,"s":"Tennessee","inset":0,"id":494,"t":"grassland"},{"q":27,"r":15,"lng":-87.0,"lat":35.55,"s":"Tennessee","inset":0,"id":495,"t":"grassland"},{"q":28,"r":15,"lng":-85.618,"lat":35.55,"s":"Tennessee","inset":0,"id":496,"t":"grassland"},{"q":29,"r":15,"lng":-84.236,"lat":35.55,"s":"Tennessee","inset":0,"id":497,"t":"grassland"},{"q":30,"r":15,"lng":-82.855,"lat":35.55,"s":"North Carolina","inset":0,"id":498,"t":"forest"},{"q":31,"r":15,"lng":-81.473,"lat":35.55,"s":"North Carolina","inset":0,"id":499,"t":"forest"},{"q":32,"r":15,"lng":-80.091,"lat":35.55,"s":"North Carolina","inset":0,"id":500,"t":"forest"},{"q":33,"r":15,"lng":-78.709,"lat":35.55,"s":"North Carolina","inset":0,"id":501,"t":"forest"},{"q":34,"r":15,"lng":-77.327,"lat":35.55,"s":"North Carolina","inset":0,"id":502,"t":"forest"},{"q":35,"r":15,"lng":-75.946,"lat":35.55,"s":"North Carolina","inset":0,"id":503,"t":"grassland"},{"q":3,"r":16,"lng":-120.855,"lat":34.62,"s":"California","inset":0,"id":504,"t":"plains"},{"q":4,"r":16,"lng":-119.473,"lat":34.62,"s":"California","inset":0,"id":505,"t":"plains"},{"q":5,"r":16,"lng":-118.091,"lat":34.62,"s":"California","inset":0,"id":506,"t":"urban"},{"q":6,"r":16,"lng":-116.709,"lat":34.62,"s":"California","inset":0,"id":507,"t":"desert"},{"q":7,"r":16,"lng":-115.327,"lat":34.62,"s":"California","inset":0,"id":508,"t":"desert"},{"q":8,"r":16,"lng":-113.945,"lat":34.62,"s":"Arizona","inset":0,"id":509,"t":"desert"},{"q":9,"r":16,"lng":-112.564,"lat":34.62,"s":"Arizona","inset":0,"id":510,"t":"desert"},{"q":10,"r":16,"lng":-111.182,"lat":34.62,"s":"Arizona","inset":0,"id":511,"t":"desert"},{"q":11,"r":16,"lng":-109.8,"lat":34.62,"s":"Arizona","inset":0,"id":512,"t":"desert"},{"q":12,"r":16,"lng":-108.418,"lat":34.62,"s":"New Mexico","inset":0,"id":513,"t":"desert"},{"q":13,"r":16,"lng":-107.036,"lat":34.62,"s":"New Mexico","inset":0,"id":514,"t":"desert"},{"q":14,"r":16,"lng":-105.655,"lat":34.62,"s":"New Mexico","inset":0,"id":515,"t":"desert"},{"q":15,"r":16,"lng":-104.273,"lat":34.62,"s":"New Mexico","inset":0,"id":516,"t":"desert"},{"q":16,"r":16,"lng":-102.891,"lat":34.62,"s":"Texas","inset":0,"id":517,"t":"plains"},{"q":17,"r":16,"lng":-101.509,"lat":34.62,"s":"Texas","inset":0,"id":518,"t":"plains"},{"q":18,"r":16,"lng":-100.127,"lat":34.62,"s":"Texas","inset":0,"id":519,"t":"plains"},{"q":19,"r":16,"lng":-98.746,"lat":34.62,"s":"Oklahoma","inset":0,"id":520,"t":"plains"},{"q":20,"r":16,"lng":-97.364,"lat":34.62,"s":"Oklahoma","inset":0,"id":521,"t":"plains"},{"q":21,"r":16,"lng":-95.982,"lat":34.62,"s":"Oklahoma","inset":0,"id":522,"t":"plains"},{"q":22,"r":16,"lng":-94.6,"lat":34.62,"s":"Oklahoma","inset":0,"id":523,"t":"plains"},{"q":23,"r":16,"lng":-93.218,"lat":34.62,"s":"Arkansas","inset":0,"id":524,"t":"plains"},{"q":24,"r":16,"lng":-91.836,"lat":34.62,"s":"Arkansas","inset":0,"id":525,"t":"plains"},{"q":25,"r":16,"lng":-90.455,"lat":34.62,"s":"Mississippi","inset":0,"id":526,"t":"grassland"},{"q":26,"r":16,"lng":-89.073,"lat":34.62,"s":"Mississippi","inset":0,"id":527,"t":"grassland"},{"q":27,"r":16,"lng":-87.691,"lat":34.62,"s":"Alabama","inset":0,"id":528,"t":"grassland"},{"q":28,"r":16,"lng":-86.309,"lat":34.62,"s":"Alabama","inset":0,"id":529,"t":"grassland"},{"q":29,"r":16,"lng":-84.927,"lat":34.62,"s":"Georgia","inset":0,"id":530,"t":"grassland"},{"q":30,"r":16,"lng":-83.546,"lat":34.62,"s":"Georgia","inset":0,"id":531,"t":"grassland"},{"q":31,"r":16,"lng":-82.164,"lat":34.62,"s":"South Carolina","inset":0,"id":532,"t":"grassland"},{"q":32,"r":16,"lng":-80.782,"lat":34.62,"s":"South Carolina","inset":0,"id":533,"t":"grassland"},{"q":33,"r":16,"lng":-79.4,"lat":34.62,"s":"North Carolina","inset":0,"id":534,"t":"grassland"},{"q":34,"r":16,"lng":-78.018,"lat":34.62,"s":"North Carolina","inset":0,"id":535,"t":"grassland"},{"q":35,"r":16,"lng":-76.636,"lat":34.62,"s":"North Carolina","inset":0,"id":536,"t":"grassland"},{"q":5,"r":17,"lng":-117.4,"lat":33.69,"s":"California","inset":0,"id":537,"t":"urban"},{"q":6,"r":17,"lng":-116.018,"lat":33.69,"s":"California","inset":0,"id":538,"t":"desert"},{"q":7,"r":17,"lng":-114.636,"lat":33.69,"s":"California","inset":0,"id":539,"t":"desert"},{"q":8,"r":17,"lng":-113.255,"lat":33.69,"s":"Arizona","inset":0,"id":540,"t":"desert"},{"q":9,"r":17,"lng":-111.873,"lat":33.69,"s":"Arizona","inset":0,"id":541,"t":"urban"},{"q":10,"r":17,"lng":-110.491,"lat":33.69,"s":"Arizona","inset":0,"id":542,"t":"desert"},{"q":11,"r":17,"lng":-109.109,"lat":33.69,"s":"Arizona","inset":0,"id":543,"t":"desert"},{"q":12,"r":17,"lng":-107.727,"lat":33.69,"s":"New Mexico","inset":0,"id":544,"t":"desert"},{"q":13,"r":17,"lng":-106.346,"lat":33.69,"s":"New Mexico","inset":0,"id":545,"t":"desert"},{"q":14,"r":17,"lng":-104.964,"lat":33.69,"s":"New Mexico","inset":0,"id":546,"t":"desert"},{"q":15,"r":17,"lng":-103.582,"lat":33.69,"s":"New Mexico","inset":0,"id":547,"t":"desert"},{"q":16,"r":17,"lng":-102.2,"lat":33.69,"s":"Texas","inset":0,"id":548,"t":"plains"},{"q":17,"r":17,"lng":-100.818,"lat":33.69,"s":"Texas","inset":0,"id":549,"t":"plains"},{"q":18,"r":17,"lng":-99.436,"lat":33.69,"s":"Texas","inset":0,"id":550,"t":"plains"},{"q":19,"r":17,"lng":-98.055,"lat":33.69,"s":"Texas","inset":0,"id":551,"t":"plains"},{"q":20,"r":17,"lng":-96.673,"lat":33.69,"s":"Texas","inset":0,"id":552,"t":"urban"},{"q":21,"r":17,"lng":-95.291,"lat":33.69,"s":"Texas","inset":0,"id":553,"t":"plains"},{"q":22,"r":17,"lng":-93.909,"lat":33.69,"s":"Arkansas","inset":0,"id":554,"t":"plains"},{"q":23,"r":17,"lng":-92.527,"lat":33.69,"s":"Arkansas","inset":0,"id":555,"t":"plains"},{"q":24,"r":17,"lng":-91.146,"lat":33.69,"s":"Mississippi","inset":0,"id":556,"t":"grassland"},{"q":25,"r":17,"lng":-89.764,"lat":33.69,"s":"Mississippi","inset":0,"id":557,"t":"grassland"},{"q":26,"r":17,"lng":-88.382,"lat":33.69,"s":"Mississippi","inset":0,"id":558,"t":"grassland"},{"q":27,"r":17,"lng":-87.0,"lat":33.69,"s":"Alabama","inset":0,"id":559,"t":"grassland"},{"q":28,"r":17,"lng":-85.618,"lat":33.69,"s":"Alabama","inset":0,"id":560,"t":"grassland"},{"q":29,"r":17,"lng":-84.236,"lat":33.69,"s":"Georgia","inset":0,"id":561,"t":"urban"},{"q":30,"r":17,"lng":-82.855,"lat":33.69,"s":"Georgia","inset":0,"id":562,"t":"grassland"},{"q":31,"r":17,"lng":-81.473,"lat":33.69,"s":"South Carolina","inset":0,"id":563,"t":"grassland"},{"q":32,"r":17,"lng":-80.091,"lat":33.69,"s":"South Carolina","inset":0,"id":564,"t":"grassland"},{"q":33,"r":17,"lng":-78.709,"lat":33.69,"s":"South Carolina","inset":0,"id":565,"t":"grassland"},{"q":6,"r":18,"lng":-116.709,"lat":32.76,"s":"California","inset":0,"id":566,"t":"desert"},{"q":7,"r":18,"lng":-115.327,"lat":32.76,"s":"California","inset":0,"id":567,"t":"desert"},{"q":8,"r":18,"lng":-113.945,"lat":32.76,"s":"Arizona","inset":0,"id":568,"t":"desert"},{"q":9,"r":18,"lng":-112.564,"lat":32.76,"s":"Arizona","inset":0,"id":569,"t":"urban"},{"q":10,"r":18,"lng":-111.182,"lat":32.76,"s":"Arizona","inset":0,"id":570,"t":"desert"},{"q":11,"r":18,"lng":-109.8,"lat":32.76,"s":"Arizona","inset":0,"id":571,"t":"desert"},{"q":12,"r":18,"lng":-108.418,"lat":32.76,"s":"New Mexico","inset":0,"id":572,"t":"desert"},{"q":13,"r":18,"lng":-107.036,"lat":32.76,"s":"New Mexico","inset":0,"id":573,"t":"desert"},{"q":14,"r":18,"lng":-105.655,"lat":32.76,"s":"New Mexico","inset":0,"id":574,"t":"desert"},{"q":15,"r":18,"lng":-104.273,"lat":32.76,"s":"New Mexico","inset":0,"id":575,"t":"desert"},{"q":16,"r":18,"lng":-102.891,"lat":32.76,"s":"Texas","inset":0,"id":576,"t":"plains"},{"q":17,"r":18,"lng":-101.509,"lat":32.76,"s":"Texas","inset":0,"id":577,"t":"plains"},{"q":18,"r":18,"lng":-100.127,"lat":32.76,"s":"Texas","inset":0,"id":578,"t":"plains"},{"q":19,"r":18,"lng":-98.746,"lat":32.76,"s":"Texas","inset":0,"id":579,"t":"plains"},{"q":20,"r":18,"lng":-97.364,"lat":32.76,"s":"Texas","inset":0,"id":580,"t":"urban"},{"q":21,"r":18,"lng":-95.982,"lat":32.76,"s":"Texas","inset":0,"id":581,"t":"urban"},{"q":22,"r":18,"lng":-94.6,"lat":32.76,"s":"Texas","inset":0,"id":582,"t":"plains"},{"q":23,"r":18,"lng":-93.218,"lat":32.76,"s":"Louisiana","inset":0,"id":583,"t":"grassland"},{"q":24,"r":18,"lng":-91.836,"lat":32.76,"s":"Louisiana","inset":0,"id":584,"t":"grassland"},{"q":25,"r":18,"lng":-90.455,"lat":32.76,"s":"Mississippi","inset":0,"id":585,"t":"grassland"},{"q":26,"r":18,"lng":-89.073,"lat":32.76,"s":"Mississippi","inset":0,"id":586,"t":"grassland"},{"q":27,"r":18,"lng":-87.691,"lat":32.76,"s":"Alabama","inset":0,"id":587,"t":"grassland"},{"q":28,"r":18,"lng":-86.309,"lat":32.76,"s":"Alabama","inset":0,"id":588,"t":"grassland"},{"q":29,"r":18,"lng":-84.927,"lat":32.76,"s":"Georgia","inset":0,"id":589,"t":"grassland"},{"q":30,"r":18,"lng":-83.546,"lat":32.76,"s":"Georgia","inset":0,"id":590,"t":"grassland"},{"q":31,"r":18,"lng":-82.164,"lat":32.76,"s":"Georgia","inset":0,"id":591,"t":"grassland"},{"q":32,"r":18,"lng":-80.782,"lat":32.76,"s":"South Carolina","inset":0,"id":592,"t":"grassland"},{"q":33,"r":18,"lng":-79.4,"lat":32.76,"s":"South Carolina","inset":0,"id":593,"t":"grassland"},{"q":8,"r":19,"lng":-113.255,"lat":31.83,"s":"Arizona","inset":0,"id":594,"t":"desert"},{"q":9,"r":19,"lng":-111.873,"lat":31.83,"s":"Arizona","inset":0,"id":595,"t":"desert"},{"q":10,"r":19,"lng":-110.491,"lat":31.83,"s":"Arizona","inset":0,"id":596,"t":"desert"},{"q":11,"r":19,"lng":-109.109,"lat":31.83,"s":"Arizona","inset":0,"id":597,"t":"desert"},{"q":12,"r":19,"lng":-107.727,"lat":31.83,"s":"New Mexico","inset":0,"id":598,"t":"desert"},{"q":13,"r":19,"lng":-106.346,"lat":31.83,"s":"Texas","inset":0,"id":599,"t":"plains"},{"q":14,"r":19,"lng":-104.964,"lat":31.83,"s":"Texas","inset":0,"id":600,"t":"plains"},{"q":15,"r":19,"lng":-103.582,"lat":31.83,"s":"Texas","inset":0,"id":601,"t":"plains"},{"q":16,"r":19,"lng":-102.2,"lat":31.83,"s":"Texas","inset":0,"id":602,"t":"plains"},{"q":17,"r":19,"lng":-100.818,"lat":31.83,"s":"Texas","inset":0,"id":603,"t":"plains"},{"q":18,"r":19,"lng":-99.436,"lat":31.83,"s":"Texas","inset":0,"id":604,"t":"plains"},{"q":19,"r":19,"lng":-98.055,"lat":31.83,"s":"Texas","inset":0,"id":605,"t":"plains"},{"q":20,"r":19,"lng":-96.673,"lat":31.83,"s":"Texas","inset":0,"id":606,"t":"urban"},{"q":21,"r":19,"lng":-95.291,"lat":31.83,"s":"Texas","inset":0,"id":607,"t":"plains"},{"q":22,"r":19,"lng":-93.909,"lat":31.83,"s":"Texas","inset":0,"id":608,"t":"plains"},{"q":23,"r":19,"lng":-92.527,"lat":31.83,"s":"Louisiana","inset":0,"id":609,"t":"grassland"},{"q":24,"r":19,"lng":-91.146,"lat":31.83,"s":"Mississippi","inset":0,"id":610,"t":"grassland"},{"q":25,"r":19,"lng":-89.764,"lat":31.83,"s":"Mississippi","inset":0,"id":611,"t":"grassland"},{"q":26,"r":19,"lng":-88.382,"lat":31.83,"s":"Alabama","inset":0,"id":612,"t":"grassland"},{"q":27,"r":19,"lng":-87.0,"lat":31.83,"s":"Alabama","inset":0,"id":613,"t":"grassland"},{"q":28,"r":19,"lng":-85.618,"lat":31.83,"s":"Alabama","inset":0,"id":614,"t":"grassland"},{"q":29,"r":19,"lng":-84.236,"lat":31.83,"s":"Georgia","inset":0,"id":615,"t":"grassland"},{"q":30,"r":19,"lng":-82.855,"lat":31.83,"s":"Georgia","inset":0,"id":616,"t":"grassland"},{"q":31,"r":19,"lng":-81.473,"lat":31.83,"s":"Georgia","inset":0,"id":617,"t":"grassland"},{"q":14,"r":20,"lng":-105.655,"lat":30.9,"s":"Texas","inset":0,"id":618,"t":"plains"},{"q":15,"r":20,"lng":-104.273,"lat":30.9,"s":"Texas","inset":0,"id":619,"t":"plains"},{"q":16,"r":20,"lng":-102.891,"lat":30.9,"s":"Texas","inset":0,"id":620,"t":"plains"},{"q":17,"r":20,"lng":-101.509,"lat":30.9,"s":"Texas","inset":0,"id":621,"t":"plains"},{"q":18,"r":20,"lng":-100.127,"lat":30.9,"s":"Texas","inset":0,"id":622,"t":"plains"},{"q":19,"r":20,"lng":-98.746,"lat":30.9,"s":"Texas","inset":0,"id":623,"t":"plains"},{"q":20,"r":20,"lng":-97.364,"lat":30.9,"s":"Texas","inset":0,"id":624,"t":"plains"},{"q":21,"r":20,"lng":-95.982,"lat":30.9,"s":"Texas","inset":0,"id":625,"t":"plains"},{"q":22,"r":20,"lng":-94.6,"lat":30.9,"s":"Texas","inset":0,"id":626,"t":"plains"},{"q":23,"r":20,"lng":-93.218,"lat":30.9,"s":"Louisiana","inset":0,"id":627,"t":"grassland"},{"q":24,"r":20,"lng":-91.836,"lat":30.9,"s":"Louisiana","inset":0,"id":628,"t":"grassland"},{"q":25,"r":20,"lng":-90.455,"lat":30.9,"s":"Louisiana","inset":0,"id":629,"t":"grassland"},{"q":26,"r":20,"lng":-89.073,"lat":30.9,"s":"Mississippi","inset":0,"id":630,"t":"grassland"},{"q":27,"r":20,"lng":-87.691,"lat":30.9,"s":"Alabama","inset":0,"id":631,"t":"grassland"},{"q":28,"r":20,"lng":-86.309,"lat":30.9,"s":"Florida","inset":0,"id":632,"t":"grassland"},{"q":29,"r":20,"lng":-84.927,"lat":30.9,"s":"Georgia","inset":0,"id":633,"t":"grassland"},{"q":30,"r":20,"lng":-83.546,"lat":30.9,"s":"Georgia","inset":0,"id":634,"t":"grassland"},{"q":31,"r":20,"lng":-82.164,"lat":30.9,"s":"Georgia","inset":0,"id":635,"t":"grassland"},{"q":15,"r":21,"lng":-103.582,"lat":29.97,"s":"Texas","inset":0,"id":636,"t":"plains"},{"q":16,"r":21,"lng":-102.2,"lat":29.97,"s":"Texas","inset":0,"id":637,"t":"plains"},{"q":17,"r":21,"lng":-100.818,"lat":29.97,"s":"Texas","inset":0,"id":638,"t":"plains"},{"q":18,"r":21,"lng":-99.436,"lat":29.97,"s":"Texas","inset":0,"id":639,"t":"plains"},{"q":19,"r":21,"lng":-98.055,"lat":29.97,"s":"Texas","inset":0,"id":640,"t":"plains"},{"q":20,"r":21,"lng":-96.673,"lat":29.97,"s":"Texas","inset":0,"id":641,"t":"plains"},{"q":21,"r":21,"lng":-95.291,"lat":29.97,"s":"Texas","inset":0,"id":642,"t":"urban"},{"q":22,"r":21,"lng":-93.909,"lat":29.97,"s":"Texas","inset":0,"id":643,"t":"plains"},{"q":23,"r":21,"lng":-92.527,"lat":29.97,"s":"Louisiana","inset":0,"id":644,"t":"grassland"},{"q":24,"r":21,"lng":-91.146,"lat":29.97,"s":"Louisiana","inset":0,"id":645,"t":"grassland"},{"q":25,"r":21,"lng":-89.764,"lat":29.97,"s":"Louisiana","inset":0,"id":646,"t":"grassland"},{"q":28,"r":21,"lng":-85.618,"lat":29.97,"s":"Florida","inset":0,"id":647,"t":"grassland"},{"q":29,"r":21,"lng":-84.236,"lat":29.97,"s":"Florida","inset":0,"id":648,"t":"grassland"},{"q":30,"r":21,"lng":-82.855,"lat":29.97,"s":"Florida","inset":0,"id":649,"t":"grassland"},{"q":31,"r":21,"lng":-81.473,"lat":29.97,"s":"Florida","inset":0,"id":650,"t":"grassland"},{"q":16,"r":22,"lng":-102.891,"lat":29.04,"s":"Texas","inset":0,"id":651,"t":"plains"},{"q":18,"r":22,"lng":-100.127,"lat":29.04,"s":"Texas","inset":0,"id":652,"t":"plains"},{"q":19,"r":22,"lng":-98.746,"lat":29.04,"s":"Texas","inset":0,"id":653,"t":"plains"},{"q":20,"r":22,"lng":-97.364,"lat":29.04,"s":"Texas","inset":0,"id":654,"t":"plains"},{"q":21,"r":22,"lng":-95.982,"lat":29.04,"s":"Texas","inset":0,"id":655,"t":"urban"},{"q":25,"r":22,"lng":-90.455,"lat":29.04,"s":"Louisiana","inset":0,"id":656,"t":"grassland"},{"q":31,"r":22,"lng":-82.164,"lat":29.04,"s":"Florida","inset":0,"id":657,"t":"grassland"},{"q":32,"r":22,"lng":-80.782,"lat":29.04,"s":"Florida","inset":0,"id":658,"t":"grassland"},{"q":18,"r":23,"lng":-99.436,"lat":28.11,"s":"Texas","inset":0,"id":659,"t":"plains"},{"q":19,"r":23,"lng":-98.055,"lat":28.11,"s":"Texas","inset":0,"id":660,"t":"plains"},{"q":30,"r":23,"lng":-82.855,"lat":28.11,"s":"Florida","inset":0,"id":661,"t":"grassland"},{"q":31,"r":23,"lng":-81.473,"lat":28.11,"s":"Florida","inset":0,"id":662,"t":"grassland"},{"q":19,"r":24,"lng":-98.746,"lat":27.18,"s":"Texas","inset":0,"id":663,"t":"plains"},{"q":20,"r":24,"lng":-97.364,"lat":27.18,"s":"Texas","inset":0,"id":664,"t":"plains"},{"q":31,"r":24,"lng":-82.164,"lat":27.18,"s":"Florida","inset":0,"id":665,"t":"grassland"},{"q":32,"r":24,"lng":-80.782,"lat":27.18,"s":"Florida","inset":0,"id":666,"t":"grassland"},{"q":19,"r":25,"lng":-98.055,"lat":26.25,"s":"Texas","inset":0,"id":667,"t":"plains"},{"q":31,"r":25,"lng":-81.473,"lat":26.25,"s":"Florida","inset":0,"id":668,"t":"grassland"},{"q":32,"r":25,"lng":-80.091,"lat":26.25,"s":"Florida","inset":0,"id":669,"t":"urban"},{"q":32,"r":26,"lng":-80.782,"lat":25.32,"s":"Florida","inset":0,"id":670,"t":"urban"},{"q":2,"r":0,"lng":-157.03,"lat":71.5,"s":"Alaska","inset":1,"id":671,"t":"tundra"},{"q":0,"r":1,"lng":-165.257,"lat":69.325,"s":"Alaska","inset":1,"id":672,"t":"tundra"},{"q":1,"r":1,"lng":-159.772,"lat":69.325,"s":"Alaska","inset":1,"id":673,"t":"tundra"},{"q":2,"r":1,"lng":-154.287,"lat":69.325,"s":"Alaska","inset":1,"id":674,"t":"tundra"},{"q":3,"r":1,"lng":-148.802,"lat":69.325,"s":"Alaska","inset":1,"id":675,"t":"tundra"},{"q":4,"r":1,"lng":-143.317,"lat":69.325,"s":"Alaska","inset":1,"id":676,"t":"tundra"},{"q":1,"r":2,"lng":-162.515,"lat":67.15,"s":"Alaska","inset":1,"id":677,"t":"tundra"},{"q":2,"r":2,"lng":-157.03,"lat":67.15,"s":"Alaska","inset":1,"id":678,"t":"tundra"},{"q":3,"r":2,"lng":-151.545,"lat":67.15,"s":"Alaska","inset":1,"id":679,"t":"tundra"},{"q":4,"r":2,"lng":-146.06,"lat":67.15,"s":"Alaska","inset":1,"id":680,"t":"tundra"},{"q":5,"r":2,"lng":-140.575,"lat":67.15,"s":"Alaska","inset":1,"id":681,"t":"tundra"},{"q":0,"r":3,"lng":-165.257,"lat":64.975,"s":"Alaska","inset":1,"id":682,"t":"tundra"},{"q":1,"r":3,"lng":-159.772,"lat":64.975,"s":"Alaska","inset":1,"id":683,"t":"tundra"},{"q":2,"r":3,"lng":-154.287,"lat":64.975,"s":"Alaska","inset":1,"id":684,"t":"tundra"},{"q":3,"r":3,"lng":-148.802,"lat":64.975,"s":"Alaska","inset":1,"id":685,"t":"tundra"},{"q":4,"r":3,"lng":-143.317,"lat":64.975,"s":"Alaska","inset":1,"id":686,"t":"tundra"},{"q":1,"r":4,"lng":-162.515,"lat":62.8,"s":"Alaska","inset":1,"id":687,"t":"mountain"},{"q":2,"r":4,"lng":-157.03,"lat":62.8,"s":"Alaska","inset":1,"id":688,"t":"mountain"},{"q":3,"r":4,"lng":-151.545,"lat":62.8,"s":"Alaska","inset":1,"id":689,"t":"mountain"},{"q":4,"r":4,"lng":-146.06,"lat":62.8,"s":"Alaska","inset":1,"id":690,"t":"mountain"},{"q":5,"r":4,"lng":-140.575,"lat":62.8,"s":"Alaska","inset":1,"id":691,"t":"mountain"},{"q":0,"r":5,"lng":-165.257,"lat":60.625,"s":"Alaska","inset":1,"id":692,"t":"mountain"},{"q":1,"r":5,"lng":-159.772,"lat":60.625,"s":"Alaska","inset":1,"id":693,"t":"mountain"},{"q":2,"r":5,"lng":-154.287,"lat":60.625,"s":"Alaska","inset":1,"id":694,"t":"mountain"},{"q":3,"r":5,"lng":-148.802,"lat":60.625,"s":"Alaska","inset":1,"id":695,"t":"mountain"},{"q":4,"r":5,"lng":-143.317,"lat":60.625,"s":"Alaska","inset":1,"id":696,"t":"mountain"},{"q":2,"r":6,"lng":-157.03,"lat":58.45,"s":"Alaska","inset":1,"id":697,"t":"mountain"},{"q":6,"r":6,"lng":-135.09,"lat":58.45,"s":"Alaska","inset":1,"id":698,"t":"mountain"},{"q":1,"r":7,"lng":-159.772,"lat":56.275,"s":"Alaska","inset":1,"id":699,"t":"mountain"},{"q":2,"r":7,"lng":-154.287,"lat":56.275,"s":"Alaska","inset":1,"id":700,"t":"mountain"},{"q":6,"r":7,"lng":-132.347,"lat":56.275,"s":"Alaska","inset":1,"id":701,"t":"mountain"},{"q":0,"r":8,"lng":-168.0,"lat":54.1,"s":"Alaska","inset":1,"id":702,"t":"mountain"},{"q":1,"r":1,"lng":-159.501,"lat":21.76,"s":"Hawaii","inset":2,"id":703,"t":"island"},{"q":6,"r":3,"lng":-156.172,"lat":20.68,"s":"Hawaii","inset":2,"id":704,"t":"island"},{"q":7,"r":4,"lng":-155.839,"lat":20.14,"s":"Hawaii","inset":2,"id":705,"t":"island"},{"q":7,"r":5,"lng":-155.506,"lat":19.6,"s":"Hawaii","inset":2,"id":706,"t":"island"},{"q":8,"r":5,"lng":-154.84,"lat":19.6,"s":"Hawaii","inset":2,"id":707,"t":"island"},{"q":7,"r":6,"lng":-155.839,"lat":19.06,"s":"Hawaii","inset":2,"id":708,"t":"island"}],"stateHex":{"Washington":25,"Montana":33,"North Dakota":40,"Minnesota":71,"Idaho":155,"Michigan":140,"Wisconsin":138,"Maine":146,"Oregon":150,"South Dakota":131,"Wyoming":195,"New York":215,"Vermont":180,"New Hampshire":218,"Nebraska":236,"Iowa":241,"Illinois":321,"Ohio":326,"Massachusetts":255,"California":439,"Nevada":338,"Utah":341,"Indiana":323,"Pennsylvania":329,"New Jersey":332,"Connecticut":294,"Rhode Island":295,"Colorado":346,"Missouri":355,"Kansas":386,"West Virginia":399,"District of Columbia":366,"Delaware":367,"Kentucky":430,"Virginia":435,"Maryland":402,"Arizona":541,"New Mexico":515,"Texas":604,"Oklahoma":488,"Arkansas":491,"Tennessee":463,"North Carolina":501,"Mississippi":557,"Alabama":588,"Georgia":590,"South Carolina":564,"Louisiana":628,"Florida":661,"Alaska":689,"Hawaii":705}};
+const STATE_DATA = {"California":{"abbr":"CA","zh":"加州","icon":"🔬","tag":"矽谷科技・全美第一經濟體 ($4.25兆)","pop":39355309,"pop2020":39538223,"popGrowthNet":-182914,"popGrowthPct":-0.46,"area":403466,"density":97.5,"gdpM":4250841,"realGdpGrowth":2.5,"gdpPc":108012,"medIncome":95521,"renewPct":55.26,"farmB":72.0,"yields":{"food":10,"prod":10,"gold":8,"sci":10,"cult":10}},"Texas":{"abbr":"TX","zh":"德州","icon":"⚡","tag":"能源霸主・人口成長冠軍 (+256萬)","pop":31709821,"pop2020":29145505,"popGrowthNet":2564316,"popGrowthPct":8.8,"area":676587,"density":46.9,"gdpM":2904428,"realGdpGrowth":2.5,"gdpPc":91594,"medIncome":75780,"renewPct":32.97,"farmB":43.0,"yields":{"food":10,"prod":9,"gold":5,"sci":9,"cult":7}},"Florida":{"abbr":"FL","zh":"佛州","icon":"🚀","tag":"陽光帶樞紐・甘迺迪太空中心","pop":23462518,"pop2020":21538187,"popGrowthNet":1924331,"popGrowthPct":8.93,"area":138887,"density":168.9,"gdpM":1834641,"realGdpGrowth":3.1,"gdpPc":78195,"medIncome":73311,"renewPct":8.0,"farmB":9.5,"yields":{"food":3,"prod":9,"gold":4,"sci":5,"cult":9}},"New York":{"abbr":"NY","zh":"紐約州","icon":"🏦","tag":"華爾街金融之都・人均GDP全美州冠","pop":20002427,"pop2020":20201249,"popGrowthNet":-198822,"popGrowthPct":-0.98,"area":122057,"density":163.9,"gdpM":2467674,"realGdpGrowth":2.9,"gdpPc":123369,"medIncome":82095,"renewPct":28.83,"farmB":7.0,"yields":{"food":2,"prod":9,"gold":6,"sci":10,"cult":10}},"Pennsylvania":{"abbr":"PA","zh":"賓州","icon":"⚙️","tag":"全美第三大發電州・工業與歷史重鎮","pop":13059432,"pop2020":13002700,"popGrowthNet":56732,"popGrowthPct":0.44,"area":115883,"density":112.7,"gdpM":1056446,"realGdpGrowth":1.9,"gdpPc":80895,"medIncome":73824,"renewPct":4.5,"farmB":9.0,"yields":{"food":3,"prod":8,"gold":5,"sci":5,"cult":7}},"Illinois":{"abbr":"IL","zh":"伊利諾州","icon":"🚆","tag":"芝加哥鐵路樞紐・中西部金融與糧倉","pop":12719141,"pop2020":12812508,"popGrowthNet":-93367,"popGrowthPct":-0.73,"area":143793,"density":88.5,"gdpM":1201996,"realGdpGrowth":1.6,"gdpPc":94503,"medIncome":80306,"renewPct":14.0,"farmB":26.0,"yields":{"food":6,"prod":8,"gold":6,"sci":6,"cult":7}},"Ohio":{"abbr":"OH","zh":"俄亥俄州","icon":"🏭","tag":"製造業核心・航太與工業廊帶","pop":11900510,"pop2020":11799448,"popGrowthNet":101062,"popGrowthPct":0.86,"area":105829,"density":112.5,"gdpM":966780,"realGdpGrowth":1.7,"gdpPc":81239,"medIncome":67769,"renewPct":4.0,"farmB":13.0,"yields":{"food":4,"prod":7,"gold":4,"sci":5,"cult":7}},"Georgia":{"abbr":"GA","zh":"喬治亞州","icon":"✈️","tag":"亞特蘭大航空樞紐・南方成長引擎","pop":11302748,"pop2020":10711908,"popGrowthNet":590840,"popGrowthPct":5.52,"area":148959,"density":75.9,"gdpM":924829,"realGdpGrowth":1.9,"gdpPc":81823,"medIncome":74632,"renewPct":10.0,"farmB":13.0,"yields":{"food":4,"prod":7,"gold":5,"sci":5,"cult":7}},"North Carolina":{"abbr":"NC","zh":"北卡","icon":"🧬","tag":"三角研究園生技・夏洛特金融中心","pop":11197968,"pop2020":10439388,"popGrowthNet":758580,"popGrowthPct":7.27,"area":125920,"density":88.9,"gdpM":893763,"realGdpGrowth":2.7,"gdpPc":79815,"medIncome":70804,"renewPct":12.0,"farmB":20.0,"yields":{"food":5,"prod":7,"gold":4,"sci":9,"cult":7}},"Michigan":{"abbr":"MI","zh":"密西根州","icon":"🚗","tag":"底特律汽車之城・五大湖門戶","pop":10127884,"pop2020":10077331,"popGrowthNet":50553,"popGrowthPct":0.5,"area":146435,"density":69.2,"gdpM":730068,"realGdpGrowth":1.2,"gdpPc":72085,"medIncome":69183,"renewPct":12.0,"farmB":11.0,"yields":{"food":3,"prod":7,"gold":4,"sci":5,"cult":7}},"New Jersey":{"abbr":"NJ","zh":"紐澤西州","icon":"💊","tag":"全美人口密度最高州・醫藥物流走廊","pop":9548215,"pop2020":9288994,"popGrowthNet":259221,"popGrowthPct":2.79,"area":19047,"density":501.3,"gdpM":887175,"realGdpGrowth":1.8,"gdpPc":92915,"medIncome":99781,"renewPct":8.0,"farmB":1.5,"yields":{"food":1,"prod":7,"gold":9,"sci":6,"cult":7}},"Virginia":{"abbr":"VA","zh":"維吉尼亞","icon":"🖥️","tag":"全球資料中心重鎮・國防與航運樞紐","pop":8880107,"pop2020":8631393,"popGrowthNet":248714,"popGrowthPct":2.88,"area":102279,"density":86.8,"gdpM":798448,"realGdpGrowth":1.7,"gdpPc":89914,"medIncome":89931,"renewPct":9.0,"farmB":5.0,"yields":{"food":2,"prod":7,"gold":7,"sci":9,"cult":7}},"Washington":{"abbr":"WA","zh":"華盛頓州","icon":"☁️","tag":"西雅圖雲端航太・水力綠能 73.2%","pop":8001020,"pop2020":7705281,"popGrowthNet":295739,"popGrowthPct":3.84,"area":172119,"density":46.5,"gdpM":894990,"realGdpGrowth":2.2,"gdpPc":111860,"medIncome":94605,"renewPct":73.22,"farmB":13.0,"yields":{"food":4,"prod":7,"gold":8,"sci":10,"cult":7}},"Arizona":{"abbr":"AZ","zh":"亞利桑那","icon":"🏜️","tag":"大峽谷奇觀・鳳凰城半導體新聚落","pop":7623818,"pop2020":7151502,"popGrowthNet":472316,"popGrowthPct":6.6,"area":294207,"density":25.9,"gdpM":598189,"realGdpGrowth":2.0,"gdpPc":78463,"medIncome":77315,"renewPct":16.0,"farmB":6.0,"yields":{"food":2,"prod":7,"gold":5,"sci":5,"cult":10}},"Tennessee":{"abbr":"TN","zh":"田納西州","icon":"🎸","tag":"納什維爾音樂文化・大煙山與物流樞紐","pop":7315076,"pop2020":6910840,"popGrowthNet":404236,"popGrowthPct":5.85,"area":106798,"density":68.5,"gdpM":589818,"realGdpGrowth":2.1,"gdpPc":80630,"medIncome":67631,"renewPct":14.0,"farmB":5.0,"yields":{"food":2,"prod":7,"gold":4,"sci":5,"cult":9}},"Massachusetts":{"abbr":"MA","zh":"麻州","icon":"🎓","tag":"波士頓名校生技・全美州所得第一","pop":7154084,"pop2020":7029917,"popGrowthNet":124167,"popGrowthPct":1.77,"area":20202,"density":354.1,"gdpM":820105,"realGdpGrowth":2.4,"gdpPc":114635,"medIncome":99858,"renewPct":18.0,"farmB":0.6,"yields":{"food":1,"prod":7,"gold":9,"sci":10,"cult":9}},"Indiana":{"abbr":"IN","zh":"印第安納","icon":"🌽","tag":"中西部玉米帶與製藥製造重鎮","pop":6973333,"pop2020":6785528,"popGrowthNet":187805,"popGrowthPct":2.77,"area":92789,"density":75.2,"gdpM":545234,"realGdpGrowth":2.5,"gdpPc":78188,"medIncome":69477,"renewPct":13.0,"farmB":19.0,"yields":{"food":5,"prod":6,"gold":4,"sci":5,"cult":7}},"Missouri":{"abbr":"MO","zh":"密蘇里州","icon":"🌉","tag":"聖路易斯西進之門・密西西比河樞紐","pop":6270541,"pop2020":6154913,"popGrowthNet":115628,"popGrowthPct":1.88,"area":178040,"density":35.2,"gdpM":468470,"realGdpGrowth":1.3,"gdpPc":74710,"medIncome":68545,"renewPct":12.0,"farmB":14.0,"yields":{"food":4,"prod":6,"gold":4,"sci":5,"cult":7}},"Maryland":{"abbr":"MD","zh":"馬里蘭州","icon":"🏥","tag":"切薩皮克灣・生醫研究與高所得走廊","pop":6265347,"pop2020":6177224,"popGrowthNet":88123,"popGrowthPct":1.43,"area":25142,"density":249.2,"gdpM":568140,"realGdpGrowth":0.7,"gdpPc":90680,"medIncome":98678,"renewPct":11.0,"farmB":3.5,"yields":{"food":2,"prod":6,"gold":9,"sci":9,"cult":7}},"Colorado":{"abbr":"CO","zh":"科羅拉多","icon":"🏔️","tag":"洛磯山脈核心・航太與綠能 43.1%","pop":6012561,"pop2020":5773714,"popGrowthNet":238847,"popGrowthPct":4.14,"area":268431,"density":22.4,"gdpM":584324,"realGdpGrowth":2.1,"gdpPc":97184,"medIncome":92911,"renewPct":43.12,"farmB":10.0,"yields":{"food":3,"prod":6,"gold":8,"sci":9,"cult":7}},"Wisconsin":{"abbr":"WI","zh":"威斯康辛","icon":"🧀","tag":"美國乳業首都・農業收入全美前十","pop":5972787,"pop2020":5893718,"popGrowthNet":79069,"popGrowthPct":1.34,"area":140268,"density":42.6,"gdpM":473037,"realGdpGrowth":1.5,"gdpPc":79199,"medIncome":74631,"renewPct":10.0,"farmB":19.0,"yields":{"food":5,"prod":6,"gold":5,"sci":5,"cult":7}},"Minnesota":{"abbr":"MN","zh":"明尼蘇達","icon":"🌲","tag":"萬湖之州・醫療器材與農業大州 ($29B)","pop":5830405,"pop2020":5706494,"popGrowthNet":123911,"popGrowthPct":2.17,"area":206232,"density":28.3,"gdpM":531465,"realGdpGrowth":1.6,"gdpPc":91154,"medIncome":85086,"renewPct":33.66,"farmB":29.0,"yields":{"food":7,"prod":6,"gold":6,"sci":6,"cult":7}},"South Carolina":{"abbr":"SC","zh":"南卡","icon":"⚓","tag":"實質GDP成長並列第一 (3.1%)・航太港埠","pop":5570274,"pop2020":5118425,"popGrowthNet":451849,"popGrowthPct":8.83,"area":77857,"density":71.5,"gdpM":378831,"realGdpGrowth":3.1,"gdpPc":68009,"medIncome":67804,"renewPct":6.0,"farmB":4.0,"yields":{"food":2,"prod":6,"gold":4,"sci":5,"cult":7}},"Alabama":{"abbr":"AL","zh":"阿拉巴馬","icon":"🚀","tag":"亨茨維爾火箭城・南方汽車製造帶","pop":5193088,"pop2020":5024279,"popGrowthNet":168809,"popGrowthPct":3.36,"area":131171,"density":39.6,"gdpM":341154,"realGdpGrowth":2.0,"gdpPc":65694,"medIncome":62212,"renewPct":9.0,"farmB":8.0,"yields":{"food":3,"prod":6,"gold":3,"sci":4,"cult":7}},"Louisiana":{"abbr":"LA","zh":"路易斯安那","icon":"🎺","tag":"紐奧良爵士文化・墨西哥灣能源港","pop":4618789,"pop2020":4657757,"popGrowthNet":-38968,"popGrowthPct":-0.84,"area":111898,"density":41.3,"gdpM":340080,"realGdpGrowth":1.1,"gdpPc":73639,"medIncome":58229,"renewPct":4.0,"farmB":5.0,"yields":{"food":2,"prod":6,"gold":2,"sci":5,"cult":9}},"Kentucky":{"abbr":"KY","zh":"肯塔基州","icon":"🐎","tag":"波本威士忌之鄉・全美航空貨運樞紐","pop":4606864,"pop2020":4505836,"popGrowthNet":101028,"popGrowthPct":2.24,"area":102269,"density":45.0,"gdpM":306897,"realGdpGrowth":1.0,"gdpPc":66617,"medIncome":61118,"renewPct":8.0,"farmB":8.0,"yields":{"food":3,"prod":5,"gold":2,"sci":4,"cult":7}},"Oregon":{"abbr":"OR","zh":"奧勒岡州","icon":"🌲","tag":"矽林半導體・再生能源占比 64.5%","pop":4273586,"pop2020":4237256,"popGrowthNet":36330,"popGrowthPct":0.86,"area":248608,"density":17.2,"gdpM":342850,"realGdpGrowth":1.0,"gdpPc":80225,"medIncome":80160,"renewPct":64.48,"farmB":7.0,"yields":{"food":2,"prod":6,"gold":6,"sci":5,"cult":7}},"Oklahoma":{"abbr":"OK","zh":"奧克拉荷馬","icon":"🌬️","tag":"大平原風電重鎮 (45.3%)・油氣樞紐","pop":4123288,"pop2020":3959353,"popGrowthNet":163935,"popGrowthPct":4.14,"area":177660,"density":23.2,"gdpM":274421,"realGdpGrowth":1.5,"gdpPc":66554,"medIncome":62138,"renewPct":45.34,"farmB":10.0,"yields":{"food":3,"prod":5,"gold":3,"sci":4,"cult":7}},"Connecticut":{"abbr":"CT","zh":"康州","icon":"💼","tag":"保險金融與軍工・人均GDP破十萬","pop":3688496,"pop2020":3605944,"popGrowthNet":82552,"popGrowthPct":2.29,"area":12542,"density":294.1,"gdpM":376455,"realGdpGrowth":2.4,"gdpPc":102062,"medIncome":91665,"renewPct":4.0,"farmB":0.7,"yields":{"food":1,"prod":6,"gold":7,"sci":7,"cult":7}},"Utah":{"abbr":"UT","zh":"猶他州","icon":"🏜️","tag":"矽坡科技新星・五大紅岩國家公園","pop":3538904,"pop2020":3271616,"popGrowthNet":267288,"popGrowthPct":8.17,"area":212818,"density":16.6,"gdpM":315973,"realGdpGrowth":2.8,"gdpPc":89286,"medIncome":93421,"renewPct":18.0,"farmB":2.5,"yields":{"food":2,"prod":5,"gold":8,"sci":6,"cult":9}},"Nevada":{"abbr":"NV","zh":"內華達州","icon":"🎰","tag":"拉斯維加斯觀光・太陽能地熱 44.1%","pop":3282188,"pop2020":3104614,"popGrowthNet":177574,"popGrowthPct":5.72,"area":284332,"density":11.5,"gdpM":281454,"realGdpGrowth":1.7,"gdpPc":85752,"medIncome":76364,"renewPct":44.14,"farmB":1.0,"yields":{"food":1,"prod":5,"gold":5,"sci":6,"cult":7}},"Iowa":{"abbr":"IA","zh":"愛荷華州","icon":"🌽","tag":"全美第二大農業州 ($47B)・風電 62%","pop":3238387,"pop2020":3190369,"popGrowthNet":48018,"popGrowthPct":1.51,"area":144669,"density":22.4,"gdpM":277110,"realGdpGrowth":1.2,"gdpPc":85570,"medIncome":71433,"renewPct":62.02,"farmB":47.0,"yields":{"food":10,"prod":5,"gold":4,"sci":6,"cult":7}},"Arkansas":{"abbr":"AR","zh":"阿肯色州","icon":"🌾","tag":"零售巨頭總部・密西西比河稻米帶","pop":3114791,"pop2020":3011524,"popGrowthNet":103267,"popGrowthPct":3.43,"area":134771,"density":23.1,"gdpM":198422,"realGdpGrowth":2.2,"gdpPc":63703,"medIncome":58700,"renewPct":9.0,"farmB":12.0,"yields":{"food":3,"prod":5,"gold":2,"sci":4,"cult":7}},"Kansas":{"abbr":"KS","zh":"堪薩斯州","icon":"🌾","tag":"美國小麥糧倉 ($33B)・風電 48.0%","pop":2977220,"pop2020":2937880,"popGrowthNet":39340,"popGrowthPct":1.34,"area":211754,"density":14.1,"gdpM":241378,"realGdpGrowth":2.0,"gdpPc":81075,"medIncome":70333,"renewPct":47.97,"farmB":33.0,"yields":{"food":8,"prod":5,"gold":4,"sci":5,"cult":7}},"Mississippi":{"abbr":"MS","zh":"密西西比","icon":"🎵","tag":"藍調音樂發源地・密西西比三角洲","pop":2954160,"pop2020":2961279,"popGrowthNet":-7119,"popGrowthPct":-0.24,"area":121531,"density":24.3,"gdpM":165069,"realGdpGrowth":1.6,"gdpPc":55877,"medIncome":54203,"renewPct":5.0,"farmB":8.0,"yields":{"food":3,"prod":4,"gold":1,"sci":4,"cult":7}},"New Mexico":{"abbr":"NM","zh":"新墨西哥","icon":"⚛️","tag":"國家實驗室科研・再生能源 52.9%","pop":2125498,"pop2020":2117522,"popGrowthNet":7976,"popGrowthPct":0.38,"area":314161,"density":6.8,"gdpM":152779,"realGdpGrowth":1.5,"gdpPc":71879,"medIncome":62268,"renewPct":52.87,"farmB":4.0,"yields":{"food":2,"prod":4,"gold":3,"sci":9,"cult":7}},"Idaho":{"abbr":"ID","zh":"愛達荷州","icon":"🥔","tag":"全美人口增速冠軍 (+10.4%)・綠能 68.5%","pop":2029733,"pop2020":1839106,"popGrowthNet":190627,"popGrowthPct":10.37,"area":214045,"density":9.5,"gdpM":135553,"realGdpGrowth":2.0,"gdpPc":66784,"medIncome":74942,"renewPct":68.5,"farmB":11.0,"yields":{"food":3,"prod":4,"gold":5,"sci":4,"cult":7}},"Nebraska":{"abbr":"NE","zh":"內布拉斯加","icon":"🐄","tag":"大平原畜牧糧倉 ($41B)・奧馬哈投資城","pop":2018006,"pop2020":1961504,"popGrowthNet":56502,"popGrowthPct":2.88,"area":198974,"density":10.1,"gdpM":198073,"realGdpGrowth":1.4,"gdpPc":98153,"medIncome":74590,"renewPct":33.06,"farmB":41.0,"yields":{"food":9,"prod":5,"gold":5,"sci":7,"cult":7}},"West Virginia":{"abbr":"WV","zh":"西維吉尼亞","icon":"⛰️","tag":"阿帕拉契山脈・傳統能源與森林奇景","pop":1766147,"pop2020":1793716,"popGrowthNet":-27569,"popGrowthPct":-1.54,"area":62259,"density":28.4,"gdpM":109277,"realGdpGrowth":0.5,"gdpPc":61873,"medIncome":55948,"renewPct":6.0,"farmB":1.0,"yields":{"food":1,"prod":3,"gold":2,"sci":4,"cult":7}},"Hawaii":{"abbr":"HI","zh":"夏威夷州","icon":"🌺","tag":"太平洋火山群島・印太戰略與觀光樞紐","pop":1432820,"pop2020":1455271,"popGrowthNet":-22451,"popGrowthPct":-1.54,"area":16635,"density":86.1,"gdpM":124608,"realGdpGrowth":2.5,"gdpPc":86967,"medIncome":95322,"renewPct":32.0,"farmB":0.8,"yields":{"food":1,"prod":4,"gold":8,"sci":6,"cult":10}},"New Hampshire":{"abbr":"NH","zh":"新罕布夏","icon":"🍁","tag":"新英格蘭高所得州・白山森林奇觀","pop":1415342,"pop2020":1377529,"popGrowthNet":37813,"popGrowthPct":2.74,"area":23187,"density":61.0,"gdpM":125523,"realGdpGrowth":2.1,"gdpPc":88688,"medIncome":96838,"renewPct":22.0,"farmB":0.3,"yields":{"food":1,"prod":4,"gold":8,"sci":6,"cult":7}},"Maine":{"abbr":"ME","zh":"緬因州","icon":"🦞","tag":"阿卡迪亞海岸・再生能源占比 57.8%","pop":1414874,"pop2020":1362359,"popGrowthNet":52515,"popGrowthPct":3.85,"area":79883,"density":17.7,"gdpM":102844,"realGdpGrowth":0.6,"gdpPc":72688,"medIncome":73733,"renewPct":57.8,"farmB":1.0,"yields":{"food":1,"prod":3,"gold":4,"sci":5,"cult":7}},"Montana":{"abbr":"MT","zh":"蒙大拿州","icon":"🦬","tag":"冰川與黃石北門・再生能源 56.4%","pop":1144694,"pop2020":1084225,"popGrowthNet":60469,"popGrowthPct":5.58,"area":376962,"density":3.0,"gdpM":82358,"realGdpGrowth":2.2,"gdpPc":71947,"medIncome":70804,"renewPct":56.36,"farmB":5.0,"yields":{"food":2,"prod":3,"gold":4,"sci":5,"cult":9}},"Rhode Island":{"abbr":"RI","zh":"羅德島州","icon":"⛵","tag":"全美面積最小州・海洋之州與設計名校","pop":1114521,"pop2020":1097379,"popGrowthNet":17142,"popGrowthPct":1.56,"area":2678,"density":416.2,"gdpM":83956,"realGdpGrowth":1.1,"gdpPc":75329,"medIncome":84972,"renewPct":14.0,"farmB":0.1,"yields":{"food":1,"prod":3,"gold":6,"sci":5,"cult":7}},"Delaware":{"abbr":"DE","zh":"德拉瓦州","icon":"📜","tag":"美國企業註冊之都・人均GDP破十一萬","pop":1059952,"pop2020":989948,"popGrowthNet":70004,"popGrowthPct":7.07,"area":5047,"density":210.0,"gdpM":117218,"realGdpGrowth":2.3,"gdpPc":110588,"medIncome":82174,"renewPct":4.0,"farmB":1.8,"yields":{"food":1,"prod":4,"gold":6,"sci":7,"cult":7}},"South Dakota":{"abbr":"SD","zh":"南達科他","icon":"🗿","tag":"總統山奇觀・再生能源全美第 2 (79.5%)","pop":935094,"pop2020":886667,"popGrowthNet":48427,"popGrowthPct":5.46,"area":196350,"density":4.8,"gdpM":80650,"realGdpGrowth":1.4,"gdpPc":86248,"medIncome":71810,"renewPct":79.53,"farmB":14.0,"yields":{"food":4,"prod":3,"gold":4,"sci":6,"cult":7}},"North Dakota":{"abbr":"ND","zh":"北達科他","icon":"🛢️","tag":"巴肯油田與風電 (40.6%)・人均GDP破十萬","pop":799358,"pop2020":779094,"popGrowthNet":20264,"popGrowthPct":2.6,"area":178711,"density":4.5,"gdpM":81883,"realGdpGrowth":0.3,"gdpPc":102436,"medIncome":76525,"renewPct":40.58,"farmB":12.0,"yields":{"food":3,"prod":3,"gold":5,"sci":7,"cult":7}},"Alaska":{"abbr":"AK","zh":"阿拉斯加","icon":"🐻","tag":"全美最大州・北美最高峰迪納利 6,190m","pop":737270,"pop2020":733391,"popGrowthNet":3879,"popGrowthPct":0.53,"area":1518800,"density":0.5,"gdpM":75012,"realGdpGrowth":2.8,"gdpPc":101742,"medIncome":88121,"renewPct":29.0,"farmB":0.1,"yields":{"food":1,"prod":3,"gold":7,"sci":7,"cult":9}},"District of Columbia":{"abbr":"DC","zh":"華盛頓特區","icon":"🏛️","tag":"聯邦首都・人均GDP $27.8萬冠絕全美","pop":693645,"pop2020":689545,"popGrowthNet":4100,"popGrowthPct":0.59,"area":158,"density":4390.2,"gdpM":192618,"realGdpGrowth":0.4,"gdpPc":277689,"medIncome":108210,"renewPct":0.0,"farmB":0.0,"yields":{"food":1,"prod":4,"gold":10,"sci":8,"cult":10}},"Vermont":{"abbr":"VT","zh":"佛蒙特州","icon":"🌿","tag":"全美綠能冠軍 (99.85% 再生電力)","pop":644663,"pop2020":643077,"popGrowthNet":1586,"popGrowthPct":0.25,"area":23871,"density":27.0,"gdpM":48350,"realGdpGrowth":1.4,"gdpPc":75001,"medIncome":81211,"renewPct":99.85,"farmB":1.0,"yields":{"food":1,"prod":2,"gold":6,"sci":5,"cult":7}},"Wyoming":{"abbr":"WY","zh":"懷俄明州","icon":"🌋","tag":"黃石國家公園・能源淨輸出核心州","pop":588753,"pop2020":576851,"popGrowthNet":11902,"popGrowthPct":2.06,"area":251470,"density":2.3,"gdpM":52622,"realGdpGrowth":0.5,"gdpPc":89379,"medIncome":72415,"renewPct":30.83,"farmB":2.0,"yields":{"food":1,"prod":2,"gold":4,"sci":6,"cult":10}}};
+
+const US_AVG = {
+  pop: 341784857,
+  gdpT: 30.762,
+  gdpPc: 90004,
+  medIncome: 77719,
+  renewPct: 26.0
+};
+
+// Official NPS & Major US Wonders / Landmarks
+const LANDMARKS = [
+  { name: '黃石國家公園 Yellowstone', sub: '全球首座國家公園・超級火山與間歇泉', state: 'Wyoming', lng: -110.547, lat: 44.598, kind: 'wonder', icon: '🌋' },
+  { name: '大峽谷 Grand Canyon', sub: '科羅拉多河雕琢 277 英里奇景', state: 'Arizona', lng: -112.684, lat: 36.173, kind: 'wonder', icon: '🏜️' },
+  { name: '優勝美地 Yosemite', sub: '內華達山脈冰河谷與巨杉林', state: 'California', lng: -119.557, lat: 37.849, kind: 'wonder', icon: '🏔️' },
+  { name: '雷尼爾山 Mt. Rainier', sub: '4,392m 美國本土最大冰川火山', state: 'Washington', lng: -121.704, lat: 46.861, kind: 'wonder', icon: '🗻' },
+  { name: '大沼澤地 Everglades', sub: '亞熱帶濕地生態世界遺產', state: 'Florida', lng: -80.930, lat: 25.320, kind: 'wonder', icon: '🐊' },
+  { name: '洛磯山國家公園', sub: '40.28°N 大陸分水嶺高山群', state: 'Colorado', lng: -105.680, lat: 40.280, kind: 'wonder', icon: '⛰️' },
+  { name: '錫安國家公園 Zion', sub: '猶他州紅岩砂岩峽谷', state: 'Utah', lng: -113.020, lat: 37.200, kind: 'wonder', icon: '🏜️' },
+  { name: '矽谷 Silicon Valley', sub: '全球 AI 與半導體研發核心', state: 'California', lng: -122.050, lat: 37.380, kind: 'tech', icon: '🔬' },
+  { name: '華爾街 Wall Street', sub: '全球金融與資本市場中樞', state: 'New York', lng: -74.010, lat: 40.706, kind: 'finance', icon: '🏦' },
+  { name: '波士頓生技走廊', sub: '哈佛／MIT 科研與生醫樞紐', state: 'Massachusetts', lng: -71.090, lat: 42.360, kind: 'tech', icon: '🎓' },
+  { name: '德州能源與星艦基地', sub: '全美第一發電與綠電總量州', state: 'Texas', lng: -95.370, lat: 29.760, kind: 'energy', icon: '⚡' },
+  { name: '甘迺迪太空中心', sub: '美國航太發射樞紐', state: 'Florida', lng: -80.650, lat: 28.570, kind: 'tech', icon: '🚀' }
+];
+
+// Continental Trade Corridors
+const TRADE_ROUTES = [
+  { color: 'rgba(251, 146, 60, 0.85)', dash: [8, 4], speed: 24, path: ['Massachusetts', 'New York', 'Pennsylvania', 'District of Columbia'] }, // Northeast Corridor
+  { color: 'rgba(250, 204, 21, 0.72)', dash: [7, 5], speed: 20, path: ['New York', 'Ohio', 'Illinois', 'Nebraska', 'Colorado', 'Utah', 'California'] }, // Transcontinental
+  { color: 'rgba(56, 189, 248, 0.65)', dash: [6, 5], speed: 18, path: ['California', 'Arizona', 'Texas', 'Louisiana', 'Georgia', 'Florida'] }, // Sun Belt
+  { color: 'rgba(34, 211, 238, 0.55)', dash: [5, 5], speed: 16, path: ['Washington', 'Oregon', 'California'] }, // Pacific Coast
+  { color: 'rgba(56, 189, 248, 0.45)', dash: [4, 6], speed: 14, path: ['California', 'Hawaii'] }, // Pacific Sea Lane
+  { color: 'rgba(56, 189, 248, 0.45)', dash: [4, 6], speed: 14, path: ['Washington', 'Alaska'] }  // Arctic Sea Lane
+];
+
+const LENSES = [
+  { id: 'terrain',     name: '文明地形', icon: '🗺️', desc: '北美山脈、沙漠、大平原、森林、都會與極地' },
+  { id: 'gdp',         name: '州級 GDP', icon: '💵', desc: 'BEA 2025 名目 GDP（加州 $4.25T 居冠）' },
+  { id: 'gdp_pc',      name: '人均 GDP', icon: '💎', desc: 'BEA 2025 人均名目 GDP（DC / NY / MA / WA）' },
+  { id: 'density',     name: '人口密度', icon: '👥', desc: '2025 Census 人口密度（人/km²）' },
+  { id: 'growth',      name: '人口成長', icon: '📈', desc: '2020→2025 人口成長率（陽光帶磁吸效應）' },
+  { id: 'income',      name: '家戶所得', icon: '💰', desc: 'Census ACS 各州家戶所得中位數（$）' },
+  { id: 'energy',      name: '再生能源', icon: '⚡', desc: 'EIA 2025 各州綠電發電占比（%）' },
+  { id: 'agriculture', name: '農業糧倉', icon: '🌾', desc: 'USDA ERS 2025 各州農業總收入（$B）' }
+];
+
+const TERRAIN_INFO = {
+  mountain: { name: '高山峻嶺（洛磯／內華達山脈）', fill: '#64748b', elev: '2,000m – 4,400m' },
+  forest:   { name: '溫帶森林（西北／阿帕拉契／新英格蘭）', fill: '#1e5631', elev: '森林林業帶' },
+  desert:   { name: '西南荒漠（莫哈韋／索諾蘭／紅岩）', fill: '#b45309', elev: '乾燥高原盆地' },
+  plains:   { name: '大平原農田（玉米帶與小麥糧倉）', fill: '#857526', elev: '肥沃農業帶' },
+  grassland:{ name: '東部草原與丘陵', fill: '#3f7d45', elev: '溫帶草原丘陵' },
+  urban:    { name: '超級都會圈（大城市核心）', fill: '#9a5b32', elev: '高密度都會區' },
+  tundra:   { name: '極地苔原與冰川（阿拉斯加）', fill: '#475569', elev: '極地冰原帶' },
+  island:   { name: '太平洋火山群島（夏威夷）', fill: '#0f766e', elev: '熱帶海洋火山島' }
+};
+
+const state = {
+  lens: 'terrain',
+  selectedState: null,
+  selectedHexId: null,
+  hoverHexId: null,
+  showBorders: true,
+  showCities: true,
+  showRoutes: true,
+  showLandmarks: true,
+  muted: false,
+  sortKey: 'gdpM',
+  sortAsc: false,
+  camera: { x: 0, y: 0, scale: 1 },
+  animTime: 0
+};
+
+// Web Audio Synthesizer
+let audioCtx = null;
+function playTone(freq, dur = 0.08, type = 'sine', vol = 0.055) {
+  if (state.muted) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+function playSelectSound() { playTone(523.25, 0.09, 'triangle', 0.055); setTimeout(() => playTone(659.25, 0.12, 'triangle', 0.045), 55); }
+function playLensSound()   { playTone(440, 0.07, 'sine', 0.045); setTimeout(() => playTone(587.33, 0.09, 'sine', 0.04), 45); }
+
+// Projection & Inset Geometry
+const canvas = document.getElementById('mapCanvas');
+const ctx = canvas.getContext('2d');
+
+const WORLD_CENTER_LNG = -96.5;
+const WORLD_CENTER_LAT = 38.2;
+const WORLD_SCALE = 17.5;
+const COS_LAT = HEX_GRID.cosLat;
+const HEX_R_WORLD = HEX_GRID.R * WORLD_SCALE;
+
+// Inset boxes in bottom-left Pacific Ocean area
+const INSET_CONFIG = {
+  1: { // Alaska
+    title: '阿拉斯加 ALASKA (AK)',
+    cx: -355, cy: 195, w: 185, h: 136,
+    refLng: -151.0, refLat: 64.5, scale: 5.8, hexR: 1.45 * 5.8
+  },
+  2: { // Hawaii
+    title: '夏威夷 HAWAII (HI)',
+    cx: -175, cy: 205, w: 145, h: 92,
+    refLng: -157.5, refLat: 20.6, scale: 18.0, hexR: 0.36 * 18.0
+  }
+};
+
+function projectHex(h) {
+  if (h.inset === 0) {
+    return {
+      x: (h.lng - WORLD_CENTER_LNG) * COS_LAT * WORLD_SCALE,
+      y: -(h.lat - WORLD_CENTER_LAT) * WORLD_SCALE,
+      r: HEX_R_WORLD
+    };
+  }
+  const cfg = INSET_CONFIG[h.inset];
+  const cosI = Math.cos(cfg.refLat * Math.PI / 180);
+  return {
+    x: cfg.cx + (h.lng - cfg.refLng) * cosI * cfg.scale,
+    y: cfg.cy - (h.lat - cfg.refLat) * cfg.scale,
+    r: cfg.hexR
+  };
+}
+
+function projectCoord(lng, lat) {
+  return {
+    x: (lng - WORLD_CENTER_LNG) * COS_LAT * WORLD_SCALE,
+    y: -(lat - WORLD_CENTER_LAT) * WORLD_SCALE
+  };
+}
+
+const hexLookup = new Map();
+const hexes = HEX_GRID.hexes.map(h => {
+  const pos = projectHex(h);
+  const obj = { ...h, wx: pos.x, wy: pos.y, wr: pos.r };
+  hexLookup.set(`${h.inset}:${h.q}:${h.r}`, obj);
+  return obj;
+});
+
+const HEX_ANGLES = [-30, 30, 90, 150, 210, 270].map(a => a * Math.PI / 180);
+
+function getNeighbor(h, edgeIdx) {
+  const odd = h.r % 2 === 1;
+  const dirsEven = [[1,0], [0,1], [-1,1], [-1,0], [-1,-1], [0,-1]];
+  const dirsOdd  = [[1,0], [1,1], [0,1],  [-1,0], [0,-1],  [1,-1]];
+  const [dq, dr] = (odd ? dirsOdd : dirsEven)[edgeIdx];
+  return hexLookup.get(`${h.inset}:${h.q + dq}:${h.r + dr}`);
+}
+
+hexes.forEach(h => {
+  h.diffEdges = [];
+  h.isCoast = false;
+  for (let i = 0; i < 6; i++) {
+    const nb = getNeighbor(h, i);
+    if (!nb) { h.isCoast = true; h.diffEdges.push({ edge: i, coast: true }); }
+    else if (nb.s !== h.s) { h.diffEdges.push({ edge: i, coast: false }); }
+  }
+});
+
+function lerpColor(c1, c2, t) {
+  t = Math.max(0, Math.min(1, t));
+  const r1 = parseInt(c1.slice(1,3), 16), g1 = parseInt(c1.slice(3,5), 16), b1 = parseInt(c1.slice(5,7), 16);
+  const r2 = parseInt(c2.slice(1,3), 16), g2 = parseInt(c2.slice(3,5), 16), b2 = parseInt(c2.slice(5,7), 16);
+  return `rgb(${Math.round(r1+(r2-r1)*t)},${Math.round(g1+(g2-g1)*t)},${Math.round(b1+(b2-b1)*t)})`;
+}
+
+function getHexFillColor(h) {
+  const sd = STATE_DATA[h.s];
+  if (!sd) return '#334155';
+  switch (state.lens) {
+    case 'terrain':
+      return TERRAIN_INFO[h.t]?.fill || '#3f7d45';
+    case 'gdp': {
+      const v = Math.log10(Math.max(45000, sd.gdpM));
+      const t = (v - 4.65) / (6.65 - 4.65);
+      if (t < 0.5) return lerpColor('#1e293b', '#0ea5e9', t * 2);
+      return lerpColor('#0ea5e9', '#facc15', (t - 0.5) * 2);
+    }
+    case 'gdp_pc': {
+      const t = (sd.gdpPc - 55000) / (125000 - 55000);
+      if (t < 0.5) return lerpColor('#1e293b', '#8b5cf6', t * 2);
+      return lerpColor('#8b5cf6', '#fde047', (t - 0.5) * 2);
+    }
+    case 'density': {
+      const v = Math.log10(Math.max(1, sd.density));
+      const t = v / 3.0;
+      if (t < 0.5) return lerpColor('#1e3a5f', '#f59e0b', t * 2);
+      return lerpColor('#f59e0b', '#dc2626', (t - 0.5) * 2);
+    }
+    case 'growth': {
+      if (sd.popGrowthPct >= 0) {
+        const t = Math.min(1, sd.popGrowthPct / 10.0);
+        return lerpColor('#1e3a5f', '#34d399', t);
+      } else {
+        const t = Math.min(1, Math.abs(sd.popGrowthPct) / 2.5);
+        return lerpColor('#475569', '#e11d48', t);
+      }
+    }
+    case 'income': {
+      const t = (sd.medIncome - 54000) / (105000 - 54000);
+      if (t < 0.5) return lerpColor('#1e293b', '#10b981', t * 2);
+      return lerpColor('#10b981', '#facc15', (t - 0.5) * 2);
+    }
+    case 'energy': {
+      const t = Math.min(1, sd.renewPct / 80.0);
+      if (t < 0.5) return lerpColor('#1e293b', '#06b6d4', t * 2);
+      return lerpColor('#06b6d4', '#4ade80', (t - 0.5) * 2);
+    }
+    case 'agriculture': {
+      const t = Math.min(1, Math.sqrt(sd.farmB / 65.0));
+      return lerpColor('#1e293b', '#22c55e', t);
+    }
+    default: return '#3f7d45';
+  }
+}
+
+let viewW = 1200, viewH = 800, dpr = 1;
+function resizeCanvas() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  viewW = window.innerWidth;
+  viewH = window.innerHeight;
+  canvas.width = Math.floor(viewW * dpr);
+  canvas.height = Math.floor(viewH * dpr);
+  canvas.style.width = viewW + 'px';
+  canvas.style.height = viewH + 'px';
+  if (state.camera.x === 0 && state.camera.y === 0) resetCamera(false);
+}
+
+function resetCamera(animate = true) {
+  const fitScale = Math.min((viewW - 220) / 880, (viewH - 110) / 560);
+  state.camera.scale = Math.max(0.55, Math.min(1.45, fitScale));
+  state.camera.x = viewW * 0.53;
+  state.camera.y = viewH * 0.50;
+  if (animate) playTone(392, 0.06, 'sine', 0.04);
+}
+
+function screenToWorld(sx, sy) {
+  return { x: (sx - state.camera.x) / state.camera.scale, y: (sy - state.camera.y) / state.camera.scale };
+}
+
+function drawHexPath(x, y, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const px = x + r * Math.cos(HEX_ANGLES[i]);
+    const py = y + r * Math.sin(HEX_ANGLES[i]);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+function drawTerrainDetail(h) {
+  const { wx: x, wy: y, wr: r, t } = h;
+  if (r * state.camera.scale < 5.5) return;
+  ctx.save();
+  if (t === 'mountain') {
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.moveTo(x, y - r * 0.55); ctx.lineTo(x + r * 0.52, y + r * 0.35); ctx.lineTo(x - r * 0.52, y + r * 0.35);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f1f5f9';
+    ctx.beginPath();
+    ctx.moveTo(x, y - r * 0.55); ctx.lineTo(x + r * 0.21, y - r * 0.16); ctx.lineTo(x, y - r * 0.06); ctx.lineTo(x - r * 0.21, y - r * 0.16);
+    ctx.closePath(); ctx.fill();
+  } else if (t === 'forest') {
+    ctx.fillStyle = 'rgba(20, 83, 45, 0.85)';
+    for (const [ox, oy] of [[-0.25, 0.1], [0.25, 0.12], [0, -0.22]]) {
+      ctx.beginPath(); ctx.arc(x + r * ox, y + r * oy, r * 0.23, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (t === 'desert') {
+    ctx.strokeStyle = 'rgba(253, 186, 116, 0.45)';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.arc(x, y + r * 0.2, r * 0.36, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+  } else if (t === 'urban') {
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.55)';
+    ctx.fillRect(x - r * 0.28, y - r * 0.25, r * 0.22, r * 0.45);
+    ctx.fillRect(x + r * 0.04, y - r * 0.1, r * 0.24, r * 0.3);
+  } else if (t === 'plains') {
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.24)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(x - r * 0.36, y - r * 0.1); ctx.lineTo(x + r * 0.36, y - r * 0.1);
+    ctx.moveTo(x - r * 0.30, y + r * 0.15); ctx.lineTo(x + r * 0.30, y + r * 0.15);
+    ctx.stroke();
+  } else if (t === 'tundra') {
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.35)';
+    ctx.beginPath(); ctx.arc(x, y, r * 0.22, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function render(ts) {
+  state.animTime = ts * 0.001;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // Ocean Gradient
+  const grad = ctx.createRadialGradient(viewW * 0.5, viewH * 0.5, 50, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.78);
+  grad.addColorStop(0, '#0f2544');
+  grad.addColorStop(0.6, '#0a1930');
+  grad.addColorStop(1, '#050c18');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, viewW, viewH);
+
+  ctx.save();
+  ctx.translate(state.camera.x, state.camera.y);
+  ctx.scale(state.camera.scale, state.camera.scale);
+
+  // Cartographic Grid Lines
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+  ctx.lineWidth = 1 / state.camera.scale;
+  for (let lng = -130; lng <= -65; lng += 5) {
+    const p1 = projectCoord(lng, 22), p2 = projectCoord(lng, 52);
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+  }
+  for (let lat = 25; lat <= 50; lat += 5) {
+    const p1 = projectCoord(-130, lat), p2 = projectCoord(-65, lat);
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+  }
+
+  // Ocean Labels
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+  ctx.font = '700 15px Inter, "Noto Sans TC", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('PACIFIC OCEAN', -460, 10);
+  ctx.fillText('ATLANTIC OCEAN', 450, 15);
+  ctx.fillText('GULF OF MEXICO', 55, 225);
+
+  // Inset Frames (Alaska & Hawaii)
+  Object.values(INSET_CONFIG).forEach(cfg => {
+    const x0 = cfg.cx - cfg.w / 2, y0 = cfg.cy - cfg.h / 2;
+    ctx.fillStyle = 'rgba(10, 25, 48, 0.80)';
+    ctx.strokeStyle = 'rgba(234, 179, 8, 0.45)';
+    ctx.lineWidth = 1.4 / state.camera.scale;
+    ctx.setLineDash([5, 4]);
+    ctx.fillRect(x0, y0, cfg.w, cfg.h);
+    ctx.strokeRect(x0, y0, cfg.w, cfg.h);
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.88)';
+    ctx.font = '700 9.5px Inter, "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(cfg.title, x0 + 6, y0 + 13);
+  });
+
+  // Coastal Glow
+  ctx.save();
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.10)';
+  for (let i = 0; i < hexes.length; i++) {
+    const h = hexes[i];
+    if (h.isCoast) { drawHexPath(h.wx, h.wy, h.wr * 1.42); ctx.fill(); }
+  }
+  ctx.restore();
+
+  // Land Hexes
+  for (let i = 0; i < hexes.length; i++) {
+    const h = hexes[i];
+    const isSelState = state.selectedState && h.s === state.selectedState;
+    const isHover = state.hoverHexId === h.id;
+    const isSelHex = state.selectedHexId === h.id;
+
+    drawHexPath(h.wx, h.wy, h.wr * 0.99);
+    ctx.fillStyle = getHexFillColor(h);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.38)';
+    ctx.lineWidth = 0.7 / state.camera.scale;
+    ctx.stroke();
+
+    if (state.lens === 'terrain') drawTerrainDetail(h);
+
+    if (isSelState) {
+      drawHexPath(h.wx, h.wy, h.wr * 0.98);
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.17)';
+      ctx.fill();
+    }
+    if (isHover || isSelHex) {
+      drawHexPath(h.wx, h.wy, h.wr * 0.96);
+      ctx.strokeStyle = isSelHex ? '#fde047' : 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = (isSelHex ? 2.4 : 1.5) / state.camera.scale;
+      ctx.stroke();
+    }
+  }
+
+  // State Borders
+  if (state.showBorders) {
+    ctx.lineCap = 'round';
+    for (let i = 0; i < hexes.length; i++) {
+      const h = hexes[i];
+      const isSel = state.selectedState && h.s === state.selectedState;
+      for (let j = 0; j < h.diffEdges.length; j++) {
+        const { edge, coast } = h.diffEdges[j];
+        const a1 = HEX_ANGLES[edge], a2 = HEX_ANGLES[(edge + 1) % 6];
+        ctx.beginPath();
+        ctx.moveTo(h.wx + h.wr * Math.cos(a1), h.wy + h.wr * Math.sin(a1));
+        ctx.lineTo(h.wx + h.wr * Math.cos(a2), h.wy + h.wr * Math.sin(a2));
+        if (isSel) { ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.4 / state.camera.scale; }
+        else if (coast) { ctx.strokeStyle = 'rgba(186, 230, 253, 0.52)'; ctx.lineWidth = 1.2 / state.camera.scale; }
+        else { ctx.strokeStyle = 'rgba(251, 191, 36, 0.36)'; ctx.lineWidth = 0.95 / state.camera.scale; }
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Trade Corridors
+  if (state.showRoutes) {
+    TRADE_ROUTES.forEach(tr => {
+      ctx.save();
+      ctx.strokeStyle = tr.color;
+      ctx.lineWidth = 2.0 / state.camera.scale;
+      ctx.setLineDash(tr.dash);
+      ctx.lineDashOffset = -state.animTime * tr.speed;
+      ctx.beginPath();
+      tr.path.forEach((sname, idx) => {
+        const h = hexes[HEX_GRID.stateHex[sname]];
+        if (!h) return;
+        if (idx === 0) ctx.moveTo(h.wx, h.wy); else ctx.lineTo(h.wx, h.wy);
+      });
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  // Wonders & Landmarks
+  if (state.showLandmarks) {
+    const pulse = 0.5 + 0.5 * Math.sin(state.animTime * 3.0);
+    LANDMARKS.forEach(lm => {
+      const p = projectCoord(lm.lng, lm.lat);
+      const highlight =
+        (state.lens === 'energy' && lm.kind === 'energy') ||
+        (state.lens === 'gdp' && (lm.kind === 'tech' || lm.kind === 'finance')) ||
+        (state.lens === 'terrain' && lm.kind === 'wonder');
+      const rad = (highlight ? 10.5 : 8.0) / Math.sqrt(state.camera.scale);
+      ctx.save();
+      if (highlight) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rad * (1.35 + pulse * 0.4), 0, Math.PI * 2);
+        ctx.fillStyle = lm.kind === 'tech' ? 'rgba(6, 182, 212, 0.25)' :
+                        lm.kind === 'energy' ? 'rgba(234, 179, 8, 0.28)' : 'rgba(139, 92, 246, 0.24)';
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.fill();
+      ctx.strokeStyle = lm.kind === 'tech' ? '#22d3ee' : lm.kind === 'energy' ? '#facc15' : lm.kind === 'finance' ? '#f59e0b' : '#c084fc';
+      ctx.lineWidth = 1.4 / Math.sqrt(state.camera.scale);
+      ctx.stroke();
+      ctx.font = `${Math.round(rad * 1.2)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lm.icon, p.x, p.y + 0.5);
+      ctx.restore();
+    });
+  }
+
+  // State City Banners
+  if (state.showCities) {
+    const majorStates = new Set([
+      'California', 'Texas', 'Florida', 'New York', 'Illinois', 'Washington', 'Colorado',
+      'Arizona', 'Georgia', 'North Carolina', 'Michigan', 'Minnesota', 'Montana',
+      'Massachusetts', 'Virginia', 'Iowa', 'Nevada', 'Alaska', 'Hawaii', 'Pennsylvania', 'Ohio', 'Louisiana'
+    ]);
+    Object.entries(HEX_GRID.stateHex).forEach(([sname, hid]) => {
+      if (state.camera.scale < 1.35 && !majorStates.has(sname) && state.selectedState !== sname) return;
+      const h = hexes[hid];
+      const sd = STATE_DATA[sname];
+      if (!h || !sd) return;
+
+      const isSel = state.selectedState === sname;
+      const popTier = Math.max(1, Math.round(sd.pop / 2000000));
+      const invS = 1 / Math.sqrt(state.camera.scale);
+      const bx = h.wx, by = h.wy;
+
+      ctx.save();
+      ctx.font = `700 ${9.5 * invS}px "Noto Sans TC", Inter, sans-serif`;
+      const label = state.camera.scale > 1.25 ? `${sd.zh} ${sd.abbr}` : sd.abbr;
+      const textW = ctx.measureText(label).width;
+      const pillW = textW + 24 * invS;
+      const pillH = 16 * invS;
+
+      ctx.fillStyle = isSel ? 'rgba(234, 179, 8, 0.95)' : 'rgba(11, 23, 41, 0.88)';
+      ctx.strokeStyle = isSel ? '#fef08a' : 'rgba(234, 179, 8, 0.55)';
+      ctx.lineWidth = (isSel ? 1.8 : 1.1) * invS;
+      roundRect(ctx, bx - pillW / 2, by - pillH / 2, pillW, pillH, 8 * invS);
+      ctx.fill(); ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(bx - pillW / 2 + 8 * invS, by, 6 * invS, 0, Math.PI * 2);
+      ctx.fillStyle = isSel ? '#0f172a' : '#38bdf8';
+      ctx.fill();
+      ctx.fillStyle = isSel ? '#fde047' : '#0f172a';
+      ctx.font = `800 ${7.5 * invS}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(popTier, bx - pillW / 2 + 8 * invS, by + 0.5 * invS);
+
+      ctx.fillStyle = isSel ? '#0f172a' : '#f8fafc';
+      ctx.font = `700 ${9.2 * invS}px "Noto Sans TC", Inter, sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.fillText(label, bx - pillW / 2 + 17 * invS, by + 0.5 * invS);
+      ctx.restore();
+    });
+  }
+
+  ctx.restore();
+  requestAnimationFrame(render);
+}
+
+// Interaction
+function findHexAtScreen(sx, sy) {
+  const w = screenToWorld(sx, sy);
+  let best = null, bestD = Infinity;
+  for (let i = 0; i < hexes.length; i++) {
+    const h = hexes[i];
+    const d = Math.hypot(w.x - h.wx, w.y - h.wy);
+    if (d < h.wr * 0.98 && d < bestD) { bestD = d; best = h; }
+  }
+  return best;
+}
+
+let isDragging = false, dragMoved = false, dragStartX = 0, dragStartY = 0, camStartX = 0, camStartY = 0;
+canvas.addEventListener('pointerdown', e => {
+  isDragging = true; dragMoved = false;
+  dragStartX = e.clientX; dragStartY = e.clientY;
+  camStartX = state.camera.x; camStartY = state.camera.y;
+  canvas.classList.add('dragging');
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (isDragging) {
+    const dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
+    if (Math.hypot(dx, dy) > 4) dragMoved = true;
+    state.camera.x = camStartX + dx; state.camera.y = camStartY + dy;
+    hideTooltip();
+    return;
+  }
+  const h = findHexAtScreen(e.clientX, e.clientY);
+  state.hoverHexId = h ? h.id : null;
+  if (h) showTooltip(h, e.clientX, e.clientY); else hideTooltip();
+});
+canvas.addEventListener('pointerup', e => {
+  canvas.classList.remove('dragging');
+  if (isDragging && !dragMoved) {
+    const h = findHexAtScreen(e.clientX, e.clientY);
+    if (h) selectState(h.s, h.id);
+  }
+  isDragging = false;
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.15 : 0.87);
+}, { passive: false });
+
+function zoomAt(sx, sy, factor) {
+  const newScale = Math.max(0.45, Math.min(4.0, state.camera.scale * factor));
+  const wx = (sx - state.camera.x) / state.camera.scale;
+  const wy = (sy - state.camera.y) / state.camera.scale;
+  state.camera.scale = newScale;
+  state.camera.x = sx - wx * newScale;
+  state.camera.y = sy - wy * newScale;
+}
+
+const tooltipEl = document.getElementById('hoverTooltip');
+function showTooltip(h, sx, sy) {
+  const sd = STATE_DATA[h.s];
+  const ti = TERRAIN_INFO[h.t];
+  let lensLine = '';
+  if (state.lens === 'gdp') lensLine = `<div class="text-amber-300 font-semibold mt-0.5">2025 GDP：$${(sd.gdpM/1000).toFixed(1)}B</div>`;
+  else if (state.lens === 'gdp_pc') lensLine = `<div class="text-purple-300 font-semibold mt-0.5">人均 GDP：$${sd.gdpPc.toLocaleString()}</div>`;
+  else if (state.lens === 'density') lensLine = `<div class="text-cyan-300 font-semibold mt-0.5">人口密度：${sd.density.toLocaleString()} 人/km²</div>`;
+  else if (state.lens === 'growth') lensLine = `<div class="${sd.popGrowthPct>=0?'text-emerald-300':'text-rose-300'} font-semibold mt-0.5">5年成長：${sd.popGrowthPct>=0?'+':''}${sd.popGrowthPct}%</div>`;
+  else if (state.lens === 'income') lensLine = `<div class="text-emerald-300 font-semibold mt-0.5">所得中位數：$${sd.medIncome.toLocaleString()}</div>`;
+  else if (state.lens === 'energy') lensLine = `<div class="text-cyan-300 font-semibold mt-0.5">再生電力占比：${sd.renewPct.toFixed(1)}%</div>`;
+  else if (state.lens === 'agriculture') lensLine = `<div class="text-lime-300 font-semibold mt-0.5">農業總收入：$${sd.farmB.toFixed(1)}B</div>`;
+
+  tooltipEl.innerHTML = `
+    <div class="font-bold text-amber-300 flex items-center gap-1.5">${sd.icon} ${sd.zh} ${h.s} <span class="text-[10px] text-slate-400">(${sd.abbr})</span></div>
+    <div class="text-[11px] text-slate-300 mt-0.5">${ti.name}</div>
+    ${lensLine}
+    <div class="text-[10px] text-slate-400 mt-1">點擊檢視詳情 · ${h.lat.toFixed(1)}°N, ${Math.abs(h.lng).toFixed(1)}°W</div>
+  `;
+  tooltipEl.classList.remove('hidden');
+  tooltipEl.style.left = Math.min(viewW - 250, sx + 16) + 'px';
+  tooltipEl.style.top = Math.min(viewH - 110, sy + 16) + 'px';
+}
+function hideTooltip() { tooltipEl.classList.add('hidden'); }
+
+// Inspector Drawer
+let stateChart = null;
+const inspectorEl = document.getElementById('inspectorPanel');
+function selectState(sname, hexId = null, centerMap = false) {
+  const sd = STATE_DATA[sname];
+  if (!sd) return;
+  state.selectedState = sname;
+  state.selectedHexId = hexId !== null ? hexId : HEX_GRID.stateHex[sname];
+  playSelectSound();
+
+  if (centerMap) {
+    const h = hexes[state.selectedHexId];
+    if (h) {
+      state.camera.scale = Math.max(state.camera.scale, 1.35);
+      state.camera.x = viewW * 0.44 - h.wx * state.camera.scale;
+      state.camera.y = viewH * 0.52 - h.wy * state.camera.scale;
+    }
+  }
+
+  document.getElementById('inspBadge').textContent = sd.icon;
+  document.getElementById('inspName').textContent = `${sd.zh} ${sname}`;
+  document.getElementById('inspAbbr').textContent = sd.abbr;
+  document.getElementById('inspSubtitle').textContent = sd.tag;
+
+  const yieldMeta = [
+    { key: 'food', icon: '🌾', label: '糧食', color: 'text-emerald-300' },
+    { key: 'prod', icon: '⚙️', label: '生產', color: 'text-orange-300' },
+    { key: 'gold', icon: '💰', label: '金幣', color: 'text-amber-300' },
+    { key: 'sci',  icon: '🔬', label: '科技', color: 'text-cyan-300' },
+    { key: 'cult', icon: '🎭', label: '文化', color: 'text-purple-300' }
+  ];
+  document.getElementById('inspYields').innerHTML = yieldMeta.map(m => `
+    <div class="bg-slate-900/80 border border-slate-700/60 rounded-lg py-1.5 px-1">
+      <div class="text-sm">${m.icon}</div>
+      <div class="text-xs font-extrabold ${m.color}">${sd.yields[m.key]}</div>
+      <div class="text-[9px] text-slate-400">${m.label}</div>
+    </div>
+  `).join('');
+
+  const gdpStr = sd.gdpM >= 1000000 ? `$${(sd.gdpM/1000000).toFixed(2)} 兆` : `$${(sd.gdpM/1000).toFixed(1)}B`;
+  document.getElementById('kpiGdp').textContent = gdpStr;
+  document.getElementById('kpiGdpPc').textContent = `人均 $${sd.gdpPc.toLocaleString()} (實質 +${sd.realGdpGrowth}%)`;
+  document.getElementById('kpiPop').textContent = sd.pop.toLocaleString() + ' 人';
+  const gEl = document.getElementById('kpiGrowth');
+  gEl.textContent = `2020→25：${sd.popGrowthPct>=0?'+':''}${sd.popGrowthPct}% (${sd.popGrowthNet>=0?'+':''}${(sd.popGrowthNet/1000).toFixed(1)}K)`;
+  gEl.className = `text-[10px] mt-0.5 font-semibold ${sd.popGrowthPct>=0?'text-emerald-400':'text-rose-400'}`;
+
+  document.getElementById('kpiIncome').textContent = `$${sd.medIncome.toLocaleString()}`;
+  document.getElementById('kpiDensity').textContent = `密度 ${sd.density.toLocaleString()} 人/km² · 面積 ${(sd.area/1000).toFixed(1)}K km²`;
+  document.getElementById('kpiRenew').textContent = `綠電 ${sd.renewPct.toFixed(1)}%`;
+  document.getElementById('kpiFarm').textContent = `2025 農業總收 $${sd.farmB.toFixed(1)}B`;
+
+  // State Highlights + matching Landmarks
+  const localLms = LANDMARKS.filter(l => l.state === sname);
+  const hlItems = [
+    { icon: sd.icon, title: `${sd.zh}核心定位`, desc: `${sd.tag}；2025 名目 GDP 佔全美 ${((sd.gdpM / 30762099)*100).toFixed(2)}%。` },
+    ...localLms.map(l => ({ icon: l.icon, title: l.name, desc: l.sub }))
+  ];
+  document.getElementById('inspHighlights').innerHTML = hlItems.map(item => `
+    <div class="bg-slate-900/75 border border-slate-700/60 rounded-lg p-2.5 flex items-start gap-2">
+      <span class="text-base shrink-0 mt-0.5">${item.icon}</span>
+      <div>
+        <div class="font-bold text-slate-100">${item.title}</div>
+        <div class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">${item.desc}</div>
+      </div>
+    </div>
+  `).join('');
+
+  const h = hexes[state.selectedHexId];
+  if (h) {
+    const ti = TERRAIN_INFO[h.t];
+    document.getElementById('inspHexDetail').innerHTML = `
+      <div class="flex items-center justify-between">
+        <span class="font-semibold text-amber-200">${ti.name}</span>
+        <span class="text-[10px] text-slate-400">${ti.elev}</span>
+      </div>
+      <div class="text-[11px] text-slate-400 mt-1">六角格：(${h.q}, ${h.r}) · 座標：${h.lat.toFixed(2)}°N, ${Math.abs(h.lng).toFixed(2)}°W</div>
+    `;
+  }
+
+  // Chart.js Comparison
+  const gdpPcIdx = Math.min(250, Math.round((sd.gdpPc / US_AVG.gdpPc) * 100));
+  const incIdx = Math.round((sd.medIncome / US_AVG.medIncome) * 100);
+  const renewIdx = Math.min(250, Math.round((sd.renewPct / US_AVG.renewPct) * 100));
+
+  const chartCtx = document.getElementById('stateChart').getContext('2d');
+  if (stateChart) stateChart.destroy();
+  stateChart = new Chart(chartCtx, {
+    type: 'bar',
+    data: {
+      labels: ['人均 GDP 指數', '家戶所得指數', '綠電占比指數'],
+      datasets: [{
+        label: sd.zh,
+        data: [gdpPcIdx, incIdx, renewIdx],
+        backgroundColor: ['rgba(250, 204, 21, 0.78)', 'rgba(52, 211, 153, 0.78)', 'rgba(56, 189, 248, 0.78)'],
+        borderRadius: 5,
+        barThickness: 16
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => `${c.raw}（美國平均 = 100）` } }
+      },
+      scales: {
+        x: { beginAtZero: true, suggestedMax: 150, grid: { color: 'rgba(148,163,184,0.12)' }, ticks: { color: '#94a3b8', font: { size: 10 } } },
+        y: { grid: { display: false }, ticks: { color: '#e2e8f0', font: { size: 10 } } }
+      }
+    }
+  });
+
+  inspectorEl.classList.remove('translate-x-[115%]');
+  inspectorEl.classList.add('translate-x-0');
+}
+
+document.getElementById('btnCloseInspector').addEventListener('click', () => {
+  inspectorEl.classList.add('translate-x-[115%]');
+  inspectorEl.classList.remove('translate-x-0');
+  state.selectedState = null; state.selectedHexId = null;
+});
+
+function renderLenses() {
+  const container = document.getElementById('lensContainer');
+  container.innerHTML = LENSES.map(l => `
+    <button data-lens="${l.id}" class="lens-btn ${state.lens === l.id ? 'active' : 'bg-slate-900/60 text-slate-300'} w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-2">
+      <span>${l.icon}</span><span class="truncate">${l.name}</span>
+    </button>
+  `).join('');
+  container.querySelectorAll('button[data-lens]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.lens = btn.dataset.lens;
+      playLensSound();
+      renderLenses();
+      updateLegend();
+    });
+  });
+}
+
+function updateLegend() {
+  const active = LENSES.find(l => l.id === state.lens);
+  document.getElementById('legendTitle').textContent = `${active.icon} ${active.name} — ${active.desc}`;
+  const legends = {
+    terrain: [['#64748b','高山'], ['#1e5631','森林'], ['#b45309','沙漠'], ['#857526','大平原農田'], ['#9a5b32','超級都會'], ['#475569','極地苔原'], ['#0f766e','火山群島']],
+    gdp: [['#1e293b','$50B'], ['#0ea5e9','$500B'], ['#facc15','$4.25兆 (CA)']],
+    gdp_pc: [['#1e293b','$56K'], ['#8b5cf6','$90K (平均)'], ['#fde047','$120K+ (NY/MA/DC)']],
+    density: [['#1e3a5f','< 10 人/km²'], ['#f59e0b','~80 人/km²'], ['#dc2626','> 400 人/km²']],
+    growth: [['#34d399','高速成長 (+10% ID/TX/FL)'], ['#1e3a5f','溫和成長'], ['#e11d48','人口外流']],
+    income: [['#1e293b','$54K'], ['#10b981','$78K (中位數)'], ['#facc15','$100K+ (DC/MA/NJ)']],
+    energy: [['#1e293b','< 15%'], ['#06b6d4','~40%'], ['#4ade80','> 75% (VT/SD/WA)']],
+    agriculture: [['#1e293b','< $5B'], ['#15803d','$20B'], ['#22c55e','$40B–$72B (CA/IA/TX/NE)']]
+  };
+  document.getElementById('legendItems').innerHTML = (legends[state.lens] || []).map(([col, txt]) => `
+    <span class="inline-flex items-center gap-1">
+      <span class="w-2.5 h-2.5 rounded-sm inline-block border border-white/20" style="background:${col}"></span>
+      <span>${txt}</span>
+    </span>
+  `).join('');
+}
+
+document.getElementById('chkBorders').addEventListener('change', e => { state.showBorders = e.target.checked; playTone(480, 0.04); });
+document.getElementById('chkCities').addEventListener('change', e => { state.showCities = e.target.checked; playTone(480, 0.04); });
+document.getElementById('chkRoutes').addEventListener('change', e => { state.showRoutes = e.target.checked; playTone(480, 0.04); });
+document.getElementById('chkLandmarks').addEventListener('change', e => { state.showLandmarks = e.target.checked; playTone(480, 0.04); });
+document.getElementById('btnZoomIn').addEventListener('click', () => zoomAt(viewW / 2, viewH / 2, 1.25));
+document.getElementById('btnZoomOut').addEventListener('click', () => zoomAt(viewW / 2, viewH / 2, 0.8));
+document.getElementById('btnResetView').addEventListener('click', () => resetCamera(true));
+document.getElementById('btnToggleDock').addEventListener('click', () => {
+  const body = document.getElementById('dockBody');
+  body.classList.toggle('hidden'); body.classList.toggle('flex');
+});
+document.getElementById('btnMute').addEventListener('click', () => {
+  state.muted = !state.muted;
+  document.getElementById('muteIcon').setAttribute('data-lucide', state.muted ? 'volume-x' : 'volume-2');
+  lucide.createIcons();
+  if (!state.muted) playTone(523, 0.06);
+});
+
+// Search
+const searchInput = document.getElementById('searchInput');
+const searchResults = document.getElementById('searchResults');
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim().toLowerCase();
+  if (!q) { searchResults.classList.add('hidden'); return; }
+  const matches = [];
+  Object.entries(STATE_DATA).forEach(([name, sd]) => {
+    if (name.toLowerCase().includes(q) || sd.zh.includes(q) || sd.abbr.toLowerCase() === q || sd.tag.includes(q)) {
+      matches.push({ label: `${sd.icon} ${sd.zh} ${name} (${sd.abbr})`, sub: sd.tag, state: name });
+    }
+  });
+  LANDMARKS.forEach(lm => {
+    if (lm.name.toLowerCase().includes(q) || lm.sub.includes(q)) {
+      matches.push({ label: `${lm.icon} ${lm.name}`, sub: lm.sub, state: lm.state });
+    }
+  });
+  if (matches.length === 0) {
+    searchResults.innerHTML = `<div class="p-2.5 text-xs text-slate-400">找不到符合的州或地標</div>`;
+  } else {
+    searchResults.innerHTML = matches.slice(0, 8).map(m => `
+      <button data-state="${m.state}" class="w-full text-left px-3 py-2 hover:bg-amber-500/20 border-b border-slate-800/70 last:border-0 transition">
+        <div class="text-xs font-bold text-amber-200">${m.label}</div>
+        <div class="text-[10px] text-slate-400 truncate">${m.sub}</div>
+      </button>
+    `).join('');
+    searchResults.querySelectorAll('button[data-state]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectState(btn.dataset.state, null, true);
+        searchResults.classList.add('hidden'); searchInput.value = '';
+      });
+    });
+  }
+  searchResults.classList.remove('hidden');
+});
+document.addEventListener('click', e => {
+  if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) searchResults.classList.add('hidden');
+});
+
+// Leaderboard Modal
+const lbModal = document.getElementById('leaderboardModal');
+function renderLeaderboard() {
+  const rows = Object.entries(STATE_DATA).map(([name, sd]) => ({ name, ...sd }));
+  rows.sort((a, b) => {
+    const va = a[state.sortKey], vb = b[state.sortKey];
+    if (typeof va === 'string') return state.sortAsc ? va.localeCompare(vb, 'zh-Hant') : vb.localeCompare(va, 'zh-Hant');
+    return state.sortAsc ? va - vb : vb - va;
+  });
+  document.getElementById('leaderboardBody').innerHTML = rows.map(r => `
+    <tr data-state="${r.name}" class="hover:bg-amber-500/15 cursor-pointer transition">
+      <td class="py-2 px-3 font-bold text-amber-200 whitespace-nowrap">${r.icon} ${r.zh} <span class="text-slate-400 font-normal">${r.abbr}</span></td>
+      <td class="py-2 px-3 text-right font-mono text-amber-300">$${(r.gdpM/1000).toFixed(1)}B</td>
+      <td class="py-2 px-3 text-right font-mono text-purple-300">$${r.gdpPc.toLocaleString()}</td>
+      <td class="py-2 px-3 text-right font-mono">${r.pop.toLocaleString()}</td>
+      <td class="py-2 px-3 text-right font-mono ${r.popGrowthPct>=0?'text-emerald-400':'text-rose-400'}">${r.popGrowthPct>=0?'+':''}${r.popGrowthPct}%</td>
+      <td class="py-2 px-3 text-right font-mono text-emerald-300">$${r.medIncome.toLocaleString()}</td>
+      <td class="py-2 px-3 text-right font-mono text-cyan-300">${r.renewPct.toFixed(1)}%</td>
+      <td class="py-2 px-3 text-right font-mono text-lime-300">$${r.farmB.toFixed(1)}B</td>
+    </tr>
+  `).join('');
+  document.querySelectorAll('#leaderboardBody tr[data-state]').forEach(tr => {
+    tr.addEventListener('click', () => {
+      lbModal.classList.add('hidden');
+      selectState(tr.dataset.state, null, true);
+    });
+  });
+}
+document.querySelectorAll('#leaderboardModal th[data-sort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.dataset.sort;
+    if (state.sortKey === key) state.sortAsc = !state.sortAsc;
+    else { state.sortKey = key; state.sortAsc = false; }
+    renderLeaderboard();
+  });
+});
+document.getElementById('btnLeaderboard').addEventListener('click', () => { renderLeaderboard(); lbModal.classList.remove('hidden'); playLensSound(); });
+document.getElementById('btnCloseLeaderboard').addEventListener('click', () => lbModal.classList.add('hidden'));
+
+const srcModal = document.getElementById('sourcesModal');
+document.getElementById('btnSources').addEventListener('click', () => { srcModal.classList.remove('hidden'); playTone(520, 0.05); });
+document.getElementById('btnCloseSources').addEventListener('click', () => srcModal.classList.add('hidden'));
+[lbModal, srcModal].forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.add('hidden'); }));
+
+window.addEventListener('resize', resizeCanvas);
+window.onload = () => {
+  lucide.createIcons();
+  document.getElementById('srcHexCount').textContent = hexes.length;
+  renderLenses();
+  updateLegend();
+  resizeCanvas();
+  requestAnimationFrame(render);
+};
+</script>
+</body>
+</html>

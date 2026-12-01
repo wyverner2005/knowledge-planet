@@ -62,11 +62,22 @@
 </head>
 <body class="relative w-screen h-screen overflow-hidden">
 
+  <!-- REGION SWITCHER (Taiwan / USA) — shared top strip, always visible -->
+  <div id="regionSwitcher" class="fixed top-0 left-0 right-0 z-50 h-9 flex items-center justify-center" style="background: rgba(7,17,31,0.97); border-bottom: 1px solid rgba(234,179,8,0.35);">
+    <div class="flex items-center gap-1 rounded-full border border-amber-400/40 bg-slate-900/90 p-0.5" role="tablist" aria-label="切換地圖地區">
+      <button id="btnRegionTW" type="button" role="tab" aria-selected="true" class="px-4 py-1 rounded-full text-xs font-bold transition" style="background: rgba(234,179,8,0.28); color: #fef08a;">🇹🇼 台灣</button>
+      <button id="btnRegionUS" type="button" role="tab" aria-selected="false" class="px-4 py-1 rounded-full text-xs font-bold text-slate-300 transition hover:text-amber-200">🇺🇸 美國</button>
+    </div>
+  </div>
+
+  <!-- US map (loaded lazily on first switch, same template as the Taiwan map) -->
+  <iframe id="usFrame" data-src="us-civ.html" title="美國文明圖鑑" class="hidden fixed inset-x-0 bottom-0 z-40 border-0" style="top: 36px;"></iframe>
+
   <!-- Full-Viewport Interactive Hex Map Canvas -->
   <canvas id="mapCanvas"></canvas>
 
   <!-- TOP CIVILIZATION RESOURCE & EMPIRE HEADER BAR -->
-  <header class="fixed top-0 left-0 right-0 z-30 civ-panel border-t-0 border-x-0 px-3 py-2 flex items-center justify-between gap-2">
+  <header class="fixed top-9 left-0 right-0 z-30 civ-panel border-t-0 border-x-0 px-3 py-2 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2.5 min-w-0">
       <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center shadow-lg shrink-0 text-slate-950 font-black text-sm border border-amber-200/60">
         TW
@@ -121,7 +132,7 @@
   </header>
 
   <!-- LEFT FLOATING LENS & LAYER CONTROL DOCK -->
-  <aside id="leftDock" class="fixed top-16 left-3 z-20 flex flex-col gap-2 max-h-[calc(100vh-115px)]">
+  <aside id="leftDock" class="fixed top-[100px] left-3 z-20 flex flex-col gap-2 max-h-[calc(100vh-151px)]">
     <button id="btnToggleDock" class="sm:hidden civ-panel px-2.5 py-1.5 rounded-lg text-xs font-bold text-amber-300 flex items-center gap-1.5 w-fit">
       <i data-lucide="layers" class="w-3.5 h-3.5"></i> 視角濾鏡
     </button>
@@ -191,7 +202,7 @@
   <div id="hoverTooltip" class="hidden fixed z-40 pointer-events-none civ-panel rounded-lg px-2.5 py-1.5 text-xs shadow-xl max-w-[230px]"></div>
 
   <!-- RIGHT CITY VIEW / COUNTY INSPECTOR PANEL -->
-  <aside id="inspectorPanel" class="fixed top-16 right-3 bottom-3 z-25 w-[calc(100vw-24px)] sm:w-80 md:w-96 civ-panel rounded-xl flex flex-col overflow-hidden transition-transform duration-300 translate-x-[115%]">
+  <aside id="inspectorPanel" class="fixed top-[100px] right-3 bottom-3 z-25 w-[calc(100vw-24px)] sm:w-80 md:w-96 civ-panel rounded-xl flex flex-col overflow-hidden transition-transform duration-300 translate-x-[115%]">
     <div class="p-3.5 border-b border-amber-500/25 bg-gradient-to-r from-slate-900/90 via-slate-800/80 to-amber-950/40 flex items-start justify-between gap-2 shrink-0">
       <div class="min-w-0">
         <div class="flex items-center gap-2">
@@ -1671,6 +1682,41 @@ window.onload = () => {
   requestAnimationFrame(render);
   // Open Hsinchu City or Taipei? Let's leave full map unobstructed on load, or gently showcase Taiwan!
 };
+</script>
+<script>
+// Region switcher: Taiwan map (this page) / USA map (us-civ.html in an iframe,
+// loaded lazily on first switch so the Taiwan view stays fast).
+(function () {
+  var frame = document.getElementById('usFrame');
+  var btnTW = document.getElementById('btnRegionTW');
+  var btnUS = document.getElementById('btnRegionUS');
+  var activeStyle = { background: 'rgba(234,179,8,0.28)', color: '#fef08a' };
+  var idleStyle = { background: 'transparent', color: '#cbd5e1' };
+  function paint(btn, style) {
+    btn.style.background = style.background;
+    btn.style.color = style.color;
+  }
+  function setRegion(region) {
+    var isUS = region === 'us';
+    if (isUS && !frame.getAttribute('src')) {
+      frame.setAttribute('src', frame.getAttribute('data-src'));
+    }
+    frame.classList.toggle('hidden', !isUS);
+    btnTW.setAttribute('aria-selected', String(!isUS));
+    btnUS.setAttribute('aria-selected', String(isUS));
+    paint(btnTW, isUS ? idleStyle : activeStyle);
+    paint(btnUS, isUS ? activeStyle : idleStyle);
+    document.title = isUS
+      ? 'US-Civ 美國文明圖鑑 — Real Open Data Hex Map'
+      : 'TW-Civ 台灣文明圖鑑 — Real Open Data Hex Map';
+    try { localStorage.setItem('civ_region', region); } catch (e) {}
+  }
+  btnTW.addEventListener('click', function () { setRegion('tw'); });
+  btnUS.addEventListener('click', function () { setRegion('us'); });
+  try {
+    if (localStorage.getItem('civ_region') === 'us') setRegion('us');
+  } catch (e) {}
+})();
 </script>
 </body>
 </html>
