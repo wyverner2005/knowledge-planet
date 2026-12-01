@@ -193,18 +193,35 @@ def entries_to_categories(entries):
     """Group a watchlist's raw entries into [{name, symbols}].
 
     String / symbol entries go into the current category; a section
-    marker starts a new category. Without any markers everything lands
-    in a single "全部" category. Symbols are de-duplicated, order kept.
+    marker starts a new category. TradingView serialises section
+    headers as plain strings starting with "###" (sometimes followed
+    by an invisible U+2064), and as dicts with a section/name field.
+    Without any markers everything lands in a single "全部" category.
+    Symbols are de-duplicated, order kept.
     """
     categories = [{"name": "全部", "symbols": []}]
     seen = set()
+
+    def start_section(name):
+        name = (name or "").strip()
+        if not name:
+            return
+        if not categories[-1]["symbols"] and categories[-1]["name"] == "全部":
+            categories[-1]["name"] = name  # rename the empty default
+        elif categories[-1]["name"] != name:
+            categories.append({"name": name, "symbols": []})
+
     for entry in entries or []:
+        if isinstance(entry, str):
+            stripped = entry.strip()
+            if stripped.startswith("###"):
+                # Section header: "###強勢族群" or "###\u2064先進封裝"
+                start_section(
+                    stripped[3:].lstrip("\u2064\u200b\ufeff").strip()
+                )
+                continue
         if is_section_entry(entry):
-            name = section_name(entry)
-            if not categories[-1]["symbols"] and categories[-1]["name"] == "全部":
-                categories[-1]["name"] = name  # rename the empty default
-            elif categories[-1]["name"] != name:
-                categories.append({"name": name, "symbols": []})
+            start_section(section_name(entry))
             continue
         symbol = symbol_from_entry(entry)
         if not symbol or symbol in seen:
