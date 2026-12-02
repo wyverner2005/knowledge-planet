@@ -279,16 +279,8 @@
         </div>
       </div>
 
-      <!-- Center: Flexible Timeframe + Multi-Card & Height Controls -->
+      <!-- Center: Multi-Card & Height Controls -->
       <div class="header-tool flex items-center gap-1.5 flex-wrap">
-        <div class="flex items-center gap-1 bg-[#14171f] border border-[#262b38] rounded-lg px-2 py-1">
-          <span class="text-[11px] text-[#8b949e] hidden sm:inline mr-0.5">週期:</span>
-          <button data-tf-toggle="30m" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">30M</button>
-          <button data-tf-toggle="1h" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">1H</button>
-          <button data-tf-toggle="4h" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">4H</button>
-          <button data-tf-toggle="1d" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">1D</button>
-        </div>
-
         <div class="flex items-center gap-1 bg-[#14171f] border border-[#262b38] rounded-lg px-2 py-1" title="設定每排顯示幾個標的，搭配單一週期可一次掃多圖">
           <span class="text-[11px] text-[#8b949e] hidden md:inline mr-0.5">每排:</span>
           <button data-cards-cols="1" type="button" class="cards-cols-btn px-1.5 py-0.5 rounded text-xs font-mono-num font-semibold transition">1</button>
@@ -305,8 +297,16 @@
         </div>
       </div>
 
-      <!-- Right Controls (reloadBtn stays visible even when the mobile toolbar is collapsed) -->
+      <!-- Right Controls (reloadBtn + timeframe pills stay visible even when the mobile toolbar is collapsed) -->
       <div class="flex items-center gap-2 flex-wrap">
+        <div id="tfToggleGroup" class="flex items-center gap-1 bg-[#14171f] border border-[#262b38] rounded-lg px-2 py-1" title="切換顯示週期（至少保留 1 個）">
+          <span class="text-[11px] text-[#8b949e] hidden sm:inline mr-0.5">週期:</span>
+          <button data-tf-toggle="30m" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">30M</button>
+          <button data-tf-toggle="1h" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">1H</button>
+          <button data-tf-toggle="4h" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">4H</button>
+          <button data-tf-toggle="1d" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">1D</button>
+        </div>
+
         <button id="quickThemeBtn" type="button"
           class="header-tool px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#292c35] hover:bg-[#323642] text-[#e6edf3] border border-[#3a4050] transition"
           title="一鍵切換深色 #292c35 與米黃 #FAF0E1 圖表風格">
