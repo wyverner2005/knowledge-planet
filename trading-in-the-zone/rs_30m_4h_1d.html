@@ -2352,6 +2352,17 @@
         renderAllCardsView();
       });
 
+      // Back to Top (shown after scrolling down)
+      const backToTopBtn = document.getElementById('backToTopBtn');
+      const syncBackToTop = () => {
+        const show = window.scrollY > 400;
+        backToTopBtn.classList.toggle('hidden', !show);
+        backToTopBtn.classList.toggle('flex', show);
+      };
+      window.addEventListener('scroll', syncBackToTop, { passive: true });
+      syncBackToTop();
+      backToTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
       // Sudden Volume Filter
       document.getElementById('suddenFilterBtn').addEventListener('click', () => {
         state.suddenOnly = !state.suddenOnly;
@@ -2567,5 +2578,12 @@
       syncRemoteWatchlists(true);
     });
   </script>
+
+  <!-- Back to top: appears after scrolling down -->
+  <button id="backToTopBtn" type="button"
+    class="hidden fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full bg-[#222734]/95 hover:bg-[#2c3242] text-[#e6edf3] border border-[#2c3344] shadow-lg items-center justify-center text-lg transition"
+    title="回到最上層">
+    ⬆️
+  </button>
 </body>
 </html>
