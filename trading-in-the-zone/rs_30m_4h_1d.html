@@ -142,6 +142,8 @@
       /* Category pills + filter toggles */
       #categoryBar button { min-height: 42px; padding: 8px 14px !important; font-size: 0.875rem !important; }
       #suddenFilterBtn, #unreadOnlyBtn { min-height: 42px; padding: 8px 14px !important; }
+      /* Collapsible header on mobile: hide toolbar rows when collapsed */
+      header.header-collapsed .header-tool { display: none !important; }
       /* Volume filter pill: tall enough to tap on mobile */
       #volFilterWrap { min-height: 42px; }
       #volFilterWrap input { min-height: 36px; }
@@ -169,8 +171,14 @@
           <h1 class="text-sm sm:text-base font-bold tracking-tight text-[#e6edf3]">RS 均線掃圖</h1>
         </div>
 
+        <button id="headerCollapseBtn" type="button"
+          class="md:hidden px-2 py-1 rounded-lg text-xs font-medium bg-[#222734] text-[#cbd5e1] border border-[#2c3344] transition"
+          title="收合 / 展開工具列">
+          ▴ 收起
+        </button>
+
         <button id="settingsBtn" type="button"
-          class="px-2.5 py-1 rounded-lg text-xs font-mono-num bg-amber-500/10 text-amber-300 border border-amber-500/35 hover:bg-amber-500/20 transition flex items-center gap-1.5"
+          class="header-tool px-2.5 py-1 rounded-lg text-xs font-mono-num bg-amber-500/10 text-amber-300 border border-amber-500/35 hover:bg-amber-500/20 transition flex items-center gap-1.5"
           title="調整均線、成交量均線與突兀量倍數">
           <span id="settingsPillText">SMA 30/45/60 · 突兀量 2.5x/5x</span>
           <span class="text-[10px] opacity-80">⚙</span>
@@ -178,7 +186,7 @@
 
         <!-- Indicator Settings Popover -->
         <div id="settingsPopover"
-          class="hidden absolute left-0 top-10 z-40 w-80 bg-[#1b1f29] border border-[#2f3646] rounded-xl shadow-2xl p-4 space-y-3.5 text-xs">
+          class="header-tool hidden absolute left-0 top-10 z-40 w-80 bg-[#1b1f29] border border-[#2f3646] rounded-xl shadow-2xl p-4 space-y-3.5 text-xs">
           <div class="flex items-center justify-between border-b border-[#262b38] pb-2">
             <span class="font-semibold text-[#e6edf3]">圖表與指標設定</span>
             <button id="closeSettingsBtn" type="button" class="text-[#8b949e] hover:text-white">✕</button>
@@ -267,7 +275,7 @@
       </div>
 
       <!-- Center: Flexible Timeframe + Multi-Card & Height Controls -->
-      <div class="flex items-center gap-1.5 flex-wrap">
+      <div class="header-tool flex items-center gap-1.5 flex-wrap">
         <div class="flex items-center gap-1 bg-[#14171f] border border-[#262b38] rounded-lg px-2 py-1">
           <span class="text-[11px] text-[#8b949e] hidden sm:inline mr-0.5">週期:</span>
           <button data-tf-toggle="30m" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">30M</button>
@@ -293,7 +301,7 @@
       </div>
 
       <!-- Right Controls -->
-      <div class="flex items-center gap-2 flex-wrap">
+      <div class="header-tool flex items-center gap-2 flex-wrap">
         <button id="quickThemeBtn" type="button"
           class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#292c35] hover:bg-[#323642] text-[#e6edf3] border border-[#3a4050] transition"
           title="一鍵切換深色 #292c35 與米黃 #FAF0E1 圖表風格">
@@ -2156,6 +2164,30 @@
       zoomRowBtns.forEach(btn => btn.addEventListener('click', () => {
         applyZoom(parseFloat(btn.dataset.zoomLevel));
       }));
+
+      // Mobile header collapse: the toolbar rows take half the phone
+      // screen, so on mobile they start collapsed and can be expanded.
+      const HEADER_COLLAPSE_KEY = 'rs_tv_scanner_header_collapsed_v3';
+      const headerEl = document.querySelector('header');
+      const collapseBtn = document.getElementById('headerCollapseBtn');
+      const isMobileView = () => window.matchMedia('(max-width: 768px)').matches;
+      let headerCollapsed;
+      try {
+        const savedCollapse = localStorage.getItem(HEADER_COLLAPSE_KEY);
+        headerCollapsed = savedCollapse !== null ? savedCollapse === '1' : isMobileView();
+      } catch (e) { headerCollapsed = isMobileView(); }
+      const syncHeaderCollapse = () => {
+        if (!headerEl || !collapseBtn) return;
+        headerEl.classList.toggle('header-collapsed', headerCollapsed);
+        collapseBtn.textContent = headerCollapsed ? '▾ 工具列' : '▴ 收起';
+        collapseBtn.title = headerCollapsed ? '展開工具列' : '收合工具列';
+      };
+      if (collapseBtn) collapseBtn.addEventListener('click', () => {
+        headerCollapsed = !headerCollapsed;
+        try { localStorage.setItem(HEADER_COLLAPSE_KEY, headerCollapsed ? '1' : '0'); } catch (e) { /* ignore */ }
+        syncHeaderCollapse();
+      });
+      syncHeaderCollapse();
 
       // Settings Popover
       const settingsPopover = document.getElementById('settingsPopover');
