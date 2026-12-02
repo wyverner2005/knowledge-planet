@@ -137,6 +137,8 @@
       body { -webkit-text-size-adjust: 100%; }
       /* Header controls: taller tap targets */
       header button, header select { min-height: 42px; }
+      /* Watchlist select now lives in the summary banner: keep it tappable */
+      #watchlistSelect { min-height: 42px; }
       /* Settings popover must fit a phone screen */
       #settingsPopover { width: calc(100vw - 24px) !important; max-width: 22rem; }
       /* Category pills + filter toggles */
@@ -308,10 +310,6 @@
           🌙 深色
         </button>
 
-        <select id="watchlistSelect"
-          class="header-tool bg-[#14171f] text-[#e6edf3] text-xs sm:text-sm border border-[#2c3344] rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-cyan-500 max-w-[190px] sm:max-w-[230px]">
-        </select>
-
         <button id="layoutToggleBtn" type="button"
           class="header-tool px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition"
           title="3 週期時切換 3 欄 / 2 欄大圖">
@@ -347,7 +345,9 @@
       <div class="flex items-center gap-2.5 flex-wrap">
         <span class="text-amber-300 font-semibold flex items-center gap-1.5">
           <span>📊</span>
-          <span id="statusListName">強勢標的_20261201</span>
+          <select id="watchlistSelect" title="切換觀察清單"
+            class="bg-[#14171f] text-amber-300 text-xs sm:text-sm font-semibold border border-[#2c3344] rounded-lg px-2 py-1 focus:outline-none focus:border-cyan-500 max-w-[210px] sm:max-w-[280px]">
+          </select>
         </span>
         <span class="text-[#3b4459]">|</span>
         <span id="statusCounts" class="text-[#cbd5e1] font-mono-num">總計 0 檔 · 已載入 0 檔</span>
@@ -1575,7 +1575,8 @@
 
     function updateSummaryBanner() {
       const list = getActiveList();
-      document.getElementById('statusListName').textContent = list.name;
+      const wlSelect = document.getElementById('watchlistSelect');
+      if (wlSelect && wlSelect.querySelector(`option[value="${list.id}"]`)) wlSelect.value = list.id;
       const total = state.visibleItems.length;
       const loaded = state.loadedCards.size;
       document.getElementById('statusCounts').textContent = `總計 ${total} 檔 · 已載入 ${loaded} 檔`;
