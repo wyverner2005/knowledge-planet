@@ -509,7 +509,7 @@
       <div class="px-4 sm:px-5 py-3 border-b border-[#262b38] flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 flex-wrap">
           <span id="lbCategory" class="px-2 py-0.5 rounded text-xs font-medium border"></span>
-          <span id="lbSymbol" class="text-base sm:text-lg font-bold text-[#e6edf3]"></span>
+          <a id="lbSymbol" class="text-base sm:text-lg font-bold text-[#e6edf3] hover:underline decoration-cyan-400/60 underline-offset-2" target="_blank" rel="noopener"></a>
           <span id="lbMarket" class="text-xs text-[#8b949e] font-mono-num"></span>
           <span id="lbPriceInfo" class="text-xs font-mono-num"></span>
           <span id="lbVolInfo" class="text-sm font-bold font-mono-num hidden px-2.5 py-0.5 rounded bg-cyan-500/25 text-cyan-100 border border-cyan-400/60"></span>
@@ -547,7 +547,9 @@
     const STORAGE_READ_KEY = 'rs_tv_scanner_read_v3';
     const STORAGE_SETTINGS_KEY = 'rs_tv_scanner_settings_v3';
     const STORAGE_WATCH_REMOVED_KEY = 'rs_tv_scanner_watch_removed_v3';
+    const STORAGE_WATCH_GROUPS_KEY = 'rs_tv_scanner_watch_removed_groups_v3';
     const REMOTE_WATCHLIST_URL = './watchlists.json';
+    const OBSERVATION_URL = './observation.json';
 
     function getVolMAPeriod(tf, assetType = 'crypto') {
       if (assetType === 'tw_stock') {
@@ -846,8 +848,39 @@
       const map = loadWatchRemoved();
       delete map[list.id];
       saveWatchRemoved(map);
+      const gmap = loadWatchRemovedGroups();
+      delete gmap[list.id];
+      saveWatchRemovedGroups(gmap);
       renderAllCardsView();
-      showToast(`已恢復「${list.name}」的已移除標的`);
+      showToast(`已恢復「${list.name}」的已移除標的與分組`);
+    }
+
+    // 觀察名單的分組刪除：同樣只存在本機（localStorage）
+    function loadWatchRemovedGroups() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_WATCH_GROUPS_KEY) || '{}');
+        if (saved && typeof saved === 'object') return saved;
+      } catch (e) { /* ignore */ }
+      return {};
+    }
+    function saveWatchRemovedGroups(map) {
+      try { localStorage.setItem(STORAGE_WATCH_GROUPS_KEY, JSON.stringify(map)); } catch (e) { /* ignore */ }
+    }
+    function getWatchRemovedGroupsCount(listId) {
+      const map = loadWatchRemovedGroups();
+      const arr = map[listId];
+      return Array.isArray(arr) ? arr.length : 0;
+    }
+    function removeWatchGroup(list, groupName) {
+      if (!isWatchList(list)) return;
+      const map = loadWatchRemovedGroups();
+      const arr = Array.isArray(map[list.id]) ? map[list.id] : [];
+      if (!arr.includes(groupName)) arr.push(groupName);
+      map[list.id] = arr;
+      saveWatchRemovedGroups(map);
+      if (state.activeCategory === groupName) state.activeCategory = 'ALL';
+      renderAllCardsView();
+      showToast(`已刪除「${list.name}」的 ${groupName} 分組（僅此裝置）`);
     }
 
     async function syncRemoteWatchlists(silent = true) {
@@ -872,11 +905,32 @@
 
         if (normalizedRemote.length === 0) throw new Error('清單格式不符');
 
+        // 觀察名單：獨立檔案 observation.json（不在 watchlists.json 裡，避免 TV 同步洗掉），置頂顯示
+        let observationLists = [];
+        try {
+          const obsRes = await fetch(`${OBSERVATION_URL}?t=${Date.now()}`, { cache: 'no-store' });
+          if (obsRes.ok) {
+            const obsData = await obsRes.json();
+            const obsArr = Array.isArray(obsData) ? obsData : (Array.isArray(obsData.lists) ? obsData.lists : []);
+            observationLists = obsArr
+              .filter(l => l && l.name && Array.isArray(l.categories))
+              .map((l, idx) => ({
+                id: l.id || `observation_${idx}_${l.name}`,
+                name: l.name,
+                createdAt: l.createdAt || obsData.updatedAt || new Date().toISOString().slice(0, 10),
+                isCustom: false,
+                isRemote: true,
+                isObservation: true,
+                categories: l.categories
+              }));
+          }
+        } catch (e) { /* 沒有 observation.json 就不顯示觀察名單 */ }
+
         // 當 watchlists.json 載入成功時，以最新 JSON 清單取代內建預設清單（自動移除昨日舊資料），僅保留使用者手動貼上的自訂清單
         const keptCustom = state.lists.filter(l => l.isCustom);
 
         const prevActive = getActiveList();
-        state.lists = [...normalizedRemote, ...keptCustom];
+        state.lists = [...observationLists, ...normalizedRemote, ...keptCustom];
         state.remoteSyncedAt = data.updatedAt || new Date().toLocaleTimeString('zh-TW', { hour12: false });
 
         // Keep current selection if still exists by id or name
@@ -1658,7 +1712,9 @@
       delBtn.classList.toggle('hidden', !list.isCustom);
 
       const restoreBtn = document.getElementById('restoreWatchBtn');
-      const removedCount = isWatchList(list) ? getWatchRemovedCount(list.id) : 0;
+      const removedCount = isWatchList(list)
+        ? getWatchRemovedCount(list.id) + getWatchRemovedGroupsCount(list.id)
+        : 0;
       if (restoreBtn) {
         restoreBtn.classList.toggle('hidden', removedCount === 0);
         if (removedCount > 0) restoreBtn.textContent = `↩ 恢復已移除 (${removedCount})`;
@@ -1671,7 +1727,7 @@
       state.lists.forEach(list => {
         const opt = document.createElement('option');
         opt.value = list.id;
-        const prefix = list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : '');
+        const prefix = list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : ''));
         opt.textContent = `${prefix}${list.name}`;
         if (list.id === state.activeListId) opt.selected = true;
         select.appendChild(opt);
@@ -1714,10 +1770,36 @@
       };
 
       bar.appendChild(makePill('全部', 'ALL', allItems.length));
+      const watchMode = isWatchList(getActiveList());
       for (const [catName, cnt] of counts.entries()) {
-        bar.appendChild(makePill(catName, catName, cnt));
+        if (!watchMode) {
+          bar.appendChild(makePill(catName, catName, cnt));
+          continue;
+        }
+        // 觀察名單：每個日期分組旁邊有 ✕，一點就整組刪掉（僅此裝置）
+        const wrap = document.createElement('span');
+        wrap.className = 'inline-flex items-center gap-0.5';
+        wrap.appendChild(makePill(catName, catName, cnt));
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'px-1 py-1 rounded-full text-[11px] leading-none text-[#8b949e] hover:text-rose-300 hover:bg-rose-500/15 transition';
+        del.textContent = '✕';
+        del.title = `刪除 ${catName} 分組`;
+        del.addEventListener('click', () => removeWatchGroup(getActiveList(), catName));
+        wrap.appendChild(del);
+        bar.appendChild(wrap);
       }
       syncCategoryCollapse(counts.size);
+    }
+
+    // TradingView 連結：所有卡片的標的名稱都連到 TV（與對話裡的提醒連結相同格式）
+    function getTVLink(item) {
+      let tv = String(item.raw || item.displaySymbol || '').replace(/\.P$/, '');
+      if (!tv.includes(':')) {
+        if (item.assetType === 'tw_stock') tv = 'TWSE:' + tv;
+        else if (item.assetType === 'crypto') tv = 'BINANCE:' + tv;
+      }
+      return 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(tv);
     }
 
     function createCardElement(item, index) {
@@ -1743,7 +1825,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="px-2 py-0.5 rounded text-[11px] font-medium border ${item.badgeClass}">${item.category}</span>
-            <h2 class="text-sm sm:text-base font-bold text-[#e6edf3] font-mono-num">${item.displaySymbol}</h2>
+            <a href="${getTVLink(item)}" target="_blank" rel="noopener" title="在 TradingView 開啟 ${item.displaySymbol}" class="hover:underline decoration-cyan-400/60 underline-offset-2"><h2 class="text-sm sm:text-base font-bold text-[#e6edf3] font-mono-num">${item.displaySymbol}</h2></a>
             <span class="text-xs text-[#8b949e] font-mono-num" data-market-label>(${item.defaultMarket})</span>
             <span class="text-xs font-mono-num hidden" data-price-badge></span>
             <span class="text-xs font-bold font-mono-num hidden px-2 py-0.5 rounded bg-cyan-500/25 text-cyan-100 border border-cyan-400/60" data-vol-badge></span>
@@ -1928,10 +2010,12 @@
     function renderAllCardsView() {
       const list = getActiveList();
       let allItems = getFlattenedItems(list);
-      // 觀察名單：排除本機已移除的標的（localStorage），分類計數跟著變
+      // 觀察名單：排除本機已移除的標的與分組（localStorage），分類計數跟著變
       if (isWatchList(list)) {
         const removed = new Set(loadWatchRemoved()[list.id] || []);
         if (removed.size > 0) allItems = allItems.filter(i => !removed.has(i.displaySymbol));
+        const removedGroups = new Set(loadWatchRemovedGroups()[list.id] || []);
+        if (removedGroups.size > 0) allItems = allItems.filter(i => !removedGroups.has(i.category));
       }
       renderCategoryBar(allItems);
 
@@ -2070,7 +2154,10 @@
       const catEl = document.getElementById('lbCategory');
       catEl.className = `px-2 py-0.5 rounded text-xs font-medium border ${item.badgeClass}`;
       catEl.textContent = item.category;
-      document.getElementById('lbSymbol').textContent = item.displaySymbol;
+      const lbSymbolEl = document.getElementById('lbSymbol');
+      lbSymbolEl.textContent = item.displaySymbol;
+      lbSymbolEl.href = getTVLink(item);
+      lbSymbolEl.title = `在 TradingView 開啟 ${item.displaySymbol}`;
       document.getElementById('lbMarket').textContent = `(${item.defaultMarket})`;
       updateLightboxReadBtn();
 
