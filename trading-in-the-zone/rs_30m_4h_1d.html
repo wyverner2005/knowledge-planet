@@ -666,6 +666,8 @@
     // =========================================================================
     // 2. State & Concurrency Queue
     // =========================================================================
+    // 台美股 Proxy 預設值（Cloudflare Worker rs-stock-proxy 已部署）
+    const DEFAULT_STOCK_PROXY_URL = 'https://rs-stock-proxy.wyverner2005.workers.dev';
     const state = {
       lists: [],
       remoteSyncedAt: null,
@@ -696,7 +698,7 @@
         showSuddenVol: true,
         mult1: 2.5,
         mult2: 5.0,
-        stockProxyUrl: '',
+        stockProxyUrl: DEFAULT_STOCK_PROXY_URL,
         volFilterOn: false,
         volMinWan: 1000 // 成交量篩選門檻，單位：萬（1000 萬 = 10,000,000）
       }
@@ -743,6 +745,8 @@
         const savedSettings = JSON.parse(localStorage.getItem(STORAGE_SETTINGS_KEY) || '{}');
         if (savedSettings && typeof savedSettings === 'object') {
           state.settings = { ...state.settings, ...savedSettings };
+          // 舊設定若存的是空 Proxy 網址，改用已部署的 Worker 預設值（已手動填過其他網址者不受影響）
+          if (!state.settings.stockProxyUrl) state.settings.stockProxyUrl = DEFAULT_STOCK_PROXY_URL;
           if (!Array.isArray(state.settings.activeTimeframes) || state.settings.activeTimeframes.length === 0) {
             state.settings.activeTimeframes = ['30m', '4h', '1d'];
           }
