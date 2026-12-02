@@ -300,26 +300,26 @@
         </div>
       </div>
 
-      <!-- Right Controls -->
-      <div class="header-tool flex items-center gap-2 flex-wrap">
+      <!-- Right Controls (reloadBtn stays visible even when the mobile toolbar is collapsed) -->
+      <div class="flex items-center gap-2 flex-wrap">
         <button id="quickThemeBtn" type="button"
-          class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#292c35] hover:bg-[#323642] text-[#e6edf3] border border-[#3a4050] transition"
+          class="header-tool px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#292c35] hover:bg-[#323642] text-[#e6edf3] border border-[#3a4050] transition"
           title="一鍵切換深色 #292c35 與米黃 #FAF0E1 圖表風格">
           🌙 深色
         </button>
 
         <select id="watchlistSelect"
-          class="bg-[#14171f] text-[#e6edf3] text-xs sm:text-sm border border-[#2c3344] rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-cyan-500 max-w-[190px] sm:max-w-[230px]">
+          class="header-tool bg-[#14171f] text-[#e6edf3] text-xs sm:text-sm border border-[#2c3344] rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-cyan-500 max-w-[190px] sm:max-w-[230px]">
         </select>
 
         <button id="layoutToggleBtn" type="button"
-          class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition"
+          class="header-tool px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition"
           title="3 週期時切換 3 欄 / 2 欄大圖">
           3 欄
         </button>
 
         <button id="zoomModeBtn" type="button"
-          class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-cyan-300 border border-cyan-500/30 transition"
+          class="header-tool px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-cyan-300 border border-cyan-500/30 transition"
           title="整頁縮放：100% → 125% → 150%">
           🔍 100%
         </button>
@@ -331,7 +331,7 @@
         </button>
 
         <button id="pasteBtn" type="button"
-          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-amber-300 border border-amber-500/35 transition flex items-center gap-1.5">
+          class="header-tool px-3 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-amber-300 border border-amber-500/35 transition flex items-center gap-1.5">
           <span>📋</span>
           <span class="hidden sm:inline">貼上清單</span>
         </button>
