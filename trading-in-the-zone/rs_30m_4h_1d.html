@@ -499,7 +499,7 @@
           <span id="lbSymbol" class="text-base sm:text-lg font-bold text-[#e6edf3]"></span>
           <span id="lbMarket" class="text-xs text-[#8b949e] font-mono-num"></span>
           <span id="lbPriceInfo" class="text-xs font-mono-num"></span>
-          <span id="lbVolInfo" class="text-xs font-mono-num hidden px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"></span>
+          <span id="lbVolInfo" class="text-sm font-bold font-mono-num hidden px-2.5 py-0.5 rounded bg-cyan-500/25 text-cyan-100 border border-cyan-400/60"></span>
           <!-- Timeframe View Tabs -->
           <div id="lbModeTabs" class="flex items-center bg-[#14171f] border border-[#262b38] rounded-lg p-0.5 ml-1"></div>
         </div>
@@ -1663,7 +1663,7 @@
             <h2 class="text-sm sm:text-base font-bold text-[#e6edf3] font-mono-num">${item.displaySymbol}</h2>
             <span class="text-xs text-[#8b949e] font-mono-num" data-market-label>(${item.defaultMarket})</span>
             <span class="text-xs font-mono-num hidden" data-price-badge></span>
-            <span class="text-[11px] font-mono-num hidden px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/25" data-vol-badge></span>
+            <span class="text-xs font-bold font-mono-num hidden px-2 py-0.5 rounded bg-cyan-500/25 text-cyan-100 border border-cyan-400/60" data-vol-badge></span>
             <span class="text-[11px] font-mono-num hidden px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35" data-sudden-badge></span>
           </div>
           <div class="flex items-center gap-1.5">
@@ -1772,7 +1772,7 @@
           const curLabel = valid.currency || item.currency || 'USDT';
           const volPrefix = item.assetType === 'crypto' ? '24H量' : '日成交額';
           volEl.classList.remove('hidden');
-          volEl.textContent = `${volPrefix} ${formatVolume(vol24h)} ${curLabel}`;
+          volEl.textContent = `📊 ${volPrefix} ${formatVolume(vol24h)} ${curLabel}`;
           volEl.title = `估算成交額：${Math.round(vol24h).toLocaleString()} ${curLabel}`;
         }
       }
@@ -2033,7 +2033,7 @@
         if (vol24h !== null) {
           const volPrefix = item.assetType === 'crypto' ? '24H量' : '日成交額';
           volInfo.classList.remove('hidden');
-          volInfo.textContent = `${volPrefix} ${formatVolume(vol24h)} ${curLabel}`;
+          volInfo.textContent = `📊 ${volPrefix} ${formatVolume(vol24h)} ${curLabel}`;
         } else {
           volInfo.classList.add('hidden');
         }
