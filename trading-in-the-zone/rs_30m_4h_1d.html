@@ -146,8 +146,6 @@
       #suddenFilterBtn, #unreadOnlyBtn { min-height: 42px; padding: 8px 14px !important; }
       /* Collapsible header on mobile: hide toolbar rows when collapsed */
       header.header-collapsed .header-tool { display: none !important; }
-      /* Collapsible category pills on mobile: only the active pill shows when collapsed */
-      #categorySection.categories-collapsed #categoryBar .cat-pill:not(.cat-pill-active) { display: none !important; }
       #categoryCollapseBtn { min-height: 42px; padding: 8px 14px !important; }
       /* Volume filter pill: tall enough to tap on mobile */
       #volFilterWrap { min-height: 42px; }
@@ -160,6 +158,8 @@
       .chart-box { height: 320px; }
       .chart-grid-1 .chart-box { height: 360px; }
     }
+    /* Collapsible category pills (all widths): only the active pill shows when collapsed */
+    #categorySection.categories-collapsed #categoryBar .cat-pill:not(.cat-pill-active) { display: none !important; }
 </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -378,7 +378,7 @@
     <section id="categorySection" class="flex flex-wrap items-center justify-between gap-2 mb-3">
       <div class="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
         <button id="categoryCollapseBtn" type="button"
-          class="md:hidden px-3 py-1 rounded-full text-xs font-medium bg-[#222734] text-[#cbd5e1] border border-[#2c3344] transition"
+          class="px-3 py-1 rounded-full text-xs font-medium bg-[#222734] text-[#cbd5e1] border border-[#2c3344] transition"
           title="收合 / 展開分類標籤">
           ▸ 分類
         </button>
@@ -1625,7 +1625,7 @@
       });
     }
 
-    // Mobile category pills collapse state (init in bindEvents; default collapsed on mobile)
+    // Category pills collapse state (init in bindEvents; default collapsed on mobile, expanded on desktop)
     let categoriesCollapsed = false;
     let categoryCount = 0;
     function syncCategoryCollapse(count) {
@@ -2218,8 +2218,7 @@
       });
       syncHeaderCollapse();
 
-      // Mobile category pills collapse: dozens of tags take half the phone
-      // screen, so on mobile they start collapsed (active pill only) and expand.
+      // Category pills collapse: dozens of tags take half the screen, so on mobile they start collapsed (active pill only) and expand; desktop starts expanded but can hide them too.
       const CATEGORY_COLLAPSE_KEY = 'rs_tv_scanner_categories_collapsed_v3';
       const categoryCollapseBtn = document.getElementById('categoryCollapseBtn');
       try {
