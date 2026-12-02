@@ -476,12 +476,12 @@ html[data-theme="dark"] .kp-article-toc { background: var(--kp-dark-panel); bord
   --kp-specialty-border: hsl(var(--kp-specialty-hue, 204) 38% 72%);
   --kp-specialty-text: hsl(var(--kp-specialty-hue, 204) 55% 29%);
 }
-[data-theme="dark"] .kp-specialty-chip[data-specialty] {
+html:is([data-theme="dark"], .dark) .kp-specialty-chip[data-specialty] {
   --kp-specialty-fill: hsl(var(--kp-specialty-hue, 204) 23% 24%);
   --kp-specialty-border: var(--kp-dark-edge);
   --kp-specialty-text: hsl(var(--kp-specialty-hue, 204) 77% 86%);
 }
-.kp-home .kp-specialty-chip[data-specialty],
+.kp-category.kp-specialty-chip[data-specialty],
 .kp-note .kp-specialty-chip[data-specialty],
 .kp-note[data-theme="dark"] a.kp-specialty-chip[data-specialty],
 .kp-note .kp-note-hero .kp-specialty-chip[data-specialty] {
@@ -564,3 +564,6 @@ html[data-theme="dark"] .kp-article-toc { background: var(--kp-dark-panel); bord
   }
   .kp-image-stage { padding: .5rem .5rem max(.5rem, env(safe-area-inset-bottom)); }
 }
+
+/* Lift dark cover illustrations in the article and the enlarged view. */
+.kp-bright-cover { filter: brightness(1.42); }

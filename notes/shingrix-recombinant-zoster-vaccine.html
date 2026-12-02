@@ -228,13 +228,26 @@
   [data-theme="dark"] .hero h1 { color: var(--primary); }
   [data-theme="dark"] .kpi-card { background-color: #343943; }
   [data-theme="dark"] .svg-box svg text { fill: var(--text); }
+  .svg-box svg { min-width: 40rem; }
+  .svg-scroll-hint { display: none; margin-block: .4rem; color: var(--muted); font-size: .85rem; }
+  @media (max-width: 720px) {
+    .svg-scroll-hint { display: block; }
+  }
+  [data-theme="dark"] .svg-box svg g:nth-of-type(1) > rect { fill: #70abd3; }
+  [data-theme="dark"] .svg-box svg g:nth-of-type(2) > rect { fill: #8bc7e8; }
+  [data-theme="dark"] .svg-box svg g:nth-of-type(3) > rect { fill: #73c9bc; }
+  [data-theme="dark"] .svg-box svg g:nth-of-type(4) > rect { fill: #a0d4f2; }
+  [data-theme="dark"] .svg-box svg g:nth-of-type(5) > rect { fill: #ecad65; }
+  [data-theme="dark"] .svg-box svg g:nth-of-type(6) > rect { fill: #f6ce83; }
 </style>
+<link rel="stylesheet" href="../theme.css?v=specialty-20261202">
 </head>
 <body>
 <div class="progress-bar" id="progressBar"></div>
 <header class="topbar">
   <div class="topbar-meta">
-    <span class="pill">感染科 / 家庭醫學科</span>
+    <a class="kp-category kp-specialty-chip" data-specialty="infectious-diseases" href="../?category=infectious-diseases">感染症 · Infectious Diseases</a>
+    <a class="kp-category kp-specialty-chip" data-specialty="clinical-pharmacology" href="../?category=clinical-pharmacology">臨床藥理 · Clinical Pharmacology</a>
     <span>實證更新：UpToDate 2026-09-14 / ACIP &amp; FDA DailyMed</span>
   </div>
   <div class="topbar-controls">
@@ -384,7 +397,8 @@
       </div>
     </div>
 
-    <div class="svg-box">
+    <p class="svg-scroll-hint">左右滑動查看完整圖表。</p>
+    <div class="svg-box" role="region" aria-label="保護效力圖表，可左右捲動" tabindex="0">
       <svg viewBox="0 0 820 280" role="img" aria-label="Shingrix 臨床試驗與長期追蹤保護效力柱狀圖">
         <rect x="0" y="0" width="820" height="280" fill="transparent"/>
         <text x="20" y="26" font-size="16" font-weight="700" fill="currentColor">Shingrix 臨床試驗與長期延伸追蹤保護效力總覽（%）</text>
@@ -609,6 +623,7 @@
       <li>衛生福利部疾病管制署（台灣 CDC）。<a href="https://www.cdc.gov.tw/Category/Page/WzNj0ONng_AdPtlJc4XDhA" target="_blank">帶狀疱疹疫苗（Zoster Vaccine）介紹</a>。</li>
     </ol>
   </section>
+<section class="sec-frame" id="related-articles"><h2>相關文章</h2><ul><li><a href="live-attenuated-vaccines-immunocompromised.html">免疫低下者的活性減毒疫苗</a>。延伸閱讀免疫低下族群的疫苗種類與接種考量。</li></ul></section>
 </main>
 
 <div class="lightbox" id="lightbox" onclick="this.classList.remove('open')">

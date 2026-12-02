@@ -186,12 +186,6 @@
       });
     }
 
-    // The AML overview places its specialty label inside the original header.
-    const amlLabel = document.querySelector(".aml-note header .bg-indigo-50");
-    if (amlLabel) {
-      amlLabel.dataset.specialty = "hematology";
-      amlLabel.classList.add("kp-specialty-chip");
-    }
   }
 
   function applyArticleDesign(main, headings, hashes) {
