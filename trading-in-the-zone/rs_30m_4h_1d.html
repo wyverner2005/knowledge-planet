@@ -146,6 +146,9 @@
       #suddenFilterBtn, #unreadOnlyBtn { min-height: 42px; padding: 8px 14px !important; }
       /* Collapsible header on mobile: hide toolbar rows when collapsed */
       header.header-collapsed .header-tool { display: none !important; }
+      /* Collapsible category pills on mobile: only the active pill shows when collapsed */
+      #categorySection.categories-collapsed #categoryBar .cat-pill:not(.cat-pill-active) { display: none !important; }
+      #categoryCollapseBtn { min-height: 42px; padding: 8px 14px !important; }
       /* Volume filter pill: tall enough to tap on mobile */
       #volFilterWrap { min-height: 42px; }
       #volFilterWrap input { min-height: 36px; }
@@ -372,8 +375,15 @@
     </section>
 
     <!-- Category Pills + Filter Toggles -->
-    <section class="flex flex-wrap items-center justify-between gap-2 mb-3">
-      <div id="categoryBar" class="flex flex-wrap items-center gap-1.5"></div>
+    <section id="categorySection" class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
+        <button id="categoryCollapseBtn" type="button"
+          class="md:hidden px-3 py-1 rounded-full text-xs font-medium bg-[#222734] text-[#cbd5e1] border border-[#2c3344] transition"
+          title="收合 / 展開分類標籤">
+          ▸ 分類
+        </button>
+        <div id="categoryBar" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
       <div class="flex items-center gap-1.5 flex-wrap">
         <button id="suddenFilterBtn" type="button"
           class="px-3 py-1 rounded-full text-xs font-medium border border-[#283142] bg-[#131722] text-[#8b949e] hover:text-emerald-300 transition">
@@ -1615,6 +1625,19 @@
       });
     }
 
+    // Mobile category pills collapse state (init in bindEvents; default collapsed on mobile)
+    let categoriesCollapsed = false;
+    let categoryCount = 0;
+    function syncCategoryCollapse(count) {
+      if (typeof count === 'number') categoryCount = count;
+      const section = document.getElementById('categorySection');
+      const btn = document.getElementById('categoryCollapseBtn');
+      if (!section || !btn) return;
+      section.classList.toggle('categories-collapsed', categoriesCollapsed);
+      btn.textContent = categoriesCollapsed ? `▸ 分類 (${categoryCount})` : '▾ 收起分類';
+      btn.title = categoriesCollapsed ? '展開分類標籤' : '收合分類標籤';
+    }
+
     function renderCategoryBar(allItems) {
       const bar = document.getElementById('categoryBar');
       bar.innerHTML = '';
@@ -1627,8 +1650,8 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = active
-          ? 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500 text-[#0d1117] transition'
-          : 'px-3 py-1 rounded-full text-xs font-medium bg-[#1b1f29] border border-[#262b38] text-[#cbd5e1] hover:border-emerald-500/40 transition';
+          ? 'cat-pill cat-pill-active px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500 text-[#0d1117] transition'
+          : 'cat-pill px-3 py-1 rounded-full text-xs font-medium bg-[#1b1f29] border border-[#262b38] text-[#cbd5e1] hover:border-emerald-500/40 transition';
         btn.textContent = `${label} (${count})`;
         btn.addEventListener('click', () => {
           state.activeCategory = key;
@@ -1641,6 +1664,7 @@
       for (const [catName, cnt] of counts.entries()) {
         bar.appendChild(makePill(catName, catName, cnt));
       }
+      syncCategoryCollapse(counts.size);
     }
 
     function createCardElement(item, index) {
@@ -2193,6 +2217,21 @@
         syncHeaderCollapse();
       });
       syncHeaderCollapse();
+
+      // Mobile category pills collapse: dozens of tags take half the phone
+      // screen, so on mobile they start collapsed (active pill only) and expand.
+      const CATEGORY_COLLAPSE_KEY = 'rs_tv_scanner_categories_collapsed_v3';
+      const categoryCollapseBtn = document.getElementById('categoryCollapseBtn');
+      try {
+        const savedCatCollapse = localStorage.getItem(CATEGORY_COLLAPSE_KEY);
+        categoriesCollapsed = savedCatCollapse !== null ? savedCatCollapse === '1' : isMobileView();
+      } catch (e) { categoriesCollapsed = isMobileView(); }
+      if (categoryCollapseBtn) categoryCollapseBtn.addEventListener('click', () => {
+        categoriesCollapsed = !categoriesCollapsed;
+        try { localStorage.setItem(CATEGORY_COLLAPSE_KEY, categoriesCollapsed ? '1' : '0'); } catch (e) { /* ignore */ }
+        syncCategoryCollapse();
+      });
+      syncCategoryCollapse();
 
       // Settings Popover
       const settingsPopover = document.getElementById('settingsPopover');
