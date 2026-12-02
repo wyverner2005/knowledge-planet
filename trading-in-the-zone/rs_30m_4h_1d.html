@@ -371,6 +371,9 @@
         <button id="deleteSnapshotBtn" type="button" class="hidden text-xs text-rose-400 hover:text-rose-300 transition">
           🗑 刪除快照
         </button>
+        <button id="restoreWatchBtn" type="button" class="hidden text-xs text-cyan-400 hover:text-cyan-300 transition">
+          ↩ 恢復已移除
+        </button>
       </div>
     </section>
 
@@ -543,6 +546,7 @@
     const STORAGE_OVERRIDES_KEY = 'rs_tv_scanner_overrides_v3';
     const STORAGE_READ_KEY = 'rs_tv_scanner_read_v3';
     const STORAGE_SETTINGS_KEY = 'rs_tv_scanner_settings_v3';
+    const STORAGE_WATCH_REMOVED_KEY = 'rs_tv_scanner_watch_removed_v3';
     const REMOTE_WATCHLIST_URL = './watchlists.json';
 
     function getVolMAPeriod(tf, assetType = 'crypto') {
@@ -802,6 +806,48 @@
         const customOnly = state.lists.filter(l => l.isCustom);
         localStorage.setItem(STORAGE_SNAPSHOTS_KEY, JSON.stringify(customOnly));
       } catch (e) { /* ignore */ }
+    }
+
+    // 觀察名單的移除：只存在本機（localStorage），重整頁面也不會回來。
+    // 伺服器上的觀察名單仍由掃描器維護；同一突破不會重複提醒，
+    // 只有該標的出現全新突破時才會再次出現；想整份清掉再從對話請 Muse 處理。
+    const WATCH_LIST_ID = 'watch_observation';
+    function isWatchList(list) { return !!list && list.id === WATCH_LIST_ID; }
+    function loadWatchRemoved() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_WATCH_REMOVED_KEY) || '{}');
+        if (saved && typeof saved === 'object') return saved;
+      } catch (e) { /* ignore */ }
+      return {};
+    }
+    function saveWatchRemoved(map) {
+      try { localStorage.setItem(STORAGE_WATCH_REMOVED_KEY, JSON.stringify(map)); } catch (e) { /* ignore */ }
+    }
+    function getWatchRemovedCount(listId) {
+      const map = loadWatchRemoved();
+      const arr = map[listId];
+      return Array.isArray(arr) ? arr.length : 0;
+    }
+    function removeFromWatchList(list, displaySymbol) {
+      if (!isWatchList(list)) return;
+      const map = loadWatchRemoved();
+      const arr = Array.isArray(map[list.id]) ? map[list.id] : [];
+      if (!arr.includes(displaySymbol)) arr.push(displaySymbol);
+      map[list.id] = arr;
+      saveWatchRemoved(map);
+      state.loadedCards.delete(displaySymbol);
+      state.suddenCardsMap.delete(displaySymbol);
+      state.volCardsMap.delete(displaySymbol);
+      renderAllCardsView();
+      showToast(`已從「${list.name}」移除 ${displaySymbol}（僅此裝置）`);
+    }
+    function restoreWatchList(list) {
+      if (!isWatchList(list)) return;
+      const map = loadWatchRemoved();
+      delete map[list.id];
+      saveWatchRemoved(map);
+      renderAllCardsView();
+      showToast(`已恢復「${list.name}」的已移除標的`);
     }
 
     async function syncRemoteWatchlists(silent = true) {
@@ -1610,6 +1656,13 @@
 
       const delBtn = document.getElementById('deleteSnapshotBtn');
       delBtn.classList.toggle('hidden', !list.isCustom);
+
+      const restoreBtn = document.getElementById('restoreWatchBtn');
+      const removedCount = isWatchList(list) ? getWatchRemovedCount(list.id) : 0;
+      if (restoreBtn) {
+        restoreBtn.classList.toggle('hidden', removedCount === 0);
+        if (removedCount > 0) restoreBtn.textContent = `↩ 恢復已移除 (${removedCount})`;
+      }
     }
 
     function renderWatchlistSelect() {
@@ -1670,6 +1723,7 @@
     function createCardElement(item, index) {
       const activeTfs = getActiveTimeframes();
       const read = !!state.readMap[item.readKey];
+      const isWatch = isWatchList(getActiveList());
       const article = document.createElement('article');
       article.id = `card-${item.displaySymbol}`;
       article.dataset.symbol = item.displaySymbol;
@@ -1709,6 +1763,11 @@
               title="放大檢視">
               🔍
             </button>
+            ${isWatch ? `<button type="button" data-remove-btn
+              class="px-2 py-1 rounded-lg text-xs bg-[#222734] hover:bg-rose-500/20 text-[#cbd5e1] hover:text-rose-300 border border-[#2c3344] transition"
+              title="從觀察名單移除">
+              ✕
+            </button>` : ''}
           </div>
         </div>
         <div class="${gridClass}" data-chart-grid>
@@ -1728,6 +1787,15 @@
       article.querySelectorAll('.chart-box').forEach(box => {
         box.addEventListener('dblclick', () => openLightbox(index, box.dataset.tf));
       });
+
+      // Bind Remove Button (觀察名單 only)
+      const removeBtn = article.querySelector('[data-remove-btn]');
+      if (removeBtn) {
+        removeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          removeFromWatchList(getActiveList(), item.displaySymbol);
+        });
+      }
 
       return article;
     }
@@ -1859,7 +1927,12 @@
 
     function renderAllCardsView() {
       const list = getActiveList();
-      const allItems = getFlattenedItems(list);
+      let allItems = getFlattenedItems(list);
+      // 觀察名單：排除本機已移除的標的（localStorage），分類計數跟著變
+      if (isWatchList(list)) {
+        const removed = new Set(loadWatchRemoved()[list.id] || []);
+        if (removed.size > 0) allItems = allItems.filter(i => !removed.has(i.displaySymbol));
+      }
       renderCategoryBar(allItems);
 
       let filtered = allItems;
@@ -2483,6 +2556,11 @@
         renderWatchlistSelect();
         renderAllCardsView();
         showToast(`已刪除自訂清單「${list.name}」`);
+      });
+
+      // Restore Removed Watch-List Symbols
+      document.getElementById('restoreWatchBtn').addEventListener('click', () => {
+        restoreWatchList(getActiveList());
       });
       // TV Sync Modal & Manual JSON Sync
       const syncModal = document.getElementById('syncModal');
