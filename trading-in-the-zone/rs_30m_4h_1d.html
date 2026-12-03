@@ -510,6 +510,7 @@
         <div class="flex items-center gap-2.5 flex-wrap">
           <span id="lbCategory" class="px-2 py-0.5 rounded text-xs font-medium border"></span>
           <a id="lbSymbol" class="text-base sm:text-lg font-bold text-[#e6edf3] hover:underline decoration-cyan-400/60 underline-offset-2" target="_blank" rel="noopener"></a>
+          <span id="lbName" class="text-xs text-[#cbd5e1]"></span>
           <span id="lbMarket" class="text-xs text-[#8b949e] font-mono-num"></span>
           <span id="lbPriceInfo" class="text-xs font-mono-num"></span>
           <span id="lbVolInfo" class="text-sm font-bold font-mono-num hidden px-2.5 py-0.5 rounded bg-amber-500/25 text-amber-100 border border-amber-400/60"></span>
@@ -550,6 +551,7 @@
     const STORAGE_WATCH_GROUPS_KEY = 'rs_tv_scanner_watch_removed_groups_v3';
     const REMOTE_WATCHLIST_URL = './watchlists.json';
     const OBSERVATION_URL = './observation.json';
+    const TW_NAMES_URL = './tw-names.json';
 
     function getVolMAPeriod(tf, assetType = 'crypto') {
       if (assetType === 'tw_stock') {
@@ -698,6 +700,7 @@
       loadedCards: new Set(),
       suddenCardsMap: new Map(),
       volCardsMap: new Map(), // displaySymbol -> 24H 成交額（成交量篩選用）
+      twNames: {}, // 台股代號 -> 中文名稱（tw-names.json，證交所 ISIN 清單整理）
       readMap: {},
       klineCache: new Map(),
       settings: {
@@ -1837,6 +1840,31 @@
       return 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(tv);
     }
 
+    // 台股中文名稱（tw-names.json，代號 -> 名稱）；非台股或查不到就回空字串。
+    function getTwName(item) {
+      if (!item || item.assetType !== 'tw_stock') return '';
+      return (state.twNames && state.twNames[item.displaySymbol]) || '';
+    }
+
+    async function loadTwNames() {
+      try {
+        const res = await fetch(TW_NAMES_URL, { cache: 'default' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && typeof data === 'object') {
+          state.twNames = data;
+          applyTwNames();
+        }
+      } catch (e) { /* 沒有 tw-names.json 就不顯示中文名 */ }
+    }
+
+    function applyTwNames() {
+      document.querySelectorAll('[data-name-label]').forEach(el => {
+        const name = state.twNames[el.dataset.nameCode] || '';
+        if (name) el.textContent = name;
+      });
+    }
+
     function createCardElement(item, index) {
       const activeTfs = getActiveTimeframes();
       const read = !!state.readMap[item.readKey];
@@ -1861,6 +1889,7 @@
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="px-2 py-0.5 rounded text-[11px] font-medium border ${item.badgeClass}">${item.category}</span>
             <a href="${getTVLink(item)}" target="_blank" rel="noopener" title="在 TradingView 開啟 ${item.displaySymbol}" class="hover:underline decoration-cyan-400/60 underline-offset-2"><h2 class="text-sm sm:text-base font-bold text-[#e6edf3] font-mono-num">${item.displaySymbol}</h2></a>
+            ${item.assetType === 'tw_stock' ? `<span class="text-xs text-[#cbd5e1]" data-name-label data-name-code="${item.displaySymbol}">${getTwName(item)}</span>` : ''}
             <span class="text-xs text-[#8b949e] font-mono-num" data-market-label>(${item.defaultMarket})</span>
             <span class="text-xs font-mono-num hidden" data-price-badge></span>
             <span class="text-xs font-bold font-mono-num hidden px-2 py-0.5 rounded bg-amber-500/25 text-amber-100 border border-amber-400/60" data-vol-badge></span>
@@ -2194,6 +2223,7 @@
       lbSymbolEl.href = getTVLink(item);
       lbSymbolEl.title = `在 TradingView 開啟 ${item.displaySymbol}`;
       document.getElementById('lbMarket').textContent = `(${item.defaultMarket})`;
+      document.getElementById('lbName').textContent = getTwName(item);
       updateLightboxReadBtn();
 
       // Mode tabs
@@ -2818,6 +2848,7 @@
       renderWatchlistSelect();
       bindEvents();
       renderAllCardsView();
+      loadTwNames();
       syncRemoteWatchlists(true);
     });
   </script>
