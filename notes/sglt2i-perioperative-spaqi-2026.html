@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html class="kp-note" lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="2026 SPAQI 共識：SGLT2i 圍術期不再一律停藥 3 天，改採三軸風險分層；續用須主動監測 eDKA 並預防性給糖；MERCURI-2 證實圍術期 dapagliflozin 降低心臟手術後 AKI。">
+  <meta name="keywords" content="SGLT2i, 圍術期, SPAQI, eDKA, 酮酸中毒, 停藥, 手術, 麻醉, dapagliflozin, MERCURI-2">
+  <title>SGLT2i 開刀前還要一律停 3 天嗎？2026 SPAQI 圍術期共識與代謝管理｜知識星球醫學筆記</title>
+  <style>
+    :root {
+      /* Knowledge Planet Dark Theme (Default) */
+      --bg-outer: #1F242A;
+      --bg-content: #0B0D10;
+      --bg-card: #343943;
+      --bg-subcard: #181C22;
+      --bg-table-head: #242A33;
+      --bg-table-row-alt: #13171D;
+      --border: #50565E;
+      --border-soft: #3B414A;
+      --heading: #BDD7EE;
+      --text: #F3ECE3;
+      --text-muted: #C7C0B6;
+      --link: #7EC8E3;
+      --link-hover: #A8E1F7;
+      --badge-bg: #1B3A4B;
+      --badge-text: #8AD8F0;
+      --badge-border: #3B7A9E;
+      /* Semantic accents */
+      --green-bg: rgba(46, 139, 108, 0.18);
+      --green-border: #58B89E;
+      --green-text: #9EE6D2;
+      --amber-bg: rgba(217, 160, 91, 0.16);
+      --amber-border: #D9A05B;
+      --amber-text: #F6D096;
+      --red-bg: rgba(232, 122, 122, 0.16);
+      --red-border: #E87A7A;
+      --red-text: #F5B7B1;
+      --blue-bg: rgba(91, 155, 213, 0.16);
+      --blue-border: #5B9BD5;
+      --blue-text: #BDD7EE;
+      --purple-bg: rgba(167, 139, 250, 0.16);
+      --purple-border: #A78BFA;
+      --purple-text: #D8C7FF;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
+    }
+
+    [data-theme="light"] {
+      /* Eye-care Warm Light Mode */
+      --bg-outer: #F3EBD1;
+      --bg-content: #FDF9E7;
+      --bg-card: #F5EED6;
+      --bg-subcard: #FAF4E0;
+      --bg-table-head: #EDE3C4;
+      --bg-table-row-alt: #F7F1DC;
+      --border: #C9BD9B;
+      --border-soft: #DDD2B2;
+      --heading: #1D446B;
+      --text: #27241D;
+      --text-muted: #5B5343;
+      --link: #145A8A;
+      --link-hover: #0C3B5E;
+      --badge-bg: #DCECF7;
+      --badge-text: #154C73;
+      --badge-border: #7BAFD4;
+      --green-bg: rgba(31, 122, 92, 0.10);
+      --green-border: #258A68;
+      --green-text: #165C44;
+      --amber-bg: rgba(184, 118, 28, 0.12);
+      --amber-border: #B8761C;
+      --amber-text: #7D4D0B;
+      --red-bg: rgba(196, 59, 66, 0.10);
+      --red-border: #C43B42;
+      --red-text: #8F1F25;
+      --blue-bg: rgba(37, 99, 166, 0.10);
+      --blue-border: #2D6CB0;
+      --blue-text: #1B4B7D;
+      --purple-bg: rgba(109, 74, 196, 0.10);
+      --purple-border: #7C5AC9;
+      --purple-text: #4F3294;
+      --shadow: 0 8px 24px rgba(82, 68, 35, 0.10);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-outer);
+      color: var(--text);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16.5px;
+      line-height: 1.78;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: var(--link);
+      text-decoration: none;
+      border-bottom: 1px dashed rgba(126, 200, 227, 0.45);
+      transition: color 0.18s ease, border-color 0.18s ease;
+    }
+
+    a:hover {
+      color: var(--link-hover);
+      border-bottom-style: solid;
+    }
+
+    /* Reading Progress Bar */
+    #progressWrap {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: rgba(128, 128, 128, 0.18);
+      z-index: 1000;
+    }
+
+    #progressBar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #58B89E, #7EC8E3, #BDD7EE);
+      transition: width 0.08s linear;
+    }
+
+    /* Top Sticky Header Toolbar */
+    .topbar {
+      position: sticky;
+      top: 4px;
+      z-index: 900;
+      max-width: 1120px;
+      margin: 14px auto 0;
+      padding: 10px 16px;
+      background: var(--bg-content);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-home, .btn-theme {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn-home:hover, .btn-theme:hover {
+      transform: translateY(-1px);
+      border-color: var(--heading);
+    }
+
+    .spec-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      border: 1px solid var(--badge-border);
+      letter-spacing: 0.3px;
+    }
+
+    .update-tag {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1120px;
+      margin: 18px auto 60px;
+      padding: 0 16px;
+    }
+
+    /* Hero Box */
+    .hero-box {
+      background: var(--bg-content);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px 30px 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+
+    .hero-kicker {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--green-text);
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .hero-box h1 {
+      margin: 0 0 14px;
+      font-size: 30px;
+      line-height: 1.32;
+      color: var(--heading);
+      letter-spacing: 0.2px;
+    }
+
+    .hero-lead {
+      margin: 0 0 24px;
+      font-size: 16.5px;
+      color: var(--text-muted);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-label {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .kpi-value {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--heading);
+      line-height: 1.3;
+    }
+
+    .kpi-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* TL;DR Box */
+    .tldr-box {
+      background: var(--bg-content);
+      border: 1.5px solid var(--blue-border);
+      border-radius: 18px;
+      padding: 24px 26px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .box-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .box-pill {
+      background: var(--blue-bg);
+      color: var(--blue-text);
+      border: 1px solid var(--blue-border);
+      font-size: 13px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 8px;
+    }
+
+    .box-title {
+      margin: 0;
+      font-size: 20px;
+      color: var(--heading);
+    }
+
+    .tldr-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .tldr-card {
+      background: var(--bg-subcard);
+      border: 1px solid var(--border-soft);
+      border-top: 3px solid var(--blue-border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .tldr-card.accent-green { border-top-color: var(--green-border); }
+    .tldr-card.accent-amber { border-top-color: var(--amber-border); }
+    .tldr-card.accent-purple { border-top-color: var(--purple-border); }
+
+    .tldr-card h3 {
+      margin: 0 0 8px;
+      font-size: 15.5px;
+      color: var(--heading);
+    }
+
+    .tldr-card p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    /* TOC Navigation Box */
+    .toc-box {
+      background: var(--bg-content);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 26px;
+      margin-bottom: 26px;
+      box-shadow: var(--shadow);
+    }
+
+    .toc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .toc-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+      text-decoration: none;
+    }
+
+    .toc-item:hover {
+      transform: translateY(-2px);
+      border-color: var(--heading);
+      color: var(--heading);
+    }
+
+    .toc-num {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--bg-content);
+      border: 1px solid var(--border);
+      color: var(--heading);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    /* Numbered Chapter Sections */
+    section.chapter {
+      background: var(--bg-content);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 30px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 84px;
+    }
+
+    .chapter-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chapter-num {
+      flex-shrink: 0;
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--heading);
+      font-size: 18px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chapter-head h2 {
+      margin: 0;
+      font-size: 22px;
+      color: var(--heading);
+      line-height: 1.35;
+    }
+
+    h3.subhead {
+      margin: 22px 0 10px;
+      font-size: 17.5px;
+      color: var(--heading);
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    ul, ol {
+      margin: 0 0 14px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    /* Nested Sub-cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin: 16px 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 16px 0;
+    }
+
+    .subcard {
+      background: var(--bg-subcard);
+      border: 1px solid var(--border-soft);
+      border-radius: 13px;
+      padding: 18px;
+    }
+
+    .subcard h4 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      color: var(--heading);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .subcard p:last-child, .subcard ul:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Semantic Callout Boxes */
+    .callout {
+      border-radius: 13px;
+      padding: 16px 18px;
+      margin: 18px 0;
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+    }
+
+    .callout-title {
+      font-weight: 800;
+      font-size: 15.5px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .callout.green {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+    }
+    .callout.green .callout-title { color: var(--green-text); }
+
+    .callout.amber {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+    }
+    .callout.amber .callout-title { color: var(--amber-text); }
+
+    .callout.red {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+    }
+    .callout.red .callout-title { color: var(--red-text); }
+
+    .callout.blue {
+      background: var(--blue-bg);
+      border-color: var(--blue-border);
+    }
+    .callout.blue .callout-title { color: var(--blue-text); }
+
+    .callout.purple {
+      background: var(--purple-bg);
+      border-color: var(--purple-border);
+    }
+    .callout.purple .callout-title { color: var(--purple-text); }
+
+    /* 2x2 Red Flag Grid */
+    .redflag-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    .redflag-card {
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      border-radius: 13px;
+      padding: 16px 18px;
+    }
+
+    .redflag-card h4 {
+      margin: 0 0 8px;
+      font-size: 15.5px;
+      color: var(--red-text);
+    }
+
+    .redflag-card p, .redflag-card ul {
+      font-size: 14.5px;
+      margin-bottom: 0;
+    }
+
+    /* Pills & Badges */
+    .pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pill-green { background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border); }
+    .pill-amber { background: var(--amber-bg); color: var(--amber-text); border: 1px solid var(--amber-border); }
+    .pill-red { background: var(--red-bg); color: var(--red-text); border: 1px solid var(--red-border); }
+    .pill-blue { background: var(--blue-bg); color: var(--blue-text); border: 1px solid var(--blue-border); }
+    .pill-purple { background: var(--purple-bg); color: var(--purple-text); border: 1px solid var(--purple-border); }
+
+    /* SVG Figure Card with Lightbox Trigger */
+    .figure-box {
+      background: var(--bg-subcard);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin: 20px 0;
+    }
+
+    .figure-zoom-area {
+      cursor: zoom-in;
+      border-radius: 10px;
+      overflow: hidden;
+      transition: transform 0.15s ease;
+    }
+
+    .figure-zoom-area:hover {
+      transform: scale(1.005);
+    }
+
+    .figure-caption {
+      margin-top: 10px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .zoom-hint {
+      font-size: 12px;
+      color: var(--link);
+      font-weight: 600;
+    }
+
+    /* Filterable Interactive Table */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0 16px;
+    }
+
+    .filter-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn.active {
+      background: var(--blue-bg);
+      border-color: var(--blue-border);
+      color: var(--heading);
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin: 14px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+    }
+
+    thead th {
+      background: var(--bg-table-head);
+      color: var(--heading);
+      text-align: left;
+      padding: 12px 14px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: top;
+    }
+
+    tbody tr:nth-child(even) {
+      background: var(--bg-table-row-alt);
+    }
+
+    tbody tr.hidden-row {
+      display: none;
+    }
+
+    /* Reference List */
+    .ref-list {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    .ref-list li {
+      background: var(--bg-subcard);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .ref-list strong {
+      color: var(--text);
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(8, 10, 14, 0.90);
+      padding: 24px;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-inner {
+      max-width: 1100px;
+      width: 100%;
+      max-height: 84vh;
+      overflow: auto;
+      background: #15191F;
+      border: 1px solid #50565E;
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .lightbox-close {
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: #343943;
+      color: #F3ECE3;
+      border: 1px solid #50565E;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 32px;
+      padding-bottom: 24px;
+    }
+
+    /* Responsive Mobile Design (<= 720px) */
+    @media (max-width: 720px) {
+      body {
+        font-size: 15.5px;
+      }
+      .topbar {
+        margin: 10px 10px 0;
+        padding: 10px 12px;
+      }
+      .container {
+        padding: 0 10px;
+        margin-top: 12px;
+      }
+      .hero-box, .tldr-box, .toc-box, section.chapter {
+        padding: 18px 16px;
+        border-radius: 14px;
+      }
+      .hero-box h1 {
+        font-size: 23px;
+      }
+      .chapter-head h2 {
+        font-size: 19px;
+      }
+      .kpi-grid, .tldr-grid, .toc-grid, .grid-2, .grid-3, .redflag-grid {
+        grid-template-columns: 1fr;
+      }
+      .table-wrap {
+        border: none;
+        overflow-x: visible;
+      }
+      table.mobile-cards thead {
+        display: none;
+      }
+      table.mobile-cards tbody tr {
+        display: block;
+        background: var(--bg-subcard);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        margin-bottom: 12px;
+        padding: 10px 12px;
+      }
+      table.mobile-cards tbody td {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding: 7px 0;
+        border-bottom: 1px dashed var(--border-soft);
+      }
+      table.mobile-cards tbody td:last-child {
+        border-bottom: none;
+      }
+      table.mobile-cards tbody td::before {
+        content: attr(data-label);
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--heading);
+      }
+    }
+  
+  /* Figure cards scale with the font-size buttons: the whole figure
+     grows proportionally, so SVG text scales together with its bars
+     instead of overflowing them. Captions already follow the root
+     font size and are not scaled here. */
+  .figure-box { overflow-x: auto; }
+  .figure-box img { width: calc(100% * var(--kp-fig-zoom, 1)); max-width: calc(100% * var(--kp-fig-zoom, 1)); }
+  .svg-wrap svg { width: calc(100% * var(--kp-fig-zoom, 1)); min-width: calc(580px * var(--kp-fig-zoom, 1)); }
+  .figure-zoom-area svg { width: calc(100% * var(--kp-fig-zoom, 1)); min-width: calc(580px * var(--kp-fig-zoom, 1)); }
+  .font-size-group { display: inline-flex; gap: .25rem; margin-left: .5rem; vertical-align: middle; }
+  .font-size-btn { min-width: 2.4rem; padding: .35rem .45rem; font-weight: 700; }
+</style>
+<link rel="stylesheet" href="../theme.css?v=63fccc70">
+</head>
+<body>
+  <div id="progressWrap"><div id="progressBar"></div></div>
+
+  <!-- Header Toolbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="btn-home" href="https://wyverner2005.github.io/knowledge-planet/" target="_self">← 返回知識星球</a>
+      <span class="spec-tag">圍術期醫學・內科・麻醉科</span>
+    </div>
+    <div class="topbar-right">
+      <span class="update-tag">實證更新：2026 BJA &amp; JAMA</span>
+      <button id="themeToggle" class="btn-theme" type="button" aria-label="切換深淺色模式">☀️ 護眼淺黃</button>
+      <span class="font-size-group" role="group" aria-label="調整字體大小">
+        <button id="fontDecrease" class="btn-theme font-size-btn" type="button" aria-label="縮小字體">A-</button>
+        <button id="fontReset" class="btn-theme font-size-btn" type="button" aria-label="恢復預設字體大小">A</button>
+        <button id="fontIncrease" class="btn-theme font-size-btn" type="button" aria-label="放大字體">A+</button>
+      </span>
+    </div>
+  </header>
+
+  <main class="container">
+  <nav class="kp-categories" aria-label="專科分類"><a class="kp-category" href="../?category=clinical-pharmacology">臨床藥理 · Clinical Pharmacology</a><a class="kp-category" href="../?category=endocrinology">內分泌／新陳代謝 · Endocrinology</a></nav>
+    <!-- Hero Box -->
+    <div class="hero-box">
+      <span class="hero-kicker">2026 SPAQI 多專科共識 × BJA 社論 × MERCURI-2 RCT</span>
+      <h1>SGLT2 Inhibitor 開刀前還要一律停 3 天嗎？</h1>
+      <p class="hero-lead">
+        2026 年 6 月《British Journal of Anaesthesia》刊出美國圍術期評估與品質改善學會（SPAQI）最新多專科共識，顛覆過去 FDA「不分糖尿病一律術前停藥 3–4 天」的單一規範。最新典範改以<strong>糖尿病狀態、心腎適應症（HF／CKD）與手術大小</strong>進行風險分層，並結合 2026 年 8–10 月 BJA 社論／來信與 9 月 JAMA 刊出的 <strong>MERCURI-2</strong> 隨機對照試驗，將臨床焦點從「停不停藥」轉向「主動代謝管理」。
+      </p>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">續用基本前提</span>
+          <span class="kpi-value">禁食 ≤ 12 小時</span>
+          <span class="kpi-desc">術前醣類禁食不超過 12 小時，且無長期極低醣／生酮飲食</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">eDKA 診斷核心</span>
+          <span class="kpi-value">β-HB ≥ 3.0 mM</span>
+          <span class="kpi-desc">血糖 &lt; 200 mg/dL 合併 pH ≤ 7.3、HCO₃⁻ ≤ 18 或 AG &gt; 10</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">圍術期護腎實證</span>
+          <span class="kpi-value">AKI 風險 ↓ 31–46%</span>
+          <span class="kpi-desc">大型資料庫 OR 0.69；MERCURI-2 心臟手術 RCT RR 0.54</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">SPAQI 證據等級</span>
+          <span class="kpi-value">最高 B 級（無 A）</span>
+          <span class="kpi-desc">9 輪德菲法共識，續用前提為醫院具備術中／術後酮體監測能力</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TL;DR Box -->
+    <div class="tldr-box">
+      <div class="box-header">
+        <span class="box-pill">TL;DR</span>
+        <h2 class="box-title" id="kp-heading-1">一分鐘核心摘要</h2>
+      </div>
+      <div class="tldr-grid">
+        <div class="tldr-card accent-green">
+          <h3>1. 不再一律停藥，改採三軸分層</h3>
+          <p><strong>非糖尿病者、小手術與大腸鏡、合併 HF 或 CKD 之 T2DM 病人</strong>，只要醣類禁食 ≤ 12 小時，原則上<strong>繼續服藥</strong>。真正須停藥 3–4 天者為：無心腎適應症之 T2DM 心臟手術、預期長禁食之 T2DM 大手術、減重手術限醣期及所有 T1DM。</p>
+        </div>
+        <div class="tldr-card accent-amber">
+          <h3>2. 續用的代價是「主動監測與給糖」</h3>
+          <p>所有心臟手術不論停藥否皆須監測 eDKA；陰離子間隙（AG）&gt; 10 即驗血中 β-HB（勿單靠尿酮）。未停藥之 T2DM 心臟手術應預防性給予 <strong>Dextrose ± Insulin</strong>（目標 140–180 mg/dL），恢復正常進食後即可重啟 SGLT2i。</p>
+        </div>
+        <div class="tldr-card accent-purple">
+          <h3>3. 2026 實證演進：代謝管理重於停藥</h3>
+          <p>BJA 社論與讀者來信指出，過度禁食與胰島素不足才是 eDKA 主因，可用含醣清流質至術前 2 小時取代長禁食。2026 年 9 月 JAMA 刊出 <strong>MERCURI-2</strong>（n=784）進一步證實圍術期 dapagliflozin 顯著降低心臟手術後 KDIGO AKI（28% vs 52%）。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clickable TOC -->
+    <nav class="toc-box" aria-label="章節目錄">
+      <div class="box-header">
+        <span class="box-pill">目錄</span>
+        <h2 class="box-title" id="kp-heading-2">快速跳轉章節</h2>
+      </div>
+      <div class="toc-grid">
+        <a class="toc-item" href="#ch01"><span class="toc-num">01</span><span>共識背景與證據分級</span></a>
+        <a class="toc-item" href="#ch02"><span class="toc-num">02</span><span>eDKA 機轉與風險因子</span></a>
+        <a class="toc-item" href="#ch03"><span class="toc-num">03</span><span>停藥代價 vs. 續用實證</span></a>
+        <a class="toc-item" href="#ch04"><span class="toc-num">04</span><span>SPAQI 決策分層總表</span></a>
+        <a class="toc-item" href="#ch05"><span class="toc-num">05</span><span>大腸鏡與減重手術</span></a>
+        <a class="toc-item" href="#ch06"><span class="toc-num">06</span><span>術中術後監測與復藥</span></a>
+        <a class="toc-item" href="#ch07"><span class="toc-num">07</span><span>社論、來信與 MERCURI-2</span></a>
+        <a class="toc-item" href="#ch08"><span class="toc-num">08</span><span>各國指引比較與文獻</span></a>
+      </div>
+    </nav>
+
+    <!-- Chapter 01 -->
+    <section class="chapter" id="ch01">
+      <div class="chapter-head">
+        <span class="chapter-num">01</span>
+        <h2 id="kp-heading-3">共識背景、方法學與證據分級</h2>
+      </div>
+      <p>
+        過去美國 FDA 與多數國際學會建議，不論病人有無糖尿病，術前一律停用鈉-葡萄糖共同轉運蛋白 2 抑制劑（sodium-glucose cotransporter 2 inhibitor, <strong>SGLT2i</strong>）3 至 4 天，以防範正常血糖糖尿病酮酸中毒（euglycaemic diabetic ketoacidosis, <strong>eDKA</strong>）。然而隨著 SGLT2i 適應症擴大至<strong>心衰竭（HF）</strong>與<strong>慢性腎臟病（CKD）</strong>，大量非糖尿病患者也在長期服藥；一律停藥反而讓幾乎不會發生 eDKA 的族群失去心腎保護，且出院後極常漏掉恢復處方。
+      </p>
+      <div class="grid-2">
+        <div class="subcard">
+          <h4>多專科工作小組與德菲法流程</h4>
+          <ul>
+            <li><strong>發表期刊</strong>：2026 年 6 月《British Journal of Anaesthesia》（<a href="https://pubmed.ncbi.nlm.nih.gov/42067493/" target="_blank" rel="noopener">PMID: 42067493</a>），由美國圍術期評估與品質改善學會（SPAQI）主導。</li>
+            <li><strong>成員組成</strong>：涵蓋麻醉科、內科／住院醫學、心臟科、內分泌糖尿病科、腎臟科專家（含 BobbieJean Sweitzer、Guillermo Umpierrez）與 1 位病人代表。</li>
+            <li><strong>文獻與投票</strong>：於 PROSPERO 登錄系統性回顧（檢索 2013 至 2025 年 3 月文獻），經 <strong>9 輪修正式德菲法（modified Delphi）</strong>投票，須 ≥ 90% 委員參與且同意度 &gt; 80% 始達共識。</li>
+          </ul>
+        </div>
+        <div class="subcard">
+          <h4>建議強度與 ADA 證據等級標記</h4>
+          <ul>
+            <li><strong>建議強度（2 級）</strong>：
+              <span class="pill pill-green">建議（Recommend）</span> 文獻或臨床經驗支持充分；
+              <span class="pill pill-amber">考慮（Consider）</span> 資料有限或利弊相近之較弱建議。
+            </li>
+            <li><strong>證據等級（沿用 ADA 系統）</strong>：
+              <strong>A</strong>＝設計良好之隨機對照試驗（RCT）；
+              <strong>B</strong>＝設計良好之世代研究；
+              <strong>C</strong>＝控制不佳或無對照研究；
+              <strong>E</strong>＝專家共識或臨床經驗。
+            </li>
+            <li><strong>關鍵提醒</strong>：整份 SPAQI 共識<strong>沒有任何一條達到 A 級</strong>，多數為 C 級與 E 級，最高僅達 B 級，屬於整合現有觀察性證據的實用臨床框架。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 02 -->
+    <section class="chapter" id="ch02">
+      <div class="chapter-head">
+        <span class="chapter-num">02</span>
+        <h2 id="kp-heading-4">SGLT2i 為何誘發 eDKA？機轉、診斷與風險因子</h2>
+      </div>
+      <p>
+        SGLT2i 阻斷近端腎小管對鈉與葡萄糖的再吸收，造成持續性尿糖與排鈉。尿糖流失導致胰島素／升糖素比例下降，促使脂肪組織分解並釋出游離脂肪酸，於肝臟轉化為酮體（類似飢餓代謝）；同時腎小管會再吸收並留住酮體。由於葡萄糖持續經尿液排出，血中血糖往往看似正常，使臨床醫師容易忽略潛在的嚴重代謝性酸中毒。
+      </p>
+
+      <div class="figure-box">
+        <div class="figure-zoom-area" data-lightbox="fig1" title="點擊放大檢視圖表">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 620" width="100%" height="auto" role="img" aria-label="SGLT2i 誘發正常血糖酮酸中毒 (eDKA) 病理機轉與診斷三聯徵">
+  <defs>
+    <marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7FB3D5"/>
+    </marker>
+    <marker id="arr1-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#E87A7A"/>
+    </marker>
+  </defs>
+  <rect width="820" height="620" rx="16" fill="#15191F" stroke="#50565E" stroke-width="1.5"/>
+  <text x="410" y="38" text-anchor="middle" fill="#BDD7EE" font-size="20" font-weight="700" font-family="Noto Sans TC, PingFang TC, sans-serif">SGLT2i 誘發正常血糖酮酸中毒（eDKA）病理機轉與診斷標準</text>
+  <text x="410" y="62" text-anchor="middle" fill="#C7C0B6" font-size="13.5" font-family="Noto Sans TC, PingFang TC, sans-serif">尿糖持續流失掩蓋高血糖表象，使臨床極易延誤診斷</text>
+
+  <!-- Step 1: SGLT2i action -->
+  <rect x="40" y="84" width="350" height="74" rx="12" fill="#232A34" stroke="#5B9BD5" stroke-width="1.8"/>
+  <text x="215" y="112" text-anchor="middle" fill="#BDD7EE" font-size="16" font-weight="700" font-family="Noto Sans TC, sans-serif">① SGLT2i 阻斷近端腎小管再吸收</text>
+  <text x="215" y="138" text-anchor="middle" fill="#F3ECE3" font-size="13.5" font-family="Noto Sans TC, sans-serif">持續尿糖流失（Glycosuria）＋ 排鈉利尿</text>
+
+  <!-- Step 1B: Perioperative stressors -->
+  <rect x="430" y="84" width="350" height="74" rx="12" fill="#2F2224" stroke="#E87A7A" stroke-width="1.8"/>
+  <text x="605" y="112" text-anchor="middle" fill="#F5B7B1" font-size="16" font-weight="700" font-family="Noto Sans TC, sans-serif">② 圍術期誘發因子（類飢餓狀態）</text>
+  <text x="605" y="138" text-anchor="middle" fill="#F3ECE3" font-size="13.5" font-family="Noto Sans TC, sans-serif">禁食、低醣飲食、手術壓力、脫水、胰島素減量</text>
+
+  <!-- Arrows down -->
+  <line x1="215" y1="158" x2="215" y2="194" stroke="#7FB3D5" stroke-width="2.2" marker-end="url(#arr1)"/>
+  <line x1="605" y1="158" x2="605" y2="194" stroke="#E87A7A" stroke-width="2.2" marker-end="url(#arr1-red)"/>
+
+  <!-- Step 2: Hormone shift -->
+  <rect x="110" y="198" width="600" height="74" rx="12" fill="#262C35" stroke="#D9A05B" stroke-width="1.8"/>
+  <text x="410" y="226" text-anchor="middle" fill="#F6D096" font-size="16" font-weight="700" font-family="Noto Sans TC, sans-serif">③ 內分泌失衡：胰島素（Insulin）↓ ／ 升糖素（Glucagon）↑</text>
+  <text x="410" y="252" text-anchor="middle" fill="#F3ECE3" font-size="13.5" font-family="Noto Sans TC, sans-serif">脂肪組織大量釋出游離脂肪酸（FFA）→ 肝臟氧化生成大量酮體（β-HB）</text>
+
+  <!-- Split arrows -->
+  <line x1="260" y1="272" x2="215" y2="308" stroke="#7FB3D5" stroke-width="2.2" marker-end="url(#arr1)"/>
+  <line x1="560" y1="272" x2="605" y2="308" stroke="#E87A7A" stroke-width="2.2" marker-end="url(#arr1-red)"/>
+
+  <!-- Left branch: Normal glucose mask -->
+  <rect x="40" y="312" width="350" height="76" rx="12" fill="#1E2B2A" stroke="#58B89E" stroke-width="1.8"/>
+  <text x="215" y="340" text-anchor="middle" fill="#9EE6D2" font-size="15.5" font-weight="700" font-family="Noto Sans TC, sans-serif">血糖偽正常陷阱（Euglycaemia）</text>
+  <text x="215" y="366" text-anchor="middle" fill="#F3ECE3" font-size="13.5" font-family="Noto Sans TC, sans-serif">糖持續隨尿液排出 → 血糖常 &lt; 200 mg/dL</text>
+
+  <!-- Right branch: Renal ketone retention -->
+  <rect x="430" y="312" width="350" height="76" rx="12" fill="#2F2224" stroke="#E87A7A" stroke-width="1.8"/>
+  <text x="605" y="340" text-anchor="middle" fill="#F5B7B1" font-size="15.5" font-weight="700" font-family="Noto Sans TC, sans-serif">腎小管留住酮體 ＋ 代謝性酸中毒</text>
+  <text x="605" y="366" text-anchor="middle" fill="#F3ECE3" font-size="13.5" font-family="Noto Sans TC, sans-serif">酮體清除減少 → 血中 β-HB 累積、陰離子間隙擴大</text>
+
+  <!-- Merge arrow to Diagnostic Box -->
+  <line x1="215" y1="388" x2="360" y2="424" stroke="#7FB3D5" stroke-width="2.2" marker-end="url(#arr1)"/>
+  <line x1="605" y1="388" x2="460" y2="424" stroke="#E87A7A" stroke-width="2.2" marker-end="url(#arr1-red)"/>
+
+  <!-- SPAQI eDKA Diagnostic Box -->
+  <rect x="40" y="428" width="740" height="166" rx="14" fill="#1C2027" stroke="#E87A7A" stroke-width="2"/>
+  <text x="410" y="458" text-anchor="middle" fill="#F5B7B1" font-size="16.5" font-weight="700" font-family="Noto Sans TC, sans-serif">SPAQI 共識採用之 eDKA 診斷三聯徵（須同時符合以下三項）</text>
+
+  <rect x="64" y="476" width="214" height="96" rx="10" fill="#272D36" stroke="#58B89E" stroke-width="1.4"/>
+  <text x="171" y="502" text-anchor="middle" fill="#9EE6D2" font-size="14.5" font-weight="700" font-family="Noto Sans TC, sans-serif">1. 相對正常血糖</text>
+  <text x="171" y="530" text-anchor="middle" fill="#F3ECE3" font-size="18" font-weight="700" font-family="Noto Sans TC, sans-serif">&lt; 200 mg/dL</text>
+  <text x="171" y="556" text-anchor="middle" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">血糖不高不可排除 DKA</text>
+
+  <rect x="303" y="476" width="214" height="96" rx="10" fill="#272D36" stroke="#D9A05B" stroke-width="1.4"/>
+  <text x="410" y="502" text-anchor="middle" fill="#F6D096" font-size="14.5" font-weight="700" font-family="Noto Sans TC, sans-serif">2. 血中酮體顯著上升</text>
+  <text x="410" y="530" text-anchor="middle" fill="#F3ECE3" font-size="18" font-weight="700" font-family="Noto Sans TC, sans-serif">β-HB ≥ 3.0 mM</text>
+  <text x="410" y="556" text-anchor="middle" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">&gt;0.5 酮症；≥1.5 須持續追蹤</text>
+
+  <rect x="542" y="476" width="214" height="96" rx="10" fill="#272D36" stroke="#E87A7A" stroke-width="1.4"/>
+  <text x="649" y="502" text-anchor="middle" fill="#F5B7B1" font-size="14.5" font-weight="700" font-family="Noto Sans TC, sans-serif">3. 代謝性酸中毒（擇一）</text>
+  <text x="649" y="528" text-anchor="middle" fill="#F3ECE3" font-size="14" font-weight="700" font-family="Noto Sans TC, sans-serif">動脈 pH ≤ 7.30</text>
+  <text x="649" y="548" text-anchor="middle" fill="#F3ECE3" font-size="14" font-weight="700" font-family="Noto Sans TC, sans-serif">HCO₃⁻ ≤ 18 mEq/L</text>
+  <text x="649" y="566" text-anchor="middle" fill="#F3ECE3" font-size="14" font-weight="700" font-family="Noto Sans TC, sans-serif">陰離子間隙（AG）&gt; 10</text>
+</svg>
+
+        </div>
+        <div class="figure-caption">
+          <span><strong>圖 1</strong>：SGLT2i 誘發正常血糖酮酸中毒（eDKA）的病理機轉與 SPAQI 診斷三聯徵。</span>
+          <span class="zoom-hint">🔍 點擊圖片放大檢視</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="subcard">
+          <h4>高風險族群與促發因素</h4>
+          <ul>
+            <li><strong>最重要因子：第 2 型糖尿病（T2DM）</strong>（非糖尿病者幾乎無病例）。</li>
+            <li><strong>血糖控制與胰島素狀態</strong>：HbA1c &gt; 8%、使用胰島素、曾有 DKA 病史，以及圍術期過度減量或停用胰島素。</li>
+            <li><strong>飲食與體液壓力</strong>：極低醣飲食（very low-carbohydrate diet）、生酮飲食、長時間禁食、脫水、急性疾病。</li>
+            <li><strong>高風險手術類型</strong>：<strong>心臟手術</strong>、<strong>大型非心臟手術</strong>，以及術前術後皆長期限醣的<strong>減重手術（bariatric surgery）</strong>。</li>
+          </ul>
+        </div>
+        <div class="subcard">
+          <h4>流行病學數據對照</h4>
+          <ul>
+            <li><strong>大型 RCT 統合分析</strong>（22 項試驗，80,235 人）：SGLT2i 使 eDKA 風險增加 2.32 倍（RR 2.32），但<strong>僅出現於 HbA1c &gt; 7.9% 者</strong>；HbA1c ≤ 7.9% 及心衰竭試驗皆無顯著增加。</li>
+            <li><strong>圍術期真實世界風險顯著攀升</strong>：香港超過 14 萬名 T2DM 手術病人的大型世代研究顯示，SGLT2i 使用者的圍術期 eDKA 發生率比高達 <strong>6.33</strong>。</li>
+            <li><strong>非糖尿病族群</strong>：協作統合分析中，約 3 萬人年暴露僅出現 <strong>1 例</strong> eDKA。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 03 -->
+    <section class="chapter" id="ch03">
+      <div class="chapter-head">
+        <span class="chapter-num">03</span>
+        <h2 id="kp-heading-5">停藥的代價 vs. 續用的實證拉鋸</h2>
+      </div>
+      <p>
+        藥物動力學上，SGLT2i 停藥約 72 小時後血中殘留量不到 1%（ertugliflozin 半衰期約 16 小時，須停 4 天），這正是傳統 FDA、AHA/ACC、ADA 與澳紐麻醉學院一律停藥 3–4 天的依據。然而，傳統規則僅單向考量 eDKA 風險，忽略了「停藥可能造成的急性腎損傷（AKI）、心血管反彈與血糖惡化」。
+      </p>
+
+      <div class="grid-2">
+        <div class="subcard" style="border-top: 3px solid var(--green-border);">
+          <h4>支持「繼續用藥」的心腎保護證據</h4>
+          <ul>
+            <li><strong>46 萬人大型資料庫研究</strong>：術前續用 SGLT2i 者術後 AKI 較低（<strong>5.1% vs 7.1%</strong>，OR 0.69），30 天死亡率亦較低（<strong>1.1% vs 1.6%</strong>，OR 0.70）。</li>
+            <li><strong>9.8 萬對配對世代研究</strong>：續用者 30 天死亡率顯著較低（<strong>RR 0.61</strong>），主要心血管不良事件（MACE）與 AKI 同步減少。</li>
+            <li><strong>心臟手術與心衰竭資料</strong>：長期服用 empagliflozin 者心臟手術後 AKI 為 <strong>22.5% vs 39.1%</strong>；心衰竭病人僅於手術當天停藥者，術後心血管併發症明顯較低（<strong>26.7% vs 41.9%</strong>）。</li>
+            <li><strong>停藥反彈警訊</strong>：小型研究（n=64）顯示術前停藥者主要併發症較多（25% vs 7.6%）且血糖控制較差；DAPA-HF 與 EMPEROR 盲性停藥分析亦顯示停藥約 30 天後心血管死亡與心衰住院上升（EMPEROR HR 1.75）。</li>
+          </ul>
+        </div>
+        <div class="subcard" style="border-top: 3px solid var(--red-border);">
+          <h4>支持「術前停藥」的安全數據</h4>
+          <ul>
+            <li><strong>1,169 名使用者研究</strong>：術前停藥滿 3 天者 eDKA 發生率僅 <strong>0.2%</strong>，未停滿 3 天者高達 <strong>3.7%</strong>。</li>
+            <li><strong>關鍵解方浮現</strong>：同一研究指出，若於術前即給予 <strong>Insulin 合併葡萄糖點滴</strong>，可大幅壓低 eDKA 風險（<strong>OR 0.054</strong>），效果與停藥 3 天相近。</li>
+            <li><strong>藥效殘留現象</strong>：雖然血中半衰期僅 11–17 小時，腎臟排糖效應可持續數日，因此即使停藥 3 天，高風險手術仍有少數 eDKA 案例，無法完全免除監測。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout blue">
+        <div class="callout-title">💡 SPAQI 共識的平衡哲學</div>
+        <div>
+          在心腎保護與酮酸風險之間，SPAQI 不再一刀切，而是設定<strong>「術前醣類禁食 ≤ 12 小時且無長期極低醣飲食」</strong>為安全前提（參考齋戒月每日禁食 12–16 小時仍安全之證據，以及現行固體 8 小時／清流質 2 小時禁食規範），再依病人與手術風險精準分層。
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 04 -->
+    <section class="chapter" id="ch04">
+      <div class="chapter-head">
+        <span class="chapter-num">04</span>
+        <h2 id="kp-heading-6">SPAQI 風險分層決策：誰可續用？誰必須停？</h2>
+      </div>
+
+      <div class="figure-box">
+        <div class="figure-zoom-area" data-lightbox="fig2" title="點擊放大檢視流程圖">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 720" width="100%" height="auto" role="img" aria-label="2026 SPAQI 圍術期 SGLT2i 續用與停藥風險分層決策流程圖">
+  <defs>
+    <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#9BB6CE"/>
+    </marker>
+    <marker id="arr2-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#E87A7A"/>
+    </marker>
+    <marker id="arr2-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#58B89E"/>
+    </marker>
+  </defs>
+  <rect width="840" height="720" rx="16" fill="#15191F" stroke="#50565E" stroke-width="1.5"/>
+  <text x="420" y="38" text-anchor="middle" fill="#BDD7EE" font-size="20" font-weight="700" font-family="Noto Sans TC, sans-serif">2026 SPAQI 圍術期 SGLT2i 續用 vs. 停藥決策流程圖</text>
+  <text x="420" y="62" text-anchor="middle" fill="#C7C0B6" font-size="13.5" font-family="Noto Sans TC, sans-serif">核心三軸：糖尿病狀態（T1DM／T2DM） × 心腎適應症（HF／CKD） × 手術大小與禁食時間</text>
+
+  <!-- Step 0: Gatekeeper -->
+  <rect x="40" y="82" width="760" height="72" rx="12" fill="#2F2224" stroke="#E87A7A" stroke-width="2"/>
+  <text x="420" y="108" text-anchor="middle" fill="#F5B7B1" font-size="15.5" font-weight="700" font-family="Noto Sans TC, sans-serif">STEP 1：先排除絕對高風險情境（符合任一即須停藥）</text>
+  <text x="420" y="135" text-anchor="middle" fill="#F3ECE3" font-size="13.5" font-family="Noto Sans TC, sans-serif">• 第1型糖尿病（T1DM）：一律依 FDA 停藥 3–4 天　｜　• 術前長期極低醣／生酮飲食（如減重手術）：開始限醣即停藥（非 T2DM 亦停 3–4 天）</text>
+
+  <line x1="420" y1="154" x2="420" y2="184" stroke="#9BB6CE" stroke-width="2.2" marker-end="url(#arr2)"/>
+
+  <!-- Step 2: Precondition -->
+  <rect x="130" y="188" width="580" height="58" rx="12" fill="#232A34" stroke="#5B9BD5" stroke-width="1.8"/>
+  <text x="420" y="213" text-anchor="middle" fill="#BDD7EE" font-size="15" font-weight="700" font-family="Noto Sans TC, sans-serif">STEP 2：確認續用基本前提</text>
+  <text x="420" y="235" text-anchor="middle" fill="#F3ECE3" font-size="13" font-family="Noto Sans TC, sans-serif">術前醣類禁食 ≤ 12 小時（常規固體 8h／清流質 2h）且醫院具備酮體監測能力</text>
+
+  <!-- Split into 3 columns -->
+  <line x1="200" y1="246" x2="150" y2="282" stroke="#58B89E" stroke-width="2" marker-end="url(#arr2-green)"/>
+  <line x1="420" y1="246" x2="420" y2="282" stroke="#9BB6CE" stroke-width="2" marker-end="url(#arr2)"/>
+  <line x1="640" y1="246" x2="690" y2="282" stroke="#E87A7A" stroke-width="2" marker-end="url(#arr2-red)"/>
+
+  <!-- Column 1: Minor Surgery / Colonoscopy -->
+  <rect x="30" y="286" width="240" height="396" rx="12" fill="#1A2625" stroke="#58B89E" stroke-width="1.8"/>
+  <rect x="44" y="300" width="212" height="36" rx="8" fill="#23403A"/>
+  <text x="150" y="323" text-anchor="middle" fill="#9EE6D2" font-size="15" font-weight="700" font-family="Noto Sans TC, sans-serif">小手術 ／ 大腸鏡檢查</text>
+  <text x="150" y="362" text-anchor="middle" fill="#F3ECE3" font-size="14" font-weight="700" font-family="Noto Sans TC, sans-serif">不論有無 T2DM</text>
+  <rect x="52" y="378" width="196" height="44" rx="8" fill="#1F5E4B" stroke="#58B89E"/>
+  <text x="150" y="405" text-anchor="middle" fill="#FFFFFF" font-size="15.5" font-weight="700" font-family="Noto Sans TC, sans-serif">建議繼續服藥（C）</text>
+  <text x="50" y="452" fill="#F3ECE3" font-size="13" font-family="Noto Sans TC, sans-serif">• 依常規禁食規範即可</text>
+  <text x="50" y="478" fill="#F3ECE3" font-size="13" font-family="Noto Sans TC, sans-serif">• 大腸鏡僅於檢查當天</text>
+  <text x="60" y="498" fill="#F3ECE3" font-size="13" font-family="Noto Sans TC, sans-serif">隨其他口服降糖藥暫停</text>
+  <text x="50" y="524" fill="#F3ECE3" font-size="13" font-family="Noto Sans TC, sans-serif">• 檢查排早上、補水補醣</text>
+  <text x="50" y="550" fill="#F3ECE3" font-size="13" font-family="Noto Sans TC, sans-serif">• 術後無噁心嘔吐且恢復</text>
+  <text x="60" y="570" fill="#F3ECE3" font-size="13" font-family="Noto Sans TC, sans-serif">進食即可重啟 SGLT2i</text>
+  <text x="50" y="604" fill="#9EE6D2" font-size="12.5" font-weight="700" font-family="Noto Sans TC, sans-serif">衛教重點：</text>
+  <text x="50" y="626" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">出現腹痛、噁心、嘔吐</text>
+  <text x="50" y="646" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">應立即聯繫開藥醫師</text>
+
+  <!-- Column 2: No T2DM (HF / CKD only) -->
+  <rect x="295" y="286" width="250" height="396" rx="12" fill="#1C232D" stroke="#5B9BD5" stroke-width="1.8"/>
+  <rect x="309" y="300" width="222" height="36" rx="8" fill="#23374D"/>
+  <text x="420" y="323" text-anchor="middle" fill="#BDD7EE" font-size="15" font-weight="700" font-family="Noto Sans TC, sans-serif">無 T2DM（純 HF／CKD）</text>
+
+  <text x="420" y="362" text-anchor="middle" fill="#F3ECE3" font-size="13.5" font-weight="700" font-family="Noto Sans TC, sans-serif">大型非心臟手術 ／ 心臟手術</text>
+  <rect x="320" y="376" width="200" height="44" rx="8" fill="#1F5E4B" stroke="#58B89E"/>
+  <text x="420" y="403" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700" font-family="Noto Sans TC, sans-serif">建議繼續服藥（C）</text>
+  <text x="315" y="446" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">DAPA-CKD／EMPA-KIDNEY 顯示</text>
+  <text x="315" y="466" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">非糖尿病者幾乎無 eDKA 病例</text>
+
+  <line x1="315" y1="490" x2="525" y2="490" stroke="#50565E" stroke-dasharray="4 3"/>
+
+  <text x="420" y="518" text-anchor="middle" fill="#F6D096" font-size="13.5" font-weight="700" font-family="Noto Sans TC, sans-serif">大型非心臟手術＋預期長禁食</text>
+  <rect x="320" y="532" width="200" height="42" rx="8" fill="#59431E" stroke="#D9A05B"/>
+  <text x="420" y="558" text-anchor="middle" fill="#FFE6B3" font-size="14.5" font-weight="700" font-family="Noto Sans TC, sans-serif">考慮停藥 3 天（C）</text>
+  <text x="315" y="600" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">• Ertugliflozin 停 4 天</text>
+  <text x="315" y="624" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">• 若術前極低醣 &gt;1 週未停藥，</text>
+  <text x="325" y="644" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">手術當天須先驗 eDKA（B）</text>
+
+  <!-- Column 3: With T2DM (Major / Cardiac) -->
+  <rect x="570" y="286" width="240" height="396" rx="12" fill="#251E22" stroke="#D9A05B" stroke-width="1.8"/>
+  <rect x="584" y="300" width="212" height="36" rx="8" fill="#473322"/>
+  <text x="690" y="323" text-anchor="middle" fill="#F6D096" font-size="15" font-weight="700" font-family="Noto Sans TC, sans-serif">有 T2DM（大手術／心臟）</text>
+
+  <text x="690" y="358" text-anchor="middle" fill="#9EE6D2" font-size="13" font-weight="700" font-family="Noto Sans TC, sans-serif">合併 HF 或 CKD</text>
+  <rect x="590" y="368" width="200" height="40" rx="8" fill="#1F5E4B" stroke="#58B89E"/>
+  <text x="690" y="393" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="700" font-family="Noto Sans TC, sans-serif">建議續用（HF:B／CKD:E）</text>
+
+  <text x="690" y="434" text-anchor="middle" fill="#F6D096" font-size="13" font-weight="700" font-family="Noto Sans TC, sans-serif">無 HF/CKD・大型非心臟手術</text>
+  <rect x="590" y="444" width="200" height="40" rx="8" fill="#59431E" stroke="#D9A05B"/>
+  <text x="690" y="469" text-anchor="middle" fill="#FFE6B3" font-size="14" font-weight="700" font-family="Noto Sans TC, sans-serif">考慮續用＋嚴密監測（B）</text>
+
+  <line x1="590" y1="504" x2="790" y2="504" stroke="#50565E" stroke-dasharray="4 3"/>
+
+  <text x="690" y="530" text-anchor="middle" fill="#F5B7B1" font-size="13" font-weight="700" font-family="Noto Sans TC, sans-serif">無 HF/CKD・心臟手術（B）</text>
+  <text x="690" y="550" text-anchor="middle" fill="#F5B7B1" font-size="13" font-weight="700" font-family="Noto Sans TC, sans-serif">或大手術預期術後長禁食（C）</text>
+  <rect x="590" y="562" width="200" height="44" rx="8" fill="#6E262A" stroke="#E87A7A"/>
+  <text x="690" y="589" text-anchor="middle" fill="#FFFFFF" font-size="14.5" font-weight="700" font-family="Noto Sans TC, sans-serif">建議停藥 3 天（Ertu 4天）</text>
+
+  <text x="588" y="632" fill="#C7C0B6" font-size="12" font-family="Noto Sans TC, sans-serif">★ 減重手術未停藥之 T2DM：</text>
+  <text x="596" y="652" fill="#F5B7B1" font-size="12" font-weight="700" font-family="Noto Sans TC, sans-serif">建議延後手術（E）</text>
+</svg>
+
+        </div>
+        <div class="figure-caption">
+          <span><strong>圖 2</strong>：2026 SPAQI 圍術期 SGLT2i 續用 vs. 停藥風險分層決策流程圖（括號內為 ADA 證據等級）。</span>
+          <span class="zoom-hint">🔍 點擊圖片放大檢視</span>
+        </div>
+      </div>
+
+      <h3 class="subhead">互動式臨床情境決策總表</h3>
+      <p>點擊下方分類按鈕，快速篩選對應臨床處置建議（手機版自動轉為卡片檢視）：</p>
+
+      <div class="filter-bar" role="group" aria-label="篩選臨床處置建議">
+        <button class="filter-btn active" data-filter="all" type="button">全部情境（10）</button>
+        <button class="filter-btn" data-filter="continue" type="button">🟢 建議續用</button>
+        <button class="filter-btn" data-filter="consider" type="button">🟡 考慮續用／停藥</button>
+        <button class="filter-btn" data-filter="hold" type="button">🔴 建議停藥</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="mobile-cards" id="decisionTable">
+          <thead>
+            <tr>
+              <th>病人族群與共病</th>
+              <th>手術或檢查類型</th>
+              <th>SPAQI 建議處置</th>
+              <th>強度與證據等級</th>
+              <th>實務備註與理由</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-cat="continue">
+              <td data-label="病人族群與共病"><strong>不論有無 T2DM</strong></td>
+              <td data-label="手術或檢查類型">小手術或檢查（含大腸鏡）</td>
+              <td data-label="SPAQI 建議處置"><span class="pill pill-green">繼續服藥</span></td>
+              <td data-label="強度與證據等級">建議；等級 C</td>
+              <td data-label="實務備註與理由">大腸鏡僅於檢查當天隨其他口服降糖藥暫停；術後能進食即恢復。</td>
+            </tr>
+            <tr data-cat="continue">
+              <td data-label="病人族群與共病"><strong>無 T2DM</strong>（純 HF 或 CKD）</td>
+              <td data-label="手術或檢查類型">大型非心臟手術／心臟手術</td>
+              <td data-label="SPAQI 建議處置"><span class="pill pill-green">繼續服藥</span></td>
+              <td data-label="強度與證據等級">建議；等級 C</td>
+              <td data-label="實務備註與理由">非糖尿病者幾乎無 eDKA；少數病例皆與禁食 &gt;24 小時有關。</td>
+            </tr>
+            <tr data-cat="continue">
+              <td data-label="病人族群與共病"><strong>有 T2DM ＋ 合併 HF</strong></td>
+              <td data-label="手術或檢查類型">大型非心臟手術／心臟手術</td>
+              <td data-label="SPAQI 建議處置"><span class="pill pill-green">繼續服藥</span></td>
+              <td data-label="強度與證據等級">建議；等級 B</td>
+              <td data-label="實務備註與理由">術後 AKI 與心衰惡化風險高，心腎保護利益大於 eDKA 風險。</td>
+            </tr>
+            <tr data-cat="continue">
+              <td data-label="病人族群與共病"><strong>有 T2DM ＋ 合併 CKD</strong></td>
+              <td data-label="手術或檢查類型">大型非心臟手術／心臟手術</td>
+              <td data-label="SPAQI 建議處置"><span class="pill pill-green">繼續服藥</span></td>
+              <td data-label="強度與證據等級">建議；等級 E</td>
+              <td data-label="實務備註與理由">純 T2DM＋CKD（無 HF）尚缺直接研究，屬專家依護腎機轉推論。</td>
+            </tr>
+            <tr data-cat="consider">
+              <td data-label="病人族群與共病"><strong>有 T2DM（無 HF／無 CKD）</strong></td>
+              <td data-label="手術或檢查類型">大型非心臟手術（非長禁食）</td>
+              <td data-label="SPAQI 建議處置"><span class="pill pill-amber">考慮繼續服藥</span></td>
+              <td data-label="強度與證據等級">考慮；等級 B</td>
+              <td data-label="實務備註與理由">前提：醣類禁食時間有限、水分充足，且能進行 eDKA 監測。</td>
+            </tr>
+            <tr data-cat="consider">
+              <td data-label="病人族群與共病"><strong>無 T2DM</strong></td>
+              <td data-label="手術或檢查類型">大型非心臟手術＋預期術後長禁食</td>
+              <td data-label="SPAQI 建議處置"><span class="pill pill-amber">考慮停藥 3 天</span></td>
+              <td data-label="強度與證據等級">考慮；等級 C</td>
+              <td data-label="實務備註與理由">Ertugliflozin 停 4 天；若能穩定給予含醣靜脈輸液可個別評估。</td>
+            </tr>
+            <tr data-cat="hold">
+              <td data-label="病人族群與共病"><strong>有 T2DM（無 HF／無 CKD）</strong></td>
+              <td data-label="手術或檢查類型">心臟手術</td>
+              <td data-label="SPAQI 建議處置"><span class="pill pill-red">停藥 3 天（Ertu 4 天）</span></td>
+              <td data-label="強度與證據等級">建議；等級 B</td>
+              <td data-label="實務備註與理由">無心腎適應症者長期服藥之護腎餘效仍在，停藥換取低 eDKA 風險較划算。</td>
+            </tr>
+            <tr data-cat="hold">
+              <td data-label="病人族群與共病"><strong>有 T2DM</strong></td>
+              <td data-label="手術或檢查類型">大型非心臟手術＋預期術後長禁食</td>
+              <td data-label="SPAQI 建議處置"><span class="pill pill-red">停藥 3 天（Ertu 4 天）</span></td>
+              <td data-label="強度與證據等級">建議；等級 C</td>
+              <td data-label="實務備註與理由">術後長期無法進食將大幅推升酮體生成風險。</td>
+            </tr>
+            <tr data-cat="hold">
+              <td data-label="病人族群與共病"><strong>有或無 T2DM ＋ 極低醣飲食</strong></td>
+              <td data-label="手術或檢查類型">減重手術或長期極低醣飲食者</td>
+              <td data-label="SPAQI 建議處置"><span class="pill pill-red">開始限醣即停／停 3–4 天</span></td>
+              <td data-label="強度與證據等級">建議；T2DM:B／無:E</td>
+              <td data-label="實務備註與理由">T2DM 一開始吃減重術前極低醣飲食即停藥；無 T2DM 長期極低醣停 3–4 天。</td>
+            </tr>
+            <tr data-cat="hold">
+              <td data-label="病人族群與共病"><strong>第 1 型糖尿病（T1DM）</strong></td>
+              <td data-label="手術或檢查類型">所有手術與檢查</td>
+              <td data-label="SPAQI 建議處置"><span class="pill pill-red">一律依 FDA 停藥 3–4 天</span></td>
+              <td data-label="強度與證據等級">明確建議（非核准適應症）</td>
+              <td data-label="實務備註與理由">T1DM 非手術期 eDKA 風險即極高，不論手術大小或禁食長短皆須停藥。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Chapter 05 -->
+    <section class="chapter" id="ch05">
+      <div class="chapter-head">
+        <span class="chapter-num">05</span>
+        <h2 id="kp-heading-7">特殊情境處置：大腸鏡與減重手術</h2>
+      </div>
+      <div class="grid-2">
+        <div class="subcard" style="border-left: 4px solid var(--green-border);">
+          <h4>大腸鏡（Colonoscopy）：不須提前停 3 天</h4>
+          <p>
+            大腸鏡前須飲用 24 小時清流質，臨床常擔心誘發酮酸中毒。實證顯示，不論有無糖尿病，約 <strong>13%</strong> 受檢者檢查前酮體即超過 1.0 mM；高酮血症比例在 SGLT2i 使用者與非使用者間差異不大（<strong>18% vs 15.7%</strong>），且停藥 72 小時組反而比停 24 或 48 小時組更高。
+          </p>
+          <ul>
+            <li><strong>SPAQI 建議</strong>：歸類為小手術／檢查，<strong>繼續服用 SGLT2i</strong>，僅於<strong>檢查當天</strong>隨其他口服降血糖藥暫停（建議；等級 C）。</li>
+            <li><strong>實務減險技巧</strong>：檢查前維持水分與含醣清流質攝取、儘量排在<strong>上午時段</strong>檢查、結束後儘快恢復進食。</li>
+          </ul>
+        </div>
+        <div class="subcard" style="border-left: 4px solid var(--red-border);">
+          <h4>減重手術（Bariatric Surgery）：最高風險情境</h4>
+          <p>
+            系統性回顧中，<strong>大多數 eDKA 病例發生於減重手術病人</strong>。主因包括術前只停藥 ≤ 48 小時且已執行 6–21 天生酮／極低醣飲食；另有許多病例發生在<strong>術後 1–6 週</strong>，因過早恢復 SGLT2i 而病人仍在嚴格限醣期。
+          </p>
+          <ul>
+            <li><strong>T2DM 未停藥來開刀</strong>：<strong>建議延後手術</strong>（建議；等級 E）。若醫院具備完善術後監測能力，可經醫病與外科／麻醉科共同決策，先確認術前無 eDKA，並於術中搭配 Dextrose（± Insulin）與密切監測下進行。</li>
+            <li><strong>非 T2DM 極低醣 &gt; 1 週未停藥</strong>：手術當天須<strong>先抽血排除 eDKA</strong>（建議；等級 B）。</li>
+            <li><strong>飲食放寬例外</strong>：若術前獲准每日攝取 <strong>&gt; 50 g 醣類</strong>，則僅須術前停藥 3–4 天即可。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 06 -->
+    <section class="chapter" id="ch06">
+      <div class="chapter-head">
+        <span class="chapter-num">06</span>
+        <h2 id="kp-heading-8">手術中與手術後：監測、預防輸液與安全復藥</h2>
+      </div>
+
+      <div class="figure-box">
+        <div class="figure-zoom-area" data-lightbox="fig3" title="點擊放大檢視時間軸">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 540" width="100%" height="auto" role="img" aria-label="圍術期代謝監測、預防輸液與術後恢復時間軸">
+  <defs>
+    <marker id="arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7FB3D5"/>
+    </marker>
+  </defs>
+  <rect width="840" height="540" rx="16" fill="#15191F" stroke="#50565E" stroke-width="1.5"/>
+  <text x="420" y="38" text-anchor="middle" fill="#BDD7EE" font-size="20" font-weight="700" font-family="Noto Sans TC, sans-serif">圍術期代謝管理時間軸：監測門檻、預防給糖與安全復藥</text>
+  <text x="420" y="62" text-anchor="middle" fill="#C7C0B6" font-size="13.5" font-family="Noto Sans TC, sans-serif">從「單純停藥」轉向「主動防止飢餓酮症與維持胰島素平衡」</text>
+
+  <!-- 4 Phases Horizontal Cards -->
+  <!-- Phase 1 -->
+  <rect x="28" y="88" width="184" height="250" rx="12" fill="#1D2630" stroke="#5B9BD5" stroke-width="1.6"/>
+  <rect x="40" y="100" width="160" height="32" rx="6" fill="#26405A"/>
+  <text x="120" y="121" text-anchor="middle" fill="#BDD7EE" font-size="14.5" font-weight="700" font-family="Noto Sans TC, sans-serif">① 術前準備</text>
+  <text x="40" y="156" fill="#F3ECE3" font-size="13" font-weight="700" font-family="Noto Sans TC, sans-serif">防過度禁食</text>
+  <text x="40" y="178" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">• 醣類禁食 ≤ 12h</text>
+  <text x="40" y="198" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">• 含醣清流質喝至</text>
+  <text x="48" y="216" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">麻醉前 2 小時</text>
+  <text x="40" y="242" fill="#F3ECE3" font-size="13" font-weight="700" font-family="Noto Sans TC, sans-serif">胰島素調整</text>
+  <text x="40" y="264" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">• 避免過度減量或</text>
+  <text x="48" y="282" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">停用基礎胰島素</text>
+  <text x="40" y="308" fill="#F3ECE3" font-size="13" font-weight="700" font-family="Noto Sans TC, sans-serif">確認監測能力</text>
+  <text x="40" y="328" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">• 確認可驗 β-HB</text>
+
+  <line x1="212" y1="212" x2="232" y2="212" stroke="#7FB3D5" stroke-width="2" marker-end="url(#arr3)"/>
+
+  <!-- Phase 2 -->
+  <rect x="236" y="88" width="184" height="250" rx="12" fill="#26221C" stroke="#D9A05B" stroke-width="1.6"/>
+  <rect x="248" y="100" width="160" height="32" rx="6" fill="#4D3A1F"/>
+  <text x="328" y="121" text-anchor="middle" fill="#F6D096" font-size="14.5" font-weight="700" font-family="Noto Sans TC, sans-serif">② 術中監測與預防</text>
+  <text x="248" y="156" fill="#F3ECE3" font-size="13" font-weight="700" font-family="Noto Sans TC, sans-serif">誰須術中監測？</text>
+  <text x="248" y="178" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">• 所有心臟手術（C）</text>
+  <text x="248" y="198" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">• 3天內服藥＋手術</text>
+  <text x="256" y="216" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">&gt;3h 之 T2DM（C）</text>
+  <text x="248" y="236" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">• 極低醣 &gt;1 週且</text>
+  <text x="256" y="254" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">手術 &gt;3h（E）</text>
+  <text x="248" y="280" fill="#F6D096" font-size="13" font-weight="700" font-family="Noto Sans TC, sans-serif">心臟手術預防輸液</text>
+  <text x="248" y="302" fill="#F3ECE3" font-size="12.5" font-family="Noto Sans TC, sans-serif">• Dextrose ± Insulin</text>
+  <text x="248" y="322" fill="#F3ECE3" font-size="12.5" font-family="Noto Sans TC, sans-serif">• 目標 140–180 mg/dL</text>
+
+  <line x1="420" y1="212" x2="440" y2="212" stroke="#7FB3D5" stroke-width="2" marker-end="url(#arr3)"/>
+
+  <!-- Phase 3 -->
+  <rect x="444" y="88" width="184" height="250" rx="12" fill="#2A1E21" stroke="#E87A7A" stroke-width="1.6"/>
+  <rect x="456" y="100" width="160" height="32" rx="6" fill="#592327"/>
+  <text x="536" y="121" text-anchor="middle" fill="#F5B7B1" font-size="14.5" font-weight="700" font-family="Noto Sans TC, sans-serif">③ 術後生化追蹤</text>
+  <text x="456" y="156" fill="#F3ECE3" font-size="13" font-weight="700" font-family="Noto Sans TC, sans-serif">監測至恢復進食</text>
+  <text x="456" y="178" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">• 心臟／減重手術：</text>
+  <text x="464" y="196" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">不論停藥否，每日</text>
+  <text x="464" y="214" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">抽 2 次基本生化</text>
+  <text x="456" y="240" fill="#F5B7B1" font-size="13" font-weight="700" font-family="Noto Sans TC, sans-serif">關鍵判讀原則</text>
+  <text x="456" y="262" fill="#F3ECE3" font-size="12.5" font-family="Noto Sans TC, sans-serif">• AG 正常：可排除</text>
+  <text x="456" y="282" fill="#F3ECE3" font-size="12.5" font-family="Noto Sans TC, sans-serif">• AG &gt; 10：立刻驗</text>
+  <text x="464" y="300" fill="#F3ECE3" font-size="12.5" font-family="Noto Sans TC, sans-serif">血中 β-HB ＋ ABG</text>
+  <text x="456" y="324" fill="#C7C0B6" font-size="12" font-family="Noto Sans TC, sans-serif">※ 尿酮敏感度低勿單靠</text>
+
+  <line x1="628" y1="212" x2="648" y2="212" stroke="#7FB3D5" stroke-width="2" marker-end="url(#arr3)"/>
+
+  <!-- Phase 4 -->
+  <rect x="652" y="88" width="160" height="250" rx="12" fill="#1A2625" stroke="#58B89E" stroke-width="1.6"/>
+  <rect x="664" y="100" width="136" height="32" rx="6" fill="#21453D"/>
+  <text x="732" y="121" text-anchor="middle" fill="#9EE6D2" font-size="14.5" font-weight="700" font-family="Noto Sans TC, sans-serif">④ 安全復藥</text>
+  <text x="664" y="156" fill="#F3ECE3" font-size="13" font-weight="700" font-family="Noto Sans TC, sans-serif">重啟條件（E）</text>
+  <text x="664" y="178" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">• 恢復正常進食、</text>
+  <text x="672" y="196" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">無噁心嘔吐即可</text>
+  <text x="672" y="214" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">重新開始 SGLT2i</text>
+  <text x="664" y="244" fill="#F5B7B1" font-size="13" font-weight="700" font-family="Noto Sans TC, sans-serif">唯一重要例外</text>
+  <text x="664" y="266" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">• 減重手術術後仍</text>
+  <text x="672" y="284" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">在限醣飲食者，</text>
+  <text x="672" y="302" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">切勿過早復藥！</text>
+
+  <!-- Bottom Action Bar: Beta-HB Traffic Light -->
+  <rect x="28" y="362" width="784" height="154" rx="12" fill="#1C2027" stroke="#50565E" stroke-width="1.5"/>
+  <text x="420" y="390" text-anchor="middle" fill="#BDD7EE" font-size="15.5" font-weight="700" font-family="Noto Sans TC, sans-serif">血中 β-羥基丁酸（β-hydroxybutyrate）分級處置燈號</text>
+
+  <rect x="48" y="408" width="234" height="88" rx="10" fill="#1D2E2A" stroke="#58B89E"/>
+  <text x="165" y="434" text-anchor="middle" fill="#9EE6D2" font-size="15" font-weight="700" font-family="Noto Sans TC, sans-serif">&gt; 0.5 mM（輕度酮症）</text>
+  <text x="165" y="458" text-anchor="middle" fill="#F3ECE3" font-size="13" font-family="Noto Sans TC, sans-serif">SGLT2i 使用者常見</text>
+  <text x="165" y="480" text-anchor="middle" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">確保水分與醣類攝取、觀察症狀</text>
+
+  <rect x="303" y="408" width="234" height="88" rx="10" fill="#332A1A" stroke="#D9A05B"/>
+  <text x="420" y="434" text-anchor="middle" fill="#F6D096" font-size="15" font-weight="700" font-family="Noto Sans TC, sans-serif">≥ 1.5 mM（警戒區）</text>
+  <text x="420" y="458" text-anchor="middle" fill="#F3ECE3" font-size="13" font-family="Noto Sans TC, sans-serif">須密集持續追蹤酮體與酸鹼</text>
+  <text x="420" y="480" text-anchor="middle" fill="#C7C0B6" font-size="12.5" font-family="Noto Sans TC, sans-serif">評估開始 5% Dextrose ± Insulin</text>
+
+  <rect x="558" y="408" width="234" height="88" rx="10" fill="#3B1E22" stroke="#E87A7A"/>
+  <text x="675" y="434" text-anchor="middle" fill="#F5B7B1" font-size="15" font-weight="700" font-family="Noto Sans TC, sans-serif">≥ 3.0 mM（高度懷疑 eDKA）</text>
+  <text x="675" y="458" text-anchor="middle" fill="#F3ECE3" font-size="13" font-family="Noto Sans TC, sans-serif">停 SGLT2i ＋ 等張輸液 ＋ IV Insulin</text>
+  <text x="675" y="480" text-anchor="middle" fill="#F5B7B1" font-size="12.5" font-weight="700" font-family="Noto Sans TC, sans-serif">提早併用 Dextrose 避免低血糖！</text>
+</svg>
+
+        </div>
+        <div class="figure-caption">
+          <span><strong>圖 3</strong>：圍術期代謝管理時間軸——涵蓋術前防禁食、術中預防給糖、術後生化判讀與復藥原則。</span>
+          <span class="zoom-hint">🔍 點擊圖片放大檢視</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="subcard">
+          <h4>術中監測門檻與預防性輸液</h4>
+          <ul>
+            <li><strong>誰需要術中監測 eDKA？</strong>
+              <ol>
+                <li><strong>所有心臟手術</strong>，不論是否停藥（建議；等級 C）。</li>
+                <li>3 天內（ertugliflozin 4 天內）服藥且接受 <strong>&gt; 3 小時</strong>大型非心臟手術之 T2DM（建議；等級 C）或無 T2DM 但醣類禁食 &gt; 12 小時者（建議；等級 E）。</li>
+                <li>極低醣飲食 &gt; 1 週且手術 &gt; 3 小時者（建議；等級 E）。</li>
+              </ol>
+            </li>
+            <li><strong>不須常規術中監測</strong>：醣類禁食 ≤ 12 小時且無極低醣飲食者，不論有無停藥皆免常規監測。</li>
+            <li><strong>預防性給糖／胰島素</strong>：3 天內服藥之 <strong>T2DM 心臟手術</strong>建議預防性給予 Dextrose ± Insulin（建議；等級 C；日本 759 人研究給含糖輸液 0 例 eDKA；1,169 人研究採持續輸注 4–10 U Insulin ＋ 20–50 g 葡萄糖，目標血糖 <strong>140–180 mg/dL</strong>）。</li>
+            <li><strong>其他手術彈性補糖</strong>：若手術延時、禁食逼近 12 小時或術後遲未進食，控制良好且未用胰島素之 T2DM 可給低速 <strong>5% Dextrose 50–100 mL/h</strong>；「胰島素不足」高風險者（高 HbA1c、高劑量胰島素、曾 DKA）須同時給 Insulin，目標 140–180 mg/dL。</li>
+          </ul>
+        </div>
+        <div class="subcard">
+          <h4>術後監測與重新開始服藥</h4>
+          <ul>
+            <li><strong>術後監測對象</strong>：所有心臟手術（不論停藥否）、3 天內服藥之 T2DM 大型非心臟手術、極低醣 &gt; 1 週者，皆建議持續監測<strong>直到恢復進食為止</strong>（建議；等級 C）。</li>
+            <li><strong>心臟與減重手術特別提醒</strong>：即使已依規範停藥 4–5 個半衰期，此二類手術仍偶發 eDKA，故不論停藥否，術後最好<strong>每日抽 2 次基本生化</strong>。</li>
+            <li><strong>何時恢復 SGLT2i？</strong>大多數病人於<strong>恢復正常進食後</strong>即可重啟用藥（建議；等級 E），門診小手術無噁心嘔吐且可正常進食即可直接復藥。</li>
+            <li><strong>唯一例外</strong>：減重手術術後仍在執行極低醣／特殊流質飲食者，切勿急於重啟。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 class="subhead">eDKA 臨床紅旗與急救處置（2×2 速查卡）</h3>
+      <div class="redflag-grid">
+        <div class="redflag-card">
+          <h4>🚩 1. 非特異性臨床症狀警訊</h4>
+          <p>術後病人只要出現不明原因的<strong>噁心、嘔吐、腹痛、呼吸急促或意識改變</strong>，即使指尖血糖正常（&lt; 200 mg/dL），也必須立刻抽血檢查酸鹼與酮體。門診手術出院前須衛教上述警訊。</p>
+        </div>
+        <div class="redflag-card">
+          <h4>🚩 2. 陰離子間隙（AG）與 β-HB 判讀</h4>
+          <p><strong>AG 正常</strong>幾乎可排除 eDKA，免測酮體；一旦 <strong>AG &gt; 10</strong>，須立即檢驗血中 β-HB 與動脈 pH。β-HB &gt; 0.5 mM 為酮症、<strong>≥ 1.5 mM 須持續追蹤</strong>、<strong>≥ 3.0 mM 高度懷疑酮酸中毒</strong>。</p>
+        </div>
+        <div class="redflag-card">
+          <h4>🚩 3. 尿酮檢驗陷阱（切勿單靠尿酮）</h4>
+          <p>尿酮試紙測的是乙醯乙酸（acetoacetate），而非血中主要酮體 β-羥基丁酸（β-HB），<strong>敏感度顯著偏低</strong>，容易出現偽陰性或低估嚴重度而延誤治療。</p>
+        </div>
+        <div class="redflag-card">
+          <h4>🚩 4. eDKA 急救黃金原則</h4>
+          <p>立即<strong>停用 SGLT2i</strong>、給予<strong>等張輸液</strong>並儘快啟動<strong>靜脈 Insulin 輸注</strong>。最關鍵差異在於：因血糖本就不高，必須<strong>比傳統 DKA 更早加上 Dextrose</strong>，才能在不發生低血糖的前提下持續給予胰島素以清除酮體。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 07 -->
+    <section class="chapter" id="ch07">
+      <div class="chapter-head">
+        <span class="chapter-num">07</span>
+        <h2 id="kp-heading-9">BJA 社論、讀者來信與 2026 MERCURI-2 最新實證追蹤</h2>
+      </div>
+
+      <div class="grid-2">
+        <div class="subcard">
+          <h4>BJA 2026 年 8 月社論：從停藥走向代謝管理</h4>
+          <p>
+            急重症腎臟醫學專家 Matthieu Legrand 等人於社論（<a href="https://pubmed.ncbi.nlm.nih.gov/42276948/" target="_blank" rel="noopener">PMID: 42276948</a>）肯定 SPAQI 方法學，但也指出其未採通用 <strong>GRADE</strong> 分級且以觀察性證據為主。社論提出更核心的觀點：<strong>eDKA 主要由代謝狀態（T2DM 與禁食）決定，而非單純取決於是否停藥</strong>。
+          </p>
+          <ul>
+            <li><strong>自然實驗佐證</strong>：34,671 名 T2DM 急診手術病人來不及停藥，結果續用並未增加術後 eDKA（<strong>3.8% vs 3.5%</strong>）。</li>
+            <li><strong>重症與心臟保護補充</strong>：55 人心臟手術先導 RCT 顯示圍術期 empagliflozin 使 AKI 從 66.7% 降至 20%；66 名心衰配對研究術後 36 小時 eGFR 高出 11.8 mL/min；DEFENDER 試驗次分析（401 名 ICU 重症病人用 dapagliflozin）顯示第 5 天尿量僅多 157 mL/日、pH 僅降 0.02，代謝影響極有限。</li>
+            <li><strong>歷史借鏡</strong>：作者以鴉片類藥物強制減量與 1995 年口服避孕藥恐慌為例，提醒「出於謹慎的全面禁令」亦可能對高風險病人造成真實傷害。</li>
+          </ul>
+        </div>
+        <div class="subcard">
+          <h4>BJA 2026 年 10 月讀者來信：真正的元兇是過度禁食</h4>
+          <p>
+            Anne Rüggeberg 與 Anne M. Camilleri Podesta（<a href="https://pubmed.ncbi.nlm.nih.gov/42557161/" target="_blank" rel="noopener">PMID: 42557161</a>）直接點出 SPAQI 前提在真實世界的漏洞：多數醫院實際固體禁食長達 <strong>17 小時</strong>，液體禁食中位數達 <strong>9–12 小時</strong>，遠超指引假設。
+          </p>
+          <ul>
+            <li><strong>節約燃料假說（Thrifty Substrate Hypothesis）</strong>：輕度高酮血症本身可能正是 SGLT2i 護心機轉之一；前瞻性研究期中分析顯示，續用者血酮較高，但臨床有意義的 eDKA 發生率並無差異。</li>
+            <li><strong>把「禁食」當成藥物來監測</strong>：主張以<strong>含醣清流質</strong>取代錯過的餐次，依現行規範喝至麻醉誘導前 2 小時（或依 2026 國際禁食共識放寬至叫進手術室前），刺激內生性胰島素分泌即可有效抑酮。</li>
+            <li><strong>更簡化的框架構想</strong>：若高風險 T2DM 改採術中 Insulin＋葡萄糖預防，或許最終僅「極低醣飲食者」才須停藥。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout purple">
+        <div class="callout-title">🔬 2026 年 9 月最新實證查核：MERCURI-2 隨機對照試驗正式刊出（JAMA 2026）</div>
+        <div>
+          在 SPAQI 共識與 BJA 社論引頸期盼的 <strong>MERCURI-2 試驗</strong>（Oosterom-Eijmael et al., <em>JAMA</em> 2026 Sep; <a href="https://pubmed.ncbi.nlm.nih.gov/42530910/" target="_blank" rel="noopener">PMID: 42530910</a>，詳見 <a href="https://www.thebottomline.org.uk/summaries/icm/mercuri-2-dapagliflozin-and-aki-post-cardiac-surgery/" target="_blank" rel="noopener">The Bottom Line 評析</a>）已於 2026 年 9 月正式發表！這項荷蘭多中心雙盲安慰劑對照 RCT 共隨機分派 <strong>784 名擇期心臟手術成人</strong>（含 12% T2DM，排除 T1DM 與低 BMI 多針胰島素 T2DM），於術前一天晚上、手術當天早上及術後第 1、2 天給予 <strong>4 劑 dapagliflozin 10 mg</strong>：
+          <ul style="margin-top: 8px; margin-bottom: 0;">
+            <li><strong>主要終點顯著達標</strong>：術後 7 天內 KDIGO 定義 AKI 發生率從 <strong>52% 降至 28%</strong>（絕對風險下降 24%，<strong>RR 0.54</strong>，95% CI 0.45–0.65，P &lt; 0.001）。</li>
+            <li><strong>判讀細節須留意</strong>：事後分析顯示效益主要由「尿量標準（urine output criteria）」驅動；若僅以血清肌酸酐定義 AKI，兩組相近（14% vs 15%），第 3 期重度 AKI（&lt;1%）與 30 天 MACE 亦無顯著差異。</li>
+            <li><strong>安全性令人振奮</strong>：dapagliflozin 組 392 人中僅發生 <strong>1 例酮酸中毒</strong>（對照組 0 例），黴菌感染率低，為「圍術期續用／啟用 SGLT2i 的安全性」提供了至今最高等級的 RCT 證據。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <div class="callout-title">⚠️ 臨床導入 SPAQI 共識前必看的限制</div>
+        <div>
+          心臟手術過往文獻報告的 eDKA 發生率落差極大（15%–70%），部分原因是將酮體 &gt; 0.6 mM 即計入（而體外循環本身平均酮體即達 0.95 mM）。此外，SPAQI 全文尚無 A 級證據，各醫院在放寬停藥規定前，務必確認院內已建立<strong>即時血中 β-HB 檢驗、術中／術後監測流程與含醣輸液規範</strong>。
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 08 -->
+    <section class="chapter" id="ch08">
+      <div class="chapter-head">
+        <span class="chapter-num">08</span>
+        <h2 id="kp-heading-10">各國主要指引對照與參考文獻</h2>
+      </div>
+
+      <div class="table-wrap">
+        <table class="mobile-cards">
+          <thead>
+            <tr>
+              <th>指引／機構</th>
+              <th>停藥策略</th>
+              <th>分層特色與臨床重點</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="指引／機構"><strong>美國 FDA ／ AHA/ACC ／ ADA</strong></td>
+              <td data-label="停藥策略"><span class="pill pill-red">一律停 3 天（Ertu 4 天）</span></td>
+              <td data-label="分層特色與臨床重點">不分有無糖尿病或手術大小，全面停藥以追求最低 eDKA 風險。</td>
+            </tr>
+            <tr>
+              <td data-label="指引／機構"><strong>英國多學會共識（2025）</strong></td>
+              <td data-label="停藥策略"><span class="pill pill-amber">僅停術前 1 天＋手術當天</span></td>
+              <td data-label="分層特色與臨床重點">折衷方案，縮短停藥期並強調術中／術後酮體監測。</td>
+            </tr>
+            <tr>
+              <td data-label="指引／機構"><strong>澳洲指引</strong></td>
+              <td data-label="停藥策略"><span class="pill pill-amber">主要針對 T2DM 停藥</span></td>
+              <td data-label="分層特色與臨床重點">將停藥焦點收斂於糖尿病族群，減輕非糖尿病者停藥負擔。</td>
+            </tr>
+            <tr>
+              <td data-label="指引／機構"><strong>加拿大 STOP-DKA-2</strong></td>
+              <td data-label="停藥策略"><span class="pill pill-blue">初步風險分層</span></td>
+              <td data-label="分層特色與臨床重點">小手術、禁食 &lt;12h、免腸道準備者不停藥；需腸道準備或低醣者停 3 天。</td>
+            </tr>
+            <tr>
+              <td data-label="指引／機構"><strong>2026 SPAQI 多專科共識</strong></td>
+              <td data-label="停藥策略"><span class="pill pill-green">最積極續用分層</span></td>
+              <td data-label="分層特色與臨床重點">非糖尿病、小手術／大腸鏡、<strong>合併 HF/CKD 之 T2DM 大手術與心臟手術</strong>皆建議續用，搭配嚴密代謝監測。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="subhead">參考文獻與實證來源</h3>
+      <ol class="ref-list">
+        <li>
+          <strong>SPAQI Multidisciplinary Consensus Statement (2026):</strong> Oprea AD, Mohamed B, Hepner DL, et al. Perioperative management of patients taking sodium-glucose cotransporter 2 inhibitors: Society for Perioperative Assessment and Quality Improvement (SPAQI) multidisciplinary consensus statement. <em>Br J Anaesth</em>. 2026;136(6):1776–1799. doi:10.1016/j.bja.2026.02.031.
+          <a href="https://pubmed.ncbi.nlm.nih.gov/42067493/" target="_blank" rel="noopener">PubMed 連結 ↗</a>
+        </li>
+        <li>
+          <strong>BJA Editorial (2026):</strong> Garcia B, Dixit AA, Legrand M. Balancing the evidence with the SPAQI recommendations: from perioperative discontinuation towards continuation of SGLT2 inhibitors. <em>Br J Anaesth</em>. 2026;137(2):413–419. doi:10.1016/j.bja.2026.05.005.
+          <a href="https://pubmed.ncbi.nlm.nih.gov/42276948/" target="_blank" rel="noopener">PubMed 連結 ↗</a>
+        </li>
+        <li>
+          <strong>BJA Correspondence (2026):</strong> Rüggeberg A, Camilleri Podesta AM. Perioperative management of patients taking sodium-glucose cotransporter 2 inhibitors: Society for Perioperative Assessment and Quality Improvement (SPAQI) multidisciplinary consensus statement. Comment on Br J Anaesth 2026; 136: 1776–99. <em>Br J Anaesth</em>. 2026;137(4):1277–1279. doi:10.1016/j.bja.2026.06.030.
+          <a href="https://pubmed.ncbi.nlm.nih.gov/42557161/" target="_blank" rel="noopener">PubMed 連結 ↗</a>
+        </li>
+        <li>
+          <strong>MERCURI-2 Trial (2026 實證更新):</strong> Oosterom-Eijmael et al. Dapagliflozin and Acute Kidney Injury Following Cardiac Surgery: A Randomized Clinical Trial (MERCURI-2). <em>JAMA</em>. 2026 Sep.
+          <a href="https://pubmed.ncbi.nlm.nih.gov/42530910/" target="_blank" rel="noopener">PubMed 連結 ↗</a> ｜
+          <a href="https://www.thebottomline.org.uk/summaries/icm/mercuri-2-dapagliflozin-and-aki-post-cardiac-surgery/" target="_blank" rel="noopener">The Bottom Line 摘要 ↗</a>
+        </li>
+      </ol>
+    </section>
+
+    <footer>
+      知識星球醫學筆記｜整理自 2026 BJA SPAQI 共識、社論、讀者來信與 JAMA MERCURI-2 實證查核
+    </footer>
+  
+  <section class="kp-related" id="related-articles" aria-label="相關文章"><h2>相關文章</h2><ul><li><a href="kdigo-2027-ckd-drug-therapy-draft.html">KDIGO 2027 慢性腎臟病（CKD）藥物治療指引草案完整解析</a> · KDIGO 2027 CKD 藥物治療草案：SGLT2i 在 CKD 的適應症升格與監測重點。</li><li><a href="esc-era-cvd-ckd-2026.html">2026 ESC/ERA 心血管疾病與慢性腎臟病指引改版筆記</a> · CKD 併心血管疾病的血壓、降糖與抗凝最新指引。</li></ul></section>
+</main>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightboxModal" role="dialog" aria-modal="true" aria-label="圖表放大檢視">
+    <button class="lightbox-close" id="lightboxClose" type="button">✕ 關閉放大檢視（ESC）</button>
+    <div class="lightbox-inner" id="lightboxContent"></div>
+  </div>
+
+  <script>
+  // Font size adjustment (A- / A / A+), persisted in localStorage.
+  // Default 112.5% (= 18px, the site's current base size); steps up to 150% (= 27px).
+  (function() {
+    var root = document.documentElement;
+    var steps = [100, 112.5, 125, 137.5, 150];
+    var def = 1;
+    var saved = parseFloat(localStorage.getItem('kp_med_font_size'));
+    var idx = steps.indexOf(saved);
+    if (idx < 0) idx = def;
+    function apply() {
+      root.style.fontSize = steps[idx] + '%';
+      // Scale the figure cards too (JPEG image + inline SVG text use fixed px
+      // sizes, so the root font size alone cannot enlarge them).
+      root.style.setProperty('--kp-fig-zoom', (steps[idx] / 112.5).toFixed(3));
+      try { localStorage.setItem('kp_med_font_size', String(steps[idx])); } catch (e) {}
+    }
+    apply();
+    var dec = document.getElementById('fontDecrease');
+    var rst = document.getElementById('fontReset');
+    var inc = document.getElementById('fontIncrease');
+    if (dec) dec.addEventListener('click', function() { if (idx > 0) { idx--; apply(); } });
+    if (rst) rst.addEventListener('click', function() { idx = def; apply(); });
+    if (inc) inc.addEventListener('click', function() { if (idx < steps.length - 1) { idx++; apply(); } });
+  })();
+    (function () {
+      // 1. Theme Toggle with safe try/catch localStorage
+      var htmlEl = document.documentElement;
+      var toggleBtn = document.getElementById("themeToggle");
+      var STORAGE_KEY = "kp_med_theme_sglt2i_2026";
+
+      function applyTheme(theme) {
+        htmlEl.setAttribute("data-theme", theme);
+        toggleBtn.textContent = theme === "dark" ? "☀️ 護眼淺黃" : "🌙 深色模式";
+      }
+
+      var savedTheme = "dark";
+      try {
+        var stored = localStorage.getItem(STORAGE_KEY);
+        if (stored === "light" || stored === "dark") savedTheme = stored;
+      } catch (e) {}
+      applyTheme(savedTheme);
+
+      toggleBtn.addEventListener("click", function () {
+        var next = htmlEl.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        applyTheme(next);
+        try {
+          localStorage.setItem(STORAGE_KEY, next);
+        } catch (e) {}
+      });
+
+      // 2. Reading Progress Bar
+      var progressBar = document.getElementById("progressBar");
+      window.addEventListener("scroll", function () {
+        var scrollTop = window.scrollY || document.documentElement.scrollTop;
+        var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        var pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        progressBar.style.width = pct.toFixed(1) + "%";
+      }, { passive: true });
+
+      // 3. Interactive Table Filter
+      var filterBtns = document.querySelectorAll(".filter-btn");
+      var rows = document.querySelectorAll("#decisionTable tbody tr");
+      filterBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          filterBtns.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          var cat = btn.getAttribute("data-filter");
+          rows.forEach(function (row) {
+            if (cat === "all" || row.getAttribute("data-cat") === cat) {
+              row.classList.remove("hidden-row");
+            } else {
+              row.classList.add("hidden-row");
+            }
+          });
+        });
+      });
+
+      // 4. SVG Lightbox Zoom
+      var modal = document.getElementById("lightboxModal");
+      var modalContent = document.getElementById("lightboxContent");
+      var closeBtn = document.getElementById("lightboxClose");
+
+      document.querySelectorAll(".figure-zoom-area").forEach(function (area) {
+        area.addEventListener("click", function () {
+          modalContent.innerHTML = area.innerHTML;
+          modal.classList.add("open");
+        });
+      });
+
+      function closeModal() {
+        modal.classList.remove("open");
+        modalContent.innerHTML = "";
+      }
+
+      closeBtn.addEventListener("click", closeModal);
+      modal.addEventListener("click", function (e) {
+        if (e.target === modal) closeModal();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && modal.classList.contains("open")) closeModal();
+      });
+    })();
+  </script>
+</body>
+</html>
