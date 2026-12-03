@@ -810,8 +810,8 @@
       } catch (e) { /* ignore */ }
     }
 
-    // 觀察名單的移除：只存在本機（localStorage），重整頁面也不會回來。
-    // 伺服器上的觀察名單仍由掃描器維護；同一突破不會重複提醒，
+    // RS篩選的移除：只存在本機（localStorage），重整頁面也不會回來。
+    // 伺服器上的RS篩選仍由掃描器維護；同一突破不會重複提醒，
     // 只有該標的出現全新突破時才會再次出現；想整份清掉再從對話請 Muse 處理。
     const WATCH_LIST_ID = 'watch_observation';
     function isWatchList(list) { return !!list && list.id === WATCH_LIST_ID; }
@@ -855,7 +855,7 @@
       showToast(`已恢復「${list.name}」的已移除標的與分組`);
     }
 
-    // 觀察名單的分組刪除：同樣只存在本機（localStorage）
+    // RS篩選的分組刪除：同樣只存在本機（localStorage）
     function loadWatchRemovedGroups() {
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_WATCH_GROUPS_KEY) || '{}');
@@ -905,7 +905,7 @@
 
         if (normalizedRemote.length === 0) throw new Error('清單格式不符');
 
-        // 觀察名單：獨立檔案 observation.json（不在 watchlists.json 裡，避免 TV 同步洗掉），置頂顯示
+        // RS篩選：獨立檔案 observation.json（不在 watchlists.json 裡，避免 TV 同步洗掉），置頂顯示
         let observationLists = [];
         try {
           const obsRes = await fetch(`${OBSERVATION_URL}?t=${Date.now()}`, { cache: 'no-store' });
@@ -924,7 +924,7 @@
                 categories: l.categories
               }));
           }
-        } catch (e) { /* 沒有 observation.json 就不顯示觀察名單 */ }
+        } catch (e) { /* 沒有 observation.json 就不顯示RS篩選 */ }
 
         // 當 watchlists.json 載入成功時，以最新 JSON 清單取代內建預設清單（自動移除昨日舊資料），僅保留使用者手動貼上的自訂清單
         const keptCustom = state.lists.filter(l => l.isCustom);
@@ -1776,7 +1776,7 @@
           bar.appendChild(makePill(catName, catName, cnt));
           continue;
         }
-        // 觀察名單：每個日期分組旁邊有 ✕，一點就整組刪掉（僅此裝置）
+        // RS篩選：每個日期分組旁邊有 ✕，一點就整組刪掉（僅此裝置）
         const wrap = document.createElement('span');
         wrap.className = 'inline-flex items-center gap-0.5';
         wrap.appendChild(makePill(catName, catName, cnt));
@@ -1847,7 +1847,7 @@
             </button>
             ${isWatch ? `<button type="button" data-remove-btn
               class="px-2 py-1 rounded-lg text-xs bg-[#222734] hover:bg-rose-500/20 text-[#cbd5e1] hover:text-rose-300 border border-[#2c3344] transition"
-              title="從觀察名單移除">
+              title="從RS篩選移除">
               ✕
             </button>` : ''}
           </div>
@@ -1870,7 +1870,7 @@
         box.addEventListener('dblclick', () => openLightbox(index, box.dataset.tf));
       });
 
-      // Bind Remove Button (觀察名單 only)
+      // Bind Remove Button (RS篩選 only)
       const removeBtn = article.querySelector('[data-remove-btn]');
       if (removeBtn) {
         removeBtn.addEventListener('click', (e) => {
@@ -2010,7 +2010,7 @@
     function renderAllCardsView() {
       const list = getActiveList();
       let allItems = getFlattenedItems(list);
-      // 觀察名單：排除本機已移除的標的與分組（localStorage），分類計數跟著變
+      // RS篩選：排除本機已移除的標的與分組（localStorage），分類計數跟著變
       if (isWatchList(list)) {
         const removed = new Set(loadWatchRemoved()[list.id] || []);
         if (removed.size > 0) allItems = allItems.filter(i => !removed.has(i.displaySymbol));
