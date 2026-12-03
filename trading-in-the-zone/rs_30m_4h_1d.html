@@ -309,6 +309,9 @@
           </div>
         </span>
 
+        <a id="tvOpenListBtn" href="#" target="_blank" rel="noopener" title="在 TradingView 開啟目前清單"
+          class="hidden px-2 py-1 rounded-lg text-xs font-medium bg-[#14171f] hover:bg-[#1d2230] text-[#7dd3fc] border border-[#2c3344] transition whitespace-nowrap">📺 TV 開啟</a>
+
         <div id="tfToggleGroup" class="flex items-center gap-1 bg-[#14171f] border border-[#262b38] rounded-lg px-2 py-1" title="切換顯示週期（至少保留 1 個）">
           <span class="text-[11px] text-[#8b949e] hidden sm:inline mr-0.5">週期:</span>
           <button data-tf-toggle="30m" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">30M</button>
@@ -555,6 +558,7 @@
     const STORAGE_WATCH_GROUPS_KEY = 'rs_tv_scanner_watch_removed_groups_v3';
     const REMOTE_WATCHLIST_URL = './watchlists.json';
     const OBSERVATION_URL = './observation.json';
+    const RS80_URL = './rs80.json';
     const TW_NAMES_URL = './tw-names.json';
 
     function getVolMAPeriod(tf, assetType = 'crypto') {
@@ -933,11 +937,33 @@
           }
         } catch (e) { /* 沒有 observation.json 就不顯示RS篩選 */ }
 
+        // RS>80 台美股清單：獨立檔案 rs80.json（不在 watchlists.json 裡，避免 TV 同步洗掉），
+        // 排在 RS篩選之後、TV 清單之前；資料由 martin RS 排行站的 RS>=80 + 型態篩選產生。
+        let rs80Lists = [];
+        try {
+          const rsRes = await fetch(`${RS80_URL}?t=${Date.now()}`, { cache: 'no-store' });
+          if (rsRes.ok) {
+            const rsData = await rsRes.json();
+            const rsArr = Array.isArray(rsData) ? rsData : (Array.isArray(rsData.lists) ? rsData.lists : []);
+            rs80Lists = rsArr
+              .filter(l => l && l.name && Array.isArray(l.categories))
+              .map((l, idx) => ({
+                id: l.id || `rs80_${idx}_${l.name}`,
+                name: l.name,
+                createdAt: l.createdAt || rsData.updatedAt || new Date().toISOString().slice(0, 10),
+                isCustom: false,
+                isRemote: true,
+                isRs80: true,
+                categories: l.categories
+              }));
+          }
+        } catch (e) { /* 沒有 rs80.json 就不顯示 RS>80 清單 */ }
+
         // 當 watchlists.json 載入成功時，以最新 JSON 清單取代內建預設清單（自動移除昨日舊資料），僅保留使用者手動貼上的自訂清單
         const keptCustom = state.lists.filter(l => l.isCustom);
 
         const prevActive = getActiveList();
-        state.lists = [...observationLists, ...normalizedRemote, ...keptCustom];
+        state.lists = [...observationLists, ...rs80Lists, ...normalizedRemote, ...keptCustom];
         state.remoteSyncedAt = data.updatedAt || new Date().toLocaleTimeString('zh-TW', { hour12: false });
 
         // Keep current selection if still exists by id or name
@@ -1085,14 +1111,35 @@
       return '#ffffff';
     }
 
+    // TV 分享連結（綠/紅/藍三個清單，2026-12-03 經 Chrome 開啟分享並以公開頁驗證）。
+    const TV_SHARE_URLS = {
+      '綠色清單': 'https://tw.tradingview.com/watchlists/98262990/',
+      '紅色清單': 'https://tw.tradingview.com/watchlists/97263271/',
+      '藍色清單': 'https://tw.tradingview.com/watchlists/107285210/'
+    };
+    // 「在 TV 開啟清單」按鈕：只有目前清單有分享連結時才顯示。
+    function syncTvOpenListBtn() {
+      const btn = document.getElementById('tvOpenListBtn');
+      if (!btn) return;
+      const list = getActiveList();
+      const url = TV_SHARE_URLS[list.name] || '';
+      if (url) {
+        btn.href = url;
+        btn.classList.remove('hidden');
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+
     // 自訂下拉選單的標題（目前清單名稱）顏色跟著清單走。
     function syncWatchlistSelectColor() {
       const label = document.getElementById('watchlistDropdownLabel');
       if (!label) return;
       const list = getActiveList();
-      const prefix = list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : ''));
+      const prefix = list.isRs80 ? '📈 ' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : '')));
       label.textContent = `${prefix}${list.name}`;
       label.style.color = getListColorHex(list);
+      syncTvOpenListBtn();
     }
 
     function toggleWatchlistDropdown() {
@@ -1924,7 +1971,7 @@
       if (!panel) return;
       panel.innerHTML = '';
       state.lists.forEach(list => {
-        const prefix = list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : ''));
+        const prefix = list.isRs80 ? '📈 ' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : '')));
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'w-full text-left px-3 py-2 text-xs sm:text-sm font-semibold hover:bg-[#2c3242] transition flex items-center gap-1.5' + (list.id === state.activeListId ? ' bg-[#222734]' : '');
