@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>台股產業地圖｜交易心流</title>
+<style>
+  :root { --font-scale: 1.125; }
+  * { box-sizing: border-box; }
+  html { font-size: calc(16px * var(--font-scale)); }
+  body { margin: 0; background: #14171f; color: #e6edf3; font-family: Inter, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; min-height: 100vh; }
+  a { color: inherit; text-decoration: none; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+  header { position: sticky; top: 0; z-index: 30; background: rgba(27,31,41,.96); backdrop-filter: blur(8px); border-bottom: 1px solid #262b38; }
+  .head-inner { max-width: 110rem; margin: 0 auto; padding: 0.65rem 0.9rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+  .nav-link { padding: 0.3rem 0.7rem; border-radius: 0.5rem; font-size: 0.8rem; font-weight: 500; background: #222734; border: 1px solid #2c3344; color: #cbd5e1; transition: background .15s; }
+  .nav-link:hover { background: #2c3242; }
+  .title-wrap { display: flex; align-items: center; gap: 0.5rem; }
+  .dot { width: 0.65rem; height: 0.65rem; border-radius: 9999px; background: #34d399; box-shadow: 0 0 8px rgba(52,211,153,.8); flex: none; }
+  h1 { font-size: 1rem; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+  .head-right { margin-left: auto; display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+  .search { padding: 0.35rem 0.6rem; border-radius: 0.5rem; border: 1px solid #2c3344; background: #222734; color: #e6edf3; font-size: 0.8rem; width: 11rem; outline: none; }
+  .search::placeholder { color: #64748b; }
+  .search:focus { border-color: #34d399; }
+  .tool-btn { padding: 0.3rem 0.6rem; border-radius: 0.5rem; font-size: 0.8rem; font-weight: 500; background: #222734; border: 1px solid #2c3344; color: #cbd5e1; cursor: pointer; transition: background .15s; }
+  .tool-btn:hover { background: #2c3242; }
+  .tool-btn.amber { background: rgba(245,158,11,.08); color: #fcd34d; border-color: rgba(245,158,11,.35); }
+  .tool-btn.amber:hover { background: rgba(245,158,11,.18); }
+
+  .info-bar { max-width: 110rem; margin: 0 auto; padding: 0.6rem 0.9rem 0; color: #8b949e; font-size: 0.78rem; line-height: 1.6; display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; align-items: baseline; }
+  .info-bar a { color: #7dd3fc; }
+  .info-bar a:hover { text-decoration: underline; }
+  .info-bar .status { color: #94a3b8; }
+
+  main { max-width: 110rem; margin: 0 auto; padding: 0.7rem 0.9rem 3rem; }
+  .sector { margin-bottom: 0.6rem; }
+  .sector-head { width: 100%; display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.8rem; border-radius: 0.6rem; background: #1e2431; border: 1px solid #262b38; color: #e6edf3; font-size: 0.92rem; font-weight: 600; cursor: pointer; text-align: left; transition: background .15s; }
+  .sector-head:hover { background: #252b3a; }
+  .sector-head .chev { color: #64748b; font-size: 0.75rem; width: 1rem; flex: none; }
+  .sector-head .count { color: #8b949e; font-weight: 400; font-size: 0.8rem; }
+  .sector-head .avg { margin-left: auto; font-size: 0.82rem; font-weight: 600; padding: 0.15rem 0.5rem; border-radius: 9999px; background: rgba(148,163,184,.12); color: #94a3b8; }
+  .sector-head .avg.up { background: rgba(246,70,93,.14); color: #fb7185; }
+  .sector-head .avg.down { background: rgba(46,189,133,.14); color: #34d399; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.2rem, 1fr)); gap: 0.5rem; padding: 0.6rem 0.1rem 0.4rem; }
+  .tiles.hidden { display: none; }
+  .tile { display: block; background: #222734; border: 1px solid #2c3344; border-radius: 0.6rem; padding: 0.55rem 0.65rem; transition: background .15s, border-color .15s; }
+  .tile:hover { background: #2c3242; border-color: #3b82f6; }
+  .tile .row1 { display: flex; align-items: baseline; gap: 0.4rem; }
+  .tile .code { font-weight: 700; font-size: 0.92rem; }
+  .tile .name { color: #94a3b8; font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tile .row2 { display: flex; align-items: baseline; justify-content: space-between; margin-top: 0.3rem; gap: 0.4rem; }
+  .tile .price { font-size: 0.92rem; font-weight: 600; }
+  .tile .chg { font-size: 0.82rem; font-weight: 600; }
+  .up { color: #fb7185; }
+  .down { color: #34d399; }
+  .flat { color: #94a3b8; }
+  .empty { color: #64748b; text-align: center; padding: 2.5rem 1rem; font-size: 0.9rem; }
+  footer { max-width: 110rem; margin: 0 auto; padding: 0 0.9rem 2.5rem; color: #64748b; font-size: 0.75rem; line-height: 1.7; }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <a href="./" class="nav-link">← 交易心流</a>
+    <a href="rs_30m_4h_1d.html" class="nav-link">RS 均線掃圖</a>
+    <div class="title-wrap">
+      <span class="dot"></span>
+      <h1>台股產業地圖</h1>
+    </div>
+    <div class="head-right">
+      <input id="searchInput" class="search" type="search" placeholder="搜尋代號或名稱…" autocomplete="off">
+      <button id="fontDown" class="tool-btn" type="button" title="字體縮小">A-</button>
+      <button id="fontReset" class="tool-btn" type="button" title="字體預設">A</button>
+      <button id="fontUp" class="tool-btn" type="button" title="字體放大">A+</button>
+      <button id="expandAllBtn" class="tool-btn" type="button">全部展開</button>
+      <button id="collapseAllBtn" class="tool-btn" type="button">全部收起</button>
+      <button id="reloadBtn" class="tool-btn amber" type="button" title="重新載入股價">↻ 重新載入</button>
+    </div>
+  </div>
+</header>
+
+<div class="info-bar">
+  <span>分類參考 <a href="https://tide-tw.app/" target="_blank" rel="noopener">tide-tw.app</a>，<span id="sectorCount">–</span> 個產業、<span id="stockCount">–</span> 檔台股（上市＋上櫃）。</span>
+  <span>點產業展開後載入即時股價（Yahoo 日 K，與前一日收盤比較；紅漲綠跌）。點個股開啟 TradingView 圖表。</span>
+  <span class="status" id="loadStatus">股價尚未載入</span>
+  <span class="status" id="dataDate"></span>
+</div>
+
+<main id="sectors"></main>
+
+<footer>
+  分類資料來源：tide-tw.app（SECTOR_STOCKS，2026-12-03 擷取）；股價來源：Yahoo Finance（經 rs-stock-proxy）。資料僅供研究參考，不構成投資建議。
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  var MAP_URL = './tw-industry-map.json';
+  var NAMES_URL = './tw-names.json';
+  var DEFAULT_WORKER = 'https://rs-stock-proxy.wyverner2005.workers.dev';
+  var FONT_KEY = 'tw-industry-map-font-scale';
+  var FONT_SCALES = [1, 1.125, 1.25, 1.375, 1.5];
+  var PRICE_CONCURRENCY = 6;
+
+  var state = { sectors: [], markets: {}, names: {}, prices: {}, loadedSections: {}, expanded: {} };
+
+  function getWorkerUrl() {
+    try {
+      var s = JSON.parse(localStorage.getItem('rs_tv_scanner_settings_v3') || '{}');
+      if (s && s.stockProxyUrl) return String(s.stockProxyUrl).replace(/\/+$/, '');
+    } catch (e) {}
+    return DEFAULT_WORKER;
+  }
+
+  // ---- font size (A-/A/A+) ----
+  var fontIdx = 1;
+  try {
+    var saved = parseFloat(localStorage.getItem(FONT_KEY));
+    var i = FONT_SCALES.indexOf(saved);
+    if (i >= 0) fontIdx = i;
+  } catch (e) {}
+  function applyFont() {
+    document.documentElement.style.setProperty('--font-scale', FONT_SCALES[fontIdx]);
+    try { localStorage.setItem(FONT_KEY, String(FONT_SCALES[fontIdx])); } catch (e) {}
+  }
+  document.getElementById('fontDown').addEventListener('click', function () { fontIdx = Math.max(0, fontIdx - 1); applyFont(); });
+  document.getElementById('fontUp').addEventListener('click', function () { fontIdx = Math.min(FONT_SCALES.length - 1, fontIdx + 1); applyFont(); });
+  document.getElementById('fontReset').addEventListener('click', function () { fontIdx = 1; applyFont(); });
+  applyFont();
+
+  // ---- data ----
+  function fetchJson(url) {
+    return fetch(url, { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error(url + ' HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  function tvLink(code) {
+    var m = state.markets[code];
+    var ex = (m === 'TWO') ? 'TPEX' : 'TWSE';
+    return 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(ex + ':' + code);
+  }
+
+  function fmtPrice(p) {
+    return p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function fmtChg(c) {
+    return (c > 0 ? '+' : '') + c.toFixed(2) + '%';
+  }
+
+  function renderSectors() {
+    var root = document.getElementById('sectors');
+    root.innerHTML = '';
+    state.sectors.forEach(function (sec, idx) {
+      var section = document.createElement('div');
+      section.className = 'sector';
+      section.dataset.name = sec.name;
+      section.dataset.idx = String(idx);
+
+      var head = document.createElement('button');
+      head.className = 'sector-head';
+      head.type = 'button';
+      head.setAttribute('aria-expanded', 'false');
+      head.innerHTML = '<span class="chev">▸</span><span class="sec-name"></span><span class="count"></span><span class="avg">未載入</span>';
+      head.querySelector('.sec-name').textContent = sec.name;
+      head.querySelector('.count').textContent = sec.symbols.length + ' 檔';
+      head.addEventListener('click', function () { toggleSection(idx); });
+      section.appendChild(head);
+
+      var tiles = document.createElement('div');
+      tiles.className = 'tiles hidden';
+      sec.symbols.forEach(function (code) {
+        var name = state.names[code] || '';
+        var a = document.createElement('a');
+        a.className = 'tile';
+        a.href = tvLink(code);
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.dataset.code = code;
+        a.dataset.name = name;
+        a.innerHTML = '<div class="row1"><span class="code mono"></span><span class="name"></span></div>' +
+          '<div class="row2"><span class="price mono flat">—</span><span class="chg mono flat">—</span></div>';
+        a.querySelector('.code').textContent = code;
+        a.querySelector('.name').textContent = name;
+        tiles.appendChild(a);
+      });
+      section.appendChild(tiles);
+      root.appendChild(section);
+    });
+    document.getElementById('sectorCount').textContent = String(state.sectors.length);
+    var total = state.sectors.reduce(function (n, s) { return n + s.symbols.length; }, 0);
+    document.getElementById('stockCount').textContent = String(total);
+  }
+
+  function setSectionExpanded(idx, expand) {
+    var section = document.querySelector('.sector[data-idx="' + idx + '"]');
+    if (!section) return;
+    state.expanded[idx] = expand;
+    var head = section.querySelector('.sector-head');
+    var tiles = section.querySelector('.tiles');
+    head.setAttribute('aria-expanded', expand ? 'true' : 'false');
+    head.querySelector('.chev').textContent = expand ? '▾' : '▸';
+    tiles.classList.toggle('hidden', !expand);
+    if (expand) loadSectionPrices(idx);
+  }
+
+  function toggleSection(idx) { setSectionExpanded(idx, !state.expanded[idx]); }
+
+  function updateLoadStatus() {
+    var loaded = Object.keys(state.prices).length;
+    var total = state.sectors.reduce(function (n, s) { return n + s.symbols.length; }, 0);
+    document.getElementById('loadStatus').textContent = loaded > 0
+      ? ('股價已載入 ' + loaded + ' / ' + total + ' 檔')
+      : '股價尚未載入';
+  }
+
+  function applyPriceToTile(code, price, chg) {
+    var tile = document.querySelector('.tile[data-code="' + code + '"]');
+    if (!tile) return;
+    var pEl = tile.querySelector('.price');
+    var cEl = tile.querySelector('.chg');
+    if (price == null || chg == null) {
+      pEl.textContent = '—'; pEl.className = 'price mono flat';
+      cEl.textContent = '—'; cEl.className = 'chg mono flat';
+      return;
+    }
+    pEl.textContent = fmtPrice(price);
+    cEl.textContent = fmtChg(chg);
+    var cls = chg > 0.005 ? 'up' : (chg < -0.005 ? 'down' : 'flat');
+    pEl.className = 'price mono ' + cls;
+    cEl.className = 'chg mono ' + cls;
+  }
+
+  function updateSectorAvg(idx) {
+    var sec = state.sectors[idx];
+    if (!sec) return;
+    var chgs = [];
+    sec.symbols.forEach(function (code) {
+      var p = state.prices[code];
+      if (p && typeof p.chg === 'number') chgs.push(p.chg);
+    });
+    var section = document.querySelector('.sector[data-idx="' + idx + '"]');
+    if (!section) return;
+    var avgEl = section.querySelector('.avg');
+    if (!chgs.length) { avgEl.textContent = '未載入'; avgEl.className = 'avg'; return; }
+    var avg = chgs.reduce(function (a, b) { return a + b; }, 0) / chgs.length;
+    avgEl.textContent = '平均 ' + fmtChg(avg);
+    avgEl.className = 'avg ' + (avg > 0.005 ? 'up' : (avg < -0.005 ? 'down' : ''));
+  }
+
+  function fetchPrice(code) {
+    var m = state.markets[code];
+    var yahooSym = code + (m === 'TWO' ? '.TWO' : '.TW');
+    var url = getWorkerUrl() + '/?symbol=' + encodeURIComponent(yahooSym) + '&interval=1d';
+    return fetch(url).then(function (r) { return r.json(); }).then(function (d) {
+      var candles = (d && d.candles) || [];
+      if (candles.length < 2) return null;
+      var last = candles[candles.length - 1];
+      var prev = candles[candles.length - 2];
+      if (!last || !prev || !prev.close) return null;
+      return { price: last.close, chg: (last.close - prev.close) / prev.close * 100 };
+    }).catch(function () { return null; });
+  }
+
+  function runPool(items, limit, worker) {
+    var i = 0;
+    var runners = [];
+    function next() {
+      if (i >= items.length) return Promise.resolve();
+      var item = items[i++];
+      return Promise.resolve(worker(item)).then(next);
+    }
+    for (var k = 0; k < Math.min(limit, items.length); k++) runners.push(next());
+    return Promise.all(runners);
+  }
+
+  function loadSectionPrices(idx) {
+    if (state.loadedSections[idx]) return Promise.resolve();
+    state.loadedSections[idx] = true;
+    var sec = state.sectors[idx];
+    if (!sec) return Promise.resolve();
+    var todo = sec.symbols.filter(function (code) { return !state.prices[code]; });
+    return runPool(todo, PRICE_CONCURRENCY, function (code) {
+      return fetchPrice(code).then(function (res) {
+        state.prices[code] = res;
+        applyPriceToTile(code, res ? res.price : null, res ? res.chg : null);
+      });
+    }).then(function () {
+      updateSectorAvg(idx);
+      updateLoadStatus();
+    });
+  }
+
+  // ---- expand / collapse / reload ----
+  document.getElementById('expandAllBtn').addEventListener('click', function () {
+    state.sectors.forEach(function (_, idx) { setSectionExpanded(idx, true); });
+  });
+  document.getElementById('collapseAllBtn').addEventListener('click', function () {
+    state.sectors.forEach(function (_, idx) { setSectionExpanded(idx, false); });
+  });
+  document.getElementById('reloadBtn').addEventListener('click', function () {
+    state.prices = {};
+    state.loadedSections = {};
+    document.querySelectorAll('.tile').forEach(function (tile) {
+      applyPriceToTile(tile.dataset.code, null, null);
+    });
+    document.querySelectorAll('.sector .avg').forEach(function (el) { el.textContent = '未載入'; el.className = 'avg'; });
+    updateLoadStatus();
+    state.sectors.forEach(function (_, idx) {
+      if (state.expanded[idx]) loadSectionPrices(idx);
+    });
+  });
+
+  // ---- search ----
+  var searchInput = document.getElementById('searchInput');
+  searchInput.addEventListener('input', function () {
+    var q = searchInput.value.trim();
+    var root = document.getElementById('sectors');
+    var emptyEl = document.getElementById('searchEmpty');
+    if (!q) {
+      if (emptyEl) emptyEl.remove();
+      root.querySelectorAll('.sector').forEach(function (section) {
+        section.style.display = '';
+        section.querySelectorAll('.tile').forEach(function (t) { t.style.display = ''; });
+      });
+      return;
+    }
+    var anyMatch = false;
+    root.querySelectorAll('.sector').forEach(function (section) {
+      var idx = Number(section.dataset.idx);
+      var hits = 0;
+      section.querySelectorAll('.tile').forEach(function (tile) {
+        var match = tile.dataset.code.indexOf(q) >= 0 || (tile.dataset.name || '').indexOf(q) >= 0;
+        tile.style.display = match ? '' : 'none';
+        if (match) hits++;
+      });
+      section.style.display = hits ? '' : 'none';
+      if (hits) {
+        anyMatch = true;
+        if (!state.expanded[idx]) setSectionExpanded(idx, true);
+      }
+    });
+    if (!anyMatch) {
+      if (!emptyEl) {
+        emptyEl = document.createElement('div');
+        emptyEl.id = 'searchEmpty';
+        emptyEl.className = 'empty';
+        emptyEl.textContent = '沒有符合「' + q + '」的代號或名稱';
+        root.appendChild(emptyEl);
+      } else {
+        emptyEl.textContent = '沒有符合「' + q + '」的代號或名稱';
+      }
+    } else if (emptyEl) {
+      emptyEl.remove();
+    }
+  });
+
+  // ---- boot ----
+  Promise.all([fetchJson(MAP_URL), fetchJson(NAMES_URL)]).then(function (results) {
+    var mapData = results[0];
+    state.names = results[1] || {};
+    state.sectors = mapData.sectors || [];
+    state.markets = mapData.markets || {};
+    if (mapData.updatedAt) document.getElementById('dataDate').textContent = '分類資料日期：' + mapData.updatedAt;
+    renderSectors();
+    updateLoadStatus();
+  }).catch(function (err) {
+    document.getElementById('sectors').innerHTML =
+      '<div class="empty">載入失敗：' + String(err && err.message || err) + '。請重新整理頁面再試。</div>';
+  });
+})();
+</script>
+</body>
+</html>
