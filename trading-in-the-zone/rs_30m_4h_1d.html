@@ -1735,7 +1735,7 @@
           const c = candles[visIdx];
           const x = xOfIdx(visIdx);
           const yLow = yOfPrice(c.low);
-          const ty = Math.min(yLow + 8, padTop + priceH - 16);
+          const ty = Math.min(yLow + 8, padTop + priceH - 18);
           ctx.save();
           ctx.fillStyle = meta.color;
           ctx.beginPath();
@@ -1744,16 +1744,21 @@
           ctx.lineTo(x + 5, ty + 7);
           ctx.closePath();
           ctx.fill();
-          ctx.font = '600 10px Inter, sans-serif';
+          // 標籤：深色底＋白字（彩色框線保留階段顏色），字放大到 11px 比較清楚
+          ctx.font = '600 11px Inter, sans-serif';
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
           const labelW = ctx.measureText(meta.label).width;
+          const labelH = 14;
           let lx = x + 8;
           if (lx + labelW + 8 > width - padRight) lx = x - 8 - labelW - 8;
-          ctx.fillStyle = 'rgba(13,17,23,0.85)';
-          ctx.fillRect(lx, ty - 1, labelW + 8, 12);
-          ctx.fillStyle = meta.color;
-          ctx.fillText(meta.label, lx + 4, ty + 5);
+          ctx.fillStyle = 'rgba(13,17,23,0.92)';
+          ctx.fillRect(lx, ty - 1, labelW + 8, labelH);
+          ctx.strokeStyle = meta.color;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(lx + 0.5, ty - 0.5, labelW + 8, labelH);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(meta.label, lx + 4, ty + 6);
           ctx.restore();
         }
       }
