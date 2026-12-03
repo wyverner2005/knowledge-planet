@@ -19,6 +19,10 @@
     background: #292c35;
     cursor: crosshair;
   }
+  .chart-box.cream-chart {
+    background: #FAF0E1;
+    border-color: #d6cbb8;
+  }
   canvas.kline-canvas {
     display: block;
     width: 100%;
@@ -56,6 +60,7 @@
           <button data-tf="4h" type="button" class="tf-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[#222734] text-[#cbd5e1] border border-[#2c3344] transition">4H</button>
           <button data-tf="30m" type="button" class="tf-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[#222734] text-[#cbd5e1] border border-[#2c3344] transition">30M</button>
         </div>
+        <button id="quickThemeBtn" type="button" class="px-2 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition" title="切換圖表底色（米黃／深色）">☀️ 米黃</button>
         <button id="fontDown" type="button" class="px-2 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition" title="字體縮小">A-</button>
         <button id="fontReset" type="button" class="px-2 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition" title="字體預設">A</button>
         <button id="fontUp" type="button" class="px-2 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition" title="字體放大">A+</button>
@@ -95,7 +100,7 @@
 
     var settings = {
       maType: 'SMA',
-      chartTheme: 'dark',
+      chartTheme: 'cream',   // 預設米黃（2026-12-03 Chen：圖片預設在米黃色）
       showVolume: true,
       showVolMA: true,
       showMa30: true,
@@ -106,6 +111,10 @@
       mult2: 5.0,
       stockProxyUrl: DEFAULT_WORKER
     };
+    try {
+      var savedTheme = localStorage.getItem('tw-industry-map-chart-theme');
+      if (savedTheme === 'dark' || savedTheme === 'cream') settings.chartTheme = savedTheme;
+    } catch (e) {}
     try {
       var rsSettings = JSON.parse(localStorage.getItem('rs_tv_scanner_settings_v3') || '{}');
       if (rsSettings && rsSettings.stockProxyUrl) settings.stockProxyUrl = String(rsSettings.stockProxyUrl).replace(/\/+$/, '');
@@ -1026,18 +1035,31 @@
       }
     });
 
+    // ---- 圖表底色切換（米黃／深色，與 RS 掃圖同一顆按鈕邏輯） ----
+    function syncThemeBtn() {
+      document.getElementById('quickThemeBtn').textContent = settings.chartTheme === 'cream' ? '☀️ 米黃' : '🌙 深色';
+    }
+    function redrawVisibleCanvases() {
+      activeCanvases.forEach(function (canvas) {
+        var st = canvas._chartState;
+        if (!st || !st.res) return;
+        var r = canvas.getBoundingClientRect();
+        if (r.top < window.innerHeight && r.bottom > 0) drawKlineChart(canvas, st.res, st.item, st.tf, -1);
+      });
+    }
+    document.getElementById('quickThemeBtn').addEventListener('click', function () {
+      settings.chartTheme = settings.chartTheme === 'dark' ? 'cream' : 'dark';
+      try { localStorage.setItem('tw-industry-map-chart-theme', settings.chartTheme); } catch (e) {}
+      syncThemeBtn();
+      redrawVisibleCanvases();
+    });
+    syncThemeBtn();
+
     // ---- 視窗縮放時重畫可見的圖表 ----
     var resizeTimer = null;
     window.addEventListener('resize', function () {
       if (resizeTimer) clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () {
-        activeCanvases.forEach(function (canvas) {
-          var st = canvas._chartState;
-          if (!st || !st.res) return;
-          var r = canvas.getBoundingClientRect();
-          if (r.top < window.innerHeight && r.bottom > 0) drawKlineChart(canvas, st.res, st.item, st.tf, -1);
-        });
-      }, 200);
+      resizeTimer = setTimeout(redrawVisibleCanvases, 200);
     });
 
     // ---- boot ----
