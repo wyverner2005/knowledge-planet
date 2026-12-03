@@ -4,379 +4,1056 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>台股產業地圖｜交易心流</title>
+<script src="https://cdn.tailwindcss.com"></script>
 <style>
   :root { --font-scale: 1.125; }
-  * { box-sizing: border-box; }
   html { font-size: calc(16px * var(--font-scale)); }
-  body { margin: 0; background: #14171f; color: #e6edf3; font-family: Inter, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; min-height: 100vh; }
-  a { color: inherit; text-decoration: none; }
-  .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
-
-  header { position: sticky; top: 0; z-index: 30; background: rgba(27,31,41,.96); backdrop-filter: blur(8px); border-bottom: 1px solid #262b38; }
-  .head-inner { max-width: 110rem; margin: 0 auto; padding: 0.65rem 0.9rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
-  .nav-link { padding: 0.3rem 0.7rem; border-radius: 0.5rem; font-size: 0.8rem; font-weight: 500; background: #222734; border: 1px solid #2c3344; color: #cbd5e1; transition: background .15s; }
-  .nav-link:hover { background: #2c3242; }
-  .title-wrap { display: flex; align-items: center; gap: 0.5rem; }
-  .dot { width: 0.65rem; height: 0.65rem; border-radius: 9999px; background: #34d399; box-shadow: 0 0 8px rgba(52,211,153,.8); flex: none; }
-  h1 { font-size: 1rem; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
-  .head-right { margin-left: auto; display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
-  .search { padding: 0.35rem 0.6rem; border-radius: 0.5rem; border: 1px solid #2c3344; background: #222734; color: #e6edf3; font-size: 0.8rem; width: 11rem; outline: none; }
-  .search::placeholder { color: #64748b; }
-  .search:focus { border-color: #34d399; }
-  .tool-btn { padding: 0.3rem 0.6rem; border-radius: 0.5rem; font-size: 0.8rem; font-weight: 500; background: #222734; border: 1px solid #2c3344; color: #cbd5e1; cursor: pointer; transition: background .15s; }
-  .tool-btn:hover { background: #2c3242; }
-  .tool-btn.amber { background: rgba(245,158,11,.08); color: #fcd34d; border-color: rgba(245,158,11,.35); }
-  .tool-btn.amber:hover { background: rgba(245,158,11,.18); }
-
-  .info-bar { max-width: 110rem; margin: 0 auto; padding: 0.6rem 0.9rem 0; color: #8b949e; font-size: 0.78rem; line-height: 1.6; display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; align-items: baseline; }
-  .info-bar a { color: #7dd3fc; }
-  .info-bar a:hover { text-decoration: underline; }
-  .info-bar .status { color: #94a3b8; }
-
-  main { max-width: 110rem; margin: 0 auto; padding: 0.7rem 0.9rem 3rem; }
-  .sector { margin-bottom: 0.6rem; }
-  .sector-head { width: 100%; display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.8rem; border-radius: 0.6rem; background: #1e2431; border: 1px solid #262b38; color: #e6edf3; font-size: 0.92rem; font-weight: 600; cursor: pointer; text-align: left; transition: background .15s; }
-  .sector-head:hover { background: #252b3a; }
-  .sector-head .chev { color: #64748b; font-size: 0.75rem; width: 1rem; flex: none; }
-  .sector-head .count { color: #8b949e; font-weight: 400; font-size: 0.8rem; }
-  .sector-head .avg { margin-left: auto; font-size: 0.82rem; font-weight: 600; padding: 0.15rem 0.5rem; border-radius: 9999px; background: rgba(148,163,184,.12); color: #94a3b8; }
-  .sector-head .avg.up { background: rgba(246,70,93,.14); color: #fb7185; }
-  .sector-head .avg.down { background: rgba(46,189,133,.14); color: #34d399; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.2rem, 1fr)); gap: 0.5rem; padding: 0.6rem 0.1rem 0.4rem; }
-  .tiles.hidden { display: none; }
-  .tile { display: block; background: #222734; border: 1px solid #2c3344; border-radius: 0.6rem; padding: 0.55rem 0.65rem; transition: background .15s, border-color .15s; }
-  .tile:hover { background: #2c3242; border-color: #3b82f6; }
-  .tile .row1 { display: flex; align-items: baseline; gap: 0.4rem; }
-  .tile .code { font-weight: 700; font-size: 0.92rem; }
-  .tile .name { color: #94a3b8; font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tile .row2 { display: flex; align-items: baseline; justify-content: space-between; margin-top: 0.3rem; gap: 0.4rem; }
-  .tile .price { font-size: 0.92rem; font-weight: 600; }
-  .tile .chg { font-size: 0.82rem; font-weight: 600; }
-  .up { color: #fb7185; }
-  .down { color: #34d399; }
-  .flat { color: #94a3b8; }
-  .empty { color: #64748b; text-align: center; padding: 2.5rem 1rem; font-size: 0.9rem; }
-  footer { max-width: 110rem; margin: 0 auto; padding: 0 0.9rem 2.5rem; color: #64748b; font-size: 0.75rem; line-height: 1.7; }
+  body { background: #14171f; }
+  .font-mono-num { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .chart-box {
+    position: relative;
+    border: 1px solid #2d3240;
+    border-radius: 8px;
+    overflow: hidden;
+    height: 295px;
+    background: #292c35;
+    cursor: crosshair;
+  }
+  canvas.kline-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  @media (max-width: 768px) {
+    .chart-box { height: 260px; }
+  }
+  .tf-pill-active {
+    background: rgba(16, 185, 129, 0.20) !important;
+    color: #6ee7b7 !important;
+    border-color: rgba(16, 185, 129, 0.55) !important;
+    font-weight: 600 !important;
+  }
 </style>
 </head>
-<body>
-<header>
-  <div class="head-inner">
-    <a href="./" class="nav-link">← 交易心流</a>
-    <a href="rs_30m_4h_1d.html" class="nav-link">RS 均線掃圖</a>
-    <div class="title-wrap">
-      <span class="dot"></span>
-      <h1>台股產業地圖</h1>
+<body class="min-h-screen flex flex-col text-[#e6edf3]" style="font-family: Inter, -apple-system, 'Segoe UI', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;">
+
+  <!-- Sticky Top Navigation Bar（RS 掃圖同款） -->
+  <header class="sticky top-0 z-30 bg-[#1b1f29]/95 backdrop-blur-md border-b border-[#262b38]">
+    <div class="max-w-[1760px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 flex-wrap relative">
+        <a href="./" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition">← 交易心流</a>
+        <a href="rs_30m_4h_1d.html" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition">RS 均線掃圖</a>
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-[#e6edf3]">台股產業地圖</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <input id="searchInput" type="search" placeholder="搜尋代號或名稱…" autocomplete="off"
+          class="px-2.5 py-1 rounded-lg text-xs bg-[#222734] text-[#e6edf3] border border-[#2c3344] outline-none focus:border-emerald-400 w-36 sm:w-44 placeholder:text-[#64748b]">
+        <div id="tfToggleGroup" class="flex items-center gap-1">
+          <button data-tf="1d" type="button" class="tf-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[#222734] text-[#cbd5e1] border border-[#2c3344] transition">日線</button>
+          <button data-tf="4h" type="button" class="tf-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[#222734] text-[#cbd5e1] border border-[#2c3344] transition">4H</button>
+          <button data-tf="30m" type="button" class="tf-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[#222734] text-[#cbd5e1] border border-[#2c3344] transition">30M</button>
+        </div>
+        <button id="fontDown" type="button" class="px-2 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition" title="字體縮小">A-</button>
+        <button id="fontReset" type="button" class="px-2 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition" title="字體預設">A</button>
+        <button id="fontUp" type="button" class="px-2 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition" title="字體放大">A+</button>
+        <button id="expandAllBtn" type="button" class="px-2 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition">全部展開</button>
+        <button id="collapseAllBtn" type="button" class="px-2 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition">全部收起</button>
+        <button id="reloadBtn" type="button" class="px-2 py-1 rounded-lg text-xs font-medium bg-amber-500/10 text-amber-300 border border-amber-500/35 hover:bg-amber-500/20 transition" title="重新載入股價與 K 線">↻ 重新載入</button>
+      </div>
     </div>
-    <div class="head-right">
-      <input id="searchInput" class="search" type="search" placeholder="搜尋代號或名稱…" autocomplete="off">
-      <button id="fontDown" class="tool-btn" type="button" title="字體縮小">A-</button>
-      <button id="fontReset" class="tool-btn" type="button" title="字體預設">A</button>
-      <button id="fontUp" class="tool-btn" type="button" title="字體放大">A+</button>
-      <button id="expandAllBtn" class="tool-btn" type="button">全部展開</button>
-      <button id="collapseAllBtn" class="tool-btn" type="button">全部收起</button>
-      <button id="reloadBtn" class="tool-btn amber" type="button" title="重新載入股價">↻ 重新載入</button>
-    </div>
+  </header>
+
+  <div class="max-w-[1760px] mx-auto px-3 sm:px-5 pt-3 text-xs text-[#8b949e] leading-relaxed w-full">
+    分類參考 <a href="https://tide-tw.app/" target="_blank" rel="noopener" class="text-sky-300 hover:underline">tide-tw.app</a>，<span id="sectorCount">–</span> 個產業、<span id="stockCount">–</span> 檔台股（上市＋上櫃；同一檔可跨多個產業，共 <span id="entryCount">–</span> 檔次）。每張卡片直接看 K 線（均線 30/45/60＋成交量＋階段標記），點代號開 TradingView。紅漲綠跌。
+    <span id="loadStatus" class="text-[#94a3b8]">股價尚未載入</span>
+    <span id="dataDate" class="text-[#94a3b8]"></span>
   </div>
-</header>
 
-<div class="info-bar">
-  <span>分類參考 <a href="https://tide-tw.app/" target="_blank" rel="noopener">tide-tw.app</a>，<span id="sectorCount">–</span> 個產業、<span id="stockCount">–</span> 檔台股（上市＋上櫃；同一檔可跨多個產業，共 <span id="entryCount">–</span> 檔次）。</span>
-  <span>點產業展開後載入即時股價（Yahoo 日 K，與前一日收盤比較；紅漲綠跌）。點個股開啟 TradingView 圖表。</span>
-  <span class="status" id="loadStatus">股價尚未載入</span>
-  <span class="status" id="dataDate"></span>
-</div>
+  <main id="sectors" class="max-w-[1760px] mx-auto px-3 sm:px-5 py-3 w-full flex-1"></main>
 
-<main id="sectors"></main>
+  <footer class="max-w-[1760px] mx-auto px-3 sm:px-5 pb-8 text-xs text-[#64748b] leading-relaxed w-full">
+    分類資料來源：tide-tw.app（SECTOR_STOCKS，2026-12-03 擷取）；K 線與股價來源：Yahoo Finance（經 rs-stock-proxy）。階段標記與 RS 掃圖同一套邏輯（只用已收線 K 棒；突破前高不要求突兀量，帶量才算起漲）。資料僅供研究參考，不構成投資建議。
+  </footer>
 
-<footer>
-  分類資料來源：tide-tw.app（SECTOR_STOCKS，2026-12-03 擷取）；股價來源：Yahoo Finance（經 rs-stock-proxy）。資料僅供研究參考，不構成投資建議。
-</footer>
+  <script>
+  (function () {
+    'use strict';
+    // =========================================================================
+    // 1. Constants & Settings（與 RS 掃圖相同的 K 線設定）
+    // =========================================================================
+    var MAP_URL = './tw-industry-map.json';
+    var NAMES_URL = './tw-names.json';
+    var DEFAULT_WORKER = 'https://rs-stock-proxy.wyverner2005.workers.dev';
+    var FONT_KEY = 'tw-industry-map-font-scale';
+    var FONT_SCALES = [1, 1.125, 1.25, 1.375, 1.5];
+    var FETCH_LIMIT = 150;
+    var VISIBLE_CANDLES = 96;
+    var MAX_CONCURRENT_FETCHES = 6;
 
-<script>
-(function () {
-  'use strict';
-  var MAP_URL = './tw-industry-map.json';
-  var NAMES_URL = './tw-names.json';
-  var DEFAULT_WORKER = 'https://rs-stock-proxy.wyverner2005.workers.dev';
-  var FONT_KEY = 'tw-industry-map-font-scale';
-  var FONT_SCALES = [1, 1.125, 1.25, 1.375, 1.5];
-  var PRICE_CONCURRENCY = 6;
-
-  var state = { sectors: [], markets: {}, names: {}, prices: {}, loadedSections: {}, expanded: {} };
-
-  function getWorkerUrl() {
+    var settings = {
+      maType: 'SMA',
+      chartTheme: 'dark',
+      showVolume: true,
+      showVolMA: true,
+      showMa30: true,
+      showMa45: true,
+      showMa60: true,
+      showSuddenVol: true,
+      mult1: 2.5,
+      mult2: 5.0,
+      stockProxyUrl: DEFAULT_WORKER
+    };
     try {
-      var s = JSON.parse(localStorage.getItem('rs_tv_scanner_settings_v3') || '{}');
-      if (s && s.stockProxyUrl) return String(s.stockProxyUrl).replace(/\/+$/, '');
+      var rsSettings = JSON.parse(localStorage.getItem('rs_tv_scanner_settings_v3') || '{}');
+      if (rsSettings && rsSettings.stockProxyUrl) settings.stockProxyUrl = String(rsSettings.stockProxyUrl).replace(/\/+$/, '');
     } catch (e) {}
-    return DEFAULT_WORKER;
-  }
 
-  // ---- font size (A-/A/A+) ----
-  var fontIdx = 1;
-  try {
-    var saved = parseFloat(localStorage.getItem(FONT_KEY));
-    var i = FONT_SCALES.indexOf(saved);
-    if (i >= 0) fontIdx = i;
-  } catch (e) {}
-  function applyFont() {
-    document.documentElement.style.setProperty('--font-scale', FONT_SCALES[fontIdx]);
-    try { localStorage.setItem(FONT_KEY, String(FONT_SCALES[fontIdx])); } catch (e) {}
-  }
-  document.getElementById('fontDown').addEventListener('click', function () { fontIdx = Math.max(0, fontIdx - 1); applyFont(); });
-  document.getElementById('fontUp').addEventListener('click', function () { fontIdx = Math.min(FONT_SCALES.length - 1, fontIdx + 1); applyFont(); });
-  document.getElementById('fontReset').addEventListener('click', function () { fontIdx = 1; applyFont(); });
-  applyFont();
+    var state = {
+      sectors: [], markets: {}, names: {},
+      activeTf: '1d',
+      klineCache: new Map(),
+      prices1d: {},          // code -> {price, chg}（日線收盤價，供漲跌徽章與產業平均用）
+      loadedSections: {},
+      expanded: {},
+      uniqueTotal: 0,
+      itemsByCode: {}        // code -> item（供卡片重畫用）
+    };
 
-  // ---- data ----
-  function fetchJson(url) {
-    return fetch(url, { cache: 'no-cache' }).then(function (r) {
-      if (!r.ok) throw new Error(url + ' HTTP ' + r.status);
-      return r.json();
-    });
-  }
+    var CATEGORY_COLORS = [
+      'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+      'bg-cyan-500/15 text-cyan-300 border-cyan-500/35',
+      'bg-amber-500/15 text-amber-300 border-amber-500/35',
+      'bg-violet-500/15 text-violet-300 border-violet-500/35',
+      'bg-rose-500/15 text-rose-300 border-rose-500/35',
+      'bg-sky-500/15 text-sky-300 border-sky-500/35',
+      'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/35'
+    ];
 
-  function tvLink(code) {
-    var m = state.markets[code];
-    var ex = (m === 'TWO') ? 'TPEX' : 'TWSE';
-    return 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(ex + ':' + code);
-  }
-
-  function fmtPrice(p) {
-    return p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-  function fmtChg(c) {
-    return (c > 0 ? '+' : '') + c.toFixed(2) + '%';
-  }
-
-  function renderSectors() {
-    var root = document.getElementById('sectors');
-    root.innerHTML = '';
-    state.sectors.forEach(function (sec, idx) {
-      var section = document.createElement('div');
-      section.className = 'sector';
-      section.dataset.name = sec.name;
-      section.dataset.idx = String(idx);
-
-      var head = document.createElement('button');
-      head.className = 'sector-head';
-      head.type = 'button';
-      head.setAttribute('aria-expanded', 'false');
-      head.innerHTML = '<span class="chev">▸</span><span class="sec-name"></span><span class="count"></span><span class="avg">未載入</span>';
-      head.querySelector('.sec-name').textContent = sec.name;
-      head.querySelector('.count').textContent = sec.symbols.length + ' 檔';
-      head.addEventListener('click', function () { toggleSection(idx); });
-      section.appendChild(head);
-
-      var tiles = document.createElement('div');
-      tiles.className = 'tiles hidden';
-      sec.symbols.forEach(function (code) {
-        var name = state.names[code] || '';
-        var a = document.createElement('a');
-        a.className = 'tile';
-        a.href = tvLink(code);
-        a.target = '_blank';
-        a.rel = 'noopener';
-        a.dataset.code = code;
-        a.dataset.name = name;
-        a.innerHTML = '<div class="row1"><span class="code mono"></span><span class="name"></span></div>' +
-          '<div class="row2"><span class="price mono flat">—</span><span class="chg mono flat">—</span></div>';
-        a.querySelector('.code').textContent = code;
-        a.querySelector('.name').textContent = name;
-        tiles.appendChild(a);
-      });
-      section.appendChild(tiles);
-      root.appendChild(section);
-    });
-    document.getElementById('sectorCount').textContent = String(state.sectors.length);
-    var total = state.sectors.reduce(function (n, s) { return n + s.symbols.length; }, 0);
-    document.getElementById('entryCount').textContent = String(total);
-    var unique = {};
-    state.sectors.forEach(function (s) { s.symbols.forEach(function (c) { unique[c] = true; }); });
-    state.uniqueTotal = Object.keys(unique).length;
-    document.getElementById('stockCount').textContent = String(state.uniqueTotal);
-  }
-
-  function setSectionExpanded(idx, expand) {
-    var section = document.querySelector('.sector[data-idx="' + idx + '"]');
-    if (!section) return;
-    state.expanded[idx] = expand;
-    var head = section.querySelector('.sector-head');
-    var tiles = section.querySelector('.tiles');
-    head.setAttribute('aria-expanded', expand ? 'true' : 'false');
-    head.querySelector('.chev').textContent = expand ? '▾' : '▸';
-    tiles.classList.toggle('hidden', !expand);
-    if (expand) loadSectionPrices(idx);
-  }
-
-  function toggleSection(idx) { setSectionExpanded(idx, !state.expanded[idx]); }
-
-  function updateLoadStatus() {
-    var loaded = Object.keys(state.prices).length;
-    var total = state.uniqueTotal || 0;
-    document.getElementById('loadStatus').textContent = loaded > 0
-      ? ('股價已載入 ' + loaded + ' / ' + total + ' 檔')
-      : '股價尚未載入';
-  }
-
-  function applyPriceToTile(code, price, chg) {
-    var tiles = document.querySelectorAll('.tile[data-code="' + code + '"]');
-    if (!tiles.length) return;
-    var pTxt = (price == null || chg == null) ? '—' : fmtPrice(price);
-    var cTxt = (price == null || chg == null) ? '—' : fmtChg(chg);
-    var cls = (price == null || chg == null) ? 'flat' : (chg > 0.005 ? 'up' : (chg < -0.005 ? 'down' : 'flat'));
-    tiles.forEach(function (tile) {
-      var pEl = tile.querySelector('.price');
-      var cEl = tile.querySelector('.chg');
-      pEl.textContent = pTxt; pEl.className = 'price mono ' + cls;
-      cEl.textContent = cTxt; cEl.className = 'chg mono ' + cls;
-    });
-  }
-
-  function updateSectorAvg(idx) {
-    var sec = state.sectors[idx];
-    if (!sec) return;
-    var chgs = [];
-    sec.symbols.forEach(function (code) {
-      var p = state.prices[code];
-      if (p && typeof p.chg === 'number') chgs.push(p.chg);
-    });
-    var section = document.querySelector('.sector[data-idx="' + idx + '"]');
-    if (!section) return;
-    var avgEl = section.querySelector('.avg');
-    if (!chgs.length) { avgEl.textContent = '未載入'; avgEl.className = 'avg'; return; }
-    var avg = chgs.reduce(function (a, b) { return a + b; }, 0) / chgs.length;
-    avgEl.textContent = '平均 ' + fmtChg(avg);
-    avgEl.className = 'avg ' + (avg > 0.005 ? 'up' : (avg < -0.005 ? 'down' : ''));
-  }
-
-  function fetchPrice(code) {
-    var m = state.markets[code];
-    var yahooSym = code + (m === 'TWO' ? '.TWO' : '.TW');
-    var url = getWorkerUrl() + '/?symbol=' + encodeURIComponent(yahooSym) + '&interval=1d';
-    return fetch(url).then(function (r) { return r.json(); }).then(function (d) {
-      var candles = (d && d.candles) || [];
-      if (candles.length < 2) return null;
-      var last = candles[candles.length - 1];
-      var prev = candles[candles.length - 2];
-      if (!last || !prev || !prev.close) return null;
-      return { price: last.close, chg: (last.close - prev.close) / prev.close * 100 };
-    }).catch(function () { return null; });
-  }
-
-  function runPool(items, limit, worker) {
-    var i = 0;
-    var runners = [];
-    function next() {
-      if (i >= items.length) return Promise.resolve();
-      var item = items[i++];
-      return Promise.resolve(worker(item)).then(next);
+    // ---- font size (A-/A/A+) ----
+    var fontIdx = 1;
+    try {
+      var savedFont = parseFloat(localStorage.getItem(FONT_KEY));
+      var fi = FONT_SCALES.indexOf(savedFont);
+      if (fi >= 0) fontIdx = fi;
+    } catch (e) {}
+    function applyFont() {
+      document.documentElement.style.setProperty('--font-scale', FONT_SCALES[fontIdx]);
+      try { localStorage.setItem(FONT_KEY, String(FONT_SCALES[fontIdx])); } catch (e) {}
     }
-    for (var k = 0; k < Math.min(limit, items.length); k++) runners.push(next());
-    return Promise.all(runners);
-  }
+    document.getElementById('fontDown').addEventListener('click', function () { fontIdx = Math.max(0, fontIdx - 1); applyFont(); });
+    document.getElementById('fontUp').addEventListener('click', function () { fontIdx = Math.min(FONT_SCALES.length - 1, fontIdx + 1); applyFont(); });
+    document.getElementById('fontReset').addEventListener('click', function () { fontIdx = 1; applyFont(); });
+    applyFont();
 
-  function loadSectionPrices(idx) {
-    if (state.loadedSections[idx]) return Promise.resolve();
-    state.loadedSections[idx] = true;
-    var sec = state.sectors[idx];
-    if (!sec) return Promise.resolve();
-    // fill tiles whose price is already cached (same code in another sector)
-    sec.symbols.forEach(function (code) {
-      var p = state.prices[code];
-      if (p) applyPriceToTile(code, p.price, p.chg);
-    });
-    var todo = sec.symbols.filter(function (code) { return !state.prices[code]; });
-    return runPool(todo, PRICE_CONCURRENCY, function (code) {
-      return fetchPrice(code).then(function (res) {
-        state.prices[code] = res;
-        applyPriceToTile(code, res ? res.price : null, res ? res.chg : null);
+    // ---- fetch queue（與 RS 掃圖相同，同時最多 6 個請求） ----
+    var fetchQueue = [];
+    var activeFetches = 0;
+    var activeCanvases = new Set();
+    function enqueueFetch(task) {
+      return new Promise(function (resolve, reject) {
+        fetchQueue.push({ task: task, resolve: resolve, reject: reject });
+        drainFetchQueue();
       });
-    }).then(function () {
-      updateSectorAvg(idx);
+    }
+    function drainFetchQueue() {
+      while (activeFetches < MAX_CONCURRENT_FETCHES && fetchQueue.length > 0) {
+        var job = fetchQueue.shift();
+        activeFetches++;
+        Promise.resolve()
+          .then(job.task)
+          .then(job.resolve)
+          .catch(job.reject)
+          .finally(function () { activeFetches--; drainFetchQueue(); });
+      }
+    }
+
+    function fetchJson(url) {
+      return fetch(url, { cache: 'no-cache' }).then(function (r) {
+        if (!r.ok) throw new Error(url + ' HTTP ' + r.status);
+        return r.json();
+      });
+    }
+
+    function tvLink(code) {
+      var m = state.markets[code];
+      var ex = (m === 'TWO') ? 'TPEX' : 'TWSE';
+      return 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(ex + ':' + code);
+    }
+
+    function getVolMAPeriod(tf, assetType) {
+      if (assetType === 'tw_stock') {
+        if (tf === '30m') return 9;
+        if (tf === '1h') return 5;
+        return 20;
+      }
+      if (tf === '30m') return 48;
+      if (tf === '1h') return 24;
+      if (tf === '4h') return 6;
+      return 20;
+    }
+
+    function formatPrice(p) {
+      if (!Number.isFinite(p)) return '--';
+      var abs = Math.abs(p);
+      if (abs >= 1000) return p.toFixed(2);
+      if (abs >= 10) return p.toFixed(3);
+      if (abs >= 1) return p.toFixed(4);
+      if (abs >= 0.01) return p.toFixed(5);
+      return p.toFixed(7);
+    }
+
+    function formatVolume(v) {
+      if (!Number.isFinite(v)) return '--';
+      var abs = Math.abs(v);
+      if (abs >= 1e8) return (v / 1e8).toFixed(2) + '億';
+      if (abs >= 1e7) return (v / 1e7).toFixed(2) + '千萬';
+      if (abs >= 1e4) return (v / 1e4).toFixed(1) + '萬';
+      return String(Math.round(v));
+    }
+
+    function formatTimeLabel(ts, tf) {
+      var d = new Date(ts);
+      var mm = String(d.getMonth() + 1).padStart(2, '0');
+      var dd = String(d.getDate()).padStart(2, '0');
+      if (tf === '1d') return mm + '/' + dd;
+      var hh = String(d.getHours()).padStart(2, '0');
+      var mi = String(d.getMinutes()).padStart(2, '0');
+      return mm + '/' + dd + ' ' + hh + ':' + mi;
+    }
+
+    function fmtPrice2(p) {
+      return p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function fmtChg(c) {
+      return (c > 0 ? '+' : '') + c.toFixed(2) + '%';
+    }
+
+    // ---- K 線資料：台股 Worker（與 RS 掃圖同一支） ----
+    function fetchKlinesFromStockProxy(item, tf, force) {
+      var proxyBase = (settings.stockProxyUrl || '').trim().replace(/\/+$/, '');
+      if (!proxyBase) {
+        return Promise.resolve({ market: item.defaultMarket, currency: item.currency, candles: [], error: '未設定台美股 Worker 網址' });
+      }
+      var cacheKey = 'stock_' + item.yahooSymbol + '_' + tf;
+      if (!force && state.klineCache.has(cacheKey)) {
+        return Promise.resolve(state.klineCache.get(cacheKey));
+      }
+      var result = enqueueFetch(function () {
+        var url = proxyBase + '/?symbol=' + encodeURIComponent(item.yahooSymbol) + '&interval=' + encodeURIComponent(tf);
+        return fetch(url).then(function (resp) {
+          if (!resp.ok) return { market: item.defaultMarket, currency: item.currency, candles: [], error: 'Proxy HTTP ' + resp.status };
+          return resp.json().then(function (data) {
+            if (!data || !data.ok || !Array.isArray(data.candles) || data.candles.length === 0) {
+              return { market: item.defaultMarket, currency: item.currency, candles: [], error: (data && data.error) || '查無台美股資料' };
+            }
+            return {
+              market: data.market || item.defaultMarket,
+              currency: data.currency || item.currency,
+              candles: data.candles.map(function (c) {
+                var cc = {};
+                for (var k in c) cc[k] = c[k];
+                cc.quoteVolume = (c.close || 0) * (c.volume || 0);
+                return cc;
+              }),
+              error: null
+            };
+          });
+        }).catch(function () {
+          return { market: item.defaultMarket, currency: item.currency, candles: [], error: '無法連線到 Worker Proxy' };
+        });
+      });
+      result.then(function (r) { state.klineCache.set(cacheKey, r); });
+      return result;
+    }
+    // =========================================================================
+    // 2. Indicators & Stage（與 RS 掃圖同一套：SMA 30/45/60、突兀量、階段標記）
+    // =========================================================================
+    function computeMA(values, period, type) {
+      type = type || 'SMA';
+      var out = new Array(values.length).fill(null);
+      if (values.length < period) return out;
+      if (type === 'EMA') {
+        var k = 2 / (period + 1);
+        var sum = 0;
+        for (var i = 0; i < period; i++) sum += values[i];
+        var ema = sum / period;
+        out[period - 1] = ema;
+        for (var j = period; j < values.length; j++) {
+          ema = values[j] * k + ema * (1 - k);
+          out[j] = ema;
+        }
+      } else {
+        var s = 0;
+        for (var n = 0; n < values.length; n++) {
+          s += values[n];
+          if (n >= period) s -= values[n - period];
+          if (n >= period - 1) out[n] = s / period;
+        }
+      }
+      return out;
+    }
+
+    function computeSuddenVolumeFlags(candles, mult1, mult2) {
+      mult1 = mult1 || 2.5;
+      mult2 = mult2 || 5.0;
+      return candles.map(function (c, i) {
+        if (i === 0) return { level: 0, ratio: 0 };
+        var prevVol = candles[i - 1].volume;
+        if (!prevVol || prevVol <= 0) return { level: 0, ratio: 0 };
+        var ratio = c.volume / prevVol;
+        if (ratio >= mult2) return { level: 2, ratio: ratio };
+        if (ratio >= mult1) return { level: 1, ratio: ratio };
+        return { level: 0, ratio: ratio };
+      });
+    }
+
+    // 階段標記：突破前高／起漲／回測均線／回踩收針（「趨勢開展」已刪除，2026-12-03）
+    var STAGE_META = {
+      breakout: { label: '突破前高', color: '#22d3ee', badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35' },
+      launch:   { label: '起漲',     color: '#2fd88a', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' },
+      pullback: { label: '回測均線', color: '#f0b43c', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/35' },
+      ob:       { label: '回踩收針', color: '#4ea1ff', badge: 'bg-sky-500/15 text-sky-300 border-sky-500/35' }
+    };
+    var STAGE_SPIKE_MULT = 2.5;
+    var STAGE_VOL_AVG_LEN = 20;
+    var STAGE_PRIOR_HIGH_LEN = 20;
+    var STAGE_RECENT_WINDOW = 5;
+
+    function detectStage(candles, maType) {
+      var n = candles.length;
+      if (n < 61) return null;
+      var closes = candles.map(function (c) { return c.close; });
+      var qVols = candles.map(function (c) { return c.quoteVolume || 0; });
+      var ma30 = computeMA(closes, 30, maType);
+      var ma45 = computeMA(closes, 45, maType);
+      var ma60 = computeMA(closes, 60, maType);
+      var volMA20 = computeMA(qVols, STAGE_VOL_AVG_LEN, 'SMA');
+      var lastClosed = n - 2;
+      if (lastClosed < 60) return null;
+
+      var isBreakout = function (i) {
+        if (i < STAGE_PRIOR_HIGH_LEN) return false;
+        var priorHigh = -Infinity;
+        for (var j = i - STAGE_PRIOR_HIGH_LEN; j < i; j++) if (candles[j].high > priorHigh) priorHigh = candles[j].high;
+        return candles[i].close >= candles[i].open && candles[i].close > priorHigh;
+      };
+      var isLaunch = function (i) {
+        if (!isBreakout(i) || volMA20[i - 1] == null || volMA20[i - 1] <= 0) return false;
+        return qVols[i] >= volMA20[i - 1] * STAGE_SPIKE_MULT;
+      };
+      var breakoutIdx = -1;
+      for (var i = lastClosed; i >= STAGE_PRIOR_HIGH_LEN; i--) { if (isBreakout(i)) { breakoutIdx = i; break; } }
+      if (breakoutIdx < 0) return null;
+
+      var aligned = function (i) {
+        return ma30[i] != null && ma45[i] != null && ma60[i] != null
+          && ma30[i] > ma45[i] && ma45[i] > ma60[i]
+          && candles[i].close > ma30[i]
+          && i >= 6 && ma30[i] > ma30[i - 6];
+      };
+      var trendStart = -1;
+      if (aligned(lastClosed)) {
+        trendStart = lastClosed;
+        while (trendStart > breakoutIdx && aligned(trendStart - 1)) trendStart--;
+      }
+      var touchedMA = function (i) {
+        var ms = [ma30[i], ma45[i], ma60[i]];
+        for (var t = 0; t < ms.length; t++) {
+          var m = ms[t];
+          if (m == null) continue;
+          if (candles[i].low <= m && candles[i].close >= m) return true;
+        }
+        return false;
+      };
+      var pullbackIdx = -1;
+      for (var p = lastClosed; p > breakoutIdx; p--) { if (touchedMA(p)) { pullbackIdx = p; break; } }
+      var isPin = function (i) {
+        var c = candles[i];
+        var body = Math.abs(c.close - c.open);
+        if (body <= 0 || c.close < c.open) return false;
+        var lower = Math.min(c.open, c.close) - c.low;
+        if (lower < 2 * body) return false;
+        var nearMA = [ma30[i], ma45[i], ma60[i]].some(function (m) { return m != null && Math.abs(c.low - m) / m <= 0.01; });
+        var nearBreakoutLow = candles[breakoutIdx].low > 0 && Math.abs(c.low - candles[breakoutIdx].low) / candles[breakoutIdx].low <= 0.01;
+        return nearMA || nearBreakoutLow;
+      };
+      var pinIdx = -1;
+      for (var q = lastClosed; q > breakoutIdx; q--) { if (isPin(q)) { pinIdx = q; break; } }
+
+      var recent = function (idx) { return idx >= 0 && idx >= lastClosed - (STAGE_RECENT_WINDOW - 1); };
+      if (recent(pinIdx) && pinIdx >= pullbackIdx) return { stage: 'ob', markerIdx: pinIdx };
+      if (recent(pullbackIdx)) return { stage: 'pullback', markerIdx: pullbackIdx };
+      if (trendStart >= 0) return null;
+      return isLaunch(breakoutIdx)
+        ? { stage: 'launch', markerIdx: breakoutIdx }
+        : { stage: 'breakout', markerIdx: breakoutIdx };
+    }
+
+    function getChartStage(canvas, res, tf) {
+      if (!res || res.error || !res.candles || res.candles.length < 61) return null;
+      var maType = settings.maType || 'SMA';
+      var cache = canvas._stageCache;
+      if (cache && cache.res === res && cache.tf === tf && cache.maType === maType) return cache.stage;
+      var stage = detectStage(res.candles, maType);
+      canvas._stageCache = { res: res, tf: tf, maType: maType, stage: stage };
+      return stage;
+    }
+
+    // =========================================================================
+    // 3. High-DPI Canvas K-Line Renderer（與 RS 掃圖同一支，僅 settings 來源不同）
+    // =========================================================================
+    function drawKlineChart(canvas, res, item, tf, hoverIdx) {
+      if (!canvas) return;
+      hoverIdx = (typeof hoverIdx === 'number') ? hoverIdx : -1;
+      canvas._chartState = { res: res, item: item, tf: tf };
+      activeCanvases.add(canvas);
+
+      var isCream = settings.chartTheme === 'cream';
+      var parentBox = canvas.parentElement;
+      if (parentBox) parentBox.classList.toggle('cream-chart', isCream);
+
+      var rect = canvas.getBoundingClientRect();
+      var width = Math.max(120, Math.floor(rect.width));
+      var height = Math.max(120, Math.floor(rect.height));
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+      }
+      var ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      var palette = isCream
+        ? {
+            bg: '#FAF0E1', grid: 'rgba(0, 0, 0, 0.06)', text: '#4a453e', watermark: 'rgba(0, 0, 0, 0.06)',
+            upFill: '#FAF0E1', upStroke: '#1a1a1a', downFill: '#1a1a1a', downStroke: '#1a1a1a',
+            volUp: 'rgba(38, 166, 154, 0.55)', volDown: 'rgba(239, 83, 80, 0.55)', volMA: 'rgba(74, 69, 62, 0.75)',
+            ma30: '#5E1D8E', ma45: '#4A90E2', ma60: '#43A047',
+            spike1: '#ff9800', spike2: '#c62828', crosshair: 'rgba(0, 0, 0, 0.35)',
+            priceTagBg: '#222222', priceTagText: '#ffffff'
+          }
+        : {
+            bg: '#292c35', grid: 'rgba(255, 255, 255, 0.05)', text: '#9aa3b2', watermark: 'rgba(255, 255, 255, 0.055)',
+            upFill: '#5d6d9e', upStroke: '#5d6d9e', downFill: '#beb287', downStroke: '#beb287',
+            volUp: 'rgba(93, 109, 158, 0.55)', volDown: 'rgba(190, 178, 135, 0.55)', volMA: 'rgba(215, 222, 232, 0.65)',
+            ma30: '#aeb7c4', ma45: '#8b95a5', ma60: '#6e788a',
+            spike1: '#4ade80', spike2: '#dda0dd', crosshair: 'rgba(255, 255, 255, 0.32)',
+            priceTagBg: '#3c4352', priceTagText: '#e6edf3'
+          };
+
+      ctx.fillStyle = palette.bg;
+      ctx.fillRect(0, 0, width, height);
+
+      if (!res) {
+        ctx.fillStyle = palette.text;
+        ctx.font = '12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('載入 ' + item.shortLabel + ' ' + tf.toUpperCase() + ' 中...', width / 2, height / 2);
+        return;
+      }
+      if (res.error || !res.candles || res.candles.length === 0) {
+        ctx.fillStyle = isCream ? '#b91c1c' : '#f87171';
+        ctx.font = '12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(res.error || '無資料', width / 2, height / 2);
+        return;
+      }
+
+      var allCandles = res.candles;
+      var closes = allCandles.map(function (c) { return c.close; });
+      var qVols = allCandles.map(function (c) { return c.quoteVolume || 0; });
+      var maType = settings.maType || 'SMA';
+      var ma30All = computeMA(closes, 30, maType);
+      var ma45All = computeMA(closes, 45, maType);
+      var ma60All = computeMA(closes, 60, maType);
+      var volMAPeriod = getVolMAPeriod(tf, item.assetType);
+      var volMAAll = computeMA(qVols, volMAPeriod, 'SMA');
+      var spikeFlagsAll = computeSuddenVolumeFlags(allCandles, settings.mult1, settings.mult2);
+
+      var startIdx = Math.max(0, allCandles.length - VISIBLE_CANDLES);
+      var candles = allCandles.slice(startIdx);
+      var ma30 = ma30All.slice(startIdx);
+      var ma45 = ma45All.slice(startIdx);
+      var ma60 = ma60All.slice(startIdx);
+      var volMA = volMAAll.slice(startIdx);
+      var spikeFlags = spikeFlagsAll.slice(startIdx);
+
+      var padTop = 26, padBottom = 22, padLeft = 8, padRight = 58;
+      var plotW = Math.max(40, width - padLeft - padRight);
+      var plotH = Math.max(50, height - padTop - padBottom);
+      var volH = settings.showVolume ? Math.floor(plotH * 0.22) : 0;
+      var priceH = plotH - volH;
+
+      var minP = Infinity, maxP = -Infinity;
+      for (var i = 0; i < candles.length; i++) {
+        if (candles[i].low < minP) minP = candles[i].low;
+        if (candles[i].high > maxP) maxP = candles[i].high;
+        if (settings.showMa30 && ma30[i] != null) { if (ma30[i] < minP) minP = ma30[i]; if (ma30[i] > maxP) maxP = ma30[i]; }
+        if (settings.showMa45 && ma45[i] != null) { if (ma45[i] < minP) minP = ma45[i]; if (ma45[i] > maxP) maxP = ma45[i]; }
+        if (settings.showMa60 && ma60[i] != null) { if (ma60[i] < minP) minP = ma60[i]; if (ma60[i] > maxP) maxP = ma60[i]; }
+      }
+      if (!Number.isFinite(minP) || !Number.isFinite(maxP) || minP === maxP) {
+        minP = (candles[0] ? candles[0].close : 1) * 0.99;
+        maxP = (candles[0] ? candles[0].close : 1) * 1.01;
+      }
+      var pPad = (maxP - minP) * 0.08;
+      minP -= pPad; maxP += pPad;
+
+      var yOfPrice = function (p) { return padTop + ((maxP - p) / (maxP - minP)) * priceH; };
+      var stepX = plotW / Math.max(candles.length, 1);
+      var xOfIdx = function (i) { return padLeft + (i + 0.5) * stepX; };
+      canvas._chartGeo = { padLeft: padLeft, padRight: padRight, padTop: padTop, padBottom: padBottom, plotW: plotW, plotH: plotH, stepX: stepX, count: candles.length };
+
+      ctx.save();
+      ctx.fillStyle = palette.watermark;
+      ctx.font = '700 ' + Math.min(34, Math.max(16, Math.floor(width / 12))) + 'px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(item.displaySymbol + ', ' + tf.toUpperCase(), padLeft + plotW / 2, padTop + priceH / 2);
+      ctx.restore();
+
+      var gridLines = 4;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      for (var g = 0; g <= gridLines; g++) {
+        var y = padTop + (priceH * g) / gridLines;
+        var val = maxP - ((maxP - minP) * g) / gridLines;
+        ctx.strokeStyle = palette.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(width - padRight, y);
+        ctx.stroke();
+        ctx.fillStyle = palette.text;
+        ctx.fillText(formatPrice(val), width - padRight + 4, y);
+      }
+
+      if (settings.showVolume && volH > 8) {
+        var maxQVol = 0;
+        for (var vi = 0; vi < candles.length; vi++) {
+          if (candles[vi].quoteVolume > maxQVol) maxQVol = candles[vi].quoteVolume;
+          if (settings.showVolMA && volMA[vi] != null && volMA[vi] > maxQVol) maxQVol = volMA[vi];
+        }
+        maxQVol = maxQVol || 1;
+        var volBaseY = padTop + plotH;
+        var barW = Math.max(1, Math.min(8, stepX * 0.68));
+        for (var bi = 0; bi < candles.length; bi++) {
+          var c = candles[bi];
+          var x = xOfIdx(bi);
+          var h = (c.quoteVolume / maxQVol) * (volH - 4);
+          ctx.fillStyle = c.close >= c.open ? palette.volUp : palette.volDown;
+          ctx.fillRect(x - barW / 2, volBaseY - h, barW, h);
+        }
+        if (settings.showVolMA) {
+          ctx.strokeStyle = palette.volMA;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          var started = false;
+          for (var mi = 0; mi < candles.length; mi++) {
+            if (volMA[mi] == null) continue;
+            var mx = xOfIdx(mi);
+            var my = volBaseY - (volMA[mi] / maxQVol) * (volH - 4);
+            if (!started) { ctx.moveTo(mx, my); started = true; } else { ctx.lineTo(mx, my); }
+          }
+          ctx.stroke();
+        }
+      }
+
+      var candleW = Math.max(1.5, Math.min(9, stepX * 0.68));
+      for (var ci = 0; ci < candles.length; ci++) {
+        var cc = candles[ci];
+        var cx = xOfIdx(ci);
+        var yO = yOfPrice(cc.open), yC = yOfPrice(cc.close);
+        var yH = yOfPrice(cc.high), yL = yOfPrice(cc.low);
+        var isUp = cc.close >= cc.open;
+        var spike = settings.showSuddenVol ? spikeFlags[ci].level : 0;
+        var strokeCol = isUp ? palette.upStroke : palette.downStroke;
+        var fillCol = isUp ? palette.upFill : palette.downFill;
+        if (spike === 2) { strokeCol = palette.spike2; fillCol = isCream && isUp ? palette.bg : palette.spike2; }
+        else if (spike === 1) { strokeCol = palette.spike1; fillCol = isCream && isUp ? palette.bg : palette.spike1; }
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, yH);
+        ctx.lineTo(cx, yL);
+        ctx.stroke();
+        var top = Math.min(yO, yC);
+        var bodyH = Math.max(1, Math.abs(yC - yO));
+        ctx.fillStyle = fillCol;
+        ctx.fillRect(cx - candleW / 2, top, candleW, bodyH);
+        if (isCream && isUp) {
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(cx - candleW / 2, top, candleW, bodyH);
+        }
+      }
+
+      var drawLine = function (arr, color) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        var st = false;
+        for (var li = 0; li < arr.length; li++) {
+          if (arr[li] == null) continue;
+          var lx = xOfIdx(li);
+          var ly = yOfPrice(arr[li]);
+          if (!st) { ctx.moveTo(lx, ly); st = true; } else { ctx.lineTo(lx, ly); }
+        }
+        ctx.stroke();
+      };
+      if (settings.showMa30) drawLine(ma30, palette.ma30);
+      if (settings.showMa45) drawLine(ma45, palette.ma45);
+      if (settings.showMa60) drawLine(ma60, palette.ma60);
+
+      // 階段標記：關鍵 K 棒下方畫箭頭＋階段文字（標籤深色底＋白字，2026-12-03 改回原本）
+      var stageInfo = getChartStage(canvas, res, tf);
+      if (stageInfo) {
+        var visIdx = stageInfo.markerIdx - startIdx;
+        if (visIdx >= 0 && visIdx < candles.length) {
+          var meta = STAGE_META[stageInfo.stage];
+          var mc = candles[visIdx];
+          var mx2 = xOfIdx(visIdx);
+          var yLow = yOfPrice(mc.low);
+          var ty = Math.min(yLow + 8, padTop + priceH - 18);
+          ctx.save();
+          ctx.fillStyle = meta.color;
+          ctx.beginPath();
+          ctx.moveTo(mx2, ty);
+          ctx.lineTo(mx2 - 5, ty + 7);
+          ctx.lineTo(mx2 + 5, ty + 7);
+          ctx.closePath();
+          ctx.fill();
+          ctx.font = '600 11px Inter, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          var labelW = ctx.measureText(meta.label).width;
+          var labelH = 14;
+          var lx = mx2 + 8;
+          if (lx + labelW + 8 > width - padRight) lx = mx2 - 8 - labelW - 8;
+          ctx.fillStyle = 'rgba(13,17,23,0.92)';
+          ctx.fillRect(lx, ty - 1, labelW + 8, labelH);
+          ctx.strokeStyle = meta.color;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(lx + 0.5, ty - 0.5, labelW + 8, labelH);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(meta.label, lx + 4, ty + 6);
+          ctx.restore();
+        }
+      }
+
+      var lastC = candles[candles.length - 1];
+      var yLast = yOfPrice(lastC.close);
+      ctx.save();
+      ctx.setLineDash([2, 2]);
+      ctx.strokeStyle = isCream ? 'rgba(185, 28, 28, 0.5)' : 'rgba(147, 197, 253, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(padLeft, yLast);
+      ctx.lineTo(width - padRight, yLast);
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = palette.priceTagBg;
+      ctx.fillRect(width - padRight + 1, yLast - 8, padRight - 2, 16);
+      ctx.fillStyle = palette.priceTagText;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(formatPrice(lastC.close), width - padRight + 4, yLast);
+
+      ctx.fillStyle = palette.text;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      var labelStep = Math.max(1, Math.floor(candles.length / 4));
+      for (var ti = labelStep; ti < candles.length - 2; ti += labelStep) {
+        ctx.fillText(formatTimeLabel(candles[ti].time, tf), xOfIdx(ti), height - padBottom + 5);
+      }
+
+      var activeIdx = hoverIdx >= 0 && hoverIdx < candles.length ? hoverIdx : candles.length - 1;
+      if (hoverIdx >= 0 && hoverIdx < candles.length) {
+        var hx = xOfIdx(hoverIdx);
+        var hy = yOfPrice(candles[hoverIdx].close);
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = palette.crosshair;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hx, padTop);
+        ctx.lineTo(hx, padTop + plotH);
+        ctx.moveTo(padLeft, hy);
+        ctx.lineTo(width - padRight, hy);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      var ac = candles[activeIdx];
+      var aSpike = spikeFlags[activeIdx];
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(padLeft, 0, plotW, padTop);
+      ctx.clip();
+      ctx.font = '600 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = isCream ? '#1f2937' : '#e6edf3';
+      var volText = '額 ' + formatVolume(ac.quoteVolume);
+      var volMaVal = volMA[activeIdx];
+      var volMaText = settings.showVolMA && volMaVal != null ? ' MA' + volMAPeriod + ':' + formatVolume(volMaVal) : '';
+      var spikeText = settings.showSuddenVol && aSpike && aSpike.level > 0 ? ' ⚡' + aSpike.ratio.toFixed(1) + 'x' : '';
+      var headerText = tf.toUpperCase() + '  O:' + formatPrice(ac.open) + ' H:' + formatPrice(ac.high) + ' L:' + formatPrice(ac.low) + ' C:' + formatPrice(ac.close) + '  ' + volText + volMaText + spikeText;
+      ctx.fillText(headerText, padLeft + 2, 13);
+      ctx.restore();
+    }
+
+    function bindCanvasHover(canvas) {
+      if (!canvas || canvas.dataset.hoverBound === '1') return;
+      canvas.dataset.hoverBound = '1';
+      canvas.addEventListener('mousemove', function (e) {
+        var st = canvas._chartState;
+        var geo = canvas._chartGeo;
+        if (!st || !geo || !st.res || st.res.error) return;
+        var rect = canvas.getBoundingClientRect();
+        var x = e.clientX - rect.left;
+        var idx = Math.floor((x - geo.padLeft) / geo.stepX);
+        if (idx >= 0 && idx < geo.count) drawKlineChart(canvas, st.res, st.item, st.tf, idx);
+      });
+      canvas.addEventListener('mouseleave', function () {
+        var st = canvas._chartState;
+        if (!st) return;
+        drawKlineChart(canvas, st.res, st.item, st.tf, -1);
+      });
+    }
+    // =========================================================================
+    // 4. Cards（RS 掃圖卡片風格：產業徽章＋代號＋中文名＋漲跌＋成交額＋階段＋K 線）
+    // =========================================================================
+    function makeItem(code, sectorName, sectorIdx) {
+      var m = state.markets[code];
+      var isTwo = (m === 'TWO');
+      return {
+        code: code,
+        displaySymbol: code,
+        shortLabel: code,
+        name: state.names[code] || '',
+        yahooSymbol: code + (isTwo ? '.TWO' : '.TW'),
+        defaultMarket: isTwo ? 'TPEX' : 'TWSE',
+        currency: 'TWD',
+        assetType: 'tw_stock',
+        sector: sectorName,
+        sectorIdx: sectorIdx,
+        badgeClass: CATEGORY_COLORS[sectorIdx % CATEGORY_COLORS.length]
+      };
+    }
+
+    function createCardElement(item) {
+      var article = document.createElement('article');
+      article.className = 'bg-[#1b1f29] border border-[#282e3d] rounded-xl p-3.5 transition scroll-mt-24';
+      article.dataset.code = item.code;
+      article.dataset.name = item.name;
+      article.dataset.sectorIdx = String(item.sectorIdx);
+      article.innerHTML =
+        '<div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">' +
+          '<div class="flex items-center gap-1.5 flex-wrap">' +
+            '<span class="px-2 py-0.5 rounded text-[11px] font-medium border ' + item.badgeClass + '">' + escapeHtml(item.sector) + '</span>' +
+            '<a href="' + tvLink(item.code) + '" target="_blank" rel="noopener" title="在 TradingView 開啟 ' + item.code + '" class="hover:underline decoration-cyan-400/60 underline-offset-2"><h2 class="text-sm sm:text-base font-bold text-[#e6edf3] font-mono-num">' + item.code + '</h2></a>' +
+            '<span class="text-xs text-[#cbd5e1]">' + escapeHtml(item.name) + '</span>' +
+            '<span class="text-xs text-[#8b949e] font-mono-num">(' + item.defaultMarket + ')</span>' +
+            '<span class="text-sm font-bold font-mono-num hidden" data-price-badge></span>' +
+            '<span class="text-[11px] font-mono-num hidden px-2 py-0.5 rounded-full border" data-chg-badge></span>' +
+            '<span class="text-xs font-bold font-mono-num hidden px-2 py-0.5 rounded bg-amber-500/25 text-amber-100 border border-amber-400/60" data-vol-badge title="今日成交額"></span>' +
+            '<span class="text-[11px] font-medium hidden px-2 py-0.5 rounded-full border" data-stage-badge></span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="chart-box" data-chart-box>' +
+          '<canvas class="kline-canvas" data-tf="' + state.activeTf + '"></canvas>' +
+        '</div>';
+      return article;
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+      });
+    }
+
+    function setBadgesFrom1d(card, item, res1d) {
+      var priceEl = card.querySelector('[data-price-badge]');
+      var chgEl = card.querySelector('[data-chg-badge]');
+      var volEl = card.querySelector('[data-vol-badge]');
+      if (!res1d || res1d.error || !res1d.candles || res1d.candles.length < 2) {
+        priceEl.classList.add('hidden');
+        chgEl.classList.add('hidden');
+        volEl.classList.add('hidden');
+        return;
+      }
+      var arr = res1d.candles;
+      var last = arr[arr.length - 1];
+      var prev = arr[arr.length - 2];
+      var chg = prev.close ? (last.close - prev.close) / prev.close * 100 : 0;
+      state.prices1d[item.code] = { price: last.close, chg: chg };
+      priceEl.textContent = fmtPrice2(last.close);
+      priceEl.classList.remove('hidden');
+      priceEl.style.color = chg > 0.005 ? '#fb7185' : (chg < -0.005 ? '#34d399' : '#94a3b8');
+      chgEl.textContent = fmtChg(chg);
+      chgEl.classList.remove('hidden');
+      chgEl.className = 'text-[11px] font-mono-num px-2 py-0.5 rounded-full border ' +
+        (chg > 0.005 ? 'bg-rose-500/15 text-rose-300 border-rose-500/35'
+          : chg < -0.005 ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+          : 'bg-slate-500/15 text-slate-300 border-slate-500/35');
+      volEl.textContent = formatVolume(last.quoteVolume || 0);
+      volEl.classList.remove('hidden');
+    }
+
+    function setStageBadge(card, res, tf) {
+      var el = card.querySelector('[data-stage-badge]');
+      var st = null;
+      if (res && !res.error && res.candles && res.candles.length >= 61) {
+        st = detectStage(res.candles, settings.maType || 'SMA');
+      }
+      if (!st) { el.classList.add('hidden'); return; }
+      var meta = STAGE_META[st.stage];
+      el.textContent = meta.label + ' ' + tf.toUpperCase();
+      el.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full border ' + meta.badge;
+      el.classList.remove('hidden');
+    }
+
+    function updateSectorAvg(idx) {
+      var sec = state.sectors[idx];
+      if (!sec) return;
+      var chgs = [];
+      sec.symbols.forEach(function (code) {
+        var p = state.prices1d[code];
+        if (p && typeof p.chg === 'number') chgs.push(p.chg);
+      });
+      var section = document.querySelector('.sector[data-idx="' + idx + '"]');
+      if (!section) return;
+      var avgEl = section.querySelector('.avg');
+      if (!chgs.length) { avgEl.textContent = '未載入'; avgEl.className = 'avg'; return; }
+      var avg = chgs.reduce(function (a, b) { return a + b; }, 0) / chgs.length;
+      avgEl.textContent = '平均 ' + fmtChg(avg);
+      avgEl.className = 'avg ' + (avg > 0.005 ? 'up' : (avg < -0.005 ? 'down' : ''));
+    }
+
+    function updateLoadStatus() {
+      var loaded = Object.keys(state.prices1d).length;
+      document.getElementById('loadStatus').textContent = loaded > 0
+        ? ('股價已載入 ' + loaded + ' / ' + state.uniqueTotal + ' 檔')
+        : '股價尚未載入';
+    }
+
+    // 載入一張卡片：日線（徽章用）＋目前週期（圖表用）；同一檔在多產業共用快取。
+    function loadCard(card, item, force) {
+      if (!force && card.dataset.loaded === '1') return Promise.resolve();
+      card.dataset.loaded = '1';
+      var tf = state.activeTf;
+      var canvas = card.querySelector('canvas');
+      canvas.dataset.tf = tf;
+      bindCanvasHover(canvas);
+      drawKlineChart(canvas, null, item, tf);
+      var p1d = fetchKlinesFromStockProxy(item, '1d', force);
+      var pTf = (tf === '1d') ? p1d : fetchKlinesFromStockProxy(item, tf, force);
+      return Promise.all([p1d, pTf]).then(function (results) {
+        var res1d = results[0];
+        var resTf = results[1];
+        setBadgesFrom1d(card, item, res1d);
+        if (canvas.isConnected) drawKlineChart(canvas, resTf, item, tf);
+        setStageBadge(card, resTf, tf);
+        updateSectorAvg(item.sectorIdx);
+        updateLoadStatus();
+      });
+    }
+
+    // 切換週期時：已載入的卡片重畫（用快取，沒快取才抓）。
+    function redrawLoadedCards() {
+      document.querySelectorAll('article[data-loaded="1"]').forEach(function (card) {
+        var item = state.itemsByCode[card.dataset.code];
+        if (!item) return;
+        card.dataset.loaded = '0';
+        loadCard(card, item, false);
+      });
+    }
+
+    var cardObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var card = entry.target;
+        var item = state.itemsByCode[card.dataset.code];
+        if (item) loadCard(card, item);
+        cardObserver.unobserve(card);
+      });
+    }, { rootMargin: '320px 0px' });
+
+    // =========================================================================
+    // 5. Sections（76 個產業，可收合；卡片是 RS 風格）
+    // =========================================================================
+    function renderSectors() {
+      var root = document.getElementById('sectors');
+      root.innerHTML = '';
+      state.sectors.forEach(function (sec, idx) {
+        var section = document.createElement('div');
+        section.className = 'sector mb-2.5';
+        section.dataset.name = sec.name;
+        section.dataset.idx = String(idx);
+
+        var head = document.createElement('button');
+        head.className = 'sector-head w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-[#1e2431] border border-[#262b38] text-[#e6edf3] text-[0.95rem] font-semibold cursor-pointer text-left hover:bg-[#252b3a] transition';
+        head.type = 'button';
+        head.setAttribute('aria-expanded', 'false');
+        head.innerHTML = '<span class="chev text-[#64748b] text-xs w-4 flex-none">▸</span><span class="sec-name"></span><span class="count text-[#8b949e] font-normal text-xs"></span><span class="avg ml-auto text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-500/15 text-slate-300">未載入</span>';
+        head.querySelector('.sec-name').textContent = sec.name;
+        head.querySelector('.count').textContent = sec.symbols.length + ' 檔';
+        head.addEventListener('click', function () { setSectionExpanded(idx, !state.expanded[idx]); });
+        section.appendChild(head);
+
+        var grid = document.createElement('div');
+        grid.className = 'cards-grid hidden grid grid-cols-1 xl:grid-cols-2 gap-3 pt-2.5';
+        sec.symbols.forEach(function (code) {
+          var item = makeItem(code, sec.name, idx);
+          state.itemsByCode[code] = item;
+          var card = createCardElement(item);
+          grid.appendChild(card);
+          cardObserver.observe(card);
+        });
+        section.appendChild(grid);
+        root.appendChild(section);
+      });
+      document.getElementById('sectorCount').textContent = String(state.sectors.length);
+      var total = state.sectors.reduce(function (n, s) { return n + s.symbols.length; }, 0);
+      document.getElementById('entryCount').textContent = String(total);
+      var unique = {};
+      state.sectors.forEach(function (s) { s.symbols.forEach(function (c) { unique[c] = true; }); });
+      state.uniqueTotal = Object.keys(unique).length;
+      document.getElementById('stockCount').textContent = String(state.uniqueTotal);
+    }
+
+    function setSectionExpanded(idx, expand) {
+      var section = document.querySelector('.sector[data-idx="' + idx + '"]');
+      if (!section) return;
+      state.expanded[idx] = expand;
+      var head = section.querySelector('.sector-head');
+      var grid = section.querySelector('.cards-grid');
+      head.setAttribute('aria-expanded', expand ? 'true' : 'false');
+      head.querySelector('.chev').textContent = expand ? '▾' : '▸';
+      grid.classList.toggle('hidden', !expand);
+      if (expand) {
+        // 展開後把已載入卡片的圖表按實際寬度重畫（收合時 canvas 沒有尺寸）
+        grid.querySelectorAll('article[data-loaded="1"]').forEach(function (card) {
+          var canvas = card.querySelector('canvas');
+          var st = canvas && canvas._chartState;
+          if (canvas && st && st.res) drawKlineChart(canvas, st.res, st.item, st.tf, -1);
+        });
+      }
+    }
+
+    // ---- 週期切換（日線／4H／30M） ----
+    function syncTfPills() {
+      document.querySelectorAll('#tfToggleGroup .tf-pill').forEach(function (btn) {
+        btn.classList.toggle('tf-pill-active', btn.dataset.tf === state.activeTf);
+      });
+    }
+    document.querySelectorAll('#tfToggleGroup .tf-pill').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (state.activeTf === btn.dataset.tf) return;
+        state.activeTf = btn.dataset.tf;
+        syncTfPills();
+        redrawLoadedCards();
+      });
+    });
+    syncTfPills();
+
+    // ---- 全部展開／收起／重新載入 ----
+    document.getElementById('expandAllBtn').addEventListener('click', function () {
+      state.sectors.forEach(function (_, idx) { setSectionExpanded(idx, true); });
+    });
+    document.getElementById('collapseAllBtn').addEventListener('click', function () {
+      state.sectors.forEach(function (_, idx) { setSectionExpanded(idx, false); });
+    });
+    document.getElementById('reloadBtn').addEventListener('click', function () {
+      state.klineCache.clear();
+      state.prices1d = {};
+      document.querySelectorAll('article[data-loaded="1"]').forEach(function (card) {
+        card.dataset.loaded = '0';
+        var item = state.itemsByCode[card.dataset.code];
+        var inExpandedSection = !!state.expanded[Number(card.dataset.sectorIdx)];
+        if (item && inExpandedSection && card.getBoundingClientRect().top < window.innerHeight + 320) loadCard(card, item, true);
+        else cardObserver.observe(card);
+      });
+      document.querySelectorAll('.sector .avg').forEach(function (el) { el.textContent = '未載入'; el.className = 'avg ml-auto text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-500/15 text-slate-300'; });
       updateLoadStatus();
     });
-  }
 
-  // ---- expand / collapse / reload ----
-  document.getElementById('expandAllBtn').addEventListener('click', function () {
-    state.sectors.forEach(function (_, idx) { setSectionExpanded(idx, true); });
-  });
-  document.getElementById('collapseAllBtn').addEventListener('click', function () {
-    state.sectors.forEach(function (_, idx) { setSectionExpanded(idx, false); });
-  });
-  document.getElementById('reloadBtn').addEventListener('click', function () {
-    state.prices = {};
-    state.loadedSections = {};
-    document.querySelectorAll('.tile').forEach(function (tile) {
-      applyPriceToTile(tile.dataset.code, null, null);
-    });
-    document.querySelectorAll('.sector .avg').forEach(function (el) { el.textContent = '未載入'; el.className = 'avg'; });
-    updateLoadStatus();
-    state.sectors.forEach(function (_, idx) {
-      if (state.expanded[idx]) loadSectionPrices(idx);
-    });
-  });
-
-  // ---- search ----
-  var searchInput = document.getElementById('searchInput');
-  searchInput.addEventListener('input', function () {
-    var q = searchInput.value.trim();
-    var root = document.getElementById('sectors');
-    var emptyEl = document.getElementById('searchEmpty');
-    if (!q) {
-      if (emptyEl) emptyEl.remove();
+    // ---- 搜尋（代號／名稱，自動展開命中產業） ----
+    var searchInput = document.getElementById('searchInput');
+    searchInput.addEventListener('input', function () {
+      var q = searchInput.value.trim();
+      var root = document.getElementById('sectors');
+      var emptyEl = document.getElementById('searchEmpty');
+      if (!q) {
+        if (emptyEl) emptyEl.remove();
+        root.querySelectorAll('.sector').forEach(function (section) {
+          section.style.display = '';
+          section.querySelectorAll('article').forEach(function (c) { c.style.display = ''; });
+        });
+        return;
+      }
+      var anyMatch = false;
       root.querySelectorAll('.sector').forEach(function (section) {
-        section.style.display = '';
-        section.querySelectorAll('.tile').forEach(function (t) { t.style.display = ''; });
+        var idx = Number(section.dataset.idx);
+        var hits = 0;
+        section.querySelectorAll('article').forEach(function (card) {
+          var match = card.dataset.code.indexOf(q) >= 0 || (card.dataset.name || '').indexOf(q) >= 0;
+          card.style.display = match ? '' : 'none';
+          if (match) hits++;
+        });
+        section.style.display = hits ? '' : 'none';
+        if (hits) {
+          anyMatch = true;
+          if (!state.expanded[idx]) setSectionExpanded(idx, true);
+        }
       });
-      return;
-    }
-    var anyMatch = false;
-    root.querySelectorAll('.sector').forEach(function (section) {
-      var idx = Number(section.dataset.idx);
-      var hits = 0;
-      section.querySelectorAll('.tile').forEach(function (tile) {
-        var match = tile.dataset.code.indexOf(q) >= 0 || (tile.dataset.name || '').indexOf(q) >= 0;
-        tile.style.display = match ? '' : 'none';
-        if (match) hits++;
-      });
-      section.style.display = hits ? '' : 'none';
-      if (hits) {
-        anyMatch = true;
-        if (!state.expanded[idx]) setSectionExpanded(idx, true);
+      if (!anyMatch) {
+        if (!emptyEl) {
+          emptyEl = document.createElement('div');
+          emptyEl.id = 'searchEmpty';
+          emptyEl.className = 'text-center text-[#64748b] py-10 text-sm';
+          root.appendChild(emptyEl);
+        }
+        emptyEl.textContent = '沒有符合「' + q + '」的代號或名稱';
+      } else if (emptyEl) {
+        emptyEl.remove();
       }
     });
-    if (!anyMatch) {
-      if (!emptyEl) {
-        emptyEl = document.createElement('div');
-        emptyEl.id = 'searchEmpty';
-        emptyEl.className = 'empty';
-        emptyEl.textContent = '沒有符合「' + q + '」的代號或名稱';
-        root.appendChild(emptyEl);
-      } else {
-        emptyEl.textContent = '沒有符合「' + q + '」的代號或名稱';
-      }
-    } else if (emptyEl) {
-      emptyEl.remove();
-    }
-  });
 
-  // ---- boot ----
-  Promise.all([fetchJson(MAP_URL), fetchJson(NAMES_URL)]).then(function (results) {
-    var mapData = results[0];
-    state.names = results[1] || {};
-    state.sectors = mapData.sectors || [];
-    state.markets = mapData.markets || {};
-    if (mapData.updatedAt) document.getElementById('dataDate').textContent = '分類資料日期：' + mapData.updatedAt;
-    renderSectors();
-    updateLoadStatus();
-  }).catch(function (err) {
-    document.getElementById('sectors').innerHTML =
-      '<div class="empty">載入失敗：' + String(err && err.message || err) + '。請重新整理頁面再試。</div>';
-  });
-})();
-</script>
+    // ---- 視窗縮放時重畫可見的圖表 ----
+    var resizeTimer = null;
+    window.addEventListener('resize', function () {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () {
+        activeCanvases.forEach(function (canvas) {
+          var st = canvas._chartState;
+          if (!st || !st.res) return;
+          var r = canvas.getBoundingClientRect();
+          if (r.top < window.innerHeight && r.bottom > 0) drawKlineChart(canvas, st.res, st.item, st.tf, -1);
+        });
+      }, 200);
+    });
+
+    // ---- boot ----
+    Promise.all([fetchJson(MAP_URL), fetchJson(NAMES_URL)]).then(function (results) {
+      var mapData = results[0];
+      state.names = results[1] || {};
+      state.sectors = mapData.sectors || [];
+      state.markets = mapData.markets || {};
+      if (mapData.updatedAt) document.getElementById('dataDate').textContent = '分類資料日期：' + mapData.updatedAt;
+      renderSectors();
+      updateLoadStatus();
+    }).catch(function (err) {
+      document.getElementById('sectors').innerHTML =
+        '<div class="text-center text-[#64748b] py-10 text-sm">載入失敗：' + escapeHtml(String(err && err.message || err)) + '。請重新整理頁面再試。</div>';
+    });
+  })();
+  </script>
 </body>
 </html>
