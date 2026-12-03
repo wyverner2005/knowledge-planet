@@ -1383,11 +1383,12 @@
     }
 
     // =========================================================================
-    // 5b. 階段標記（突破前高／起漲／回測均線／回踩收針／趨勢開展）
+    // 5b. 階段標記（突破前高／起漲／回測均線／回踩收針）
     // 沿用 martin81213 掃描器的型態流程：突破前高＝收漲且收盤站上前 20 根最高價
     // （不要求突兀量，跟掃描器的 4H 突破規則一致）；帶突兀量（成交額 ≥ 前 20 根
-    // 均量 × 2.5）的突破才算起漲。突破之後看最近的回測均線、回踩收針，
-    // 以及均線是否開展（MA30>MA45>MA60、收盤在 MA30 上方、MA30 向上）。
+    // 均量 × 2.5）的突破才算起漲。突破之後看最近的回測均線、回踩收針。
+    // 2026-12-03（Chen）：「趨勢開展」階段已刪除——均線對齊（MA30>MA45>MA60、
+    // 收盤在 MA30 上方、MA30 向上）且無近期回測／收針時，不顯示任何階段。
     // 以本頁已載入的 K 線即時計算；只用已收線的 K 棒（最後一根尚未收線的不參與）。
     // RS 以後再做，這裡不算 RS。
     // =========================================================================
@@ -1396,7 +1397,6 @@
       launch:   { label: '起漲',     color: '#2fd88a', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' },
       pullback: { label: '回測均線', color: '#f0b43c', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/35' },
       ob:       { label: '回踩收針', color: '#4ea1ff', badge: 'bg-sky-500/15 text-sky-300 border-sky-500/35' },
-      trend:    { label: '趨勢開展', color: '#8b7cf6', badge: 'bg-violet-500/15 text-violet-300 border-violet-500/35' },
     };
     const STAGE_SPIKE_MULT = 2.5;
     const STAGE_VOL_AVG_LEN = 20;
@@ -1468,7 +1468,8 @@
       const recent = (idx) => idx >= 0 && idx >= lastClosed - (STAGE_RECENT_WINDOW - 1);
       if (recent(pinIdx) && pinIdx >= pullbackIdx) return { stage: 'ob', markerIdx: pinIdx };
       if (recent(pullbackIdx)) return { stage: 'pullback', markerIdx: pullbackIdx };
-      if (trendStart >= 0) return { stage: 'trend', markerIdx: trendStart };
+      // 趨勢開展階段已刪除（2026-12-03）：均線對齊時不顯示階段，留給回測／收針或突破。
+      if (trendStart >= 0) return null;
       // 最近一次突破：帶量＝起漲，沒帶量＝突破前高
       return isLaunch(breakoutIdx)
         ? { stage: 'launch', markerIdx: breakoutIdx }
@@ -1773,7 +1774,7 @@
       if (state.settings.showMa45) drawLine(ma45, palette.ma45);
       if (state.settings.showMa60) drawLine(ma60, palette.ma60);
 
-      // 階段標記：在關鍵 K 棒下方畫箭頭＋階段文字（起漲／回測均線／回踩收針／趨勢開展）
+      // 階段標記：在關鍵 K 棒下方畫箭頭＋階段文字（起漲／回測均線／回踩收針）
       const stageInfo = getChartStage(canvas, res, tf);
       if (stageInfo) {
         const visIdx = stageInfo.markerIdx - startIdx;
@@ -1791,7 +1792,7 @@
           ctx.lineTo(x + 5, ty + 7);
           ctx.closePath();
           ctx.fill();
-          // 標籤：深色底＋白字（彩色框線保留階段顏色），字放大到 11px 比較清楚
+          // 標籤：半透明深色底＋白字（彩色框線保留階段顏色），底夠透才不會擋住 K 線
           ctx.font = '600 11px Inter, sans-serif';
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
@@ -1799,7 +1800,7 @@
           const labelH = 14;
           let lx = x + 8;
           if (lx + labelW + 8 > width - padRight) lx = x - 8 - labelW - 8;
-          ctx.fillStyle = 'rgba(13,17,23,0.92)';
+          ctx.fillStyle = 'rgba(13,17,23,0.55)';
           ctx.fillRect(lx, ty - 1, labelW + 8, labelH);
           ctx.strokeStyle = meta.color;
           ctx.lineWidth = 1;
