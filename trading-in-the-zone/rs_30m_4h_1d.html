@@ -1088,6 +1088,17 @@
       return m ? m[0] : 'text-cyan-300';
     }
 
+    // 下拉選單打開時，每個清單名稱（選項）用自己的顏色顯示：綠色清單→綠字、紅色清單→紅字…
+    // 用 inline style 寫死 hex，確保瀏覽器的下拉選項清單吃得到（class 在原生選單裡不一定生效）。
+    const LIST_COLOR_HEX = {
+      emerald: '#6ee7b7', cyan: '#67e8f9', violet: '#c4b5fd',
+      rose: '#fda4af', sky: '#7dd3fc', fuchsia: '#f0abfc'
+    };
+    function getListColorHex(list) {
+      const m = getListColorClass(list).match(/text-([a-z]+)-300/);
+      return (m && LIST_COLOR_HEX[m[1]]) || '#67e8f9';
+    }
+
     const WATCH_SELECT_COLORS = ['text-emerald-300', 'text-cyan-300', 'text-amber-300', 'text-violet-300', 'text-rose-300', 'text-sky-300', 'text-fuchsia-300'];
 
     // 下拉選單的清單名稱顏色跟著所選清單走（不用黃色）。
@@ -1764,6 +1775,7 @@
       state.lists.forEach(list => {
         const opt = document.createElement('option');
         opt.value = list.id;
+        opt.style.color = getListColorHex(list);
         const prefix = list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : ''));
         opt.textContent = `${prefix}${list.name}`;
         if (list.id === state.activeListId) opt.selected = true;
