@@ -1074,27 +1074,14 @@
       };
     }
 
-    // 清單顏色：跟著清單名稱走（綠色清單→綠、紅色清單→紅、藍色清單→藍），RS篩選用青色；不用黃色。
-    function getListColorClass(list) {
-      const name = (list && list.name) || '';
-      if (name.includes('綠')) return CATEGORY_COLORS[0];
-      if (name.includes('紅')) return CATEGORY_COLORS[4];
-      if (name.includes('藍')) return CATEGORY_COLORS[5];
-      if (list && list.isObservation) return CATEGORY_COLORS[1];
-      if (name.includes('最近強勢')) return CATEGORY_COLORS[6];
-      if (name.includes('強勢標的')) return CATEGORY_COLORS[3];
-      return CATEGORY_COLORS[1];
-    }
-
-    // 自訂下拉選單打開時，每個清單名稱用自己的顏色顯示：綠色清單→綠字、紅色清單→紅字…
-    // 原生 <select> 的選項清單不會採用各選項自己的顏色（實測：整批顯示成目前清單的顏色），所以改用自訂下拉選單。
-    const LIST_COLOR_HEX = {
-      emerald: '#6ee7b7', cyan: '#67e8f9', violet: '#c4b5fd',
-      rose: '#fda4af', sky: '#7dd3fc', fuchsia: '#f0abfc'
-    };
+    // 下拉選單的清單顏色：綠色清單→綠、紅色清單→紅、藍色清單→藍、RS篩選→黃，其他清單一律白色。
     function getListColorHex(list) {
-      const m = getListColorClass(list).match(/text-([a-z]+)-300/);
-      return (m && LIST_COLOR_HEX[m[1]]) || '#67e8f9';
+      const name = (list && list.name) || '';
+      if (name.includes('綠')) return '#6ee7b7';
+      if (name.includes('紅')) return '#fda4af';
+      if (name.includes('藍')) return '#7dd3fc';
+      if (list && list.isObservation) return '#fcd34d';
+      return '#ffffff';
     }
 
     // 自訂下拉選單的標題（目前清單名稱）顏色跟著清單走。
