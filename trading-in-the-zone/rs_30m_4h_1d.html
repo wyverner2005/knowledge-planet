@@ -1792,7 +1792,7 @@
           ctx.lineTo(x + 5, ty + 7);
           ctx.closePath();
           ctx.fill();
-          // 標籤：半透明深色底＋白字（彩色框線保留階段顏色），底夠透才不會擋住 K 線
+          // 標籤：深色底＋白字（彩色框線保留階段顏色），字放大到 11px 比較清楚
           ctx.font = '600 11px Inter, sans-serif';
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
@@ -1800,7 +1800,7 @@
           const labelH = 14;
           let lx = x + 8;
           if (lx + labelW + 8 > width - padRight) lx = x - 8 - labelW - 8;
-          ctx.fillStyle = 'rgba(13,17,23,0.55)';
+          ctx.fillStyle = 'rgba(13,17,23,0.92)';
           ctx.fillRect(lx, ty - 1, labelW + 8, labelH);
           ctx.strokeStyle = meta.color;
           ctx.lineWidth = 1;
