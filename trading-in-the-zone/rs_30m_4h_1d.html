@@ -1829,7 +1829,7 @@
 
     // TradingView 連結：所有卡片的標的名稱都連到 TV（與對話裡的提醒連結相同格式）
     function getTVLink(item) {
-      let tv = String(item.raw || item.displaySymbol || '').replace(/\.P$/, '');
+      let tv = String(item.raw || item.displaySymbol || ''); // 保留 .P：加密貨幣連到 TV 的永續合約圖，去掉 .P 會變現貨，有些幣沒有現貨就打不開
       if (!tv.includes(':')) {
         if (item.assetType === 'tw_stock') tv = 'TWSE:' + tv;
         else if (item.assetType === 'crypto') tv = 'BINANCE:' + tv;
