@@ -137,8 +137,6 @@
       body { -webkit-text-size-adjust: 100%; }
       /* Header controls: taller tap targets */
       header button, header select { min-height: 42px; }
-      /* Watchlist select now lives in the summary banner: keep it tappable */
-      #watchlistSelect { min-height: 42px; }
       /* Settings popover must fit a phone screen */
       #settingsPopover { width: calc(100vw - 24px) !important; max-width: 22rem; }
       /* Category pills + filter toggles */
@@ -299,11 +297,16 @@
 
       <!-- Right Controls (reloadBtn + timeframe pills stay visible even when the mobile toolbar is collapsed) -->
       <div class="flex items-center gap-2 flex-wrap">
-        <span class="text-amber-300 font-semibold flex items-center gap-1.5">
+        <span class="font-semibold flex items-center gap-1.5">
           <span>📊</span>
-          <select id="watchlistSelect" title="切換觀察清單"
-            class="bg-[#14171f] text-amber-300 text-xs sm:text-sm font-semibold border border-[#2c3344] rounded-lg px-2 py-1 focus:outline-none focus:border-cyan-500 max-w-[210px] sm:max-w-[280px]">
-          </select>
+          <div id="watchlistDropdown" class="relative">
+            <button id="watchlistDropdownBtn" type="button" title="切換觀察清單"
+              class="bg-[#14171f] text-xs sm:text-sm font-semibold border border-[#2c3344] rounded-lg px-2 py-1 focus:outline-none focus:border-cyan-500 max-w-[210px] sm:max-w-[280px] flex items-center gap-1.5">
+              <span id="watchlistDropdownLabel" class="truncate"></span>
+              <span class="text-[10px] opacity-80 shrink-0">▾</span>
+            </button>
+            <div id="watchlistDropdownPanel" class="hidden absolute left-0 top-[calc(100%+4px)] z-40 min-w-[230px] max-w-[300px] bg-[#1b1f29] border border-[#2f3646] rounded-xl shadow-2xl py-1 max-h-[60vh] overflow-y-auto"></div>
+          </div>
         </span>
 
         <div id="tfToggleGroup" class="flex items-center gap-1 bg-[#14171f] border border-[#262b38] rounded-lg px-2 py-1" title="切換顯示週期（至少保留 1 個）">
@@ -1083,13 +1086,8 @@
       return CATEGORY_COLORS[1];
     }
 
-    function getListTextColorClass(list) {
-      const m = getListColorClass(list).match(/text-[a-z]+-300/);
-      return m ? m[0] : 'text-cyan-300';
-    }
-
-    // 下拉選單打開時，每個清單名稱（選項）用自己的顏色顯示：綠色清單→綠字、紅色清單→紅字…
-    // 用 inline style 寫死 hex，確保瀏覽器的下拉選項清單吃得到（class 在原生選單裡不一定生效）。
+    // 自訂下拉選單打開時，每個清單名稱用自己的顏色顯示：綠色清單→綠字、紅色清單→紅字…
+    // 原生 <select> 的選項清單不會採用各選項自己的顏色（實測：整批顯示成目前清單的顏色），所以改用自訂下拉選單。
     const LIST_COLOR_HEX = {
       emerald: '#6ee7b7', cyan: '#67e8f9', violet: '#c4b5fd',
       rose: '#fda4af', sky: '#7dd3fc', fuchsia: '#f0abfc'
@@ -1099,20 +1097,32 @@
       return (m && LIST_COLOR_HEX[m[1]]) || '#67e8f9';
     }
 
-    const WATCH_SELECT_COLORS = ['text-emerald-300', 'text-cyan-300', 'text-amber-300', 'text-violet-300', 'text-rose-300', 'text-sky-300', 'text-fuchsia-300'];
-
-    // 下拉選單的清單名稱顏色跟著所選清單走（不用黃色）。
+    // 自訂下拉選單的標題（目前清單名稱）顏色跟著清單走。
     function syncWatchlistSelectColor() {
-      const select = document.getElementById('watchlistSelect');
-      if (!select) return;
-      const cls = getListTextColorClass(getActiveList());
-      select.classList.remove(...WATCH_SELECT_COLORS);
-      select.classList.add(cls);
-      const wrap = select.parentElement;
-      if (wrap) {
-        wrap.classList.remove(...WATCH_SELECT_COLORS);
-        wrap.classList.add(cls);
-      }
+      const label = document.getElementById('watchlistDropdownLabel');
+      if (!label) return;
+      const list = getActiveList();
+      const prefix = list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : ''));
+      label.textContent = `${prefix}${list.name}`;
+      label.style.color = getListColorHex(list);
+    }
+
+    function toggleWatchlistDropdown() {
+      const panel = document.getElementById('watchlistDropdownPanel');
+      if (panel) panel.classList.toggle('hidden');
+    }
+
+    function closeWatchlistDropdown() {
+      const panel = document.getElementById('watchlistDropdownPanel');
+      if (panel) panel.classList.add('hidden');
+    }
+
+    function switchWatchlist(listId) {
+      state.activeListId = listId;
+      state.activeCategory = 'ALL';
+      state.loadedCards.clear();
+      state.suddenCardsMap.clear(); state.volCardsMap.clear();
+      renderAllCardsView();
     }
 
     function getFlattenedItems(list) {
@@ -1736,8 +1746,6 @@
 
     function updateSummaryBanner() {
       const list = getActiveList();
-      const wlSelect = document.getElementById('watchlistSelect');
-      if (wlSelect && wlSelect.querySelector(`option[value="${list.id}"]`)) wlSelect.value = list.id;
       syncWatchlistSelectColor();
       const total = state.visibleItems.length;
       const loaded = state.loadedCards.size;
@@ -1770,16 +1778,30 @@
     }
 
     function renderWatchlistSelect() {
-      const select = document.getElementById('watchlistSelect');
-      select.innerHTML = '';
+      const panel = document.getElementById('watchlistDropdownPanel');
+      if (!panel) return;
+      panel.innerHTML = '';
       state.lists.forEach(list => {
-        const opt = document.createElement('option');
-        opt.value = list.id;
-        opt.style.color = getListColorHex(list);
         const prefix = list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : ''));
-        opt.textContent = `${prefix}${list.name}`;
-        if (list.id === state.activeListId) opt.selected = true;
-        select.appendChild(opt);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full text-left px-3 py-2 text-xs sm:text-sm font-semibold hover:bg-[#2c3242] transition flex items-center gap-1.5' + (list.id === state.activeListId ? ' bg-[#222734]' : '');
+        btn.style.color = getListColorHex(list);
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'truncate';
+        nameSpan.textContent = `${prefix}${list.name}`;
+        btn.appendChild(nameSpan);
+        if (list.id === state.activeListId) {
+          const check = document.createElement('span');
+          check.className = 'ml-auto shrink-0';
+          check.textContent = '✓';
+          btn.appendChild(check);
+        }
+        btn.addEventListener('click', () => {
+          closeWatchlistDropdown();
+          if (list.id !== state.activeListId) switchWatchlist(list.id);
+        });
+        panel.appendChild(btn);
       });
       syncWatchlistSelectColor();
     }
@@ -2614,13 +2636,18 @@
         setTimeout(redrawAllVisibleCanvases, 60);
       });
 
-      // Watchlist Select Switch
-      document.getElementById('watchlistSelect').addEventListener('change', e => {
-        state.activeListId = e.target.value;
-        state.activeCategory = 'ALL';
-        state.loadedCards.clear();
-        state.suddenCardsMap.clear(); state.volCardsMap.clear();
-        renderAllCardsView();
+      // Watchlist Custom Dropdown Switch
+      const wlBtn = document.getElementById('watchlistDropdownBtn');
+      if (wlBtn) wlBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        toggleWatchlistDropdown();
+      });
+      document.addEventListener('click', e => {
+        const dd = document.getElementById('watchlistDropdown');
+        if (dd && !dd.contains(e.target)) closeWatchlistDropdown();
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeWatchlistDropdown();
       });
 
       // Reload Market Data
