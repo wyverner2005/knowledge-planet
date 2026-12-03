@@ -512,7 +512,7 @@
           <a id="lbSymbol" class="text-base sm:text-lg font-bold text-[#e6edf3] hover:underline decoration-cyan-400/60 underline-offset-2" target="_blank" rel="noopener"></a>
           <span id="lbMarket" class="text-xs text-[#8b949e] font-mono-num"></span>
           <span id="lbPriceInfo" class="text-xs font-mono-num"></span>
-          <span id="lbVolInfo" class="text-sm font-bold font-mono-num hidden px-2.5 py-0.5 rounded bg-cyan-500/25 text-cyan-100 border border-cyan-400/60"></span>
+          <span id="lbVolInfo" class="text-sm font-bold font-mono-num hidden px-2.5 py-0.5 rounded bg-amber-500/25 text-amber-100 border border-amber-400/60"></span>
           <!-- Timeframe View Tabs -->
           <div id="lbModeTabs" class="flex items-center bg-[#14171f] border border-[#262b38] rounded-lg p-0.5 ml-1"></div>
         </div>
@@ -1068,11 +1068,44 @@
       };
     }
 
+    // 清單顏色：跟著清單名稱走（綠色清單→綠、紅色清單→紅、藍色清單→藍），RS篩選用青色；不用黃色。
+    function getListColorClass(list) {
+      const name = (list && list.name) || '';
+      if (name.includes('綠')) return CATEGORY_COLORS[0];
+      if (name.includes('紅')) return CATEGORY_COLORS[4];
+      if (name.includes('藍')) return CATEGORY_COLORS[5];
+      if (list && list.isObservation) return CATEGORY_COLORS[1];
+      if (name.includes('最近強勢')) return CATEGORY_COLORS[6];
+      if (name.includes('強勢標的')) return CATEGORY_COLORS[3];
+      return CATEGORY_COLORS[1];
+    }
+
+    function getListTextColorClass(list) {
+      const m = getListColorClass(list).match(/text-[a-z]+-300/);
+      return m ? m[0] : 'text-cyan-300';
+    }
+
+    const WATCH_SELECT_COLORS = ['text-emerald-300', 'text-cyan-300', 'text-amber-300', 'text-violet-300', 'text-rose-300', 'text-sky-300', 'text-fuchsia-300'];
+
+    // 下拉選單的清單名稱顏色跟著所選清單走（不用黃色）。
+    function syncWatchlistSelectColor() {
+      const select = document.getElementById('watchlistSelect');
+      if (!select) return;
+      const cls = getListTextColorClass(getActiveList());
+      select.classList.remove(...WATCH_SELECT_COLORS);
+      select.classList.add(cls);
+      const wrap = select.parentElement;
+      if (wrap) {
+        wrap.classList.remove(...WATCH_SELECT_COLORS);
+        wrap.classList.add(cls);
+      }
+    }
+
     function getFlattenedItems(list) {
       const items = [];
       const seen = new Set();
       (list.categories || []).forEach((cat, catIdx) => {
-        const badgeClass = CATEGORY_COLORS[catIdx % CATEGORY_COLORS.length];
+        const badgeClass = getListColorClass(list);
         (cat.symbols || []).forEach(symRaw => {
           const norm = normalizeSymbol(symRaw);
           if (!norm.apiSymbol || seen.has(norm.displaySymbol)) return;
@@ -1691,6 +1724,7 @@
       const list = getActiveList();
       const wlSelect = document.getElementById('watchlistSelect');
       if (wlSelect && wlSelect.querySelector(`option[value="${list.id}"]`)) wlSelect.value = list.id;
+      syncWatchlistSelectColor();
       const total = state.visibleItems.length;
       const loaded = state.loadedCards.size;
       document.getElementById('statusCounts').textContent = `總計 ${total} 檔 · 已載入 ${loaded} 檔`;
@@ -1732,6 +1766,7 @@
         if (list.id === state.activeListId) opt.selected = true;
         select.appendChild(opt);
       });
+      syncWatchlistSelectColor();
     }
 
     // Category pills collapse state (init in bindEvents; default collapsed on mobile, expanded on desktop)
@@ -1828,7 +1863,7 @@
             <a href="${getTVLink(item)}" target="_blank" rel="noopener" title="在 TradingView 開啟 ${item.displaySymbol}" class="hover:underline decoration-cyan-400/60 underline-offset-2"><h2 class="text-sm sm:text-base font-bold text-[#e6edf3] font-mono-num">${item.displaySymbol}</h2></a>
             <span class="text-xs text-[#8b949e] font-mono-num" data-market-label>(${item.defaultMarket})</span>
             <span class="text-xs font-mono-num hidden" data-price-badge></span>
-            <span class="text-xs font-bold font-mono-num hidden px-2 py-0.5 rounded bg-cyan-500/25 text-cyan-100 border border-cyan-400/60" data-vol-badge></span>
+            <span class="text-xs font-bold font-mono-num hidden px-2 py-0.5 rounded bg-amber-500/25 text-amber-100 border border-amber-400/60" data-vol-badge></span>
             <span class="text-[11px] font-mono-num hidden px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35" data-sudden-badge></span>
           </div>
           <div class="flex items-center gap-1.5">
