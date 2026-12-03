@@ -1336,14 +1336,16 @@
     }
 
     // =========================================================================
-    // 5b. 階段標記（起漲／回測均線／回踩收針／趨勢開展）
-    // 沿用 martin81213 掃描器的型態流程：起漲＝突兀量（成交額 ≥ 前 20 根均量 × 2.5）
-    // 且收漲、站上前 20 根最高價；起漲之後看最近的回測均線、回踩收針，
+    // 5b. 階段標記（突破前高／起漲／回測均線／回踩收針／趨勢開展）
+    // 沿用 martin81213 掃描器的型態流程：突破前高＝收漲且收盤站上前 20 根最高價
+    // （不要求突兀量，跟掃描器的 4H 突破規則一致）；帶突兀量（成交額 ≥ 前 20 根
+    // 均量 × 2.5）的突破才算起漲。突破之後看最近的回測均線、回踩收針，
     // 以及均線是否開展（MA30>MA45>MA60、收盤在 MA30 上方、MA30 向上）。
     // 以本頁已載入的 K 線即時計算；只用已收線的 K 棒（最後一根尚未收線的不參與）。
     // RS 以後再做，這裡不算 RS。
     // =========================================================================
     const STAGE_META = {
+      breakout: { label: '突破前高', color: '#22d3ee', badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35' },
       launch:   { label: '起漲',     color: '#2fd88a', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' },
       pullback: { label: '回測均線', color: '#f0b43c', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/35' },
       ob:       { label: '回踩收針', color: '#4ea1ff', badge: 'bg-sky-500/15 text-sky-300 border-sky-500/35' },
@@ -1366,17 +1368,21 @@
       const lastClosed = n - 2;
       if (lastClosed < 60) return null;
 
-      const isLaunch = (i) => {
-        if (i < STAGE_PRIOR_HIGH_LEN || volMA20[i - 1] == null || volMA20[i - 1] <= 0) return false;
+      // 突破前高：收漲且收盤站上前 20 根最高價（不要求突兀量）
+      const isBreakout = (i) => {
+        if (i < STAGE_PRIOR_HIGH_LEN) return false;
         let priorHigh = -Infinity;
         for (let j = i - STAGE_PRIOR_HIGH_LEN; j < i; j++) if (candles[j].high > priorHigh) priorHigh = candles[j].high;
-        return candles[i].close >= candles[i].open
-          && candles[i].close > priorHigh
-          && qVols[i] >= volMA20[i - 1] * STAGE_SPIKE_MULT;
+        return candles[i].close >= candles[i].open && candles[i].close > priorHigh;
       };
-      let launchIdx = -1;
-      for (let i = lastClosed; i >= STAGE_PRIOR_HIGH_LEN; i--) { if (isLaunch(i)) { launchIdx = i; break; } }
-      if (launchIdx < 0) return null;
+      // 起漲：突破前高＋突兀量（成交額 ≥ 前 20 根均量 × 2.5）
+      const isLaunch = (i) => {
+        if (!isBreakout(i) || volMA20[i - 1] == null || volMA20[i - 1] <= 0) return false;
+        return qVols[i] >= volMA20[i - 1] * STAGE_SPIKE_MULT;
+      };
+      let breakoutIdx = -1;
+      for (let i = lastClosed; i >= STAGE_PRIOR_HIGH_LEN; i--) { if (isBreakout(i)) { breakoutIdx = i; break; } }
+      if (breakoutIdx < 0) return null;
 
       const aligned = (i) => ma30[i] != null && ma45[i] != null && ma60[i] != null
         && ma30[i] > ma45[i] && ma45[i] > ma60[i]
@@ -1386,9 +1392,9 @@
       let trendStart = -1;
       if (aligned(lastClosed)) {
         trendStart = lastClosed;
-        while (trendStart > launchIdx && aligned(trendStart - 1)) trendStart--;
+        while (trendStart > breakoutIdx && aligned(trendStart - 1)) trendStart--;
       }
-      // 起漲之後最近一次回測均線（下影線碰到任一均線且收回均線上方）
+      // 突破之後最近一次回測均線（下影線碰到任一均線且收回均線上方）
       const touchedMA = (i) => {
         for (const m of [ma30[i], ma45[i], ma60[i]]) {
           if (m == null) continue;
@@ -1397,8 +1403,8 @@
         return false;
       };
       let pullbackIdx = -1;
-      for (let i = lastClosed; i > launchIdx; i--) { if (touchedMA(i)) { pullbackIdx = i; break; } }
-      // 起漲之後最近一次回踩收針（長下影線的錘子線，收漲，低點碰到均線或起漲根低點附近）
+      for (let i = lastClosed; i > breakoutIdx; i--) { if (touchedMA(i)) { pullbackIdx = i; break; } }
+      // 突破之後最近一次回踩收針（長下影線的錘子線，收漲，低點碰到均線或突破根低點附近）
       const isPin = (i) => {
         const c = candles[i];
         const body = Math.abs(c.close - c.open);
@@ -1406,17 +1412,20 @@
         const lower = Math.min(c.open, c.close) - c.low;
         if (lower < 2 * body) return false;
         const nearMA = [ma30[i], ma45[i], ma60[i]].some(m => m != null && Math.abs(c.low - m) / m <= 0.01);
-        const nearLaunchLow = candles[launchIdx].low > 0 && Math.abs(c.low - candles[launchIdx].low) / candles[launchIdx].low <= 0.01;
-        return nearMA || nearLaunchLow;
+        const nearBreakoutLow = candles[breakoutIdx].low > 0 && Math.abs(c.low - candles[breakoutIdx].low) / candles[breakoutIdx].low <= 0.01;
+        return nearMA || nearBreakoutLow;
       };
       let pinIdx = -1;
-      for (let i = lastClosed; i > launchIdx; i--) { if (isPin(i)) { pinIdx = i; break; } }
+      for (let i = lastClosed; i > breakoutIdx; i--) { if (isPin(i)) { pinIdx = i; break; } }
 
       const recent = (idx) => idx >= 0 && idx >= lastClosed - (STAGE_RECENT_WINDOW - 1);
       if (recent(pinIdx) && pinIdx >= pullbackIdx) return { stage: 'ob', markerIdx: pinIdx };
       if (recent(pullbackIdx)) return { stage: 'pullback', markerIdx: pullbackIdx };
       if (trendStart >= 0) return { stage: 'trend', markerIdx: trendStart };
-      return { stage: 'launch', markerIdx: launchIdx };
+      // 最近一次突破：帶量＝起漲，沒帶量＝突破前高
+      return isLaunch(breakoutIdx)
+        ? { stage: 'launch', markerIdx: breakoutIdx }
+        : { stage: 'breakout', markerIdx: breakoutIdx };
     }
 
     // 卡片／燈箱標題用的階段：優先看 4H（定位），再看 30M（辨識），再看其他週期。
