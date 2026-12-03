@@ -81,7 +81,7 @@
 </header>
 
 <div class="info-bar">
-  <span>分類參考 <a href="https://tide-tw.app/" target="_blank" rel="noopener">tide-tw.app</a>，<span id="sectorCount">–</span> 個產業、<span id="stockCount">–</span> 檔台股（上市＋上櫃）。</span>
+  <span>分類參考 <a href="https://tide-tw.app/" target="_blank" rel="noopener">tide-tw.app</a>，<span id="sectorCount">–</span> 個產業、<span id="stockCount">–</span> 檔台股（上市＋上櫃；同一檔可跨多個產業，共 <span id="entryCount">–</span> 檔次）。</span>
   <span>點產業展開後載入即時股價（Yahoo 日 K，與前一日收盤比較；紅漲綠跌）。點個股開啟 TradingView 圖表。</span>
   <span class="status" id="loadStatus">股價尚未載入</span>
   <span class="status" id="dataDate"></span>
@@ -191,7 +191,11 @@
     });
     document.getElementById('sectorCount').textContent = String(state.sectors.length);
     var total = state.sectors.reduce(function (n, s) { return n + s.symbols.length; }, 0);
-    document.getElementById('stockCount').textContent = String(total);
+    document.getElementById('entryCount').textContent = String(total);
+    var unique = {};
+    state.sectors.forEach(function (s) { s.symbols.forEach(function (c) { unique[c] = true; }); });
+    state.uniqueTotal = Object.keys(unique).length;
+    document.getElementById('stockCount').textContent = String(state.uniqueTotal);
   }
 
   function setSectionExpanded(idx, expand) {
@@ -210,27 +214,24 @@
 
   function updateLoadStatus() {
     var loaded = Object.keys(state.prices).length;
-    var total = state.sectors.reduce(function (n, s) { return n + s.symbols.length; }, 0);
+    var total = state.uniqueTotal || 0;
     document.getElementById('loadStatus').textContent = loaded > 0
       ? ('股價已載入 ' + loaded + ' / ' + total + ' 檔')
       : '股價尚未載入';
   }
 
   function applyPriceToTile(code, price, chg) {
-    var tile = document.querySelector('.tile[data-code="' + code + '"]');
-    if (!tile) return;
-    var pEl = tile.querySelector('.price');
-    var cEl = tile.querySelector('.chg');
-    if (price == null || chg == null) {
-      pEl.textContent = '—'; pEl.className = 'price mono flat';
-      cEl.textContent = '—'; cEl.className = 'chg mono flat';
-      return;
-    }
-    pEl.textContent = fmtPrice(price);
-    cEl.textContent = fmtChg(chg);
-    var cls = chg > 0.005 ? 'up' : (chg < -0.005 ? 'down' : 'flat');
-    pEl.className = 'price mono ' + cls;
-    cEl.className = 'chg mono ' + cls;
+    var tiles = document.querySelectorAll('.tile[data-code="' + code + '"]');
+    if (!tiles.length) return;
+    var pTxt = (price == null || chg == null) ? '—' : fmtPrice(price);
+    var cTxt = (price == null || chg == null) ? '—' : fmtChg(chg);
+    var cls = (price == null || chg == null) ? 'flat' : (chg > 0.005 ? 'up' : (chg < -0.005 ? 'down' : 'flat'));
+    tiles.forEach(function (tile) {
+      var pEl = tile.querySelector('.price');
+      var cEl = tile.querySelector('.chg');
+      pEl.textContent = pTxt; pEl.className = 'price mono ' + cls;
+      cEl.textContent = cTxt; cEl.className = 'chg mono ' + cls;
+    });
   }
 
   function updateSectorAvg(idx) {
@@ -281,6 +282,11 @@
     state.loadedSections[idx] = true;
     var sec = state.sectors[idx];
     if (!sec) return Promise.resolve();
+    // fill tiles whose price is already cached (same code in another sector)
+    sec.symbols.forEach(function (code) {
+      var p = state.prices[code];
+      if (p) applyPriceToTile(code, p.price, p.chg);
+    });
     var todo = sec.symbols.filter(function (code) { return !state.prices[code]; });
     return runPool(todo, PRICE_CONCURRENCY, function (code) {
       return fetchPrice(code).then(function (res) {
