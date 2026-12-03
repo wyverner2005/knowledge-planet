@@ -1105,7 +1105,7 @@
       const items = [];
       const seen = new Set();
       (list.categories || []).forEach((cat, catIdx) => {
-        const badgeClass = getListColorClass(list);
+        const badgeClass = CATEGORY_COLORS[catIdx % CATEGORY_COLORS.length];
         (cat.symbols || []).forEach(symRaw => {
           const norm = normalizeSymbol(symRaw);
           if (!norm.apiSymbol || seen.has(norm.displaySymbol)) return;
