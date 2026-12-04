@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>腸泌素藥物與皮膚病：從不良反應到發炎性皮膚病治療實證｜知識星球醫學筆記</title>
+  <meta name="description" content="整理 DPP-4i 相關大皰性類天疱瘡、GLP-1 RA 皮膚不良反應，以及乾癬與化膿性汗腺炎的治療研究。">
+  <meta name="keywords" content="腸泌素, DPP-4i, GLP-1 RA, Tirzepatide, 大皰性類天疱瘡, 休止期落髮, 甲床分離, 乾癬, 化膿性汗腺炎, TOGETHER-PsO">
+  <style>
+    :root {
+      /* Knowledge Planet Dark Mode (Default) */
+      --bg-outer: #1F242A;
+      --bg-surface: #0B0D10;
+      --bg-card: #343943;
+      --bg-card-soft: #1A1F26;
+      --border-color: #50565E;
+      --heading-color: #BDD7EE;
+      --text-primary: #F3ECE3;
+      --text-secondary: #C7C0B6;
+      --accent-blue: #6FA3D2;
+      --accent-teal: #5CE1C6;
+      --accent-gold: #FFD166;
+      --accent-red: #FF7B85;
+      --accent-orange: #FFA858;
+      --accent-purple: #C69CFF;
+      --accent-green: #6BD69E;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --base-font: 16.5px;
+    }
+
+    html[data-theme="light"] {
+      /* Eye-Care Warm Light Mode */
+      --bg-outer: #EFE9D3;
+      --bg-surface: #FDF9E7;
+      --bg-card: #F3ECCF;
+      --bg-card-soft: #FAF5DE;
+      --border-color: #D2C7A3;
+      --heading-color: #1F4E79;
+      --text-primary: #2B2620;
+      --text-secondary: #5C5449;
+      --accent-blue: #235D94;
+      --accent-teal: #177E72;
+      --accent-gold: #9E6800;
+      --accent-red: #B82E3A;
+      --accent-orange: #B8590C;
+      --accent-purple: #6A3FA0;
+      --accent-green: #1E7D4F;
+      --shadow: 0 6px 20px rgba(80, 68, 40, 0.10);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: var(--base-font);
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-outer);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      line-height: 1.75;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Reading Progress Bar */
+    #progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3.5px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-teal));
+      z-index: 1001;
+      transition: width 0.1s linear;
+    }
+
+    /* Sticky Top Toolbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 999;
+      background-color: rgba(11, 13, 16, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 10px 16px;
+    }
+
+    html[data-theme="light"] .topbar {
+      background-color: rgba(253, 249, 231, 0.95);
+    }
+
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .nav-btn, .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .nav-btn:hover, .ctrl-btn:hover {
+      border-color: var(--accent-blue);
+      transform: translateY(-1px);
+    }
+
+
+    .meta-date {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1080px;
+      margin: 22px auto 60px;
+      padding: 0 16px;
+    }
+
+    /* Hero Box */
+    .hero {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 28px 26px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+
+    .hero-kicker {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--accent-teal);
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: 1.85rem;
+      line-height: 1.32;
+      color: var(--heading-color);
+    }
+
+    .hero-lead {
+      margin: 0 0 20px;
+      color: var(--text-secondary);
+      font-size: 0.98rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .kpi-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--heading-color);
+      line-height: 1.25;
+      margin-bottom: 4px;
+    }
+
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    /* TL;DR Box */
+    .tldr-box {
+      background-color: var(--bg-surface);
+      border: 1.5px solid var(--accent-blue);
+      border-radius: 16px;
+      padding: 22px 24px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .tldr-title {
+      margin: 0 0 14px;
+      font-size: 1.2rem;
+      color: var(--heading-color);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tldr-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .tldr-card {
+      background-color: var(--bg-card-soft);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px 15px;
+    }
+
+    .tldr-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.96rem;
+      color: var(--accent-gold);
+    }
+
+    .tldr-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-primary);
+    }
+
+    /* TOC Box */
+    .toc-box {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 18px 22px;
+      margin-bottom: 24px;
+    }
+
+    .toc-title {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      color: var(--heading-color);
+      font-weight: 700;
+    }
+
+    .toc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .toc-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 9px 12px;
+      text-decoration: none;
+      color: var(--text-primary);
+      font-size: 0.86rem;
+      font-weight: 600;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .toc-link:hover {
+      border-color: var(--accent-teal);
+      transform: translateY(-1px);
+    }
+
+    .toc-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      height: 24px;
+      border-radius: 6px;
+      background: rgba(189, 215, 238, 0.18);
+      color: var(--heading-color);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    /* Numbered Section Frame */
+    .section-frame {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 24px 26px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 72px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--heading-color);
+      font-size: 0.98rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .section-header h2 {
+      margin: 0;
+      font-size: 1.32rem;
+      color: var(--heading-color);
+      line-height: 1.3;
+    }
+
+    /* Six-Color Semantic Callouts */
+    .callout {
+      border-radius: 12px;
+      padding: 15px 18px;
+      margin: 14px 0;
+      border-left: 5px solid var(--accent-blue);
+      background-color: var(--bg-card-soft);
+      border-top: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .callout-red { border-left-color: var(--accent-red); }
+    .callout-orange { border-left-color: var(--accent-orange); }
+    .callout-yellow { border-left-color: var(--accent-gold); }
+    .callout-green { border-left-color: var(--accent-green); }
+    .callout-blue { border-left-color: var(--accent-blue); }
+    .callout-purple { border-left-color: var(--accent-purple); }
+
+    .callout-title {
+      font-weight: 800;
+      font-size: 0.96rem;
+      margin-bottom: 6px;
+      color: var(--heading-color);
+    }
+
+    .callout-red .callout-title { color: var(--accent-red); }
+    .callout-orange .callout-title { color: var(--accent-orange); }
+    .callout-yellow .callout-title { color: var(--accent-gold); }
+    .callout-green .callout-title { color: var(--accent-green); }
+    .callout-blue .callout-title { color: var(--accent-blue); }
+    .callout-purple .callout-title { color: var(--accent-purple); }
+
+    /* Sub-cards Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin: 14px 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 14px 0;
+    }
+
+    .sub-card {
+      background-color: var(--bg-card-soft);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .sub-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.02rem;
+      color: var(--heading-color);
+    }
+
+    .sub-card p, .sub-card li {
+      font-size: 0.93rem;
+    }
+
+    .sub-card ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    .sub-card li {
+      margin-bottom: 5px;
+    }
+
+    /* 2x2 Red Flag Grid */
+    .redflag-card {
+      background-color: rgba(224, 108, 117, 0.09);
+      border: 1px solid rgba(224, 108, 117, 0.5);
+      border-radius: 12px;
+      padding: 15px 16px;
+    }
+
+    .redflag-card h4 {
+      margin: 0 0 6px;
+      color: var(--accent-red);
+      font-size: 0.96rem;
+    }
+
+    .redflag-card p {
+      margin: 0;
+      font-size: 0.9rem;
+    }
+
+    /* Tag Pills */
+    .src-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .tag-orig { background: rgba(111, 163, 210, 0.2); color: var(--heading-color); border: 1px solid rgba(111, 163, 210, 0.4); }
+    .tag-supp { background: rgba(92, 225, 198, 0.16); color: var(--accent-teal); border: 1px solid rgba(92, 225, 198, 0.4); }
+    .tag-ai { background: rgba(198, 156, 255, 0.18); color: var(--accent-purple); border: 1px solid rgba(198, 156, 255, 0.45); }
+
+    /* SVG Figure Box */
+    .figure-box {
+      background-color: var(--bg-card-soft);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 14px;
+      margin: 18px 0;
+      text-align: center;
+    }
+
+    .svg-click-wrap {
+      cursor: zoom-in;
+      display: block;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 10px;
+    }
+
+    .svg-click-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .figure-caption {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      text-align: left;
+    }
+
+    /* Filterable Table Controls */
+    .table-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-pill {
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-pill.active {
+      background-color: var(--accent-blue);
+      color: #0B0D10;
+      border-color: var(--accent-blue);
+    }
+
+    .search-input {
+      background-color: var(--bg-card-soft);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      min-width: 210px;
+    }
+
+    /* Data Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 11px 12px;
+      border: 1px solid var(--border-color);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background-color: var(--bg-card);
+      color: var(--heading-color);
+      font-weight: 700;
+    }
+
+    tr:nth-child(even) td {
+      background-color: rgba(255, 255, 255, 0.02);
+    }
+
+    html[data-theme="light"] tr:nth-child(even) td {
+      background-color: rgba(0, 0, 0, 0.02);
+    }
+
+    /* Memory Hook Banner */
+    .hook-banner {
+      background: linear-gradient(135deg, rgba(44, 165, 141, 0.22), rgba(111, 163, 210, 0.18));
+      border: 1.5px solid var(--accent-teal);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-top: 14px;
+    }
+
+    .hook-quote {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--heading-color);
+      margin: 0;
+    }
+
+    /* References */
+    .ref-list {
+      padding-left: 20px;
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+    }
+
+    .ref-list li {
+      margin-bottom: 7px;
+      word-break: break-word;
+    }
+
+    .ref-list a {
+      color: var(--accent-blue);
+      text-decoration: none;
+    }
+
+    .ref-list a:hover {
+      text-decoration: underline;
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 12, 0.92);
+      z-index: 2000;
+      padding: 20px;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-content {
+      max-width: 96vw;
+      max-height: 85vh;
+      width: 1080px;
+      overflow: auto;
+      background: #141920;
+      border-radius: 14px;
+      border: 1px solid #50565E;
+      padding: 12px;
+    }
+
+    .lightbox-close {
+      margin-top: 12px;
+      background: #343943;
+      color: #F3ECE3;
+      border: 1px solid #50565E;
+      border-radius: 8px;
+      padding: 8px 18px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      margin-top: 28px;
+      padding-bottom: 24px;
+    }
+
+    /* Mobile Responsive <= 720px */
+    @media (max-width: 720px) {
+      .hero {
+        padding: 20px 16px;
+      }
+      .hero h1 {
+        font-size: 1.42rem;
+      }
+      .kpi-grid, .tldr-grid, .toc-grid, .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .section-frame {
+        padding: 18px 15px;
+      }
+      .search-input {
+        width: 100%;
+        min-width: 0;
+      }
+      /* Card-stacked responsive tables */
+      table.resp-table thead {
+        display: none;
+      }
+      table.resp-table, table.resp-table tbody, table.resp-table tr, table.resp-table td {
+        display: block;
+        width: 100%;
+      }
+      table.resp-table tr {
+        margin-bottom: 12px;
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        overflow: hidden;
+        background-color: var(--bg-card-soft);
+      }
+      table.resp-table td {
+        border: none;
+        border-bottom: 1px solid rgba(80, 86, 94, 0.35);
+        padding: 9px 12px;
+      }
+      table.resp-table td:last-child {
+        border-bottom: none;
+      }
+      table.resp-table td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.76rem;
+        font-weight: 700;
+        color: var(--heading-color);
+        margin-bottom: 2px;
+      }
+    }
+      .svg-click-wrap { border: 0; padding: 0; background: transparent; }
+    .svg-click-wrap:focus-visible { outline: 2px solid var(--heading-color); outline-offset: 3px; }
+    #related-articles a { color: var(--accent-blue); }
+    @media (max-width: 760px) {
+      .lightbox-content svg { min-width: 650px; display: block; }
+    }
+  </style>
+  <link rel="stylesheet" href="../theme.css?v=incretin-20261205">
+</head>
+<body>
+  <div id="progress-bar"></div>
+
+  <!-- Top Navigation & Controls -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a class="nav-btn" href="../">← 返回知識星球</a>
+        <a class="kp-category kp-specialty-chip" data-specialty="dermatology" href="../?category=dermatology">皮膚科 · Dermatology</a>
+        <a class="kp-category kp-specialty-chip" data-specialty="endocrinology" href="../?category=endocrinology">內分泌／新陳代謝 · Endocrinology</a>
+        <a class="kp-category kp-specialty-chip" data-specialty="clinical-pharmacology" href="../?category=clinical-pharmacology">臨床藥理 · Clinical Pharmacology</a>
+        <span class="meta-date">更新：2026-12-05</span>
+      </div>
+      <div class="topbar-right">
+        <button class="ctrl-btn" id="font-dec" type="button" aria-label="縮小字體">A-</button>
+        <button class="ctrl-btn" id="font-inc" type="button" aria-label="放大字體">A+</button>
+        <button class="ctrl-btn" id="theme-toggle" type="button">☀️ 護眼淺黃</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero Box -->
+    <section class="hero">
+      <div class="hero-kicker">MEDICAL WIKI｜家庭醫學科實證臨床筆記 #29</div>
+      <h1>腸泌素藥物與皮膚病：從不良反應到發炎性皮膚病治療實證</h1>
+      <p class="hero-lead">
+        整理自香港演講（Wendy Lau 醫師）臨床重點與 2022–2026 最新期刊實證（<em>JAMA Dermatology</em>、<em>BMJ</em>、EADV 2026、台灣食藥署 TFDA 風險溝通表），完整涵蓋 DPP-4 抑制劑類天疱瘡、GLP-1 RA／Tirzepatide 注射反應、休止期落髮時間差、甲床分離、Ozempic Face／Mouth／Teeth，以及乾癬與化膿性汗腺炎的跨科治療實證。
+      </p>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">DPP-4i 類天疱瘡非發炎性</div>
+          <div class="kpi-value" style="color: var(--accent-red);">33.3%</div>
+          <div class="kpi-sub">水疱周圍常不紅，須靠切片 DIF</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">瘦瘦針落髮生理時間差</div>
+          <div class="kpi-value" style="color: var(--accent-gold);">6–12 週</div>
+          <div class="kpi-sub">體重營養穩定後 3–6 個月漸恢復</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">乾癬 TOGETHER-PsO</div>
+          <div class="kpi-value" style="color: var(--accent-teal);">41% vs 29%</div>
+          <div class="kpi-sub">合併 Tirzepatide 達 PASI 100</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">化膿性汗腺炎 HS 改善</div>
+          <div class="kpi-value" style="color: var(--accent-green);">約 54%</div>
+          <div class="kpi-sub">用藥 6 個月 HS-PGA 嚴重度下降</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TL;DR Box -->
+    <section class="tldr-box">
+      <h2 id="tldr" class="tldr-title">📌 TL;DR｜30 秒導讀</h2>
+      <div class="tldr-grid">
+        <div class="tldr-card">
+          <h3>1. 高齡水疱必查「舊藥 DPP-4i」</h3>
+          <p>DPP-4i 相關大皰性類天疱瘡常在穩定服藥數月至數年後發作，亞洲人 1/3 不紅且抽血抗體可陰性，須靠<strong>水疱旁皮膚切片＋DIF</strong> 確診並立即停藥換藥。</p>
+        </div>
+        <div class="tldr-card">
+          <h3>2. 掉髮是「延遲效應」且多可逆</h3>
+          <p>GLP-1 RA 相關落髮多屬<strong>休止期落髮</strong>（BMJ 2026 HR 1.53–1.72，絕對風險低），因快速減重與蛋白鐵鋅不足於 6–12 週後爆發；甲床分離（39% vs 9%）為橫斷面資料，勿急停藥。</p>
+        </div>
+        <div class="tldr-card">
+          <h3>3. 肥胖乾癬與 HS 的跨科新武器</h3>
+          <p><strong>TOGETHER-PsO</strong>（2026 RCT）證實 Ixekizumab 加上 Tirzepatide 顯著提升乾癬完全清除率與減重達標（27% vs 6%）；HS 世代亦見半數以上改善。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clickable TOC -->
+    <nav class="toc-box" aria-label="章節目錄">
+      <div class="toc-title">🧭 章節快速導覽</div>
+      <div class="toc-grid">
+        <a class="toc-link" href="#sec-01"><span class="toc-num">01</span>🔴 臨床核心重點</a>
+        <a class="toc-link" href="#sec-02"><span class="toc-num">02</span>🟠 家醫門診實務與紅旗</a>
+        <a class="toc-link" href="#sec-03"><span class="toc-num">03</span>🟡 重要數字與門檻表</a>
+        <a class="toc-link" href="#sec-04"><span class="toc-num">04</span>🟢 完整機轉與主題解析</a>
+        <a class="toc-link" href="#sec-05"><span class="toc-num">05</span>🔵 實證文獻與台灣指引</a>
+        <a class="toc-link" href="#sec-06"><span class="toc-num">06</span>🟣 延伸思考與門診筆記</a>
+        <a class="toc-link" href="#sec-07"><span class="toc-num">07</span>⚠️ 常見陷阱與安全警訊</a>
+        <a class="toc-link" href="#sec-08"><span class="toc-num">08</span>💡 記憶錨點與一句話</a>
+        <a class="toc-link" href="#sec-09"><span class="toc-num">09</span>📚 14 篇原始與查核文獻</a>
+      </div>
+    </nav>
+
+    <!-- 01 Clinical Takeaways -->
+    <section id="sec-01" class="section-frame">
+      <div class="section-header">
+        <span class="sec-num">01</span>
+        <h2 id="topic-01">🔴 Clinical Takeaways｜臨床核心重點</h2>
+      </div>
+
+      <div class="callout callout-red">
+        <div class="callout-title">安全警訊：不要只問「最近有沒有換新藥」 <span class="src-tag tag-orig">原始資料</span><span class="src-tag tag-supp">TFDA 查核</span></div>
+        <p style="margin:0;">高齡糖尿病病人若反覆起水疱、皮膚破損或口腔糜爛，即便 DPP-4 抑制劑已穩定服用好幾個月，仍須高度懷疑<strong>DPP-4i 相關大皰性類天疱瘡（Bullous Pemphigoid, BP）</strong>。台灣食藥署已於 2023 年 9 月發布風險溝通表，全國不良反應通報包含死亡案例，懷疑時須立即停藥並轉診皮膚科。</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-card">
+          <h3>注射反應分流與落髮時間差</h3>
+          <ul>
+            <li><strong>注射部位輕微紅癢瘀青</strong>：拍照記錄、依仿單輪替注射位置即可；若同處<strong>持續疼痛硬結</strong>須評估嗜酸性脂膜炎（如長效 exenatide 微球）。</li>
+            <li><strong>休止期落髮</strong>：用藥後 <strong>6–12 週</strong>才開始大量掉髮，常在體重趨穩時發生；營養穩定後 <strong>3–6 個月</strong>多會逐步改善。</li>
+            <li><strong>安全減重速度</strong>：目前研究<strong>尚無一體適用的安全數字</strong>（Wendy Lau 醫師現場答覆），臨床應聚焦避免蛋白質與鐵、鋅驟降。</li>
+          </ul>
+        </div>
+        <div class="sub-card">
+          <h3>發炎性皮膚病的「皮膚＋代謝」整合觀</h3>
+          <ul>
+            <li><strong>中重度斑塊型乾癬合併過重／肥胖</strong>：TOGETHER-PsO（2026 RCT）證實 Ixekizumab 加上 Tirzepatide 第 36 週 PASI 100 達 <strong>41% vs 29%</strong>，PASI 100 且減重 ≥10% 達 <strong>27% vs 6%</strong>。</li>
+            <li><strong>化膿性汗腺炎（HS）</strong>：法國 66 人多中心研究顯示 GLP-1 RA 用藥 6 個月約半數（<strong>54%</strong>）嚴重度改善，疼痛與流膿減少。</li>
+            <li>家醫科應主動辨識同時具備代謝／減重適應症的皮膚病患，進行跨科轉介與共管。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="figure-box">
+        <button type="button" class="svg-click-wrap" data-lightbox="true" aria-haspopup="dialog" title="點擊放大檢視">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 520" width="100%" height="auto" role="img" aria-label="腸泌素藥物皮膚表現光譜與機轉總覽圖">
+  <defs>
+    <linearGradient id="bgGrad1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141920"/>
+      <stop offset="100%" stop-color="#1E2530"/>
+    </linearGradient>
+    <linearGradient id="dppGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3B2328"/>
+      <stop offset="100%" stop-color="#26181C"/>
+    </linearGradient>
+    <linearGradient id="glpAdvGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#362A1B"/>
+      <stop offset="100%" stop-color="#241D14"/>
+    </linearGradient>
+    <linearGradient id="glpBenGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#18312B"/>
+      <stop offset="100%" stop-color="#122320"/>
+    </linearGradient>
+    <marker id="arrow1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#8AB4D8"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="920" height="520" rx="16" fill="url(#bgGrad1)" stroke="#485260" stroke-width="1.5"/>
+
+  <!-- Title -->
+  <text x="460" y="38" text-anchor="middle" fill="#BDD7EE" font-family="'Noto Sans TC', 'Microsoft JhengHei', sans-serif" font-size="20" font-weight="700">腸泌素類藥物（Incretin-Based Therapies）皮膚表現雙向光譜</text>
+  <text x="460" y="60" text-anchor="middle" fill="#A9B4C2" font-family="'Noto Sans TC', 'Microsoft JhengHei', sans-serif" font-size="12.5">從藥理機轉區分 DPP-4 抑制劑與 GLP-1 / GIP 受體促效劑之皮膚不良反應與發炎性皮膚病潛在益處</text>
+
+  <!-- Top Core Node -->
+  <rect x="290" y="78" width="340" height="54" rx="10" fill="#273445" stroke="#6FA3D2" stroke-width="1.5"/>
+  <text x="460" y="102" text-anchor="middle" fill="#E8F1FA" font-family="'Noto Sans TC', sans-serif" font-size="14.5" font-weight="700">腸道腸泌素荷爾蒙：GLP-1 &amp; GIP</text>
+  <text x="460" y="121" text-anchor="middle" fill="#BDD7EE" font-family="'Noto Sans TC', sans-serif" font-size="12">進食後分泌 → 葡萄糖依賴性促進胰島素分泌、抑制升糖素</text>
+
+  <!-- Branch Lines -->
+  <path d="M 380 132 L 380 155 L 165 155 L 165 178" fill="none" stroke="#8AB4D8" stroke-width="2" marker-end="url(#arrow1)"/>
+  <path d="M 540 132 L 540 155 L 615 155 L 615 178" fill="none" stroke="#8AB4D8" stroke-width="2" marker-end="url(#arrow1)"/>
+
+  <!-- Left Branch: DPP-4i -->
+  <rect x="28" y="182" width="274" height="310" rx="12" fill="url(#dppGrad)" stroke="#E06C75" stroke-width="1.5"/>
+  <rect x="28" y="182" width="274" height="44" rx="12" fill="#5A2A31"/>
+  <text x="165" y="209" text-anchor="middle" fill="#FFD6DA" font-family="'Noto Sans TC', sans-serif" font-size="15" font-weight="700">口服 DPP-4 抑制劑</text>
+
+  <text x="44" y="248" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="12.5" font-weight="700">機轉：抑制 DPP-4 酵素分解內生性腸泌素</text>
+  <text x="44" y="268" fill="#D4C7C9" font-family="'Noto Sans TC', sans-serif" font-size="11.5">成分：Sitagliptin, Vildagliptin, Linagliptin,</text>
+  <text x="44" y="284" fill="#D4C7C9" font-family="'Noto Sans TC', sans-serif" font-size="11.5">Saxagliptin, Alogliptin</text>
+
+  <line x1="44" y1="298" x2="286" y2="298" stroke="#7A444C" stroke-width="1"/>
+
+  <rect x="42" y="310" width="246" height="166" rx="8" fill="#1F1316" stroke="#C95863" stroke-width="1"/>
+  <text x="54" y="332" fill="#FF8C94" font-family="'Noto Sans TC', sans-serif" font-size="13.5" font-weight="700">🔴 核心警訊：大皰性類天疱瘡 (BP)</text>
+  <text x="54" y="354" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="12">• 潛伏期長：常已服藥數月至數年</text>
+  <text x="54" y="374" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="12">• 亞洲人特色：33.3% 呈非發炎性</text>
+  <text x="64" y="391" fill="#C7C0B6" font-family="'Noto Sans TC', sans-serif" font-size="11.5">（水疱周圍不太紅，容易漏診）</text>
+  <text x="54" y="411" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="12">• 診斷關鍵：抽血抗體可能陰性，</text>
+  <text x="64" y="428" fill="#FFD166" font-family="'Noto Sans TC', sans-serif" font-size="11.5" font-weight="700">須做水疱旁皮膚切片 + DIF</text>
+  <text x="54" y="450" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="12">• 處置：停用 DPP-4i＋跨科換藥</text>
+  <text x="54" y="467" fill="#C7C0B6" font-family="'Noto Sans TC', sans-serif" font-size="11">（台灣 TFDA 112/09 風險溝通表警示）</text>
+
+  <!-- Right Branch Header: GLP-1 RA / GIP-GLP-1 -->
+  <rect x="322" y="182" width="570" height="44" rx="10" fill="#2A3B4E" stroke="#6FA3D2" stroke-width="1.5"/>
+  <text x="607" y="209" text-anchor="middle" fill="#E8F1FA" font-family="'Noto Sans TC', sans-serif" font-size="15" font-weight="700">注射型 GLP-1 RA（Semaglutide 等）&amp; GIP/GLP-1 雙重促效劑（Tirzepatide）</text>
+
+  <!-- Right-Left Subcard: Adverse Effects -->
+  <rect x="322" y="238" width="290" height="254" rx="12" fill="url(#glpAdvGrad)" stroke="#E5A952" stroke-width="1.5"/>
+  <text x="338" y="264" fill="#FFD166" font-family="'Noto Sans TC', sans-serif" font-size="14" font-weight="700">🟠 皮膚與附屬器不良反應／外觀變化</text>
+
+  <text x="338" y="288" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="12" font-weight="700">1. 注射部位反應 (ISR)</text>
+  <text x="348" y="305" fill="#D8CFC4" font-family="'Noto Sans TC', sans-serif" font-size="11.5">紅癢痛瘀青多屬輕微；持續硬結須警覺</text>
+  <text x="348" y="320" fill="#D8CFC4" font-family="'Noto Sans TC', sans-serif" font-size="11.5">嗜酸性脂膜炎（長效 Exenatide 微球）</text>
+
+  <text x="338" y="344" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="12" font-weight="700">2. 休止期落髮 (Telogen Effluvium)</text>
+  <text x="348" y="361" fill="#D8CFC4" font-family="'Noto Sans TC', sans-serif" font-size="11.5">用藥 6–12 週延遲掉髮；BMJ 2026 風險上升</text>
+  <text x="348" y="376" fill="#D8CFC4" font-family="'Noto Sans TC', sans-serif" font-size="11.5">多與快速減重/蛋白鐵鋅不足有關，3–6月可逆</text>
+
+  <text x="338" y="400" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="12" font-weight="700">3. 甲床分離 (Onycholysis)</text>
+  <text x="348" y="417" fill="#D8CFC4" font-family="'Noto Sans TC', sans-serif" font-size="11.5">EADV 2026 自述 39% vs 9%（橫斷面非因果）</text>
+
+  <text x="338" y="441" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="12" font-weight="700">4. Ozempic Face / Mouth / Teeth</text>
+  <text x="348" y="458" fill="#D8CFC4" font-family="'Noto Sans TC', sans-serif" font-size="11.5">臉部脂肪流失凹陷；口乾、嘔吐胃酸侵蝕牙齒</text>
+  <text x="338" y="480" fill="#FF8C94" font-family="'Noto Sans TC', sans-serif" font-size="11.5" font-weight="700">⚠ 全身蕁麻疹／血管性水腫 → 立即急救</text>
+
+  <!-- Right-Right Subcard: Therapeutic Benefits -->
+  <rect x="626" y="238" width="266" height="254" rx="12" fill="url(#glpBenGrad)" stroke="#4ECDC4" stroke-width="1.5"/>
+  <text x="642" y="264" fill="#7AE5D9" font-family="'Noto Sans TC', sans-serif" font-size="14" font-weight="700">🟢 發炎性皮膚病潛在治療益處</text>
+
+  <rect x="640" y="280" width="238" height="96" rx="8" fill="#10211D" stroke="#3B9E96" stroke-width="1"/>
+  <text x="652" y="301" fill="#A8F0E8" font-family="'Noto Sans TC', sans-serif" font-size="12.5" font-weight="700">乾癬 (Psoriasis)｜TOGETHER-PsO</text>
+  <text x="652" y="320" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11.5">Ixekizumab + Tirzepatide (36 週 RCT)</text>
+  <text x="652" y="339" fill="#FFD166" font-family="'Noto Sans TC', sans-serif" font-size="12" font-weight="700">• PASI 100 完全清除：41% vs 29%</text>
+  <text x="652" y="358" fill="#FFD166" font-family="'Noto Sans TC', sans-serif" font-size="12" font-weight="700">• PASI 100 + 減重≥10%：27% vs 6%</text>
+
+  <rect x="640" y="388" width="238" height="90" rx="8" fill="#10211D" stroke="#3B9E96" stroke-width="1"/>
+  <text x="652" y="409" fill="#A8F0E8" font-family="'Noto Sans TC', sans-serif" font-size="12.5" font-weight="700">化膿性汗腺炎 (HS)｜HS-France</text>
+  <text x="652" y="428" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11.5">66 人多中心回溯研究 (JAMA Derm 2025)</text>
+  <text x="652" y="447" fill="#7AE5D9" font-family="'Noto Sans TC', sans-serif" font-size="12" font-weight="700">• 6 個月約 54% HS-PGA 改善</text>
+  <text x="652" y="465" fill="#D8E8E6" font-family="'Noto Sans TC', sans-serif" font-size="11.5">疼痛與流膿減少（機轉待 RCT 釐清）</text>
+</svg>
+        </button>
+        <div class="figure-caption"><strong>圖 1：腸泌素類藥物皮膚表現雙向光譜。</strong>清楚對照口服 DPP-4i（大皰性類天疱瘡警訊）與注射型 GLP-1 RA／Tirzepatide（皮膚附屬器不良反應 vs 乾癬與化膿性汗腺炎治療潛力）。點擊圖片可放大檢視。</div>
+      </div>
+    </section>
+
+    <!-- 02 Practice Points -->
+    <section id="sec-02" class="section-frame">
+      <div class="section-header">
+        <span class="sec-num">02</span>
+        <h2 id="topic-02">🟠 Practice Points｜家醫科門診實務應用與 2×2 安全紅旗</h2>
+      </div>
+
+      <div class="callout callout-orange">
+        <div class="callout-title">門診操作核心：把藥袋看完整、把症狀拆具體 <span class="src-tag tag-orig">原始資料</span><span class="src-tag tag-ai">AI 門診整合</span></div>
+        <p style="margin:0;">帶長輩看水疱時務必核對所有慢性病處方（含 DPP-4i 複方如 <code>-gliptin/metformin</code>、<code>-gliptin/SGLT2i</code>）；面對「Ozempic teeth」或「掉髮」主訴時，切勿停留在媒體名詞，應拆解為具體生理問題（口乾、嘔吐胃酸、蛋白質熱量缺口、既有甲病）逐一處理。</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="sub-card">
+          <h3>1. 問診與藥歷核對</h3>
+          <ul>
+            <li><strong>水疱病人</strong>：追查過去數月至數年持續使用之 DPP-4i（alogliptin、linagliptin、sitagliptin、saxagliptin、vildagliptin）。</li>
+            <li><strong>落髮病人</strong>：評估前 2 個月減重速率、每日蛋白質攝取、是否合併月經量多或貧血。</li>
+            <li><strong>指甲與口腔</strong>：對比用藥前指甲照片；詢問飲水量、嘔吐與胃酸逆流頻率。</li>
+          </ul>
+        </div>
+        <div class="sub-card">
+          <h3>2. 檢查與鑑別診斷</h3>
+          <ul>
+            <li><strong>疑似 DPP-4i-BP</strong>：切勿僅憑抽血抗體陰性排除，須轉診皮膚科執行<strong>水疱旁皮膚切片＋DIF</strong>。</li>
+            <li><strong>疑似休止期落髮</strong>：排除雄性禿、圓禿與疤痕性落髮；必要時檢驗 CBC、Ferritin、Zinc、TSH。</li>
+            <li><strong>注射硬結</strong>：觸診皮下結節大小、壓痛與持續時間，必要時轉皮膚科評估脂膜炎。</li>
+          </ul>
+        </div>
+        <div class="sub-card">
+          <h3>3. 處置、衛教與追蹤</h3>
+          <ul>
+            <li><strong>DPP-4i-BP</strong>：停用 DPP-4i，與糖尿病照護團隊協調改用其他降血糖藥。</li>
+            <li><strong>休止期落髮</strong>：衛教 6–12 週時間差與 3–6 個月可逆性，強化蛋白質與微量營養素，避免恐慌停藥。</li>
+            <li><strong>口乾／牙酸</strong>：提醒足量補水、放慢劑量滴定、處理 GERD 並轉介牙科。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 style="color: var(--accent-red); margin: 18px 0 10px; font-size: 1.05rem;">🚨 2×2 臨床安全紅旗分流卡</h3>
+      <div class="grid-2">
+        <div class="redflag-card">
+          <h4>紅旗 1｜過敏性休克警訊（立即急診）</h4>
+          <p>打針後出現全身蕁麻疹須儘速聯絡醫療人員；若合併<strong>嘴唇、舌頭或喉嚨腫脹、聲音變啞、吞嚥或呼吸困難</strong>，立即叫救護車，絕不在家等待。</p>
+        </div>
+        <div class="redflag-card">
+          <h4>紅旗 2｜長輩反覆水疱或口腔破皮</h4>
+          <p>服用 DPP-4i 者出現水疱、皮膚破損或黏膜糜爛（即使周圍不紅），依台灣 TFDA 指引<strong>停用 DPP-4i</strong> 並儘速轉診皮膚科切片確診與跨科換藥。</p>
+        </div>
+        <div class="redflag-card">
+          <h4>紅旗 3｜注射處持續疼痛硬結久不消</h4>
+          <p>與一般輕微紅癢不同，若同部位長期摸到疼痛硬塊，須回診評估皮下結節／嗜酸性脂膜炎（長效 exenatide 微球等反應）。</p>
+        </div>
+        <div class="redflag-card">
+          <h4>紅旗 4｜反覆嘔吐合併牙齒敏感／脫水</h4>
+          <p>頻繁嘔吐與胃酸逆流不只造成牙齒酸蝕，亦可能導致脫水與腎前性損傷；應重新評估 GLP-1 RA 劑量滴定速度並給予止吐／制酸與牙科照護。</p>
+        </div>
+      </div>
+
+      <div class="figure-box">
+        <button type="button" class="svg-click-wrap" data-lightbox="true" aria-haspopup="dialog" title="點擊放大檢視">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 470" width="100%" height="auto" role="img" aria-label="臨床時間差與診斷處置流程圖">
+  <defs>
+    <linearGradient id="bgGrad2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141920"/>
+      <stop offset="100%" stop-color="#1E2530"/>
+    </linearGradient>
+    <marker id="arrow2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#E5A952"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#E06C75"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="920" height="470" rx="16" fill="url(#bgGrad2)" stroke="#485260" stroke-width="1.5"/>
+  <text x="460" y="36" text-anchor="middle" fill="#BDD7EE" font-family="'Noto Sans TC', 'Microsoft JhengHei', sans-serif" font-size="19.5" font-weight="700">家醫科門診兩大「時間差」診斷陷阱與處置流程</text>
+  <text x="460" y="57" text-anchor="middle" fill="#A9B4C2" font-family="'Noto Sans TC', sans-serif" font-size="12.5">切勿因「最近沒換新藥」排除 DPP-4i 類天疱瘡，亦勿因「體重已穩才掉髮」誤判休止期落髮</text>
+
+  <!-- Panel A: DPP-4i Bullous Pemphigoid -->
+  <rect x="26" y="76" width="868" height="176" rx="12" fill="#23181C" stroke="#C95863" stroke-width="1.5"/>
+  <text x="44" y="102" fill="#FF8C94" font-family="'Noto Sans TC', sans-serif" font-size="14.5" font-weight="700">A. DPP-4 抑制劑相關大皰性類天疱瘡（DPP-4i-associated BP）診斷處置路徑</text>
+
+  <!-- Step A1 -->
+  <rect x="44" y="118" width="182" height="114" rx="8" fill="#321F25" stroke="#A34A53" stroke-width="1"/>
+  <text x="135" y="140" text-anchor="middle" fill="#FFD6DA" font-family="'Noto Sans TC', sans-serif" font-size="13" font-weight="700">1. 長期穩定服藥</text>
+  <text x="135" y="162" text-anchor="middle" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11.5">已服用 DPP-4i 數月至數年</text>
+  <text x="135" y="180" text-anchor="middle" fill="#C7C0B6" font-family="'Noto Sans TC', sans-serif" font-size="11">（Vildagliptin / Linagliptin</text>
+  <text x="135" y="196" text-anchor="middle" fill="#C7C0B6" font-family="'Noto Sans TC', sans-serif" font-size="11">等 5 種成分皆有報告）</text>
+  <text x="135" y="218" text-anchor="middle" fill="#FFD166" font-family="'Noto Sans TC', sans-serif" font-size="11" font-weight="700">陷阱：近期無新藥！</text>
+
+  <line x1="226" y1="175" x2="254" y2="175" stroke="#E06C75" stroke-width="2" marker-end="url(#arrowRed)"/>
+
+  <!-- Step A2 -->
+  <rect x="260" y="118" width="186" height="114" rx="8" fill="#321F25" stroke="#A34A53" stroke-width="1"/>
+  <text x="353" y="140" text-anchor="middle" fill="#FFD6DA" font-family="'Noto Sans TC', sans-serif" font-size="13" font-weight="700">2. 非典型水疱表現</text>
+  <text x="353" y="162" text-anchor="middle" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11.5">長輩反覆起緊繃水疱、</text>
+  <text x="353" y="180" text-anchor="middle" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11.5">皮膚破損或口腔黏膜糜爛</text>
+  <text x="353" y="201" text-anchor="middle" fill="#FFD166" font-family="'Noto Sans TC', sans-serif" font-size="11" font-weight="700">亞洲人約 1/3 呈非發炎性</text>
+  <text x="353" y="218" text-anchor="middle" fill="#C7C0B6" font-family="'Noto Sans TC', sans-serif" font-size="11">水疱周圍不太紅，易看走眼</text>
+
+  <line x1="446" y1="175" x2="474" y2="175" stroke="#E06C75" stroke-width="2" marker-end="url(#arrowRed)"/>
+
+  <!-- Step A3 -->
+  <rect x="480" y="118" width="186" height="114" rx="8" fill="#321F25" stroke="#A34A53" stroke-width="1"/>
+  <text x="573" y="140" text-anchor="middle" fill="#FFD6DA" font-family="'Noto Sans TC', sans-serif" font-size="13" font-weight="700">3. 皮膚切片 + DIF</text>
+  <text x="573" y="162" text-anchor="middle" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11.5">抽血抗 BP180 抗體</text>
+  <text x="573" y="180" text-anchor="middle" fill="#FFD166" font-family="'Noto Sans TC', sans-serif" font-size="11.5" font-weight="700">不一定驗得到！</text>
+  <text x="573" y="201" text-anchor="middle" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11.5">須取水疱旁皮膚切片</text>
+  <text x="573" y="218" text-anchor="middle" fill="#C7C0B6" font-family="'Noto Sans TC', sans-serif" font-size="11">直接免疫螢光找抗體沉積</text>
+
+  <line x1="666" y1="175" x2="694" y2="175" stroke="#E06C75" stroke-width="2" marker-end="url(#arrowRed)"/>
+
+  <!-- Step A4 -->
+  <rect x="700" y="118" width="178" height="114" rx="8" fill="#3D2229" stroke="#FF8C94" stroke-width="1.5"/>
+  <text x="789" y="140" text-anchor="middle" fill="#FFD6DA" font-family="'Noto Sans TC', sans-serif" font-size="13" font-weight="700">4. 停藥＋跨科合作</text>
+  <text x="789" y="162" text-anchor="middle" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11.5">立即停用 DPP-4i 並轉診皮膚科</text>
+  <text x="789" y="181" text-anchor="middle" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11.5">家醫/新陳代謝科調整降糖藥</text>
+  <text x="789" y="202" text-anchor="middle" fill="#7AE5D9" font-family="'Noto Sans TC', sans-serif" font-size="11" font-weight="700">停藥後 17.6% 可自發緩解</text>
+  <text x="789" y="219" text-anchor="middle" fill="#C7C0B6" font-family="'Noto Sans TC', sans-serif" font-size="11">平均疾病控制時間 2.87 個月</text>
+
+  <!-- Panel B: GLP-1 RA Telogen Effluvium -->
+  <rect x="26" y="270" width="868" height="176" rx="12" fill="#231E15" stroke="#E5A952" stroke-width="1.5"/>
+  <text x="44" y="296" fill="#FFD166" font-family="'Noto Sans TC', sans-serif" font-size="14.5" font-weight="700">B. GLP-1 RA 休止期落髮（Telogen Effluvium）生理時間差與衛教路徑</text>
+
+  <!-- Step B1 -->
+  <rect x="44" y="312" width="182" height="114" rx="8" fill="#332919" stroke="#B8873D" stroke-width="1"/>
+  <text x="135" y="334" text-anchor="middle" fill="#FFE4A3" font-family="'Noto Sans TC', sans-serif" font-size="13" font-weight="700">第 0–8 週｜快速減重期</text>
+  <text x="135" y="356" text-anchor="middle" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11.5">食慾明顯下降、體重驟降</text>
+  <text x="135" y="374" text-anchor="middle" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11.5">熱量、蛋白質、鐵、鋅驟減</text>
+  <text x="135" y="395" text-anchor="middle" fill="#7AE5D9" font-family="'Noto Sans TC', sans-serif" font-size="11" font-weight="700">此時頭髮外觀「看似正常」</text>
+  <text x="135" y="413" text-anchor="middle" fill="#C7C0B6" font-family="'Noto Sans TC', sans-serif" font-size="11">但毛囊已提早進入休止期</text>
+
+  <line x1="226" y1="369" x2="254" y2="369" stroke="#E5A952" stroke-width="2" marker-end="url(#arrow2)"/>
+
+  <!-- Step B2 -->
+  <rect x="260" y="312" width="186" height="114" rx="8" fill="#332919" stroke="#B8873D" stroke-width="1"/>
+  <text x="353" y="334" text-anchor="middle" fill="#FFE4A3" font-family="'Noto Sans TC', sans-serif" font-size="13" font-weight="700">第 6–12 週｜延遲掉髮期</text>
+  <text x="353" y="356" text-anchor="middle" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11.5">胃口已回升、體重漸穩，</text>
+  <text x="353" y="374" text-anchor="middle" fill="#FF8C94" font-family="'Noto Sans TC', sans-serif" font-size="11.5" font-weight="700">卻突然整頭大量掉髮！</text>
+  <text x="353" y="395" text-anchor="middle" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11">洗頭排水孔積一團頭髮</text>
+  <text x="353" y="413" text-anchor="middle" fill="#C7C0B6" font-family="'Noto Sans TC', sans-serif" font-size="11">為休止期落髮典型表現</text>
+
+  <line x1="446" y1="369" x2="474" y2="369" stroke="#E5A952" stroke-width="2" marker-end="url(#arrow2)"/>
+
+  <!-- Step B3 -->
+  <rect x="480" y="312" width="186" height="114" rx="8" fill="#332919" stroke="#B8873D" stroke-width="1"/>
+  <text x="573" y="334" text-anchor="middle" fill="#FFE4A3" font-family="'Noto Sans TC', sans-serif" font-size="13" font-weight="700">門診評估與鑑別</text>
+  <text x="573" y="356" text-anchor="middle" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11.5">檢視蛋白質攝取與減重速度</text>
+  <text x="573" y="374" text-anchor="middle" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11.5">必要時檢驗 Ferritin、Zn、</text>
+  <text x="573" y="392" text-anchor="middle" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11.5">TSH、CBC；排除雄性禿</text>
+  <text x="573" y="413" text-anchor="middle" fill="#C7C0B6" font-family="'Noto Sans TC', sans-serif" font-size="11">或疤痕性落髮（轉皮膚科）</text>
+
+  <line x1="666" y1="369" x2="694" y2="369" stroke="#E5A952" stroke-width="2" marker-end="url(#arrow2)"/>
+
+  <!-- Step B4 -->
+  <rect x="700" y="312" width="178" height="114" rx="8" fill="#1D332D" stroke="#4ECDC4" stroke-width="1.5"/>
+  <text x="789" y="334" text-anchor="middle" fill="#7AE5D9" font-family="'Noto Sans TC', sans-serif" font-size="13" font-weight="700">3–6 個月｜逐步恢復期</text>
+  <text x="789" y="356" text-anchor="middle" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11.5">體重與營養狀況穩定後，</text>
+  <text x="789" y="374" text-anchor="middle" fill="#7AE5D9" font-family="'Noto Sans TC', sans-serif" font-size="11.5" font-weight="700">落髮量於 3–6 個月遞減</text>
+  <text x="789" y="395" text-anchor="middle" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="11">多數屬非疤痕性、可逆</text>
+  <text x="789" y="413" text-anchor="middle" fill="#C7C0B6" font-family="'Noto Sans TC', sans-serif" font-size="11">通常無需盲目停藥</text>
+</svg>
+        </button>
+        <div class="figure-caption"><strong>圖 2：家醫科門診兩大「時間差」診斷陷阱與處置路徑。</strong>上方為 DPP-4i 相關類天疱瘡（長潛伏期＋非發炎性表現＋切片 DIF 確診）；下方為 GLP-1 RA 休止期落髮（6–12 週延遲爆發＋3–6 個月恢復期）。點擊圖片可放大檢視。</div>
+      </div>
+    </section>
+
+    <!-- 03 Numbers / Cutoffs -->
+    <section id="sec-03" class="section-frame">
+      <div class="section-header">
+        <span class="sec-num">03</span>
+        <h2 id="topic-03">🟡 Numbers / Cutoffs｜重要數字與判讀門檻</h2>
+      </div>
+
+      <div class="callout callout-yellow">
+        <div class="callout-title">數據判讀原則 <span class="src-tag tag-orig">原始資料</span><span class="src-tag tag-supp">期刊查核</span></div>
+        <p style="margin:0;">下表彙整所有關鍵臨床比例、風險比（HR）、時間窗與研究設計，可依分類按鈕或關鍵字即時篩選。</p>
+      </div>
+
+      <div class="table-controls">
+        <div class="filter-pills" id="table-filters">
+          <button class="filter-pill active" data-cat="all" type="button">全部</button>
+          <button class="filter-pill" data-cat="dpp4" type="button">DPP-4i 類天疱瘡</button>
+          <button class="filter-pill" data-cat="hair-nail" type="button">落髮與指甲</button>
+          <button class="filter-pill" data-cat="inflam" type="button">乾癬與 HS</button>
+        </div>
+        <input class="search-input" id="table-search" type="search" placeholder="搜尋關鍵字（如 PASI、HR、39%...）" aria-label="搜尋數據表格" />
+      </div>
+
+      <div class="table-wrap">
+        <table class="resp-table" id="numbers-table">
+          <thead>
+            <tr>
+              <th>臨床指標／主題</th>
+              <th>關鍵數值／門檻</th>
+              <th>來源與研究設計</th>
+              <th>適用條件與臨床判讀</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-cat="dpp4">
+              <td data-label="臨床指標／主題"><strong>DPP-4i-BP 佔比與性別</strong></td>
+              <td data-label="關鍵數值／門檻">占新發 BP <strong>34.1%</strong>（243/713）；男女比 <strong>1.9</strong>（對照 0.84）</td>
+              <td data-label="來源與研究設計">Sugiyama et al., <em>J Dermatol</em> 2022（日本全國 94 院登錄）</td>
+              <td data-label="適用條件與臨床判讀">男性明顯較多；常見成分為 vildagliptin（37.2%）、linagliptin（23.8%）。</td>
+            </tr>
+            <tr data-cat="dpp4">
+              <td data-label="臨床指標／主題"><strong>非發炎性類天疱瘡比例</strong></td>
+              <td data-label="關鍵數值／門檻"><strong>33.3%</strong>（DPP-4i 組）vs <strong>14.6%</strong>（非 DPP-4i 組）</td>
+              <td data-label="來源與研究設計">Sugiyama et al., <em>J Dermatol</em> 2022</td>
+              <td data-label="適用條件與臨床判讀">東亞／亞洲病人水疱周圍常不太紅，易看走眼；需靠水疱旁皮膚切片 DIF 確診。</td>
+            </tr>
+            <tr data-cat="dpp4">
+              <td data-label="臨床指標／主題"><strong>停用 DPP-4i 後預後</strong></td>
+              <td data-label="關鍵數值／門檻"><strong>17.6%</strong> 僅停藥自發緩解；平均控制時間 <strong>2.87 個月</strong></td>
+              <td data-label="來源與研究設計">Sugiyama et al., <em>J Dermatol</em> 2022；台灣 TFDA 2023/09</td>
+              <td data-label="適用條件與臨床判讀">台灣核准 5 種 DPP-4i 仿單皆列警示，國內通報含死亡案，懷疑即應停藥轉診。</td>
+            </tr>
+            <tr data-cat="hair-nail">
+              <td data-label="臨床指標／主題"><strong>休止期落髮時間軸</strong></td>
+              <td data-label="關鍵數值／門檻">延遲 <strong>6–12 週</strong>開始掉髮；穩定後 <strong>3–6 個月</strong>漸減</td>
+              <td data-label="來源與研究設計">AAD 衛教；<em>Am J Clin Dermatol</em> 2026</td>
+              <td data-label="適用條件與臨床判讀">毛囊進入休止期至實際掉落有數週時間差，體重與營養穩定後多可逆。</td>
+            </tr>
+            <tr data-cat="hair-nail">
+              <td data-label="臨床指標／主題"><strong>GLP-1 RA 非疤痕性落髮風險</strong></td>
+              <td data-label="關鍵數值／門檻">vs SGLT2i <strong>HR 1.53</strong>（1.18–1.97）<br>vs DPP-4i <strong>HR 1.72</strong>（1.28–2.31）</td>
+              <td data-label="來源與研究設計">Tang et al., <em>BMJ</em> 2026;394:e100077（Target trial emulation）</td>
+              <td data-label="適用條件與臨床判讀">第二型糖尿病成人，事件集中第一年；<strong>絕對風險低</strong>，且受減重速度與女性就醫偏差影響。</td>
+            </tr>
+            <tr data-cat="hair-nail">
+              <td data-label="臨床指標／主題"><strong>甲床分離（Onycholysis）</strong></td>
+              <td data-label="關鍵數值／門檻">自述 <strong>39%</strong>（n=575）vs <strong>9%</strong>（n=1,329）<br>指甲變色 <strong>46% vs 17%</strong></td>
+              <td data-label="來源與研究設計">EADV 2026 年會四國橫斷面調查</td>
+              <td data-label="適用條件與臨床判讀">問的是「有沒有發生過」而非用藥後新發，<strong>無法證明因果</strong>，勿單憑此數字急著停藥。</td>
+            </tr>
+            <tr data-cat="hair-nail">
+              <td data-label="臨床指標／主題"><strong>防掉髮安全減重速度</strong></td>
+              <td data-label="關鍵數值／門檻"><strong>目前無實證安全數字</strong></td>
+              <td data-label="來源與研究設計">Wendy Lau 醫師香港演講問答</td>
+              <td data-label="適用條件與臨床判讀">尚無一體適用之每月公斤數上限，重點為避免極端熱量與蛋白質／鐵／鋅缺乏。</td>
+            </tr>
+            <tr data-cat="inflam">
+              <td data-label="臨床指標／主題"><strong>乾癬完全清除（PASI 100）</strong></td>
+              <td data-label="關鍵數值／門檻">第 36 週約 <strong>41%</strong> vs <strong>29%</strong></td>
+              <td data-label="來源與研究設計">TOGETHER-PsO, <em>JAMA Dermatol</em> 2026（Phase 3b RCT, N=274）</td>
+              <td data-label="適用條件與臨床判讀">中重度斑塊型乾癬合併過重／肥胖成人：Ixekizumab + Tirzepatide vs 單用 Ixekizumab。</td>
+            </tr>
+            <tr data-cat="inflam">
+              <td data-label="臨床指標／主題"><strong>乾癬 PASI 100＋減重 ≥10%</strong></td>
+              <td data-label="關鍵數值／門檻">第 36 週約 <strong>27%</strong> vs <strong>6%</strong></td>
+              <td data-label="來源與研究設計">TOGETHER-PsO, <em>JAMA Dermatol</em> 2026</td>
+              <td data-label="適用條件與臨床判讀">合併組 DLQI 0/1 比例更高，且未見新的安全性警訊。</td>
+            </tr>
+            <tr data-cat="inflam">
+              <td data-label="臨床指標／主題"><strong>化膿性汗腺炎（HS）改善率</strong></td>
+              <td data-label="關鍵數值／門檻">6 個月 HS-PGA 改善 <strong>54%</strong>；末次追蹤 <strong>62%</strong></td>
+              <td data-label="來源與研究設計">HS-France, <em>JAMA Dermatol</em> 2025（回溯世代, N=66）</td>
+              <td data-label="適用條件與臨床判讀">73% 用 semaglutide，疼痛、流膿與 DLQI 改善；觀察研究尚無法完全區分減重與直接抗發炎效應。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 04 Background -->
+    <section id="sec-04" class="section-frame">
+      <div class="section-header">
+        <span class="sec-num">04</span>
+        <h2 id="topic-04">🟢 Background｜背景知識與完整主題解析</h2>
+      </div>
+
+      <div class="callout callout-green">
+        <div class="callout-title">藥理基礎：先分清口服 DPP-4i 與注射型 GLP-1 / GIP 受體促效劑 <span class="src-tag tag-orig">原始資料</span></div>
+        <p style="margin:0;">進食後腸道會分泌腸泌素荷爾蒙（<strong>GLP-1</strong>、<strong>GIP</strong>），於血糖上升時刺激胰臟增加胰島素分泌。<strong>DPP-4 抑制劑</strong>是透過抑制分解酵素 DPP-4，讓自體分泌的腸泌素作用更久；而<strong>瘦瘦針</strong>則是直接作用於受體（如 <strong>semaglutide</strong> 作用於 GLP-1 受體、<strong>tirzepatide</strong> 同時作用於 GIP 與 GLP-1 受體），顯著增加飽足感並用於控糖與肥胖治療。</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-card">
+          <h3>一、DPP-4i 相關類天疱瘡：長潛伏期與切片必要性</h3>
+          <p>多數人評估藥物疹時只追問近期新藥，但 DPP-4i 誘發之類天疱瘡常在<strong>服藥數月甚至數年後</strong>才出現。亞洲病人約 1/3 水疱周圍不太紅（非發炎性），且血清抽血不一定驗得到典型抗體。因此，取水疱旁皮膚切片檢視抗體沉積（DIF）常是解謎關鍵。出現反覆水疱、皮膚破損或口腔潰爛時，須帶齊所有固定用藥就醫，並由皮膚科與糖尿病醫師協作換藥。</p>
+        </div>
+        <div class="sub-card">
+          <h3>二、注射部位反應、微球結節與過敏警訊</h3>
+          <p>注射型腸泌素最常見的皮膚問題發生於打針處：輕微紅、癢、痛或瘀青通常不嚴重，建議先拍照並於下次照仿單輪替注射位置。若同處<strong>長期疼痛且摸到硬塊</strong>則須回診——例如長效型 <strong>exenatide</strong> 將藥物包覆在緩釋微球中，少數人的皮下脂肪會對微球產生發炎反應（嗜酸性脂膜炎），導致針劑打完很久仍留有疼痛結節。若出現全身蕁麻疹或唇舌咽喉腫脹、呼吸困難，須立刻緊急就醫。</p>
+        </div>
+        <div class="sub-card">
+          <h3>三、休止期落髮：為何體重穩定了才開始掉？</h3>
+          <p>前兩個月食慾極差、體重驟降時，頭髮看似正常，但大幅減少的熱量、蛋白質與鐵、鋅等微量營養素，已讓一批毛囊提早進入休止期。由於毛囊進入休止期到實際脫落間隔數週，往往在<strong>用藥 6–12 週後</strong>（此時食慾與體重常已趨穩）才出現全頭大量落髮。BMJ 2026 亦觀察到使用 GLP-1 RA 之第二型糖尿病人落髮診斷率高於 SGLT2i 與 DPP-4i；所幸典型休止期落髮在體重與營養穩定後，常於 <strong>3–6 個月內</strong>逐步改善。</p>
+        </div>
+        <div class="sub-card">
+          <h3>四、甲床分離：判讀 EADV 2026 的 39% vs 9%</h3>
+          <p>指甲從前端慢慢翹起、底下進空氣看起來白白的，稱為<strong>甲床分離（Onycholysis）</strong>。2026 年 EADV 跨國調查顯示，575 位 GLP-1 使用者有 39% 自述曾出現甲床分離，高於 1,329 位對照組的 9%。但該調查問的是「有沒有發生過」，與追蹤剛打針者「用藥後才新發生」不同。臨床應先確認原有甲病、起始指位與用藥前照片，不應單憑此數字急停有效藥物。</p>
+        </div>
+        <div class="sub-card">
+          <h3>五、Ozempic Face、Mouth 與 Teeth 的本質</h3>
+          <p><strong>Ozempic face</strong> 反映的是顯著減重後臉部皮下脂肪流失，造成太陽穴凹陷、淚溝變深與法令紋明顯，任何快速減重方式皆可能發生。<strong>Ozempic mouth／teeth</strong> 則多源自飲水減少造成的<strong>口乾</strong>，或反覆<strong>嘔吐／胃酸逆流</strong>侵蝕牙齒引發冷熱敏感。看診時直接向醫師或牙醫師描述具體症狀，遠比使用媒體名詞更有幫助。</p>
+        </div>
+        <div class="sub-card">
+          <h3>六、乾癬（TOGETHER-PsO）與化膿性汗腺炎（HS）</h3>
+          <p>肥胖與慢性發炎皮膚病息息相關。<strong>TOGETHER-PsO</strong>（274 人 RCT）顯示，過重／肥胖乾癬成人在生物製劑 ixekizumab 基礎上加上 tirzepatide，第 36 週 PASI 100 由 29% 升至 <strong>41%</strong>，同時達 PASI 100 與減重 ≥10% 更由 6% 躍升至 <strong>27%</strong>。另一項 66 人 <strong>HS</strong> 回溯研究顯示用藥 6 個月約半數（54%）嚴重度改善且疼痛流膿減少，惟減重降摩擦、代謝抗發炎與藥物直接作用之個別貢獻仍待釐清。</p>
+        </div>
+      </div>
+
+      <div class="figure-box">
+        <button type="button" class="svg-click-wrap" data-lightbox="true" aria-haspopup="dialog" title="點擊放大檢視">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="100%" height="auto" role="img" aria-label="腸泌素於發炎性皮膚病實證數據圖">
+  <defs>
+    <linearGradient id="bgGrad3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141920"/>
+      <stop offset="100%" stop-color="#1E2530"/>
+    </linearGradient>
+    <linearGradient id="barTeal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2CA58D"/>
+      <stop offset="100%" stop-color="#5CE1C6"/>
+    </linearGradient>
+    <linearGradient id="barGray" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5B6777"/>
+      <stop offset="100%" stop-color="#7B8899"/>
+    </linearGradient>
+    <linearGradient id="barBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3A7BD5"/>
+      <stop offset="100%" stop-color="#6FA3EF"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="920" height="420" rx="16" fill="url(#bgGrad3)" stroke="#485260" stroke-width="1.5"/>
+  <text x="460" y="36" text-anchor="middle" fill="#BDD7EE" font-family="'Noto Sans TC', 'Microsoft JhengHei', sans-serif" font-size="19.5" font-weight="700">發炎性皮膚病合併肥胖之腸泌素實證成效總覽</text>
+  <text x="460" y="57" text-anchor="middle" fill="#A9B4C2" font-family="'Noto Sans TC', sans-serif" font-size="12.5">左：TOGETHER-PsO 第 3b 期 RCT（JAMA Dermatol 2026, N=274）｜右：HS-France 回溯世代（JAMA Dermatol 2025, N=66）</text>
+
+  <!-- Left Chart: TOGETHER-PsO -->
+  <rect x="26" y="76" width="466" height="318" rx="12" fill="#17212B" stroke="#4D6A88" stroke-width="1.5"/>
+  <text x="46" y="104" fill="#8CC5FF" font-family="'Noto Sans TC', sans-serif" font-size="14.5" font-weight="700">TOGETHER-PsO 試驗｜第 36 週主要終點</text>
+  <text x="46" y="123" fill="#B5C4D4" font-family="'Noto Sans TC', sans-serif" font-size="11.5">中重度斑塊型乾癬合併過重/肥胖（N = 274）</text>
+
+  <!-- Legend -->
+  <rect x="46" y="138" width="14" height="10" rx="2" fill="url(#barTeal)"/>
+  <text x="66" y="147" fill="#E8F1FA" font-family="'Noto Sans TC', sans-serif" font-size="11.5">Ixekizumab + Tirzepatide</text>
+  <rect x="235" y="138" width="14" height="10" rx="2" fill="url(#barGray)"/>
+  <text x="255" y="147" fill="#C7C0B6" font-family="'Noto Sans TC', sans-serif" font-size="11.5">單用 Ixekizumab</text>
+
+  <!-- Group 1: PASI 100 -->
+  <text x="46" y="182" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="12.5" font-weight="700">乾癬完全清除（PASI 100）</text>
+  <rect x="46" y="192" width="320" height="24" rx="5" fill="#232D38"/>
+  <rect x="46" y="192" width="164" height="24" rx="5" fill="url(#barTeal)"/>
+  <text x="218" y="209" fill="#7AE5D9" font-family="'Noto Sans TC', sans-serif" font-size="13" font-weight="700">約 41%（每 100 人 41 人）</text>
+
+  <rect x="46" y="222" width="320" height="24" rx="5" fill="#232D38"/>
+  <rect x="46" y="222" width="116" height="24" rx="5" fill="url(#barGray)"/>
+  <text x="170" y="239" fill="#C7C0B6" font-family="'Noto Sans TC', sans-serif" font-size="13" font-weight="700">約 29%（每 100 人 29 人）</text>
+
+  <!-- Group 2: PASI 100 + Weight loss >=10% -->
+  <text x="46" y="278" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="12.5" font-weight="700">複合終點：PASI 100 且 體重減輕 ≥ 10%</text>
+  <rect x="46" y="288" width="320" height="24" rx="5" fill="#232D38"/>
+  <rect x="46" y="288" width="108" height="24" rx="5" fill="url(#barTeal)"/>
+  <text x="162" y="305" fill="#7AE5D9" font-family="'Noto Sans TC', sans-serif" font-size="13" font-weight="700">約 27%（每 100 人 27 人）</text>
+
+  <rect x="46" y="318" width="320" height="24" rx="5" fill="#232D38"/>
+  <rect x="46" y="318" width="24" height="24" rx="5" fill="url(#barGray)"/>
+  <text x="78" y="335" fill="#C7C0B6" font-family="'Noto Sans TC', sans-serif" font-size="13" font-weight="700">約 6%（每 100 人 6 人）</text>
+
+  <text x="46" y="376" fill="#9BB3CC" font-family="'Noto Sans TC', sans-serif" font-size="11">※ 同時治療乾癬與肥胖，DLQI 0/1 比例更高且未見新安全警訊</text>
+
+  <!-- Right Chart: HS-France -->
+  <rect x="510" y="76" width="384" height="318" rx="12" fill="#172324" stroke="#3F8E88" stroke-width="1.5"/>
+  <text x="530" y="104" fill="#7AE5D9" font-family="'Noto Sans TC', sans-serif" font-size="14.5" font-weight="700">化膿性汗腺炎 (HS)｜GLP-1 RA 觀察研究</text>
+  <text x="530" y="123" fill="#B5D4D0" font-family="'Noto Sans TC', sans-serif" font-size="11.5">法國多中心回溯世代（N = 66，73% 用 Semaglutide）</text>
+
+  <!-- Bar 1 -->
+  <text x="530" y="168" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="12.5" font-weight="700">用藥 6 個月｜HS-PGA 嚴重度改善（≥1 分）</text>
+  <rect x="530" y="178" width="340" height="26" rx="5" fill="#212F30"/>
+  <rect x="530" y="178" width="184" height="26" rx="5" fill="url(#barBlue)"/>
+  <text x="722" y="196" fill="#9BC8FF" font-family="'Noto Sans TC', sans-serif" font-size="13.5" font-weight="700">54%（約半數）</text>
+
+  <!-- Bar 2 -->
+  <text x="530" y="236" fill="#F3ECE3" font-family="'Noto Sans TC', sans-serif" font-size="12.5" font-weight="700">末次追蹤（中位數 18.5 月）｜HS-PGA 改善</text>
+  <rect x="530" y="246" width="340" height="26" rx="5" fill="#212F30"/>
+  <rect x="530" y="246" width="211" height="26" rx="5" fill="url(#barTeal)"/>
+  <text x="749" y="264" fill="#7AE5D9" font-family="'Noto Sans TC', sans-serif" font-size="13.5" font-weight="700">62%</text>
+
+  <!-- Caveat Box -->
+  <rect x="530" y="294" width="344" height="82" rx="8" fill="#1F242A" stroke="#50565E" stroke-width="1"/>
+  <text x="544" y="316" fill="#FFD166" font-family="'Noto Sans TC', sans-serif" font-size="12" font-weight="700">⚠ 實證判讀限制（非隨機對照試驗）</text>
+  <text x="544" y="336" fill="#E0D8CE" font-family="'Noto Sans TC', sans-serif" font-size="11.5">• 疼痛 (NRS)、流膿與生活品質 (DLQI) 均顯著改善</text>
+  <text x="544" y="354" fill="#E0D8CE" font-family="'Noto Sans TC', sans-serif" font-size="11.5">• 尚難完全區分「減重減少皺褶摩擦」vs「代謝抗發炎」</text>
+  <text x="544" y="370" fill="#C7C0B6" font-family="'Noto Sans TC', sans-serif" font-size="11">  vs「藥物直接免疫調節」之各自貢獻，仍待 RCT 驗證</text>
+</svg>
+        </button>
+        <div class="figure-caption"><strong>圖 3：TOGETHER-PsO（乾癬第 3b 期 RCT）與 HS-France（化膿性汗腺炎回溯世代）實證成效視覺化。</strong>呈現合併減重治療對發炎性皮膚病完全清除與嚴重度改善之具體幅度。點擊圖片可放大檢視。</div>
+      </div>
+    </section>
+
+    <!-- 05 Evidence / Guideline -->
+    <section id="sec-05" class="section-frame">
+      <div class="section-header">
+        <span class="sec-num">05</span>
+        <h2 id="topic-05">🔵 Evidence / Guideline｜實證與臨床指引</h2>
+      </div>
+
+      <div class="callout callout-blue">
+        <div class="callout-title">台灣臨床環境與健保實務適用性 <span class="src-tag tag-supp">TFDA 查核</span><span class="src-tag tag-ai">AI 補充分析</span></div>
+        <ul style="margin: 6px 0 0; padding-left: 18px;">
+          <li><strong>台灣食藥署（TFDA）DPP-4i 安全規範</strong>：112 年 9 月公告針對國內 5 種成分、30 張許可證全面警示「大皰性類天疱瘡」（含死亡通報），明確要求懷疑時停藥並轉診皮膚專科。基層開立複方降糖藥時尤須留心成分標示。</li>
+          <li><strong>台灣健保給付與自費整合</strong>：目前 GLP-1 RA 健保給付限符合條件之第二型糖尿病病人；單純肥胖、或無糖尿病之乾癬／HS 病人多須自費使用。家醫科應先篩檢病人是否合併糖尿病、心血管疾病或代謝症候群，於門診進行完整自費成本、副作用預防與長期減重維持之共享決策（SDM）。</li>
+        </ul>
+      </div>
+
+      <div class="table-wrap">
+        <table class="resp-table">
+          <thead>
+            <tr>
+              <th>文獻／指引</th>
+              <th>設計與族群</th>
+              <th>主要結論</th>
+              <th>研究限制與判讀</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="文獻／指引"><strong>TFDA 風險溝通表 (2023)</strong></td>
+              <td data-label="設計與族群">台灣全國藥品不良反應監測</td>
+              <td data-label="主要結論">5 種 DPP-4i 皆具 BP 風險（含死亡案），懷疑即停藥轉皮膚科。</td>
+              <td data-label="研究限制與判讀">具台灣臨床法規與醫療常規約束力。</td>
+            </tr>
+            <tr>
+              <td data-label="文獻／指引"><strong>Sugiyama et al. (2022)</strong></td>
+              <td data-label="設計與族群">日本 94 院回溯登錄（N=713）</td>
+              <td data-label="主要結論">DPP-4i-BP 占 34.1%、33.3% 非發炎性、停藥 17.6% 自發緩解。</td>
+              <td data-label="研究限制與判讀">回溯登錄研究，對亞洲／台灣族群具高度外推參考價值。</td>
+            </tr>
+            <tr>
+              <td data-label="文獻／指引"><strong>Tang et al. (BMJ 2026)</strong></td>
+              <td data-label="設計與族群">Penn Medicine EHR 目標試驗模擬（T2DM 成人）</td>
+              <td data-label="主要結論">GLP-1 RA 非疤痕性落髮風險高於 SGLT2i（HR 1.53）與 DPP-4i（HR 1.72）。</td>
+              <td data-label="研究限制與判讀">絕對風險低；未能控制用藥後減重速度，且女性比例高具偵測偏差。</td>
+            </tr>
+            <tr>
+              <td data-label="文獻／指引"><strong>EADV 2026 調查</strong></td>
+              <td data-label="設計與族群">四國橫斷面問卷（575 vs 1,329）</td>
+              <td data-label="主要結論">甲床分離自述 39% vs 9%，指甲變色 46% vs 17%。</td>
+              <td data-label="研究限制與判讀">橫斷面「曾發生過」調查，非前瞻發生率，不能直接建立因果。</td>
+            </tr>
+            <tr>
+              <td data-label="文獻／指引"><strong>TOGETHER-PsO (2026)</strong></td>
+              <td data-label="設計與族群">Phase 3b RCT（N=274 乾癬合併過重／肥胖）</td>
+              <td data-label="主要結論">Ixekizumab + Tirzepatide 36 週 PASI 100（41% vs 29%）及複合減重終點（27% vs 6%）顯著勝出。</td>
+              <td data-label="研究限制與判讀">開放標籤但由盲性評估者判讀 PASI；藥廠贊助，待 52 週長期追蹤。</td>
+            </tr>
+            <tr>
+              <td data-label="文獻／指引"><strong>HS-France (2025)</strong></td>
+              <td data-label="設計與族群">法國 15 中心回溯世代（N=66 HS）</td>
+              <td data-label="主要結論">6 個月 54% HS-PGA 改善（末次追蹤 62%），疼痛流膿與 DLQI 改善。</td>
+              <td data-label="研究限制與判讀">無對照組、樣本數小，尚缺 RCT 證實直接藥物效應。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 06 My Notes / Reflection -->
+    <section id="sec-06" class="section-frame">
+      <div class="section-header">
+        <span class="sec-num">06</span>
+        <h2 id="topic-06">🟣 My Notes / 思考｜延伸思考與臨床筆記</h2>
+      </div>
+
+      <div class="callout callout-purple">
+        <div class="callout-title">【AI 補充分析】對家醫科門診實務的啟發（與醫師個人心得明確區隔） <span class="src-tag tag-ai">AI 補充分析</span></div>
+        <ul style="margin: 6px 0 0; padding-left: 18px;">
+          <li><strong>處方第一針的「預防性衛教」價值極高</strong>：在開立 GLP-1 RA／Tirzepatide 時，若先預告「6–12 週可能出現延遲性休止期落髮、每天要刻意補足蛋白質與水分、口乾或反覆嘔吐要回診調整」，能大幅減少病人日後焦慮停藥。</li>
+          <li><strong>翻轉「跨科雞婆」為實證共管</strong>：針對 BMI 過高的中重度乾癬與化膿性汗腺炎病人，家醫科在慢病追蹤時主動與皮膚科對接減重策略，已從「經驗推測」邁向 Phase 3b RCT（TOGETHER-PsO）支持的實證整合醫療。</li>
+          <li><strong>後續待追蹤問題</strong>：EADV 2026 甲床分離調查正式全文是否提供前瞻數據？以及 HS 使用 GLP-1 RA／Tirzepatide 的大型 RCT 結果。</li>
+        </ul>
+      </div>
+
+      <div class="sub-card">
+        <h3>✍️ 醫師個人臨床心得預留區</h3>
+        <p style="color: var(--text-secondary); margin: 0;">（可於 Notion Medical Wiki 頁面中持續補充：本診所／門診實際遇過之 DPP-4i 類天疱瘡個案、瘦瘦針落髮營養衛教成效、或乾癬合併肥胖病人共管回饋。）</p>
+      </div>
+    </section>
+
+    <!-- 07 Pitfalls -->
+    <section id="sec-07" class="section-frame">
+      <div class="section-header">
+        <span class="sec-num">07</span>
+        <h2 id="topic-07">⚠️ Pitfalls｜常見錯誤與安全警訊</h2>
+      </div>
+      <div class="grid-2">
+        <div class="sub-card">
+          <h3>1. 診斷時間窗陷阱</h3>
+          <p>因病人「近期沒換新藥」就排除 DPP-4i 類天疱瘡，或因「抽血抗體陰性」就放棄皮膚切片（DIF），是基層最危險的漏診原因。</p>
+        </div>
+        <div class="sub-card">
+          <h3>2. 橫斷面統計誤讀</h3>
+          <p>將 EADV 2026 甲床分離自述比例（39% vs 9%）直接解讀為「打針導致 4 倍新發甲病」，進而貿然停掉控糖或減重有效藥物。</p>
+        </div>
+        <div class="sub-card">
+          <h3>3. 落髮歸因與衛教誤區</h3>
+          <p>把 BMJ 2026 的落髮訊號直接當成「不可逆毛囊毒性」，忽略快速減重、蛋白質／鐵／鋅缺口與女性就醫率偏差的影響。</p>
+        </div>
+        <div class="sub-card">
+          <h3>4. 媒體名詞掩蓋可治症狀</h3>
+          <p>將口腔不適籠統貼上「Ozempic teeth」標籤，而未追問飲水不足（口乾）或反覆嘔吐／胃酸逆流（牙齒酸蝕），錯失對症介入時機。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 Memory Hook -->
+    <section id="sec-08" class="section-frame">
+      <div class="section-header">
+        <span class="sec-num">08</span>
+        <h2 id="topic-08">💡 Memory Hook｜記憶錨點與一句話帶走</h2>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-card">
+          <h3>🧠 四句臨床口訣</h3>
+          <ul>
+            <li><strong>口泡長潛</strong>：口服 DPP-4i → 水疱類天疱瘡 → 長潛伏期、不紅、切片 DIF 確診、停藥換藥。</li>
+            <li><strong>針髮遲來</strong>：注射瘦瘦針 → 休止期落髮 → 遲來 6–12 週、營養穩定後 3–6 個月恢復。</li>
+            <li><strong>甲白停看</strong>：指甲前端變白（39% vs 9%）→ 橫斷面非因果，先對照舊照不急停藥。</li>
+            <li><strong>癬汗雙贏</strong>：乾癬（41% vs 29%）與化膿性汗腺炎（54% 改善）→ 皮膚＋減重雙贏。</li>
+          </ul>
+        </div>
+        <div class="sub-card">
+          <h3>📌 門診一秒對照</h3>
+          <ul>
+            <li><strong>高齡起水疱</strong> → 翻藥袋找 <code>-gliptin</code></li>
+            <li><strong>減重後掉髮</strong> → 算 6–12 週＋查蛋白／鐵／鋅</li>
+            <li><strong>打針久痛硬結</strong> → 警覺嗜酸性脂膜炎</li>
+            <li><strong>肥胖乾癬／HS</strong> → 啟動代謝減重共管</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="hook-banner">
+        <p class="hook-quote">💡 一句話帶走：看高齡水疱先翻糖尿病藥袋找 DPP-4i，看瘦瘦針落髮先算 6–12 週時間差與蛋白營養，看肥胖乾癬與化膿性汗腺炎別忘記減重本身就是抗發炎處方。</p>
+      </div>
+    </section>
+
+    <!-- 09 References -->
+    <section id="sec-09" class="section-frame">
+      <div class="section-header">
+        <span class="sec-num">09</span>
+        <h2 id="topic-09">📚 參考資料（原始 14 篇文獻與查核來源）</h2>
+      </div>
+      <ol class="ref-list">
+        <li>Endotext. 腸泌素的作用與第二型糖尿病用藥專章. <a href="https://www.ncbi.nlm.nih.gov/sites/books/NBK279141/" target="_blank" rel="noopener">NCBI Bookshelf NBK279141</a></li>
+        <li>台灣食品藥物管理署（TFDA）. DPP-4 抑制劑類藥品安全資訊風險溝通表（112/09）. <a href="https://www.tdrf.org.tw/2023/09/06/safety02-84/" target="_blank" rel="noopener">藥害救濟基金會公告頁</a></li>
+        <li>Sugiyama S, et al. Clinical features of dipeptidyl peptidase-4 inhibitor-associated bullous pemphigoid in Japan. <em>J Dermatol</em>. 2022;49(7):697-702. <a href="https://pubmed.ncbi.nlm.nih.gov/35478414/" target="_blank" rel="noopener">PubMed 35478414</a></li>
+        <li>Taj et al. GLP-1 receptor agonists: injection-site reactions and cutaneous adverse events. <em>Diabetes Obes Metab</em>. 2026. <a href="https://pubmed.ncbi.nlm.nih.gov/41395692/" target="_blank" rel="noopener">PubMed 41395692</a></li>
+        <li>MedlinePlus. Tirzepatide Injection Patient Drug Information. <a href="https://medlineplus.gov/druginfo/meds/a622044.html" target="_blank" rel="noopener">MedlinePlus a622044</a></li>
+        <li>Ko et al. Eosinophilic panniculitis after extended-release exenatide injection. <em>Ann Dermatol</em>. 2020. <a href="https://pubmed.ncbi.nlm.nih.gov/33911742/" target="_blank" rel="noopener">PubMed 33911742</a></li>
+        <li>American Academy of Dermatology (AAD). Hair loss or hair shedding patient education. <a href="https://www.aad.org/public/diseases/hair-loss/insider/shedding" target="_blank" rel="noopener">AAD Shedding Guide</a></li>
+        <li>GLP-1 receptor agonists and hair changes: rapid weight loss, nutrition, telogen effluvium, and androgenetic alopecia. <em>Am J Clin Dermatol</em>. 2026. <a href="https://doi.org/10.1007/s40257-026-01021-6" target="_blank" rel="noopener">DOI 10.1007/s40257-026-01021-6</a></li>
+        <li>Tang H, et al. Risk of hair loss associated with GLP-1 receptor agonists in adults with type 2 diabetes: target trial emulation. <em>BMJ</em>. 2026;394:e100077. <a href="https://www.bmj.com/content/394/bmj-2026-100077" target="_blank" rel="noopener">BMJ 2026</a></li>
+        <li>European Academy of Dermatology and Venereology (EADV). Nail detachment over four times more common among GLP-1 users (EADV Congress 2026). <a href="https://eadv.org/2026/10/01/nail-detachment-over-four-times-more-common-among-glp-1-users-first-controlled-study-finds/" target="_blank" rel="noopener">EADV Press Release</a></li>
+        <li>GLP-1 receptor agonist-associated facial aesthetic changes. <em>Aesthetic Surgery Journal</em>. 2026. <a href="https://pubmed.ncbi.nlm.nih.gov/42872378/" target="_blank" rel="noopener">PubMed 42872378</a></li>
+        <li>Bijoch et al. GLP-1 receptor agonists and oral health. <em>J Clin Med</em>. 2026. <a href="https://pubmed.ncbi.nlm.nih.gov/42513271/" target="_blank" rel="noopener">PubMed 42513271</a></li>
+        <li>Lebwohl M, et al. TOGETHER-PsO: Ixekizumab with or without tirzepatide in adults with psoriasis and overweight or obesity. <em>JAMA Dermatol</em>. 2026. <a href="https://pubmed.ncbi.nlm.nih.gov/42139049/" target="_blank" rel="noopener">PubMed 42139049</a></li>
+        <li>Gouvrion L, et al. Glucagon-Like Peptide-1 Receptor Agonists in Hidradenitis Suppurativa. <em>JAMA Dermatol</em>. 2025;161(10):1084-1086. <a href="https://pubmed.ncbi.nlm.nih.gov/40802272/" target="_blank" rel="noopener">PubMed 40802272</a></li>
+      </ol>
+    </section>
+
+    <footer>
+      知識星球醫學筆記｜單檔離線版（支援深淺模式切換、字體縮放、表格篩選與 SVG 放大檢視）
+    </footer>
+    <section class="section-frame kp-related" id="related-articles" aria-label="相關文章">
+      <h2>相關文章</h2>
+      <ul><li><a href="sglt2i-perioperative-spaqi-2026.html">SGLT2 抑制劑圍術期停藥與代謝管理</a>。延伸閱讀各類降血糖藥物的用藥安全與風險管理。</li></ul>
+    </section>
+  </main>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="圖表放大檢視">
+    <div class="lightbox-content" id="lightbox-body"></div>
+    <button class="lightbox-close" id="lightbox-close" type="button">✕ 關閉放大檢視</button>
+  </div>
+
+  <script>
+    (function () {
+      // Safe localStorage wrapper for sandboxed iframes / Canvas / Drive previews
+      function safeGet(key, fallback) {
+        try {
+          var v = window.localStorage.getItem(key);
+          return v !== null ? v : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+      function safeSet(key, val) {
+        try {
+          window.localStorage.setItem(key, val);
+        } catch (e) {}
+      }
+
+      // Theme toggle (Default: dark)
+      var htmlEl = document.documentElement;
+      var themeBtn = document.getElementById("theme-toggle");
+      function applyTheme(theme) {
+        htmlEl.setAttribute("data-theme", theme);
+        themeBtn.textContent = theme === "dark" ? "☀️ 護眼淺黃" : "🌙 深色模式";
+        safeSet("kp_med_theme", theme);
+      }
+      applyTheme(safeGet("kp_med_theme", "dark"));
+      themeBtn.addEventListener("click", function () {
+        var next = htmlEl.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        applyTheme(next);
+      });
+
+      // Font size controls
+      var fontSize = parseFloat(safeGet("kp_med_fontsize", "16.5"));
+      if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16.5;
+      function applyFont(sz) {
+        fontSize = Math.min(21, Math.max(13.5, sz));
+        htmlEl.style.setProperty("--base-font", fontSize + "px");
+        safeSet("kp_med_fontsize", String(fontSize));
+      }
+      applyFont(fontSize);
+      document.getElementById("font-inc").addEventListener("click", function () { applyFont(fontSize + 1); });
+      document.getElementById("font-dec").addEventListener("click", function () { applyFont(fontSize - 1); });
+
+      // Reading progress bar
+      var bar = document.getElementById("progress-bar");
+      window.addEventListener("scroll", function () {
+        var scrollTop = window.scrollY || document.documentElement.scrollTop;
+        var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        var pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        bar.style.width = pct + "%";
+      }, { passive: true });
+
+      // Interactive table filter & search
+      var activeCat = "all";
+      var searchEl = document.getElementById("table-search");
+      var rows = Array.prototype.slice.call(document.querySelectorAll("#numbers-table tbody tr"));
+      function filterTable() {
+        var q = (searchEl.value || "").trim().toLowerCase();
+        rows.forEach(function (tr) {
+          var catOk = activeCat === "all" || tr.getAttribute("data-cat") === activeCat;
+          var textOk = !q || tr.textContent.toLowerCase().indexOf(q) !== -1;
+          tr.style.display = (catOk && textOk) ? "" : "none";
+        });
+      }
+      document.querySelectorAll("#table-filters .filter-pill").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("#table-filters .filter-pill").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          activeCat = btn.getAttribute("data-cat");
+          filterTable();
+        });
+      });
+      searchEl.addEventListener("input", filterTable);
+
+      // SVG Lightbox
+      var lb = document.getElementById("lightbox");
+      var lbBody = document.getElementById("lightbox-body");
+      var lbClose = document.getElementById("lightbox-close");
+      var activeFigure;
+      document.querySelectorAll('[data-lightbox="true"]').forEach(function (wrap) {
+        wrap.addEventListener("click", function () {
+          activeFigure = wrap;
+          lbBody.innerHTML = wrap.innerHTML;
+          lb.classList.add("open");
+          lbClose.focus();
+        });
+      });
+      function closeLb() {
+        lb.classList.remove("open");
+        lbBody.innerHTML = "";
+        if (activeFigure) activeFigure.focus();
+      }
+      lbClose.addEventListener("click", closeLb);
+      lb.addEventListener("click", function (e) {
+        if (e.target === lb) closeLb();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && lb.classList.contains("open")) closeLb();
+      });
+    })();
+  </script>
+</body>
+</html>
