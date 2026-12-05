@@ -917,7 +917,7 @@
 
         if (normalizedRemote.length === 0) throw new Error('清單格式不符');
 
-        // RS篩選：獨立檔案 observation.json（不在 watchlists.json 裡，避免 TV 同步洗掉），置頂顯示
+        // RS篩選：獨立檔案 observation.json（不在 watchlists.json 裡，避免 TV 同步洗掉）
         let observationLists = [];
         try {
           const obsRes = await fetch(`${OBSERVATION_URL}?t=${Date.now()}`, { cache: 'no-store' });
@@ -939,7 +939,7 @@
         } catch (e) { /* 沒有 observation.json 就不顯示RS篩選 */ }
 
         // RS>80 台美股清單：獨立檔案 rs80.json（不在 watchlists.json 裡，避免 TV 同步洗掉），
-        // 排在 RS篩選之後、TV 清單之前；資料由 martin RS 排行站的 RS>=80 + 型態篩選產生。
+        // 資料由 martin RS 排行站的 RS>=80 + 型態篩選產生。
         let rs80Lists = [];
         try {
           const rsRes = await fetch(`${RS80_URL}?t=${Date.now()}`, { cache: 'no-store' });
@@ -964,7 +964,12 @@
         const keptCustom = state.lists.filter(l => l.isCustom);
 
         const prevActive = getActiveList();
-        state.lists = [...observationLists, ...rs80Lists, ...normalizedRemote, ...keptCustom];
+        const mergedLists = [...observationLists, ...rs80Lists, ...normalizedRemote, ...keptCustom];
+        // 預設清單：最新「強勢標的」排第一（開啟頁面預設顯示）、「最近強勢標的」排第二（Chen 2026-12-05）
+        const strongList = mergedLists.find(l => l.name.startsWith('強勢標的'));
+        const recentStrongList = mergedLists.find(l => l.name.startsWith('最近強勢標的'));
+        const pinnedLists = [strongList, recentStrongList].filter(Boolean);
+        state.lists = [...pinnedLists, ...mergedLists.filter(l => !pinnedLists.includes(l))];
         state.remoteSyncedAt = data.updatedAt || new Date().toLocaleTimeString('zh-TW', { hour12: false });
 
         // Keep current selection if still exists by id or name
@@ -1102,12 +1107,13 @@
       };
     }
 
-    // 下拉選單的清單顏色：綠色清單→綠、紅色清單→紅、藍色清單→藍、RS篩選→黃，其他清單一律白色。
+    // 下拉選單的清單顏色：綠色清單→綠、紅色清單→紅、藍色清單→藍、強勢標的/最近強勢標的→紫、RS篩選→黃，其他清單一律白色。
     function getListColorHex(list) {
       const name = (list && list.name) || '';
       if (name.includes('綠')) return '#6ee7b7';
       if (name.includes('紅')) return '#fda4af';
       if (name.includes('藍')) return '#7dd3fc';
+      if (name.startsWith('強勢標的') || name.startsWith('最近強勢標的')) return '#d8b4fe';
       if (list && list.isObservation) return '#fcd34d';
       return '#ffffff';
     }
