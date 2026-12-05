@@ -536,7 +536,8 @@
           <button id="lbPrevBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-[#222734] hover:bg-[#2c3242] text-[#e6edf3] border border-[#2c3344]">← 上一檔</button>
           <button id="lbNextBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-[#222734] hover:bg-[#2c3242] text-[#e6edf3] border border-[#2c3344]">下一檔 →</button>
           <button id="lbReadBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs border transition">○ 標記已讀</button>
-          <button id="lbFlashBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs border transition" title="加入快閃清單">⚡ 快閃</button>
+          <button id="lbPhoneBtn" type="button" class="px-2.5 py-1 rounded-lg text-sm border transition" title="加入手機快閃">📱</button>
+          <button id="lbFlashBtn" type="button" class="px-2.5 py-1 rounded-lg text-sm border transition" title="加入快閃清單">⚡</button>
           <button id="lbCloseBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-[#222734] hover:bg-rose-500/20 hover:text-rose-300 text-[#8b949e] border border-[#2c3344]">✕</button>
         </div>
       </div>
@@ -565,6 +566,7 @@
     const STORAGE_WATCH_REMOVED_KEY = 'rs_tv_scanner_watch_removed_v3';
     const STORAGE_WATCH_GROUPS_KEY = 'rs_tv_scanner_watch_removed_groups_v3';
     const STORAGE_FLASH_KEY = 'rs_tv_scanner_flash_v3';
+    const STORAGE_FLASH_PHONE_KEY = 'rs_tv_scanner_flash_phone_v3';
     const REMOTE_WATCHLIST_URL = './watchlists.json';
     const OBSERVATION_URL = './observation.json';
     const RS80_URL = './rs80.json';
@@ -809,7 +811,7 @@
         return { ...preset, categories: preset.categories.map(c => ({ ...c, symbols: [...c.symbols] })) };
       });
 
-      state.lists = [buildFlashList(), ...mergedPresets, ...customLists];
+      state.lists = [buildFlashList('phone'), buildFlashList('flash'), ...mergedPresets, ...customLists];
     }
 
     function savePresetOverride(listId, categories) {
@@ -904,25 +906,32 @@
     }
 
 
-    // 快閃清單（Chen 2026-12-05）：點卡片/燈箱的 ⚡ 把標的收集起來，存在本機（localStorage），
-    // 可下載成 TV 匯入格式（依加入日期 ###MMDD 分組），手機手動匯入 TV 或請 Muse 在電腦同步。
-    const FLASH_LIST_ID = 'flash_list';
-    function isFlashList(list) { return !!list && list.id === FLASH_LIST_ID; }
-    function loadFlashItems() {
+    // 快閃清單（Chen 2026-12-05）：卡片標的右邊兩個鈕——📱 手機快閃（手機匯入 TV 用）、
+    // ⚡ 快閃清單（電腦同步用），各自獨立收集，存在本機（localStorage），
+    // 可下載成 TV 匯入格式（依加入日期 ###MMDD 分組）。
+    const FLASH_KINDS = {
+      phone: { id: 'flash_phone_list', name: '手機快閃', icon: '📱', storageKey: STORAGE_FLASH_PHONE_KEY, color: '#f472b6',
+               activeClass: 'bg-pink-500/25 text-pink-200 border-pink-400/60' },
+      flash: { id: 'flash_list', name: '快閃清單', icon: '⚡', storageKey: STORAGE_FLASH_KEY, color: '#fb923c',
+               activeClass: 'bg-amber-500/25 text-amber-200 border-amber-400/60' }
+    };
+    function isFlashList(list) { return !!list && !!list.isFlash; }
+    function loadFlashItems(kind) {
       try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_FLASH_KEY) || '[]');
+        const saved = JSON.parse(localStorage.getItem(FLASH_KINDS[kind].storageKey) || '[]');
         if (Array.isArray(saved)) return saved.filter(x => x && x.raw && x.date);
       } catch (e) { /* ignore */ }
       return [];
     }
-    function saveFlashItems(items) {
-      try { localStorage.setItem(STORAGE_FLASH_KEY, JSON.stringify(items)); } catch (e) { /* ignore */ }
+    function saveFlashItems(kind, items) {
+      try { localStorage.setItem(FLASH_KINDS[kind].storageKey, JSON.stringify(items)); } catch (e) { /* ignore */ }
     }
-    function flashHas(displaySymbol) {
-      return loadFlashItems().some(x => normalizeSymbol(x.raw).displaySymbol === displaySymbol);
+    function flashHas(kind, displaySymbol) {
+      return loadFlashItems(kind).some(x => normalizeSymbol(x.raw).displaySymbol === displaySymbol);
     }
-    function buildFlashList() {
-      const items = loadFlashItems();
+    function buildFlashList(kind) {
+      const meta = FLASH_KINDS[kind];
+      const items = loadFlashItems(kind);
       const byDate = new Map();
       items.forEach(x => {
         if (!byDate.has(x.date)) byDate.set(x.date, []);
@@ -933,35 +942,41 @@
         symbols: byDate.get(d)
       }));
       return {
-        id: FLASH_LIST_ID,
-        name: '快閃清單',
+        id: meta.id,
+        name: meta.name,
         createdAt: items.length ? items[0].date : new Date().toISOString().slice(0, 10),
         isCustom: false,
         isRemote: false,
         isFlash: true,
-        note: '點卡片右上角 ⚡ 即可加入標的；下載後可匯入 TradingView（依加入日期分組）',
+        flashKind: kind,
+        note: `點卡片標的右邊的 ${meta.icon} 即可加入標的；下載後可匯入 TradingView（依加入日期分組）`,
         categories
       };
     }
-    function refreshFlashListInState() {
-      const idx = state.lists.findIndex(l => l.id === FLASH_LIST_ID);
-      if (idx >= 0) state.lists[idx] = buildFlashList();
+    function refreshFlashListInState(kind) {
+      const idx = state.lists.findIndex(l => l.id === FLASH_KINDS[kind].id);
+      if (idx >= 0) state.lists[idx] = buildFlashList(kind);
     }
-    function flashBtnClass(on) {
-      return `px-2 py-1 rounded-lg text-xs border transition ${on
-        ? 'bg-amber-500/25 text-amber-200 border-amber-400/60'
-        : 'bg-[#222734] hover:bg-[#2c3242] text-[#8b949e] border-[#2c3344]'}`;
+    function flashBtnClass(kind, on) {
+      return `px-2 py-0.5 rounded-lg text-base leading-none border transition ${on
+        ? FLASH_KINDS[kind].activeClass
+        : 'bg-[#222734] hover:bg-[#2c3242] text-[#e6edf3] border-[#3a4358]'}`;
     }
     function updateFlashButtons() {
-      const set = new Set(loadFlashItems().map(x => normalizeSymbol(x.raw).displaySymbol));
+      const sets = {
+        phone: new Set(loadFlashItems('phone').map(x => normalizeSymbol(x.raw).displaySymbol)),
+        flash: new Set(loadFlashItems('flash').map(x => normalizeSymbol(x.raw).displaySymbol))
+      };
       document.querySelectorAll('[data-flash-btn]').forEach(btn => {
-        const on = set.has(btn.dataset.flashBtn);
-        btn.className = flashBtnClass(on);
-        btn.title = on ? '從快閃清單移除' : '加入快閃清單';
+        const kind = btn.dataset.flashKind;
+        const on = sets[kind].has(btn.dataset.flashBtn);
+        btn.className = flashBtnClass(kind, on);
+        btn.title = on ? `從${FLASH_KINDS[kind].name}移除` : `加入${FLASH_KINDS[kind].name}`;
       });
     }
-    function toggleFlashItem(item) {
-      const items = loadFlashItems();
+    function toggleFlashItem(item, kind) {
+      const meta = FLASH_KINDS[kind];
+      const items = loadFlashItems(kind);
       const idx = items.findIndex(x => normalizeSymbol(x.raw).displaySymbol === item.displaySymbol);
       let added;
       if (idx >= 0) { items.splice(idx, 1); added = false; }
@@ -971,19 +986,21 @@
         items.push({ raw: item.raw, date });
         added = true;
       }
-      saveFlashItems(items);
-      refreshFlashListInState();
+      saveFlashItems(kind, items);
+      refreshFlashListInState(kind);
       renderWatchlistSelect();
-      if (isFlashList(getActiveList())) renderAllCardsView();
+      const active = getActiveList();
+      if (isFlashList(active) && active.flashKind === kind) renderAllCardsView();
       else { updateFlashButtons(); updateSummaryBanner(); }
       if (state.lightboxIndex >= 0) updateLightboxFlashBtn();
       showToast(added
-        ? `⚡ 已加入快閃清單：${item.displaySymbol}（共 ${items.length} 檔）`
-        : `已從快閃清單移除：${item.displaySymbol}（共 ${items.length} 檔）`);
+        ? `${meta.icon} 已加入${meta.name}：${item.displaySymbol}（共 ${items.length} 檔）`
+        : `已從${meta.name}移除：${item.displaySymbol}（共 ${items.length} 檔）`);
     }
-    function downloadFlashList() {
-      const items = loadFlashItems();
-      if (items.length === 0) { showToast('快閃清單是空的，先點 ⚡ 收集標的'); return; }
+    function downloadFlashList(kind) {
+      const meta = FLASH_KINDS[kind];
+      const items = loadFlashItems(kind);
+      if (items.length === 0) { showToast(`${meta.name}是空的，先點 ${meta.icon} 收集標的`); return; }
       const byDate = new Map();
       items.forEach(x => {
         if (!byDate.has(x.date)) byDate.set(x.date, []);
@@ -999,24 +1016,26 @@
       const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `快閃清單_${stamp}.txt`;
+      a.download = `${meta.name}_${stamp}.txt`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      showToast(`已下載快閃清單（${items.length} 檔），可匯入 TradingView`);
+      showToast(`已下載${meta.name}（${items.length} 檔），可匯入 TradingView`);
     }
-    function clearFlashList() {
-      const items = loadFlashItems();
+    function clearFlashList(kind) {
+      const meta = FLASH_KINDS[kind];
+      const items = loadFlashItems(kind);
       if (items.length === 0) return;
-      if (!confirm(`確定要清空快閃清單的 ${items.length} 檔標的嗎？`)) return;
-      saveFlashItems([]);
-      refreshFlashListInState();
+      if (!confirm(`確定要清空${meta.name}的 ${items.length} 檔標的嗎？`)) return;
+      saveFlashItems(kind, []);
+      refreshFlashListInState(kind);
       renderWatchlistSelect();
-      if (isFlashList(getActiveList())) renderAllCardsView();
+      const active = getActiveList();
+      if (isFlashList(active) && active.flashKind === kind) renderAllCardsView();
       else { updateFlashButtons(); updateSummaryBanner(); }
       if (state.lightboxIndex >= 0) updateLightboxFlashBtn();
-      showToast('快閃清單已清空');
+      showToast(`${meta.name}已清空`);
     }
 
     async function syncRemoteWatchlists(silent = true) {
@@ -1088,19 +1107,20 @@
         const keptCustom = state.lists.filter(l => l.isCustom);
 
         const prevActive = getActiveList();
-        const mergedLists = [...observationLists, buildFlashList(), ...rs80Lists, ...normalizedRemote, ...keptCustom];
+        const mergedLists = [...observationLists, buildFlashList('phone'), buildFlashList('flash'), ...rs80Lists, ...normalizedRemote, ...keptCustom];
         // 清單排列（Chen 2026-12-05）：RS篩選、強勢標的、綠、紅、藍、最近強勢標的、RS 台股、RS 美股，其餘照原順序
         const listRank = (l) => {
           if (l.isObservation) return 0;
-          if (l.isFlash) return 1;
-          if (l.name.startsWith('強勢標的')) return 2;
-          if (l.name === '綠色清單') return 3;
-          if (l.name === '紅色清單') return 4;
-          if (l.name === '藍色清單') return 5;
-          if (l.name.startsWith('最近強勢標的')) return 6;
-          if (l.isRs80 && l.name.startsWith('RS 台股')) return 7;
-          if (l.isRs80 && l.name.startsWith('RS 美股')) return 8;
-          return 9;
+          if (l.isFlash && l.flashKind === 'phone') return 1;
+          if (l.isFlash) return 2;
+          if (l.name.startsWith('強勢標的')) return 3;
+          if (l.name === '綠色清單') return 4;
+          if (l.name === '紅色清單') return 5;
+          if (l.name === '藍色清單') return 6;
+          if (l.name.startsWith('最近強勢標的')) return 7;
+          if (l.isRs80 && l.name.startsWith('RS 台股')) return 8;
+          if (l.isRs80 && l.name.startsWith('RS 美股')) return 9;
+          return 10;
         };
         state.lists = mergedLists
           .map((l, i) => [listRank(l), i, l])
@@ -1246,14 +1266,14 @@
       };
     }
 
-    // 下拉選單的清單顏色：綠色清單→綠、紅色清單→紅、藍色清單→藍、強勢標的/最近強勢標的→紫、快閃清單→橘、RS篩選→黃，其他清單一律白色。
+    // 下拉選單的清單顏色：綠色清單→綠、紅色清單→紅、藍色清單→藍、強勢標的/最近強勢標的→紫、手機快閃→粉、快閃清單→橘、RS篩選→黃，其他清單一律白色。
     function getListColorHex(list) {
       const name = (list && list.name) || '';
       if (name.includes('綠')) return '#6ee7b7';
       if (name.includes('紅')) return '#fda4af';
       if (name.includes('藍')) return '#7dd3fc';
       if (name.startsWith('強勢標的') || name.startsWith('最近強勢標的')) return '#d8b4fe';
-      if (list && list.isFlash) return '#fb923c';
+      if (list && list.isFlash) return FLASH_KINDS[list.flashKind].color;
       if (list && list.isObservation) return '#fcd34d';
       return '#ffffff';
     }
@@ -1283,8 +1303,8 @@
       const label = document.getElementById('watchlistDropdownLabel');
       if (!label) return;
       const list = getActiveList();
-      const prefix = list.isFlash ? '⚡ ' : (list.isRs80 ? '📈 ' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : ''))));
-      label.textContent = `${prefix}${list.name}${list.isFlash ? ` (${loadFlashItems().length})` : ''}`;
+      const prefix = list.isFlash ? FLASH_KINDS[list.flashKind].icon + ' ' : (list.isRs80 ? '📈 ' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : ''))));
+      label.textContent = `${prefix}${list.name}${list.isFlash ? ` (${loadFlashItems(list.flashKind).length})` : ''}`;
       label.style.color = getListColorHex(list);
       syncTvOpenListBtn();
     }
@@ -2115,9 +2135,15 @@
 
       const flashMode = isFlashList(list);
       const downloadFlashBtn = document.getElementById('downloadFlashBtn');
-      if (downloadFlashBtn) downloadFlashBtn.classList.toggle('hidden', !flashMode);
+      if (downloadFlashBtn) {
+        downloadFlashBtn.classList.toggle('hidden', !flashMode);
+        if (flashMode) downloadFlashBtn.textContent = `⬇ 下載${list.name}（TV 匯入格式）`;
+      }
       const clearFlashBtn = document.getElementById('clearFlashBtn');
-      if (clearFlashBtn) clearFlashBtn.classList.toggle('hidden', !flashMode);
+      if (clearFlashBtn) {
+        clearFlashBtn.classList.toggle('hidden', !flashMode);
+        if (flashMode) clearFlashBtn.textContent = `🗑 清空${list.name}`;
+      }
     }
 
     function renderWatchlistSelect() {
@@ -2125,14 +2151,14 @@
       if (!panel) return;
       panel.innerHTML = '';
       state.lists.forEach(list => {
-        const prefix = list.isFlash ? '⚡ ' : (list.isRs80 ? '📈 ' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : ''))));
+        const prefix = list.isFlash ? FLASH_KINDS[list.flashKind].icon + ' ' : (list.isRs80 ? '📈 ' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : ''))));
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'w-full text-left px-3 py-2 text-xs sm:text-sm font-semibold hover:bg-[#2c3242] transition flex items-center gap-1.5' + (list.id === state.activeListId ? ' bg-[#222734]' : '');
         btn.style.color = getListColorHex(list);
         const nameSpan = document.createElement('span');
         nameSpan.className = 'truncate';
-        nameSpan.textContent = `${prefix}${list.name}${list.isFlash ? ` (${loadFlashItems().length})` : ''}`;
+        nameSpan.textContent = `${prefix}${list.name}${list.isFlash ? ` (${loadFlashItems(list.flashKind).length})` : ''}`;
         btn.appendChild(nameSpan);
         if (list.id === state.activeListId) {
           const check = document.createElement('span');
@@ -2249,9 +2275,11 @@
     function createCardElement(item, index) {
       const activeTfs = getActiveTimeframes();
       const read = !!state.readMap[item.readKey];
-      const isWatch = isWatchList(getActiveList());
-      const isFlash = isFlashList(getActiveList());
-      const inFlash = flashHas(item.displaySymbol);
+      const activeListForCard = getActiveList();
+      const isWatch = isWatchList(activeListForCard);
+      const isFlash = isFlashList(activeListForCard);
+      const inPhone = flashHas('phone', item.displaySymbol);
+      const inFlash = flashHas('flash', item.displaySymbol);
       const article = document.createElement('article');
       article.id = `card-${item.displaySymbol}`;
       article.dataset.symbol = item.displaySymbol;
@@ -2272,6 +2300,12 @@
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="px-2 py-0.5 rounded text-[11px] font-medium border ${item.badgeClass}">${item.category}</span>
             <a href="${getTVLink(item)}" target="_blank" rel="noopener" title="在 TradingView 開啟 ${item.displaySymbol}" class="hover:underline decoration-cyan-400/60 underline-offset-2"><h2 class="text-sm sm:text-base font-bold text-[#e6edf3] font-mono-num">${item.displaySymbol}</h2></a>
+            <button type="button" data-flash-btn="${item.displaySymbol}" data-flash-kind="phone"
+              class="${flashBtnClass('phone', inPhone)}"
+              title="${inPhone ? '從手機快閃移除' : '加入手機快閃'}">📱</button>
+            <button type="button" data-flash-btn="${item.displaySymbol}" data-flash-kind="flash"
+              class="${flashBtnClass('flash', inFlash)}"
+              title="${inFlash ? '從快閃清單移除' : '加入快閃清單'}">⚡</button>
             ${item.assetType === 'tw_stock' ? `<span class="text-xs text-[#cbd5e1]" data-name-label data-name-code="${item.displaySymbol}">${getTwName(item)}</span>` : ''}
             <span class="text-xs text-[#8b949e] font-mono-num" data-market-label>(${item.defaultMarket})</span>
             <span class="text-xs font-mono-num hidden" data-price-badge></span>
@@ -2293,14 +2327,9 @@
               title="放大檢視">
               🔍
             </button>
-            <button type="button" data-flash-btn="${item.displaySymbol}"
-              class="${flashBtnClass(inFlash)}"
-              title="${inFlash ? '從快閃清單移除' : '加入快閃清單'}">
-              ⚡
-            </button>
             ${(isWatch || isFlash) ? `<button type="button" data-remove-btn
               class="px-2 py-1 rounded-lg text-xs bg-[#222734] hover:bg-rose-500/20 text-[#cbd5e1] hover:text-rose-300 border border-[#2c3344] transition"
-              title="${isFlash ? '從快閃清單移除' : '從RS篩選移除'}">
+              title="${isFlash ? `從${activeListForCard.name}移除` : '從RS篩選移除'}">
               ✕
             </button>` : ''}
           </div>
@@ -2323,21 +2352,20 @@
         box.addEventListener('dblclick', () => openLightbox(index, box.dataset.tf));
       });
 
-      // Bind Flash Button （快閃清單加入/移除）
-      const flashBtn = article.querySelector('[data-flash-btn]');
-      if (flashBtn) {
-        flashBtn.addEventListener('click', (e) => {
+      // Bind Flash Buttons （📱 手機快閃 / ⚡ 快閃清單 加入/移除）
+      article.querySelectorAll('[data-flash-btn]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          toggleFlashItem(item);
+          toggleFlashItem(item, btn.dataset.flashKind);
         });
-      }
+      });
 
       // Bind Remove Button (RS篩選 / 快閃清單)
       const removeBtn = article.querySelector('[data-remove-btn]');
       if (removeBtn) {
         removeBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (isFlashList(getActiveList())) toggleFlashItem(item);
+          if (isFlashList(getActiveList())) toggleFlashItem(item, getActiveList().flashKind);
           else removeFromWatchList(getActiveList(), item.displaySymbol);
         });
       }
@@ -2604,15 +2632,16 @@
     function updateLightboxFlashBtn() {
       const item = state.visibleItems[state.lightboxIndex];
       if (!item) return;
-      const on = flashHas(item.displaySymbol);
-      const btn = document.getElementById('lbFlashBtn');
-      if (!btn) return;
-      btn.className = `px-2.5 py-1 rounded-lg text-xs border transition ${on
-        ? 'bg-amber-500/25 text-amber-200 border-amber-400/60'
-        : 'bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border-[#2c3344]'
-      }`;
-      btn.textContent = on ? '⚡ 已收集' : '⚡ 快閃';
-      btn.title = on ? '從快閃清單移除' : '加入快閃清單';
+      [['phone', 'lbPhoneBtn'], ['flash', 'lbFlashBtn']].forEach(([kind, id]) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        const on = flashHas(kind, item.displaySymbol);
+        btn.className = `px-2.5 py-1 rounded-lg text-sm border transition ${on
+          ? FLASH_KINDS[kind].activeClass
+          : 'bg-[#222734] hover:bg-[#2c3242] text-[#e6edf3] border-[#3a4358]'
+        }`;
+        btn.title = on ? `從${FLASH_KINDS[kind].name}移除` : `加入${FLASH_KINDS[kind].name}`;
+      });
     }
 
     async function openLightbox(index, mode = 'all') {
@@ -3171,12 +3200,22 @@
       document.getElementById('restoreWatchBtn').addEventListener('click', () => {
         restoreWatchList(getActiveList());
       });
-      // 快閃清單下載 / 清空
-      document.getElementById('downloadFlashBtn').addEventListener('click', downloadFlashList);
-      document.getElementById('clearFlashBtn').addEventListener('click', clearFlashList);
+      // 快閃清單下載 / 清空（依目前清單是 📱 還是 ⚡）
+      document.getElementById('downloadFlashBtn').addEventListener('click', () => {
+        const list = getActiveList();
+        if (isFlashList(list)) downloadFlashList(list.flashKind);
+      });
+      document.getElementById('clearFlashBtn').addEventListener('click', () => {
+        const list = getActiveList();
+        if (isFlashList(list)) clearFlashList(list.flashKind);
+      });
+      document.getElementById('lbPhoneBtn').addEventListener('click', () => {
+        const item = state.visibleItems[state.lightboxIndex];
+        if (item) toggleFlashItem(item, 'phone');
+      });
       document.getElementById('lbFlashBtn').addEventListener('click', () => {
         const item = state.visibleItems[state.lightboxIndex];
-        if (item) toggleFlashItem(item);
+        if (item) toggleFlashItem(item, 'flash');
       });
       // TV Sync Modal & Manual JSON Sync
       const syncModal = document.getElementById('syncModal');
