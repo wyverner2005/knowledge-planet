@@ -381,6 +381,12 @@
         <button id="restoreWatchBtn" type="button" class="hidden text-xs text-cyan-400 hover:text-cyan-300 transition">
           ↩ 恢復已移除
         </button>
+        <button id="downloadFlashBtn" type="button" class="hidden text-xs text-amber-300 hover:text-amber-200 transition">
+          ⬇ 下載快閃清單（TV 匯入格式）
+        </button>
+        <button id="clearFlashBtn" type="button" class="hidden text-xs text-rose-400 hover:text-rose-300 transition">
+          🗑 清空快閃
+        </button>
       </div>
     </section>
 
@@ -530,6 +536,7 @@
           <button id="lbPrevBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-[#222734] hover:bg-[#2c3242] text-[#e6edf3] border border-[#2c3344]">← 上一檔</button>
           <button id="lbNextBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-[#222734] hover:bg-[#2c3242] text-[#e6edf3] border border-[#2c3344]">下一檔 →</button>
           <button id="lbReadBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs border transition">○ 標記已讀</button>
+          <button id="lbFlashBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs border transition" title="加入快閃清單">⚡ 快閃</button>
           <button id="lbCloseBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-[#222734] hover:bg-rose-500/20 hover:text-rose-300 text-[#8b949e] border border-[#2c3344]">✕</button>
         </div>
       </div>
@@ -557,6 +564,7 @@
     const STORAGE_SETTINGS_KEY = 'rs_tv_scanner_settings_v3';
     const STORAGE_WATCH_REMOVED_KEY = 'rs_tv_scanner_watch_removed_v3';
     const STORAGE_WATCH_GROUPS_KEY = 'rs_tv_scanner_watch_removed_groups_v3';
+    const STORAGE_FLASH_KEY = 'rs_tv_scanner_flash_v3';
     const REMOTE_WATCHLIST_URL = './watchlists.json';
     const OBSERVATION_URL = './observation.json';
     const RS80_URL = './rs80.json';
@@ -801,7 +809,7 @@
         return { ...preset, categories: preset.categories.map(c => ({ ...c, symbols: [...c.symbols] })) };
       });
 
-      state.lists = [...mergedPresets, ...customLists];
+      state.lists = [buildFlashList(), ...mergedPresets, ...customLists];
     }
 
     function savePresetOverride(listId, categories) {
@@ -895,6 +903,122 @@
       showToast(`已刪除「${list.name}」的 ${groupName} 分組（僅此裝置）`);
     }
 
+
+    // 快閃清單（Chen 2026-12-05）：點卡片/燈箱的 ⚡ 把標的收集起來，存在本機（localStorage），
+    // 可下載成 TV 匯入格式（依加入日期 ###MMDD 分組），手機手動匯入 TV 或請 Muse 在電腦同步。
+    const FLASH_LIST_ID = 'flash_list';
+    function isFlashList(list) { return !!list && list.id === FLASH_LIST_ID; }
+    function loadFlashItems() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_FLASH_KEY) || '[]');
+        if (Array.isArray(saved)) return saved.filter(x => x && x.raw && x.date);
+      } catch (e) { /* ignore */ }
+      return [];
+    }
+    function saveFlashItems(items) {
+      try { localStorage.setItem(STORAGE_FLASH_KEY, JSON.stringify(items)); } catch (e) { /* ignore */ }
+    }
+    function flashHas(displaySymbol) {
+      return loadFlashItems().some(x => normalizeSymbol(x.raw).displaySymbol === displaySymbol);
+    }
+    function buildFlashList() {
+      const items = loadFlashItems();
+      const byDate = new Map();
+      items.forEach(x => {
+        if (!byDate.has(x.date)) byDate.set(x.date, []);
+        byDate.get(x.date).push(x.raw);
+      });
+      const categories = [...byDate.keys()].sort().reverse().map(d => ({
+        name: d.slice(5), // MM-DD
+        symbols: byDate.get(d)
+      }));
+      return {
+        id: FLASH_LIST_ID,
+        name: '快閃清單',
+        createdAt: items.length ? items[0].date : new Date().toISOString().slice(0, 10),
+        isCustom: false,
+        isRemote: false,
+        isFlash: true,
+        note: '點卡片右上角 ⚡ 即可加入標的；下載後可匯入 TradingView（依加入日期分組）',
+        categories
+      };
+    }
+    function refreshFlashListInState() {
+      const idx = state.lists.findIndex(l => l.id === FLASH_LIST_ID);
+      if (idx >= 0) state.lists[idx] = buildFlashList();
+    }
+    function flashBtnClass(on) {
+      return `px-2 py-1 rounded-lg text-xs border transition ${on
+        ? 'bg-amber-500/25 text-amber-200 border-amber-400/60'
+        : 'bg-[#222734] hover:bg-[#2c3242] text-[#8b949e] border-[#2c3344]'}`;
+    }
+    function updateFlashButtons() {
+      const set = new Set(loadFlashItems().map(x => normalizeSymbol(x.raw).displaySymbol));
+      document.querySelectorAll('[data-flash-btn]').forEach(btn => {
+        const on = set.has(btn.dataset.flashBtn);
+        btn.className = flashBtnClass(on);
+        btn.title = on ? '從快閃清單移除' : '加入快閃清單';
+      });
+    }
+    function toggleFlashItem(item) {
+      const items = loadFlashItems();
+      const idx = items.findIndex(x => normalizeSymbol(x.raw).displaySymbol === item.displaySymbol);
+      let added;
+      if (idx >= 0) { items.splice(idx, 1); added = false; }
+      else {
+        const now = new Date();
+        const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        items.push({ raw: item.raw, date });
+        added = true;
+      }
+      saveFlashItems(items);
+      refreshFlashListInState();
+      renderWatchlistSelect();
+      if (isFlashList(getActiveList())) renderAllCardsView();
+      else { updateFlashButtons(); updateSummaryBanner(); }
+      if (state.lightboxIndex >= 0) updateLightboxFlashBtn();
+      showToast(added
+        ? `⚡ 已加入快閃清單：${item.displaySymbol}（共 ${items.length} 檔）`
+        : `已從快閃清單移除：${item.displaySymbol}（共 ${items.length} 檔）`);
+    }
+    function downloadFlashList() {
+      const items = loadFlashItems();
+      if (items.length === 0) { showToast('快閃清單是空的，先點 ⚡ 收集標的'); return; }
+      const byDate = new Map();
+      items.forEach(x => {
+        if (!byDate.has(x.date)) byDate.set(x.date, []);
+        byDate.get(x.date).push(getTvSymbol(normalizeSymbol(x.raw)));
+      });
+      const lines = [];
+      [...byDate.keys()].sort().reverse().forEach(d => {
+        lines.push('###' + d.slice(5).replace('-', ''));
+        lines.push(...byDate.get(d));
+      });
+      const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
+      const now = new Date();
+      const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `快閃清單_${stamp}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      showToast(`已下載快閃清單（${items.length} 檔），可匯入 TradingView`);
+    }
+    function clearFlashList() {
+      const items = loadFlashItems();
+      if (items.length === 0) return;
+      if (!confirm(`確定要清空快閃清單的 ${items.length} 檔標的嗎？`)) return;
+      saveFlashItems([]);
+      refreshFlashListInState();
+      renderWatchlistSelect();
+      if (isFlashList(getActiveList())) renderAllCardsView();
+      else { updateFlashButtons(); updateSummaryBanner(); }
+      if (state.lightboxIndex >= 0) updateLightboxFlashBtn();
+      showToast('快閃清單已清空');
+    }
+
     async function syncRemoteWatchlists(silent = true) {
       const badge = document.getElementById('statusSyncBadge');
       try {
@@ -964,18 +1088,19 @@
         const keptCustom = state.lists.filter(l => l.isCustom);
 
         const prevActive = getActiveList();
-        const mergedLists = [...observationLists, ...rs80Lists, ...normalizedRemote, ...keptCustom];
+        const mergedLists = [...observationLists, buildFlashList(), ...rs80Lists, ...normalizedRemote, ...keptCustom];
         // 清單排列（Chen 2026-12-05）：RS篩選、強勢標的、綠、紅、藍、最近強勢標的、RS 台股、RS 美股，其餘照原順序
         const listRank = (l) => {
           if (l.isObservation) return 0;
-          if (l.name.startsWith('強勢標的')) return 1;
-          if (l.name === '綠色清單') return 2;
-          if (l.name === '紅色清單') return 3;
-          if (l.name === '藍色清單') return 4;
-          if (l.name.startsWith('最近強勢標的')) return 5;
-          if (l.isRs80 && l.name.startsWith('RS 台股')) return 6;
-          if (l.isRs80 && l.name.startsWith('RS 美股')) return 7;
-          return 8;
+          if (l.isFlash) return 1;
+          if (l.name.startsWith('強勢標的')) return 2;
+          if (l.name === '綠色清單') return 3;
+          if (l.name === '紅色清單') return 4;
+          if (l.name === '藍色清單') return 5;
+          if (l.name.startsWith('最近強勢標的')) return 6;
+          if (l.isRs80 && l.name.startsWith('RS 台股')) return 7;
+          if (l.isRs80 && l.name.startsWith('RS 美股')) return 8;
+          return 9;
         };
         state.lists = mergedLists
           .map((l, i) => [listRank(l), i, l])
@@ -1121,13 +1246,14 @@
       };
     }
 
-    // 下拉選單的清單顏色：綠色清單→綠、紅色清單→紅、藍色清單→藍、強勢標的/最近強勢標的→紫、RS篩選→黃，其他清單一律白色。
+    // 下拉選單的清單顏色：綠色清單→綠、紅色清單→紅、藍色清單→藍、強勢標的/最近強勢標的→紫、快閃清單→橘、RS篩選→黃，其他清單一律白色。
     function getListColorHex(list) {
       const name = (list && list.name) || '';
       if (name.includes('綠')) return '#6ee7b7';
       if (name.includes('紅')) return '#fda4af';
       if (name.includes('藍')) return '#7dd3fc';
       if (name.startsWith('強勢標的') || name.startsWith('最近強勢標的')) return '#d8b4fe';
+      if (list && list.isFlash) return '#fb923c';
       if (list && list.isObservation) return '#fcd34d';
       return '#ffffff';
     }
@@ -1157,8 +1283,8 @@
       const label = document.getElementById('watchlistDropdownLabel');
       if (!label) return;
       const list = getActiveList();
-      const prefix = list.isRs80 ? '📈 ' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : '')));
-      label.textContent = `${prefix}${list.name}`;
+      const prefix = list.isFlash ? '⚡ ' : (list.isRs80 ? '📈 ' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : ''))));
+      label.textContent = `${prefix}${list.name}${list.isFlash ? ` (${loadFlashItems().length})` : ''}`;
       label.style.color = getListColorHex(list);
       syncTvOpenListBtn();
     }
@@ -1986,6 +2112,12 @@
         restoreBtn.classList.toggle('hidden', removedCount === 0);
         if (removedCount > 0) restoreBtn.textContent = `↩ 恢復已移除 (${removedCount})`;
       }
+
+      const flashMode = isFlashList(list);
+      const downloadFlashBtn = document.getElementById('downloadFlashBtn');
+      if (downloadFlashBtn) downloadFlashBtn.classList.toggle('hidden', !flashMode);
+      const clearFlashBtn = document.getElementById('clearFlashBtn');
+      if (clearFlashBtn) clearFlashBtn.classList.toggle('hidden', !flashMode);
     }
 
     function renderWatchlistSelect() {
@@ -1993,14 +2125,14 @@
       if (!panel) return;
       panel.innerHTML = '';
       state.lists.forEach(list => {
-        const prefix = list.isRs80 ? '📈 ' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : '')));
+        const prefix = list.isFlash ? '⚡ ' : (list.isRs80 ? '📈 ' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : ''))));
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'w-full text-left px-3 py-2 text-xs sm:text-sm font-semibold hover:bg-[#2c3242] transition flex items-center gap-1.5' + (list.id === state.activeListId ? ' bg-[#222734]' : '');
         btn.style.color = getListColorHex(list);
         const nameSpan = document.createElement('span');
         nameSpan.className = 'truncate';
-        nameSpan.textContent = `${prefix}${list.name}`;
+        nameSpan.textContent = `${prefix}${list.name}${list.isFlash ? ` (${loadFlashItems().length})` : ''}`;
         btn.appendChild(nameSpan);
         if (list.id === state.activeListId) {
           const check = document.createElement('span');
@@ -2075,14 +2207,18 @@
       syncCategoryCollapse(counts.size);
     }
 
-    // TradingView 連結：所有卡片的標的名稱都連到 TV（與對話裡的提醒連結相同格式）
-    function getTVLink(item) {
-      let tv = String(item.raw || item.displaySymbol || ''); // 保留 .P：加密貨幣連到 TV 的永續合約圖，去掉 .P 會變現貨，有些幣沒有現貨就打不開
+    // TradingView 符號：保留 .P（加密貨幣連到 TV 的永續合約圖，去掉 .P 會變現貨，有些幣沒有現貨就打不開）
+    function getTvSymbol(item) {
+      let tv = String(item.raw || item.displaySymbol || '');
       if (!tv.includes(':')) {
         if (item.assetType === 'tw_stock') tv = 'TWSE:' + tv;
         else if (item.assetType === 'crypto') tv = 'BINANCE:' + tv;
       }
-      return 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(tv);
+      return tv;
+    }
+    // TradingView 連結：所有卡片的標的名稱都連到 TV（與對話裡的提醒連結相同格式）
+    function getTVLink(item) {
+      return 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(getTvSymbol(item));
     }
 
     // 台股中文名稱（tw-names.json，代號 -> 名稱）；非台股或查不到就回空字串。
@@ -2114,6 +2250,8 @@
       const activeTfs = getActiveTimeframes();
       const read = !!state.readMap[item.readKey];
       const isWatch = isWatchList(getActiveList());
+      const isFlash = isFlashList(getActiveList());
+      const inFlash = flashHas(item.displaySymbol);
       const article = document.createElement('article');
       article.id = `card-${item.displaySymbol}`;
       article.dataset.symbol = item.displaySymbol;
@@ -2155,9 +2293,14 @@
               title="放大檢視">
               🔍
             </button>
-            ${isWatch ? `<button type="button" data-remove-btn
+            <button type="button" data-flash-btn="${item.displaySymbol}"
+              class="${flashBtnClass(inFlash)}"
+              title="${inFlash ? '從快閃清單移除' : '加入快閃清單'}">
+              ⚡
+            </button>
+            ${(isWatch || isFlash) ? `<button type="button" data-remove-btn
               class="px-2 py-1 rounded-lg text-xs bg-[#222734] hover:bg-rose-500/20 text-[#cbd5e1] hover:text-rose-300 border border-[#2c3344] transition"
-              title="從RS篩選移除">
+              title="${isFlash ? '從快閃清單移除' : '從RS篩選移除'}">
               ✕
             </button>` : ''}
           </div>
@@ -2180,12 +2323,22 @@
         box.addEventListener('dblclick', () => openLightbox(index, box.dataset.tf));
       });
 
-      // Bind Remove Button (RS篩選 only)
+      // Bind Flash Button （快閃清單加入/移除）
+      const flashBtn = article.querySelector('[data-flash-btn]');
+      if (flashBtn) {
+        flashBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleFlashItem(item);
+        });
+      }
+
+      // Bind Remove Button (RS篩選 / 快閃清單)
       const removeBtn = article.querySelector('[data-remove-btn]');
       if (removeBtn) {
         removeBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          removeFromWatchList(getActiveList(), item.displaySymbol);
+          if (isFlashList(getActiveList())) toggleFlashItem(item);
+          else removeFromWatchList(getActiveList(), item.displaySymbol);
         });
       }
 
@@ -2365,7 +2518,7 @@
         const emptyPasteBtn = document.getElementById('emptyPasteBtn');
         if (allItems.length === 0) {
           emptyText.textContent = `「${list.name}」目前尚未匯入標的。${list.note ? '（' + list.note + '）' : ''}`;
-          emptyPasteBtn.classList.remove('hidden');
+          emptyPasteBtn.classList.toggle('hidden', !!list.isFlash);
         } else {
           emptyText.textContent = '目前篩選條件下沒有符合的標的。';
           emptyPasteBtn.classList.add('hidden');
@@ -2448,6 +2601,20 @@
       btn.textContent = read ? '✓ 已讀' : '○ 標記已讀';
     }
 
+    function updateLightboxFlashBtn() {
+      const item = state.visibleItems[state.lightboxIndex];
+      if (!item) return;
+      const on = flashHas(item.displaySymbol);
+      const btn = document.getElementById('lbFlashBtn');
+      if (!btn) return;
+      btn.className = `px-2.5 py-1 rounded-lg text-xs border transition ${on
+        ? 'bg-amber-500/25 text-amber-200 border-amber-400/60'
+        : 'bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border-[#2c3344]'
+      }`;
+      btn.textContent = on ? '⚡ 已收集' : '⚡ 快閃';
+      btn.title = on ? '從快閃清單移除' : '加入快閃清單';
+    }
+
     async function openLightbox(index, mode = 'all') {
       if (index < 0 || index >= state.visibleItems.length) return;
       state.lightboxIndex = index;
@@ -2485,6 +2652,7 @@
       document.getElementById('lbMarket').textContent = `(${item.defaultMarket})`;
       document.getElementById('lbName').textContent = getTwName(item);
       updateLightboxReadBtn();
+      updateLightboxFlashBtn();
 
       // Mode tabs
       const tabsEl = document.getElementById('lbModeTabs');
@@ -3002,6 +3170,13 @@
       // Restore Removed Watch-List Symbols
       document.getElementById('restoreWatchBtn').addEventListener('click', () => {
         restoreWatchList(getActiveList());
+      });
+      // 快閃清單下載 / 清空
+      document.getElementById('downloadFlashBtn').addEventListener('click', downloadFlashList);
+      document.getElementById('clearFlashBtn').addEventListener('click', clearFlashList);
+      document.getElementById('lbFlashBtn').addEventListener('click', () => {
+        const item = state.visibleItems[state.lightboxIndex];
+        if (item) toggleFlashItem(item);
       });
       // TV Sync Modal & Manual JSON Sync
       const syncModal = document.getElementById('syncModal');
