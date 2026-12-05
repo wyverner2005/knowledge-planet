@@ -965,17 +965,30 @@
 
         const prevActive = getActiveList();
         const mergedLists = [...observationLists, ...rs80Lists, ...normalizedRemote, ...keptCustom];
-        // 預設清單：最新「強勢標的」排第一（開啟頁面預設顯示）、「最近強勢標的」排第二（Chen 2026-12-05）
-        const strongList = mergedLists.find(l => l.name.startsWith('強勢標的'));
-        const recentStrongList = mergedLists.find(l => l.name.startsWith('最近強勢標的'));
-        const pinnedLists = [strongList, recentStrongList].filter(Boolean);
-        state.lists = [...pinnedLists, ...mergedLists.filter(l => !pinnedLists.includes(l))];
+        // 清單排列（Chen 2026-12-05）：RS篩選、強勢標的、綠、紅、藍、最近強勢標的、RS 台股、RS 美股，其餘照原順序
+        const listRank = (l) => {
+          if (l.isObservation) return 0;
+          if (l.name.startsWith('強勢標的')) return 1;
+          if (l.name === '綠色清單') return 2;
+          if (l.name === '紅色清單') return 3;
+          if (l.name === '藍色清單') return 4;
+          if (l.name.startsWith('最近強勢標的')) return 5;
+          if (l.isRs80 && l.name.startsWith('RS 台股')) return 6;
+          if (l.isRs80 && l.name.startsWith('RS 美股')) return 7;
+          return 8;
+        };
+        state.lists = mergedLists
+          .map((l, i) => [listRank(l), i, l])
+          .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+          .map(x => x[2]);
         state.remoteSyncedAt = data.updatedAt || new Date().toLocaleTimeString('zh-TW', { hour12: false });
 
         // Keep current selection if still exists by id or name
         const matched = state.lists.find(l => l.id === state.activeListId)
           || (prevActive && state.lists.find(l => l.name === prevActive.name));
-        state.activeListId = matched ? matched.id : state.lists[0].id;
+        // 開啟頁面預設顯示最新「強勢標的」（Chen 2026-12-05）；重新同步時保留目前選擇
+        const strongList = state.lists.find(l => l.name.startsWith('強勢標的'));
+        state.activeListId = matched ? matched.id : (strongList ? strongList.id : state.lists[0].id);
 
         if (badge) {
           badge.className = 'px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-mono-num';
