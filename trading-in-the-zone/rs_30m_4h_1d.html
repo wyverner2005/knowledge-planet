@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RS 均線掃圖 · 30M / 1H / 4H / 1D · 突兀量標記</title>
+  <title>RS 均線掃圖 · 1D / 4H / 1H / 30M · 突兀量標記</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -315,10 +315,10 @@
 
         <div id="tfToggleGroup" class="flex items-center gap-1 bg-[#14171f] border border-[#262b38] rounded-lg px-2 py-1" title="切換顯示週期（至少保留 1 個）">
           <span class="text-[11px] text-[#8b949e] hidden sm:inline mr-0.5">週期:</span>
-          <button data-tf-toggle="30m" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">30M</button>
-          <button data-tf-toggle="1h" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">1H</button>
-          <button data-tf-toggle="4h" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">4H</button>
           <button data-tf-toggle="1d" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">1D</button>
+          <button data-tf-toggle="4h" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">4H</button>
+          <button data-tf-toggle="1h" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">1H</button>
+          <button data-tf-toggle="30m" type="button" class="tf-toggle-btn px-2 py-0.5 rounded text-xs font-mono-num font-semibold transition">30M</button>
         </div>
 
         <button id="quickThemeBtn" type="button"
@@ -548,7 +548,7 @@
     // =========================================================================
     // 1. Constants & Preloaded TradingView Watchlists
     // =========================================================================
-    const ALL_TIMEFRAMES = ['30m', '1h', '4h', '1d'];
+    const ALL_TIMEFRAMES = ['1d', '4h', '1h', '30m']; // 呈現順序大→小（左到右、上到下，Chen 2026-12-05）
     const FETCH_LIMIT = 150;
     const VISIBLE_CANDLES = 96;
     const STORAGE_SNAPSHOTS_KEY = 'rs_tv_scanner_snapshots_v3';
@@ -714,7 +714,7 @@
       klineCache: new Map(),
       settings: {
         chartTheme: 'dark', // 'dark' (#292c35) | 'cream' (#FAF0E1)
-        activeTimeframes: ['30m', '4h', '1d'],
+        activeTimeframes: ['1d', '4h', '30m'],
         cardsPerRow: 1,     // 1 | 2 | 3 | 4
         chartHeight: 'md',  // 'sm' | 'md' | 'lg'
         maType: 'SMA',
@@ -776,7 +776,7 @@
           // 舊設定若存的是空 Proxy 網址，改用已部署的 Worker 預設值（已手動填過其他網址者不受影響）
           if (!state.settings.stockProxyUrl) state.settings.stockProxyUrl = DEFAULT_STOCK_PROXY_URL;
           if (!Array.isArray(state.settings.activeTimeframes) || state.settings.activeTimeframes.length === 0) {
-            state.settings.activeTimeframes = ['30m', '4h', '1d'];
+            state.settings.activeTimeframes = ['1d', '4h', '30m'];
           }
         }
       } catch (e) { /* ignore storage errors */ }
@@ -1061,7 +1061,8 @@
 
     function getActiveTimeframes() {
       const tfs = state.settings.activeTimeframes;
-      return Array.isArray(tfs) && tfs.length > 0 ? tfs : ['30m', '4h', '1d'];
+      const active = Array.isArray(tfs) && tfs.length > 0 ? tfs : ['1d', '4h', '30m'];
+      return ALL_TIMEFRAMES.filter(tf => active.includes(tf));
     }
 
     function normalizeSymbol(raw) {
