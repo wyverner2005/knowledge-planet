@@ -144,6 +144,15 @@
       #suddenFilterBtn, #unreadOnlyBtn { min-height: 42px; padding: 8px 14px !important; }
       /* Collapsible header on mobile: hide toolbar rows when collapsed */
       header.header-collapsed .header-tool { display: none !important; }
+      /* 手機頂部精簡為兩排：第一排導覽＋工具列，第二排清單＋週期 */
+      header .topbar-row1 { flex: 1 1 100%; }
+      header .topbar-row1 .topbar-back-link { display: none; }
+      header #headerCollapseBtn { margin-left: auto; }
+      header .topbar-row2 { flex: 1 1 100%; flex-wrap: nowrap; justify-content: space-between; gap: 6px; }
+      header #watchlistDropdownBtn { max-width: 110px; }
+      header .topbar-row2 .tf-toggle-btn { padding-left: 4px; padding-right: 4px; }
+      header #reloadBtn { padding-left: 8px; padding-right: 8px; }
+      header #tvOpenListBtn { display: none; }
       #categoryCollapseBtn { min-height: 42px; padding: 8px 14px !important; }
       /* Volume filter pill: tall enough to tap on mobile */
       #volFilterWrap { min-height: 42px; }
@@ -167,8 +176,8 @@
     <div class="max-w-[1760px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
 
       <!-- Left: Brand + Indicator Settings Popover Trigger -->
-      <div class="flex items-center gap-2.5 flex-wrap relative">
-        <a href="./" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition">← 交易心流</a>
+      <div class="topbar-row1 flex items-center gap-2.5 flex-wrap relative">
+        <a href="./" class="topbar-back-link px-2.5 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition">← 交易心流</a>
         <a href="tw-industry-map.html" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition">台股產業地圖</a>
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
@@ -297,7 +306,7 @@
       </div>
 
       <!-- Right Controls (reloadBtn + timeframe pills stay visible even when the mobile toolbar is collapsed) -->
-      <div class="flex items-center gap-2 flex-wrap">
+      <div class="topbar-row2 flex items-center gap-2 flex-wrap">
         <span class="font-semibold flex items-center gap-1.5">
           <span>📊</span>
           <div id="watchlistDropdown" class="relative">
