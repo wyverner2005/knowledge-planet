@@ -348,6 +348,12 @@
           🔍 100%
         </button>
 
+        <button id="deviceSyncBtn" type="button"
+          class="header-tool px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition"
+          title="跨裝置同步：RS篩選移除／已讀／⚡快閃（手機與電腦共用）">
+          🔁 同步
+        </button>
+
         <button id="reloadBtn" type="button"
           class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0e7490] hover:bg-[#0891b2] text-white border border-cyan-500/30 transition flex items-center gap-1.5">
           <span>🔄</span>
@@ -548,7 +554,6 @@
           <button id="lbPrevBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-[#222734] hover:bg-[#2c3242] text-[#e6edf3] border border-[#2c3344]">← 上一檔</button>
           <button id="lbNextBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-[#222734] hover:bg-[#2c3242] text-[#e6edf3] border border-[#2c3344]">下一檔 →</button>
           <button id="lbReadBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs border transition">○ 標記已讀</button>
-          <button id="lbPhoneBtn" type="button" class="px-2.5 py-1 rounded-lg text-sm border transition" title="加入手機快閃">📱</button>
           <button id="lbFlashBtn" type="button" class="px-2.5 py-1 rounded-lg text-sm border transition" title="加入快閃清單">⚡</button>
           <button id="lbCloseBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-[#222734] hover:bg-rose-500/20 hover:text-rose-300 text-[#8b949e] border border-[#2c3344]">✕</button>
         </div>
@@ -823,7 +828,7 @@
         return { ...preset, categories: preset.categories.map(c => ({ ...c, symbols: [...c.symbols] })) };
       });
 
-      state.lists = [buildFlashList('phone'), buildFlashList('flash'), ...mergedPresets, ...customLists];
+      state.lists = [buildFlashList('flash'), ...mergedPresets, ...customLists];
     }
 
     function savePresetOverride(listId, categories) {
@@ -858,6 +863,7 @@
     }
     function saveWatchRemoved(map) {
       try { localStorage.setItem(STORAGE_WATCH_REMOVED_KEY, JSON.stringify(map)); } catch (e) { /* ignore */ }
+      scheduleSyncPush();
     }
     function getWatchRemovedCount(listId) {
       const map = loadWatchRemoved();
@@ -916,6 +922,7 @@
     }
     function saveWatchRemovedGroups(map) {
       try { localStorage.setItem(STORAGE_WATCH_GROUPS_KEY, JSON.stringify(map)); } catch (e) { /* ignore */ }
+      scheduleSyncPush();
     }
     function getWatchRemovedGroupsCount(listId) {
       const map = loadWatchRemovedGroups();
@@ -954,6 +961,7 @@
     }
     function saveFlashItems(kind, items) {
       try { localStorage.setItem(FLASH_KINDS[kind].storageKey, JSON.stringify(items)); } catch (e) { /* ignore */ }
+      if (kind === 'flash') scheduleSyncPush();
     }
     function flashHas(kind, displaySymbol) {
       return loadFlashItems(kind).some(x => normalizeSymbol(x.raw).displaySymbol === displaySymbol);
@@ -1067,6 +1075,138 @@
       showToast(`${meta.name}已清空`);
     }
 
+
+    // =========================================================================
+    // 跨裝置同步（Chen 2026-12-05 決定、2026-12-08 部署）：RS篩選移除/分組移除、
+    // 已讀標記、⚡快閃收集，經 Worker /sync/state + KV 在手機與電腦間同步。
+    // 同步密碼每台裝置輸入一次（存 localStorage），需與 Worker secret SYNC_TOKEN 相同。
+    // 策略：整體 last-write-wins（單人依序使用）；同時寫入衝突（409）時聯集合併後重送。
+    // =========================================================================
+    const SYNC_STATE_URL = 'https://rs-stock-proxy.wyverner2005.workers.dev/sync/state';
+    const STORAGE_SYNC_TOKEN_KEY = 'rs_sync_token_v1';
+    const STORAGE_SYNC_BASE_KEY = 'rs_sync_base_v1';
+    let syncPushTimer = null;
+    let syncBusy = false;
+
+    function getSyncToken() {
+      try { return localStorage.getItem(STORAGE_SYNC_TOKEN_KEY) || ''; } catch (e) { return ''; }
+    }
+    function getSyncBase() {
+      try { return Number(localStorage.getItem(STORAGE_SYNC_BASE_KEY) || 0) || 0; } catch (e) { return 0; }
+    }
+    function setSyncBase(v) {
+      try { localStorage.setItem(STORAGE_SYNC_BASE_KEY, String(v)); } catch (e) { /* ignore */ }
+    }
+    function collectSyncState() {
+      return {
+        watchRemoved: loadWatchRemoved(),
+        watchRemovedGroups: loadWatchRemovedGroups(),
+        flash: loadFlashItems('flash'),
+        readMap: state.readMap,
+      };
+    }
+    function isValidSyncState(s) {
+      return s && typeof s === 'object' && s.watchRemoved && s.flash && s.readMap;
+    }
+    function applySyncState(s) {
+      try {
+        localStorage.setItem(STORAGE_WATCH_REMOVED_KEY, JSON.stringify(s.watchRemoved || {}));
+        localStorage.setItem(STORAGE_WATCH_GROUPS_KEY, JSON.stringify(s.watchRemovedGroups || {}));
+        localStorage.setItem(STORAGE_FLASH_KEY, JSON.stringify(s.flash || []));
+        localStorage.setItem(STORAGE_READ_KEY, JSON.stringify(s.readMap || {}));
+      } catch (e) { /* ignore */ }
+      state.readMap = s.readMap || {};
+      refreshFlashListInState('flash');
+      renderWatchlistSelect();
+      renderAllCardsView();
+    }
+    function mergeSyncStates(a, b) {
+      const unionMap = (x, y) => {
+        const out = {};
+        [...Object.keys(x || {}), ...Object.keys(y || {})].forEach(k => {
+          out[k] = [...new Set([...(x && x[k] || []), ...(y && y[k] || [])])];
+        });
+        return out;
+      };
+      const flashBySymbol = new Map();
+      [...(a.flash || []), ...(b.flash || [])].forEach(it => {
+        const key = normalizeSymbol(it.raw).displaySymbol;
+        if (!flashBySymbol.has(key)) flashBySymbol.set(key, it);
+      });
+      return {
+        watchRemoved: unionMap(a.watchRemoved, b.watchRemoved),
+        watchRemovedGroups: unionMap(a.watchRemovedGroups, b.watchRemovedGroups),
+        flash: [...flashBySymbol.values()],
+        readMap: { ...(a.readMap || {}), ...(b.readMap || {}) },
+      };
+    }
+    async function syncFetch(method, body) {
+      const resp = await fetch(SYNC_STATE_URL, {
+        method,
+        headers: {
+          'Authorization': `Bearer ${getSyncToken()}`,
+          ...(body ? { 'Content-Type': 'application/json' } : {}),
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      const data = await resp.json().catch(() => ({}));
+      return { status: resp.status, data };
+    }
+    async function syncPushNow() {
+      if (!getSyncToken() || syncBusy) return;
+      syncBusy = true;
+      try {
+        const { status, data } = await syncFetch('PUT', {
+          state: collectSyncState(), baseUpdatedAt: getSyncBase(),
+        });
+        if (status === 200) {
+          setSyncBase(data.updatedAt);
+        } else if (status === 409 && isValidSyncState(data.state)) {
+          const merged = mergeSyncStates(collectSyncState(), data.state);
+          applySyncState(merged);
+          setSyncBase(data.updatedAt);
+          syncBusy = false;
+          return syncPushNow();
+        } else if (status === 401) {
+          showToast('同步密碼不正確，請點 🔁 同步 重新輸入');
+        }
+      } catch (e) { /* 離線時略過，下次操作再推 */ }
+      syncBusy = false;
+    }
+    function scheduleSyncPush() {
+      if (!getSyncToken()) return;
+      clearTimeout(syncPushTimer);
+      syncPushTimer = setTimeout(syncPushNow, 800);
+    }
+    async function syncPull() {
+      if (!getSyncToken()) return;
+      try {
+        const { status, data } = await syncFetch('GET');
+        if (status === 401) { showToast('同步密碼不正確，請點 🔁 同步 重新輸入'); return; }
+        if (status !== 200) return;
+        if (!isValidSyncState(data.state)) {
+          // 雲端尚無有效狀態：以本機狀態為準上傳
+          setSyncBase(data.updatedAt || 0);
+          await syncPushNow();
+          return;
+        }
+        if (data.updatedAt > getSyncBase()) {
+          applySyncState(data.state);
+          setSyncBase(data.updatedAt);
+        }
+      } catch (e) { /* 離線時略過 */ }
+    }
+    // 📱 手機快閃併入 ⚡（同步上線後只留 ⚡，Chen 2026-12-05）
+    function migratePhoneFlash() {
+      const phoneItems = loadFlashItems('phone');
+      if (phoneItems.length === 0) return;
+      const merged = mergeSyncStates(
+        { flash: loadFlashItems('flash') }, { flash: phoneItems }).flash;
+      saveFlashItems('flash', merged);
+      try { localStorage.removeItem(STORAGE_FLASH_PHONE_KEY); } catch (e) { /* ignore */ }
+      refreshFlashListInState('flash');
+    }
+
     async function syncRemoteWatchlists(silent = true) {
       const badge = document.getElementById('statusSyncBadge');
       try {
@@ -1136,12 +1276,11 @@
         const keptCustom = state.lists.filter(l => l.isCustom);
 
         const prevActive = getActiveList();
-        const mergedLists = [...observationLists, buildFlashList('phone'), buildFlashList('flash'), ...rs80Lists, ...normalizedRemote, ...keptCustom];
+        const mergedLists = [...observationLists, buildFlashList('flash'), ...rs80Lists, ...normalizedRemote, ...keptCustom];
         // 清單排列（Chen 2026-12-05）：RS篩選、強勢標的、綠、紅、藍、最近強勢標的、RS 台股、RS 美股，其餘照原順序
         const listRank = (l) => {
           if (l.isObservation) return 0;
-          if (l.isFlash && l.flashKind === 'phone') return 1;
-          if (l.isFlash) return 2;
+          if (l.isFlash) return 1;
           if (l.name.startsWith('強勢標的')) return 3;
           if (l.name === '綠色清單') return 4;
           if (l.name === '紅色清單') return 5;
@@ -1187,6 +1326,7 @@
       try {
         localStorage.setItem(STORAGE_READ_KEY, JSON.stringify(state.readMap));
       } catch (e) { /* ignore */ }
+      scheduleSyncPush();
     }
 
     function saveSettings() {
@@ -2318,7 +2458,6 @@
       const activeListForCard = getActiveList();
       const isWatch = isWatchList(activeListForCard);
       const isFlash = isFlashList(activeListForCard);
-      const inPhone = flashHas('phone', item.displaySymbol);
       const inFlash = flashHas('flash', item.displaySymbol);
       const article = document.createElement('article');
       article.id = `card-${item.displaySymbol}`;
@@ -2340,9 +2479,6 @@
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="px-2 py-0.5 rounded text-[11px] font-medium border ${item.badgeClass}">${item.category}</span>
             <a href="${getTVLink(item)}" target="_blank" rel="noopener" title="在 TradingView 開啟 ${item.displaySymbol}" class="hover:underline decoration-cyan-400/60 underline-offset-2"><h2 class="text-sm sm:text-base font-bold text-[#e6edf3] font-mono-num">${item.displaySymbol}</h2></a>
-            <button type="button" data-flash-btn="${item.displaySymbol}" data-flash-kind="phone"
-              class="${flashBtnClass('phone', inPhone)}"
-              title="${inPhone ? '從手機快閃移除' : '加入手機快閃'}">📱</button>
             <button type="button" data-flash-btn="${item.displaySymbol}" data-flash-kind="flash"
               class="${flashBtnClass('flash', inFlash)}"
               title="${inFlash ? '從快閃清單移除' : '加入快閃清單'}">⚡</button>
@@ -2672,7 +2808,7 @@
     function updateLightboxFlashBtn() {
       const item = state.visibleItems[state.lightboxIndex];
       if (!item) return;
-      [['phone', 'lbPhoneBtn'], ['flash', 'lbFlashBtn']].forEach(([kind, id]) => {
+      [['flash', 'lbFlashBtn']].forEach(([kind, id]) => {
         const btn = document.getElementById(id);
         if (!btn) return;
         const on = flashHas(kind, item.displaySymbol);
@@ -3138,6 +3274,16 @@
       });
 
       // Reload Market Data
+      document.getElementById('deviceSyncBtn').addEventListener('click', async () => {
+        const current = getSyncToken();
+        const entered = prompt('輸入跨裝置同步密碼（手機與電腦輸入同一組）：', current);
+        if (entered === null) return;
+        try { localStorage.setItem(STORAGE_SYNC_TOKEN_KEY, entered.trim()); } catch (e) { /* ignore */ }
+        if (!entered.trim()) { showToast('已清除同步密碼，停止跨裝置同步'); return; }
+        await syncPull();
+        await syncPushNow();
+        showToast('跨裝置同步已啟用');
+      });
       document.getElementById('reloadBtn').addEventListener('click', () => {
         state.klineCache.clear();
         state.loadedCards.clear();
@@ -3251,10 +3397,6 @@
       document.getElementById('clearFlashBtn').addEventListener('click', () => {
         const list = getActiveList();
         if (isFlashList(list)) clearFlashList(list.flashKind);
-      });
-      document.getElementById('lbPhoneBtn').addEventListener('click', () => {
-        const item = state.visibleItems[state.lightboxIndex];
-        if (item) toggleFlashItem(item, 'phone');
       });
       document.getElementById('lbFlashBtn').addEventListener('click', () => {
         const item = state.visibleItems[state.lightboxIndex];
@@ -3390,12 +3532,17 @@
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       loadPersistedState();
+      migratePhoneFlash();
       syncSettingsUI();
       renderWatchlistSelect();
       bindEvents();
       renderAllCardsView();
       loadTwNames();
       syncRemoteWatchlists(true);
+      syncPull();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') syncPull();
+      });
     });
   </script>
 
