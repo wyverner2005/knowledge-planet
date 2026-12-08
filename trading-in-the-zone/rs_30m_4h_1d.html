@@ -357,7 +357,7 @@
         <button id="deviceSyncBtn" type="button"
           class="header-tool px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition"
           title="跨裝置同步：RS篩選移除／已讀／⚡快閃（手機與電腦共用）">
-          🔁 同步
+          ☁️ 登入
         </button>
 
         <button id="reloadBtn" type="button"
@@ -1167,62 +1167,60 @@
         readMap: { ...(a.readMap || {}), ...(b.readMap || {}) },
       };
     }
-    async function syncFetch(method, body) {
-      const resp = await fetch(SYNC_STATE_URL, {
-        method,
-        headers: {
-          'Authorization': `Bearer ${getSyncToken()}`,
-          ...(body ? { 'Content-Type': 'application/json' } : {}),
-        },
-        ...(body ? { body: JSON.stringify(body) } : {}),
+    let fbApi=null, fbRef=null, fbUser=null;
+    async function ensureFirebase(){
+      if(fbApi) return fbApi;
+      const appMod=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js');
+      const authMod=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js');
+      const fsMod=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js');
+      const existing=appMod.getApps().find(a=>a.name==='rs-sync');
+      const app=existing||appMod.initializeApp({
+  "apiKey": "AIzaSyA8_Wk-3NerdBL0s7pYtuAT3pXIe30BHAg",
+  "authDomain": "web-app-885cf.firebaseapp.com",
+  "projectId": "web-app-885cf",
+  "storageBucket": "web-app-885cf.firebasestorage.app",
+  "messagingSenderId": "440715285538",
+  "appId": "1:440715285538:web:ff86f34d3e200c504c267b",
+  "measurementId": "G-ZQ3CD1TYNB"
+},'rs-sync');
+      const auth=authMod.getAuth(app), db=fsMod.getFirestore(app);
+      authMod.onAuthStateChanged(auth,user=>{
+        fbUser=user;
+        const btn=document.getElementById('deviceSyncBtn');
+        if(user){fbRef=fsMod.doc(db,'duelAccounts',user.uid,'state','rs-sync');
+          btn.textContent='☁️ 已同步';btn.title='雲端同步：'+(user.email||'')+'（點按登出）';
+          fsMod.onSnapshot(fbRef,snap=>{const d=snap.data();
+            if(d&&isValidSyncState(d.state)&&(d.updatedAt||0)>getSyncBase()){applySyncState(d.state);setSyncBase(d.updatedAt);}
+          },()=>{});
+        }else{fbRef=null;btn.textContent='☁️ 登入';btn.title='Firebase 雲端同步登入';}
       });
-      const data = await resp.json().catch(() => ({}));
-      return { status: resp.status, data };
+      fbApi={auth,db,fsMod,authMod};
+      return fbApi;
     }
-    async function syncPushNow() {
-      if (!getSyncToken() || syncBusy) return;
-      syncBusy = true;
-      try {
-        const { status, data } = await syncFetch('PUT', {
-          state: collectSyncState(), baseUpdatedAt: getSyncBase(),
-        });
-        if (status === 200) {
-          setSyncBase(data.updatedAt);
-        } else if (status === 409 && isValidSyncState(data.state)) {
-          const merged = mergeSyncStates(collectSyncState(), data.state);
-          applySyncState(merged);
-          setSyncBase(data.updatedAt);
-          syncBusy = false;
-          return syncPushNow();
-        } else if (status === 401) {
-          showToast('同步密碼不正確，請點 🔁 同步 重新輸入');
-        }
-      } catch (e) { /* 離線時略過，下次操作再推 */ }
-      syncBusy = false;
+    async function syncPushNow(){
+      if(syncBusy) return;
+      try{await ensureFirebase();}catch(e){return;}
+      if(!fbRef) return;
+      syncBusy=true;
+      try{const updatedAt=Date.now();
+        await fbApi.fsMod.setDoc(fbRef,{state:collectSyncState(),updatedAt},{merge:true});
+        setSyncBase(updatedAt);
+      }catch(e){}
+      syncBusy=false;
     }
-    function scheduleSyncPush() {
-      if (!getSyncToken()) return;
+    function scheduleSyncPush(){
       clearTimeout(syncPushTimer);
-      syncPushTimer = setTimeout(syncPushNow, 800);
+      syncPushTimer=setTimeout(syncPushNow,800);
     }
-    async function syncPull() {
-      if (!getSyncToken()) return;
-      try {
-        const { status, data } = await syncFetch('GET');
-        if (status === 401) { showToast('同步密碼不正確，請點 🔁 同步 重新輸入'); return; }
-        if (status !== 200) return;
-        if (!isValidSyncState(data.state)) {
-          // 雲端尚無有效狀態：以本機狀態為準上傳
-          setSyncBase(data.updatedAt || 0);
-          await syncPushNow();
-          return;
-        }
-        if (data.updatedAt > getSyncBase()) {
-          applySyncState(data.state);
-          setSyncBase(data.updatedAt);
-        }
-      } catch (e) { /* 離線時略過 */ }
+    async function syncPull(){
+      try{await ensureFirebase();}catch(e){return;}
+      if(!fbRef) return;
+      try{const snap=await fbApi.fsMod.getDoc(fbRef);const d=snap.data();
+        if(d&&isValidSyncState(d.state)){if((d.updatedAt||0)>getSyncBase()){applySyncState(d.state);setSyncBase(d.updatedAt);}}
+        else await syncPushNow();
+      }catch(e){}
     }
+    ensureFirebase().catch(()=>{});
     // 📱 手機快閃併入 ⚡（同步上線後只留 ⚡，Chen 2026-12-05）
     function migratePhoneFlash() {
       const phoneItems = loadFlashItems('phone');
@@ -3304,15 +3302,16 @@
       const deviceSyncModal = document.getElementById('deviceSyncModal');
       const deviceSyncPassword = document.getElementById('deviceSyncPassword');
       const deviceSyncStatus = document.getElementById('deviceSyncStatus');
-      document.getElementById('deviceSyncBtn').addEventListener('click', () => {
-        deviceSyncPassword.value = getSyncToken();
-        const base = getSyncBase();
-        deviceSyncStatus.textContent = getSyncToken()
-          ? (base ? `已設定密碼，上次同步 ${new Date(base).toLocaleString('zh-TW', { hour12: false })}` : '已設定密碼，尚未完成同步')
-          : '尚未設定同步密碼';
-        deviceSyncModal.classList.remove('hidden');
-        deviceSyncModal.style.display = 'flex';
-        setTimeout(() => deviceSyncPassword.focus({ preventScroll: true }), 80);
+      document.getElementById('deviceSyncBtn').addEventListener('click', async () => {
+        try{
+          const api=await ensureFirebase();
+          if(api.auth.currentUser){
+            if(confirm('雲端同步已登入：'+(api.auth.currentUser.email||'')+'\n要登出嗎？')) await api.authMod.signOut(api.auth);
+          }else{
+            await api.authMod.signInWithPopup(api.auth,new api.authMod.GoogleAuthProvider());
+            setTimeout(async()=>{await syncPull();await syncPushNow();showToast('雲端同步已啟用');},600);
+          }
+        }catch(e){showToast('Firebase 登入失敗：'+(e.code||'無法連線'));}
       });
       const closeDeviceSyncModal = () => {
         deviceSyncModal.classList.add('hidden');
