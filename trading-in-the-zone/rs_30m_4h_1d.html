@@ -148,7 +148,7 @@
       header .topbar-row1 { flex: 1 1 100%; }
       header .topbar-row1 .topbar-back-link { display: none; }
       header #headerCollapseBtn { margin-left: auto; }
-      header .topbar-row2 { flex: 1 1 100%; flex-wrap: nowrap; justify-content: space-between; gap: 6px; }
+      header .topbar-row2 { flex: 1 1 100%; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
       header #watchlistDropdownBtn { max-width: 110px; }
       header .topbar-row2 .tf-toggle-btn { padding-left: 4px; padding-right: 4px; }
       header #reloadBtn { padding-left: 8px; padding-right: 8px; }
@@ -474,7 +474,7 @@
 
   <!-- Sync TV Watchlist Info Modal -->
   <!-- Cross-device sync password modal (prompt() is blocked on some browsers) -->
-  <div id="deviceSyncModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="deviceSyncModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" style="display:none">
     <div class="bg-[#1b1f29] border border-[#2f3646] rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
       <div class="px-5 py-3.5 border-b border-[#262b38] flex items-center justify-between">
         <h2 class="text-sm font-semibold text-[#e6edf3]">🔁 跨裝置同步</h2>
@@ -483,7 +483,7 @@
       <div class="p-5 space-y-3">
         <p class="text-xs leading-relaxed text-[#cbd5e1]">輸入同步密碼（手機與電腦同一組）。RS篩選移除、已讀標記、⚡快閃收集會在裝置間同步。</p>
         <input id="deviceSyncPassword" type="password" autocomplete="off"
-          class="w-full px-3 py-2 rounded-lg bg-[#14171f] border border-[#2c3344] text-sm text-[#e6edf3] outline-none focus:border-cyan-500"
+          class="w-full px-3 py-2 rounded-lg bg-[#14171f] border border-[#2c3344] text-base text-[#e6edf3] outline-none focus:border-cyan-500"
           placeholder="同步密碼">
         <p id="deviceSyncStatus" class="text-xs text-[#8b949e]"></p>
       </div>
@@ -3311,9 +3311,13 @@
           ? (base ? `已設定密碼，上次同步 ${new Date(base).toLocaleString('zh-TW', { hour12: false })}` : '已設定密碼，尚未完成同步')
           : '尚未設定同步密碼';
         deviceSyncModal.classList.remove('hidden');
-        deviceSyncPassword.focus();
+        deviceSyncModal.style.display = 'flex';
+        setTimeout(() => deviceSyncPassword.focus({ preventScroll: true }), 80);
       });
-      const closeDeviceSyncModal = () => deviceSyncModal.classList.add('hidden');
+      const closeDeviceSyncModal = () => {
+        deviceSyncModal.classList.add('hidden');
+        deviceSyncModal.style.display = 'none';
+      };
       document.getElementById('closeDeviceSyncModal').addEventListener('click', closeDeviceSyncModal);
       document.getElementById('cancelDeviceSyncModal').addEventListener('click', closeDeviceSyncModal);
       document.getElementById('saveDeviceSyncModal').addEventListener('click', async () => {
@@ -3584,6 +3588,7 @@
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') syncPull();
       });
+      window.addEventListener('pageshow', (e) => { if (e.persisted) syncPull(); });
     });
   </script>
 
