@@ -348,7 +348,7 @@
           🔍 100%
         </button>
 
-        <a href="../ai-quota.html"
+        <a href="../ai-quota.html" onclick="if(document.referrer.includes('ai-quota.html')&&history.length>1){event.preventDefault();history.back();}" 
           class="header-tool px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition"
           title="AI 額度量表與待辦清單">
           📊 額度
