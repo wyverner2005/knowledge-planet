@@ -27,18 +27,41 @@
   button { background: #2b2b2e; color: #e6e6ea; border: 1px solid #3f3f46; border-radius: 10px;
            padding: 6px 14px; font-size: 13px; cursor: pointer; }
   button:hover { background: #343438; }
+  h2 { font-size: 19px; font-weight: 700; margin: 26px 0 12px; }
+  .todo-card { background: #2b2b2e; border-radius: 22px; padding: 18px 20px; }
+  .todo-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #3a3a3e; }
+  .todo-item:last-child { border-bottom: none; }
+  .todo-item input[type=checkbox] { width: 18px; height: 18px; accent-color: #6cb2f5; flex: none; }
+  .todo-item .text { flex: 1; font-size: 15px; }
+  .todo-item.done .text { color: #71717a; text-decoration: line-through; }
+  .todo-item .del { background: none; border: none; color: #a1a1aa; font-size: 15px; padding: 2px 6px; }
+  .todo-add { display: flex; gap: 8px; margin-top: 14px; }
+  .todo-add input { flex: 1; background: #17181c; border: 1px solid #3f3f46; border-radius: 10px;
+                    color: #e6e6ea; padding: 8px 12px; font-size: 14px; outline: none; }
+  a.rs-link { color: #6cb2f5; text-decoration: none; font-size: 14px; }
+  a.rs-link:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>AI 額度量表</h1>
+    <a class="rs-link" href="./trading-in-the-zone/rs_30m_4h_1d.html">→ RS 掃圖頁</a>
     <div>
       <span id="updated">載入中…</span>
       <button id="refreshBtn" type="button">重新整理</button>
     </div>
   </header>
   <div class="grid" id="grid"></div>
+  <h2>待辦清單</h2>
+  <div class="todo-card">
+    <div id="todoList"></div>
+    <div class="todo-add">
+      <input id="todoInput" type="text" placeholder="新增待辦事項">
+      <button id="todoAddBtn" type="button">新增</button>
+    </div>
+    <p class="reset" id="todoStatus" style="margin-top:10px"></p>
+  </div>
   <footer>
     Muse：每週額度，Muse 查詢更新。Gemini：gemini.google.com 用量限制頁（每週上限，5 小時用量附註）。
     Antigravity：遠端版 Settings → Models 的 Claude/GPT 每週額度。數字由 Muse 定期查看後更新，非即時 API。
@@ -74,6 +97,82 @@ async function load() {
 document.getElementById('refreshBtn').addEventListener('click', load);
 load();
 setInterval(load, 5 * 60 * 1000);
+
+const TODO_URL = 'https://rs-stock-proxy.wyverner2005.workers.dev/todo';
+const DEFAULT_TODOS = [
+  'RS 跨裝置同步：手機與電腦輸入同步密碼',
+  'TV 與網頁清單精算（綠色清單 +1、00 清單 +19）',
+  '昆特牌素材整理上傳 Drive，派工 Antigravity',
+  '診所衛教貼文核准發布',
+  '診所 Instagram 帳號建立',
+  '洗衣機購買決定',
+  '7 Wonders Duel 修正與 Firebase 設定檢查',
+];
+let todoItems = [];
+function getSyncPassword() {
+  let pw = localStorage.getItem('rs_sync_token_v1') || '';
+  if (!pw) {
+    pw = prompt('輸入同步密碼（與 RS 掃圖頁同一組）') || '';
+    if (pw) localStorage.setItem('rs_sync_token_v1', pw);
+  }
+  return pw;
+}
+function renderTodos() {
+  const list = document.getElementById('todoList');
+  list.innerHTML = '';
+  todoItems.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'todo-item' + (item.done ? ' done' : '');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = !!item.done;
+    cb.addEventListener('change', () => { item.done = cb.checked; renderTodos(); saveTodos(); });
+    const span = document.createElement('span');
+    span.className = 'text'; span.textContent = item.text;
+    const del = document.createElement('button');
+    del.className = 'del'; del.textContent = '✕'; del.type = 'button';
+    del.addEventListener('click', () => { todoItems.splice(i, 1); renderTodos(); saveTodos(); });
+    div.append(cb, span, del);
+    list.appendChild(div);
+  });
+}
+async function loadTodos() {
+  try {
+    const resp = await fetch(TODO_URL + '?t=' + Date.now());
+    const data = await resp.json();
+    todoItems = (data.items && data.items.length)
+      ? data.items
+      : DEFAULT_TODOS.map(text => ({ text, done: false }));
+  } catch (e) {
+    todoItems = DEFAULT_TODOS.map(text => ({ text, done: false }));
+  }
+  renderTodos();
+}
+async function saveTodos() {
+  const status = document.getElementById('todoStatus');
+  const pw = getSyncPassword();
+  if (!pw) { status.textContent = '未輸入同步密碼，變更只留在這台裝置'; return; }
+  try {
+    const resp = await fetch(TODO_URL, {
+      method: 'PUT',
+      headers: { 'Authorization': 'Bearer ' + pw, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: todoItems }),
+    });
+    status.textContent = resp.ok ? '已同步' : '同步失敗，密碼可能不正確';
+    if (!resp.ok) localStorage.removeItem('rs_sync_token_v1');
+  } catch (e) {
+    status.textContent = '同步失敗，請稍後再試';
+  }
+}
+document.getElementById('todoAddBtn').addEventListener('click', () => {
+  const input = document.getElementById('todoInput');
+  const text = input.value.trim();
+  if (!text) return;
+  todoItems.push({ text, done: false });
+  input.value = '';
+  renderTodos(); saveTodos();
+});
+loadTodos();
+
 </script>
 </body>
 </html>
