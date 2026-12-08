@@ -550,7 +550,7 @@ function setSave(kind, msg) {
 let migration = null; // { items, source, raw, fetchedAt }
 
 async function prepareMigration() {
-  if (sessionStorage.getItem('ac-migrate-later') === '1') return;
+  if (sessionStorage.getItem('ac-migrate-later') === '1' || localStorage.getItem('ac-migrate-dismissed') === '1') return;
   const myUid = uid;
   let raw = null, data = null;
   try {
@@ -601,6 +601,7 @@ function refreshMigrationDupes() {
       h('button', { class: 'btn btn-gold', type: 'button', id: 'migrateBtn', disabled: false, onclick: runMigration, text: fresh.length ? `匯入 ${fresh.length} 筆` : '標記為已完成遷移' }),
       h('button', { class: 'btn', type: 'button', onclick: () => download(`action-compass-legacy-todo-${new Date().toISOString().slice(0, 10)}.json`, { source: migration.source, fetchedAt: new Date(migration.fetchedAt).toISOString(), url: LEGACY.todoUrl, raw: migration.raw, items: migration.items }), text: '下載原始備份' }),
       h('button', { class: 'btn', type: 'button', onclick: () => { sessionStorage.setItem('ac-migrate-later', '1'); hideMigrate(); }, text: '稍後再說' }),
+      h('button', { class: 'btn', type: 'button', onclick: () => { localStorage.setItem('ac-migrate-dismissed', '1'); hideMigrate(); }, text: '刪除舊待辦（不再顯示）' }),
     ),
   );
 }
