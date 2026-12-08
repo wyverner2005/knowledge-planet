@@ -72,7 +72,7 @@ const DATA_URL = 'https://rs-stock-proxy.wyverner2005.workers.dev/quota';
 async function load() {
   const grid = document.getElementById('grid');
   try {
-    const resp = await fetch(DATA_URL + '?t=' + Date.now());
+    const resp = await fetch(DATA_URL + '?t=' + Date.now(), { cache: 'no-store' });
     const data = await resp.json();
     grid.innerHTML = '';
     for (const s of data.services) {
@@ -137,7 +137,7 @@ function renderTodos() {
 }
 async function loadTodos() {
   try {
-    const resp = await fetch(TODO_URL + '?t=' + Date.now());
+    const resp = await fetch(TODO_URL + '?t=' + Date.now(), { cache: 'no-store' });
     const data = await resp.json();
     todoItems = (data.items && data.items.length)
       ? data.items
@@ -172,6 +172,10 @@ document.getElementById('todoAddBtn').addEventListener('click', () => {
   renderTodos(); saveTodos();
 });
 loadTodos();
+window.addEventListener('pageshow', (e) => { if (e.persisted) { load(); loadTodos(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { load(); loadTodos(); }
+});
 
 </script>
 </body>
