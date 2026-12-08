@@ -390,6 +390,9 @@
         <button id="restoreWatchBtn" type="button" class="hidden text-xs text-cyan-400 hover:text-cyan-300 transition">
           ↩ 恢復已移除
         </button>
+        <button id="clearWatchBtn" type="button" class="hidden text-xs text-rose-400 hover:text-rose-300 transition">
+          🗑 一鍵清空
+        </button>
         <button id="downloadFlashBtn" type="button" class="hidden text-xs text-amber-300 hover:text-amber-200 transition">
           ⬇ 下載快閃清單（TV 匯入格式）
         </button>
@@ -884,6 +887,23 @@
       saveWatchRemovedGroups(gmap);
       renderAllCardsView();
       showToast(`已恢復「${list.name}」的已移除標的與分組`);
+    }
+    // RS篩選一鍵清空（Chen 2026-12-05 要求、2026-12-08 核准部署）：把目前顯示的標的全部標記移除，僅此裝置，可恢復
+    function clearWatchList(list) {
+      if (!isWatchList(list)) return;
+      const map = loadWatchRemoved();
+      const arr = Array.isArray(map[list.id]) ? map[list.id] : [];
+      const removedSet = new Set(arr);
+      const removedGroups = new Set(loadWatchRemovedGroups()[list.id] || []);
+      const visible = getFlattenedItems(list).filter(it =>
+        !removedSet.has(it.displaySymbol) && !removedGroups.has(it.category));
+      if (visible.length === 0) return;
+      if (!confirm(`確定要一鍵清空「${list.name}」目前的 ${visible.length} 檔標的嗎？（僅此裝置，可用「恢復已移除」還原）`)) return;
+      visible.forEach(it => { if (!arr.includes(it.displaySymbol)) arr.push(it.displaySymbol); });
+      map[list.id] = arr;
+      saveWatchRemoved(map);
+      renderAllCardsView();
+      showToast(`已清空「${list.name}」${visible.length} 檔（僅此裝置）`);
     }
 
     // RS篩選的分組刪除：同樣只存在本機（localStorage）
@@ -2141,6 +2161,17 @@
         restoreBtn.classList.toggle('hidden', removedCount === 0);
         if (removedCount > 0) restoreBtn.textContent = `↩ 恢復已移除 (${removedCount})`;
       }
+      const clearWatchBtn = document.getElementById('clearWatchBtn');
+      if (clearWatchBtn) {
+        let showClear = false;
+        if (isWatchList(list)) {
+          const removedSet = new Set(loadWatchRemoved()[list.id] || []);
+          const removedGroups = new Set(loadWatchRemovedGroups()[list.id] || []);
+          showClear = getFlattenedItems(list).some(it =>
+            !removedSet.has(it.displaySymbol) && !removedGroups.has(it.category));
+        }
+        clearWatchBtn.classList.toggle('hidden', !showClear);
+      }
 
       const flashMode = isFlashList(list);
       const downloadFlashBtn = document.getElementById('downloadFlashBtn');
@@ -3208,6 +3239,9 @@
       // Restore Removed Watch-List Symbols
       document.getElementById('restoreWatchBtn').addEventListener('click', () => {
         restoreWatchList(getActiveList());
+      });
+      document.getElementById('clearWatchBtn').addEventListener('click', () => {
+        clearWatchList(getActiveList());
       });
       // 快閃清單下載 / 清空（依目前清單是 📱 還是 ⚡）
       document.getElementById('downloadFlashBtn').addEventListener('click', () => {
