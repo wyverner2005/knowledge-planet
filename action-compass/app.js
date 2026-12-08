@@ -169,7 +169,7 @@ async function login() {
       await A.signInWithCredential(auth, cred);
       return;
     }
-    await A.signInWithPopup(auth, makeProvider());
+    await A.signInWithRedirect(auth, makeProvider());
   } catch (e) {
     const map = {
       'auth/popup-blocked': '瀏覽器擋下了登入視窗，請允許此網站開啟彈出視窗，或改用下方同分頁重導向登入。',
@@ -395,6 +395,16 @@ const MONO = [
   ['gpt', 'var(--sage)'],
   ['claude', 'var(--copper)'],
 ];
+function fmtReset(s) {
+  const at = Number(s?.resetAt);
+  const extra = String(s?.resetText || '').split('·').slice(1).join('·').trim();
+  if (!Number.isFinite(at) || at <= 0) return String(s?.resetText || '');
+  const diff = Math.max(0, at - Date.now());
+  const d = Math.floor(diff / 86400000), hh = Math.floor(diff % 86400000 / 3600000);
+  const dt = new Date(at);
+  const date = `${dt.getMonth() + 1}/${dt.getDate()} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+  return `${d}天${hh}小時後重置（${date}）${extra ? ' · ' + extra : ''}`;
+}
 function renderQuota(data, source) {
   const grid = $('quotaGrid');
   grid.replaceChildren();
@@ -413,7 +423,7 @@ function renderQuota(data, source) {
       h('div', { class: 'q-meter' },
         h('div', { class: 'q-bar', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': pct ?? '', 'aria-label': `${name} 剩餘額度` }, fill),
         h('span', { class: 'q-pct' }, h('small', { text: pct === null ? '' : '剩餘' }), pct === null ? '—' : `${pct}%`)),
-      h('p', { class: 'q-reset', text: pct === null ? `無資料${s?.resetText ? ' · ' + s.resetText : ''}` : String(s?.resetText || '') }),
+      h('p', { class: 'q-reset', text: pct === null ? `無資料${fmtReset(s) ? ' · ' + fmtReset(s) : ''}` : fmtReset(s) }),
     );
     card.style.setProperty('--mono', mono);
     grid.append(card);
