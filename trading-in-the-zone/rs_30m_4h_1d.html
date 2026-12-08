@@ -153,6 +153,13 @@
       header .topbar-row2 .tf-toggle-btn { padding-left: 4px; padding-right: 4px; }
       header #reloadBtn { padding-left: 8px; padding-right: 8px; }
       header #tvOpenListBtn { display: none; }
+      header .topbar-row2 { flex-wrap: nowrap !important; gap: 4px; }
+      header #watchlistDropdownBtn { max-width: 92px; padding-left: 6px; padding-right: 6px; }
+      header .topbar-row2 .header-keep { padding: 6px 7px !important; font-size: 11px !important; white-space: nowrap; }
+      header #tfToggleGroup { padding-left: 4px; padding-right: 4px; gap: 2px; }
+      header .topbar-row2 .tf-toggle-btn { padding-left: 3px; padding-right: 3px; font-size: 11px; }
+      header #reloadBtn { padding: 6px 8px; }
+
       #categoryCollapseBtn { min-height: 42px; padding: 8px 14px !important; }
       /* Volume filter pill: tall enough to tap on mobile */
       #volFilterWrap { min-height: 42px; }
@@ -308,7 +315,7 @@
       <!-- Right Controls (reloadBtn + timeframe pills stay visible even when the mobile toolbar is collapsed) -->
       <div class="topbar-row2 flex items-center gap-2 flex-wrap">
         <span class="font-semibold flex items-center gap-1.5">
-          <span>📊</span>
+          <a href="../ai-quota.html" title="AI 額度" class="header-keep" style="text-decoration:none">📊</a>
           <div id="watchlistDropdown" class="relative">
             <button id="watchlistDropdownBtn" type="button" title="切換觀察清單"
               class="bg-[#14171f] text-xs sm:text-sm font-semibold border border-[#2c3344] rounded-lg px-2 py-1 focus:outline-none focus:border-cyan-500 max-w-[210px] sm:max-w-[280px] flex items-center gap-1.5">
@@ -348,16 +355,10 @@
           🔍 100%
         </button>
 
-        <a href="../ai-quota.html" onclick="if(document.referrer.includes('ai-quota.html')&&history.length>1){event.preventDefault();history.back();}" 
-          class="header-tool header-keep px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition"
-          title="AI 額度量表與待辦清單">
-          📊 額度
-        </a>
-
         <button id="deviceSyncBtn" type="button"
           class="header-tool header-keep px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition"
           title="跨裝置同步：RS篩選移除／已讀／⚡快閃（手機與電腦共用）">
-          ☁️ 登入
+          ☁️
         </button>
 
         <button id="reloadBtn" type="button"
@@ -383,14 +384,14 @@
       <div class="flex items-center gap-2.5 flex-wrap">
         <span id="statusCounts" class="text-[#cbd5e1] font-mono-num">總計 0 檔 · 已載入 0 檔</span>
         <span id="statusSuddenCount" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-mono-num"></span>
-        <span id="statusSyncBadge" class="px-2 py-0.5 rounded-full bg-[#222734] text-[#8b949e] border border-[#2c3344] font-mono-num">本機模式</span>
+        <span id="statusSyncBadge" style="display:none" class="px-2 py-0.5 rounded-full bg-[#222734] text-[#8b949e] border border-[#2c3344] font-mono-num">本機模式</span>
       </div>
       <div class="flex items-center gap-3 flex-wrap">
         <span id="statusTimestamp" class="text-[#8b949e] font-mono-num"></span>
-        <button id="syncJsonBtn" type="button" class="text-emerald-400 hover:text-emerald-300 transition" title="立即重新讀取同目錄的 watchlists.json">
+        <button id="syncJsonBtn" style="display:none" type="button" class="text-emerald-400 hover:text-emerald-300 transition" title="立即重新讀取同目錄的 watchlists.json">
           ☁️ 同步 JSON
         </button>
-        <button id="syncHintBtn" type="button" class="text-cyan-400 hover:text-cyan-300 transition">
+        <button id="syncHintBtn" style="display:none" type="button" class="text-cyan-400 hover:text-cyan-300 transition">
           🔗 自動同步設定
         </button>
         <button id="clearReadBtn" type="button" class="text-[#8b949e] hover:text-[#e6edf3] transition">
@@ -1188,11 +1189,11 @@
         fbUser=user;
         const btn=document.getElementById('deviceSyncBtn');
         if(user){fbRef=fsMod.doc(db,'duelAccounts',user.uid,'state','rs-sync');
-          btn.textContent='☁️ 已同步';btn.title='雲端同步：'+(user.email||'')+'（點按登出）';
+          btn.textContent='☁️';btn.title='雲端同步：'+(user.email||'')+'（點按登出）';
           fsMod.onSnapshot(fbRef,snap=>{const d=snap.data();
             if(d&&isValidSyncState(d.state)&&(d.updatedAt||0)>getSyncBase()){applySyncState(d.state);setSyncBase(d.updatedAt);}
           },()=>{});
-        }else{fbRef=null;btn.textContent='☁️ 登入';btn.title='Firebase 雲端同步登入';}
+        }else{fbRef=null;btn.textContent='☁️';btn.title='Firebase 雲端同步登入';}
       });
       fbApi={auth,db,fsMod,authMod};
       return fbApi;
