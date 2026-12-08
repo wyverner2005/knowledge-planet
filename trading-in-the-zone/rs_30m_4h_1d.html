@@ -143,7 +143,7 @@
       #categoryBar button { min-height: 42px; padding: 8px 14px !important; font-size: 0.875rem !important; }
       #suddenFilterBtn, #unreadOnlyBtn { min-height: 42px; padding: 8px 14px !important; }
       /* Collapsible header on mobile: hide toolbar rows when collapsed */
-      header.header-collapsed .header-tool { display: none !important; }
+      header.header-collapsed .header-tool:not(.header-keep) { display: none !important; }
       /* 手機頂部精簡為兩排：第一排導覽＋工具列，第二排清單＋週期 */
       header .topbar-row1 { flex: 1 1 100%; }
       header .topbar-row1 .topbar-back-link { display: none; }
@@ -349,13 +349,13 @@
         </button>
 
         <a href="../ai-quota.html" onclick="if(document.referrer.includes('ai-quota.html')&&history.length>1){event.preventDefault();history.back();}" 
-          class="header-tool px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition"
+          class="header-tool header-keep px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition"
           title="AI 額度量表與待辦清單">
           📊 額度
         </a>
 
         <button id="deviceSyncBtn" type="button"
-          class="header-tool px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition"
+          class="header-tool header-keep px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition"
           title="跨裝置同步：RS篩選移除／已讀／⚡快閃（手機與電腦共用）">
           ☁️ 登入
         </button>
