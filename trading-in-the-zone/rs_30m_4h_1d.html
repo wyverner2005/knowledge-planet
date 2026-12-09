@@ -1271,6 +1271,8 @@
                 isCustom: false,
                 isRemote: true,
                 isObservation: true,
+                isSFocus: l.id === 's_focus',
+                symbolMeta: l.symbolMeta || {},
                 categories: l.categories
               }));
           }
@@ -1305,8 +1307,9 @@
         const mergedLists = [...observationLists, buildFlashList('flash'), ...rs80Lists, ...normalizedRemote, ...keptCustom];
         // 清單排列（Chen 2026-12-05）：RS篩選、強勢標的、綠、紅、藍、最近強勢標的、RS 台股、RS 美股，其餘照原順序
         const listRank = (l) => {
-          if (l.isObservation) return 0;
-          if (l.isFlash) return 1;
+          if (l.isSFocus) return 0;
+          if (l.isObservation) return 1;
+          if (l.isFlash) return 2;
           if (l.name.startsWith('強勢標的')) return 3;
           if (l.name === '綠色清單') return 4;
           if (l.name === '紅色清單') return 5;
@@ -1469,6 +1472,7 @@
       if (name.includes('藍')) return '#7dd3fc';
       if (name.startsWith('強勢標的') || name.startsWith('最近強勢標的')) return '#d8b4fe';
       if (list && list.isFlash) return FLASH_KINDS[list.flashKind].color;
+      if (list && list.isSFocus) return '#fbbf24';
       if (list && list.isObservation) return '#fcd34d';
       return '#ffffff';
     }
@@ -1498,7 +1502,7 @@
       const label = document.getElementById('watchlistDropdownLabel');
       if (!label) return;
       const list = getActiveList();
-      const prefix = list.isFlash ? FLASH_KINDS[list.flashKind].icon + ' ' : (list.isRs80 ? '📈 ' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : ''))));
+      const prefix = list.isFlash ? FLASH_KINDS[list.flashKind].icon + ' ' : (list.isRs80 ? '📈 ' : (list.isSFocus ? '' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : '')))));
       label.textContent = `${prefix}${list.name}${list.isFlash ? ` (${loadFlashItems(list.flashKind).length})` : ''}`;
       label.style.color = getListColorHex(list);
       syncTvOpenListBtn();
@@ -1529,13 +1533,15 @@
         const badgeClass = CATEGORY_COLORS[catIdx % CATEGORY_COLORS.length];
         (cat.symbols || []).forEach(symRaw => {
           const norm = normalizeSymbol(symRaw);
-          if (!norm.apiSymbol || seen.has(norm.displaySymbol)) return;
-          seen.add(norm.displaySymbol);
+          const seenKey = list.isObservation ? `${cat.name}::${norm.displaySymbol}` : norm.displaySymbol;
+          if (!norm.apiSymbol || seen.has(seenKey)) return;
+          seen.add(seenKey);
           items.push({
             ...norm,
             category: cat.name || '未分類',
             badgeClass,
-            readKey: `${list.id}::${norm.displaySymbol}`
+            meta: (list.symbolMeta || {})[`${cat.name}::${symRaw}`] || null,
+            readKey: list.isObservation ? `${list.id}::${cat.name}::${norm.displaySymbol}` : `${list.id}::${norm.displaySymbol}`
           });
         });
       });
@@ -2357,7 +2363,7 @@
       if (!panel) return;
       panel.innerHTML = '';
       state.lists.forEach(list => {
-        const prefix = list.isFlash ? FLASH_KINDS[list.flashKind].icon + ' ' : (list.isRs80 ? '📈 ' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : ''))));
+        const prefix = list.isFlash ? FLASH_KINDS[list.flashKind].icon + ' ' : (list.isRs80 ? '📈 ' : (list.isSFocus ? '' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : '')))));
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'w-full text-left px-3 py-2 text-xs sm:text-sm font-semibold hover:bg-[#2c3242] transition flex items-center gap-1.5' + (list.id === state.activeListId ? ' bg-[#222734]' : '');
@@ -2478,6 +2484,15 @@
       });
     }
 
+    function gradeBadgeHtml(item) {
+      const m = item.meta;
+      if (!m || !m.grade) return '';
+      const colors = { S: 'bg-amber-400/25 text-amber-100 border-amber-300/70', A: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/60', B: 'bg-sky-500/15 text-sky-200 border-sky-400/50', C: 'bg-violet-500/15 text-violet-200 border-violet-400/50' };
+      const parts = [`${m.grade}級`, m.lowPattern, ...(m.confirmation || []), ...(m.sources || [])].filter(Boolean);
+      const title = parts.join('｜') + (m.waiting && m.waiting.length ? `；等待：${m.waiting.join('、')}` : '');
+      return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${colors[m.grade] || colors.C}" title="${title}">${m.grade}級</span>`;
+    }
+
     function createCardElement(item, index) {
       const activeTfs = getActiveTimeframes();
       const read = !!state.readMap[item.readKey];
@@ -2504,6 +2519,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="px-2 py-0.5 rounded text-[11px] font-medium border ${item.badgeClass}">${item.category}</span>
+            ${gradeBadgeHtml(item)}
             <a href="${getTVLink(item)}" target="_blank" rel="noopener" title="在 TradingView 開啟 ${item.displaySymbol}" class="hover:underline decoration-cyan-400/60 underline-offset-2"><h2 class="text-sm sm:text-base font-bold text-[#e6edf3] font-mono-num">${item.displaySymbol}</h2></a>
             <button type="button" data-flash-btn="${item.displaySymbol}" data-flash-kind="flash"
               class="${flashBtnClass('flash', inFlash)}"
@@ -2875,7 +2891,7 @@
 
       const catEl = document.getElementById('lbCategory');
       catEl.className = `px-2 py-0.5 rounded text-xs font-medium border ${item.badgeClass}`;
-      catEl.textContent = item.category;
+      catEl.textContent = item.meta && item.meta.grade ? `${item.category}｜${item.meta.grade}級｜${item.meta.lowPattern || ''}` : item.category;
       const lbSymbolEl = document.getElementById('lbSymbol');
       lbSymbolEl.textContent = item.displaySymbol;
       lbSymbolEl.href = getTVLink(item);
