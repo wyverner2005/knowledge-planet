@@ -1217,7 +1217,7 @@
       try{await ensureFirebase();}catch(e){return;}
       if(!fbRef) return;
       try{const snap=await fbApi.fsMod.getDoc(fbRef);const d=snap.data();
-        if(d&&isValidSyncState(d.state)){if((d.updatedAt||0)!==getSyncBase()){applySyncState(d.state);setSyncBase(d.updatedAt);}}
+        if(d&&isValidSyncState(d.state)){const m=mergeSyncStates(collectSyncState(),d.state);applySyncState(m);await syncPushNow();}
         else await syncPushNow();
       }catch(e){showToast('同步讀取失敗：'+(e.code||e.message));}
     }
