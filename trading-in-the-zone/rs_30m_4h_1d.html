@@ -1189,7 +1189,7 @@
         fbUser=user;
         const btn=document.getElementById('deviceSyncBtn');
         if(user){fbRef=fsMod.doc(db,'duelAccounts',user.uid,'state','rs-sync');
-          btn.textContent='☁️';btn.title='雲端同步：'+(user.email||'')+'（點按登出）';
+          btn.textContent='☁️';btn.title='雲端同步：'+(user.email||'')+' uid:'+user.uid.slice(0,8)+'（點按登出）';showToast('同步登入 uid:'+user.uid.slice(0,8));
           fsMod.onSnapshot(fbRef,snap=>{const d=snap.data();
             if(d&&isValidSyncState(d.state)&&(d.updatedAt||0)!==getSyncBase()){const m=mergeSyncStates(collectSyncState(),d.state);applySyncState(m);setSyncBase(d.updatedAt);scheduleSyncPush();}
           },e=>{console.warn('rs-sync snapshot error',e);showToast('同步讀取失敗：'+(e.code||e.message));});
@@ -1216,7 +1216,7 @@
     async function syncPull(){
       try{await ensureFirebase();}catch(e){return;}
       if(!fbRef) return;
-      try{const snap=await fbApi.fsMod.getDoc(fbRef);const d=snap.data();
+      try{const snap=await (fbApi.fsMod.getDocFromServer?fbApi.fsMod.getDocFromServer(fbRef):fbApi.fsMod.getDoc(fbRef));const d=snap.data();
         if(d&&isValidSyncState(d.state)){const m=mergeSyncStates(collectSyncState(),d.state);applySyncState(m);await syncPushNow();}
         else await syncPushNow();
       }catch(e){showToast('同步讀取失敗：'+(e.code||e.message));}
