@@ -27,7 +27,7 @@ def build():
     ids = {item["id"] for item in categories}
     articles = []
     for card in home.xpath('//ul[@id="notes"]/li[@data-categories]'):
-        link = card.xpath('./a[@href]')[0]
+        link = card.xpath('.//a[@href]')[0]
         path = link.get("href")
         file = ROOT / path
         if not file.is_file():
