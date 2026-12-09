@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html class="kp-note" lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="keywords" content="COVID-19, Ensitrelvir, 紓冠, Xocova, 暴露後預防, PEP, SCORPIO-PEP, CYP3A, 3CL蛋白酶抑制劑, 懷孕禁忌">
+  <title>紓冠（Ensitrelvir）COVID-19 暴露後預防（PEP）臨床新藥指南｜知識星球醫學筆記</title>
+  <style>
+    :root {
+      --bg-outer: #1F242A;
+      --bg-card: #0B0D10;
+      --bg-sub: #161A20;
+      --bg-pill: #343943;
+      --border: #50565E;
+      --border-soft: #2E343D;
+      --heading: #BDD7EE;
+      --text: #F3ECE3;
+      --muted: #C7C0B6;
+      --accent: #6EB5FF;
+
+      --red-bg: rgba(224, 92, 102, 0.12);
+      --red-bd: #e05c66;
+      --red-tx: #ffadb3;
+
+      --orange-bg: rgba(235, 152, 78, 0.12);
+      --orange-bd: #eb984e;
+      --orange-tx: #ffc78e;
+
+      --yellow-bg: rgba(235, 198, 78, 0.12);
+      --yellow-bd: #ebc64e;
+      --yellow-tx: #ffe38f;
+
+      --green-bg: rgba(78, 194, 134, 0.12);
+      --green-bd: #4ec286;
+      --green-tx: #95e8be;
+
+      --blue-bg: rgba(96, 165, 250, 0.12);
+      --blue-bd: #60a5fa;
+      --blue-tx: #a6d0ff;
+
+      --purple-bg: rgba(167, 139, 250, 0.12);
+      --purple-bd: #a78bfa;
+      --purple-tx: #d6c4ff;
+
+      --font-size: 16.5px;
+    }
+
+    html[data-theme="light"] {
+      --bg-outer: #F4EED7;
+      --bg-card: #FDF9E7;
+      --bg-sub: #F6F0D8;
+      --bg-pill: #EBE2C3;
+      --border: #CBBF9B;
+      --border-soft: #DDD3B4;
+      --heading: #1B3B5A;
+      --text: #22252A;
+      --muted: #565B64;
+      --accent: #1E5F9E;
+
+      --red-bg: rgba(201, 48, 60, 0.08);
+      --red-bd: #c9303c;
+      --red-tx: #9e1c27;
+
+      --orange-bg: rgba(204, 107, 25, 0.09);
+      --orange-bd: #cc6b19;
+      --orange-tx: #9a4b0b;
+
+      --yellow-bg: rgba(184, 134, 11, 0.10);
+      --yellow-bd: #b8860b;
+      --yellow-tx: #7a5800;
+
+      --green-bg: rgba(28, 132, 84, 0.09);
+      --green-bd: #1c8454;
+      --green-tx: #12613c;
+
+      --blue-bg: rgba(30, 95, 158, 0.09);
+      --blue-bd: #1e5f9e;
+      --blue-tx: #16497a;
+
+      --purple-bg: rgba(114, 72, 189, 0.09);
+      --purple-bd: #7248bd;
+      --purple-tx: #522d94;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-outer);
+      color: var(--text);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 1rem;
+      line-height: 1.78;
+      overflow-x: hidden;
+    }
+
+    /* Progress Bar */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 0%;
+      height: 3.5px;
+      background: linear-gradient(90deg, #6EB5FF, #4ec286, #ebc64e);
+      z-index: 1000;
+      transition: width 0.1s ease-out;
+    }
+
+    /* Top Header Toolbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      background: rgba(31, 36, 42, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 10px 18px;
+    }
+    html[data-theme="light"] .topbar {
+      background: rgba(244, 238, 215, 0.94);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-pill);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-pill:hover { opacity: 0.88; }
+    .btn-pill:active { transform: scale(0.97); }
+    .spec-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--blue-bg);
+      color: var(--blue-tx);
+      border: 1px solid var(--blue-bd);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .meta-date {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 22px 18px 64px;
+    }
+
+    /* Hero Card */
+    .hero-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 28px 24px;
+      margin-bottom: 22px;
+    }
+    .hero-eyebrow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tag {
+      background: var(--bg-pill);
+      color: var(--heading);
+      border: 1px solid var(--border-soft);
+      border-radius: 6px;
+      padding: 2px 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .hero-card h1 {
+      margin: 0 0 12px;
+      color: var(--heading);
+      font-size: clamp(1.45rem, 2.8vw, 2.05rem);
+      line-height: 1.32;
+    }
+    .hero-lead {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    /* 4 KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .kpi-card {
+      background: var(--bg-pill);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .kpi-val {
+      font-size: 1.28rem;
+      font-weight: 800;
+      color: var(--heading);
+      line-height: 1.25;
+      margin-bottom: 4px;
+    }
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* TL;DR Card */
+    .tldr-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--blue-bd);
+      border-radius: 16px;
+      padding: 22px 24px;
+      margin-bottom: 22px;
+    }
+    .tldr-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      color: var(--blue-tx);
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+    .tldr-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .tldr-item {
+      background: var(--bg-sub);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .tldr-item h3 {
+      margin: 0 0 6px;
+      font-size: 0.96rem;
+      color: var(--heading);
+    }
+    .tldr-item p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    /* TOC Card */
+    .toc-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 22px;
+      margin-bottom: 26px;
+    }
+    .toc-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--heading);
+      margin: 0 0 12px;
+    }
+    .toc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .toc-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-pill);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 8px 12px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+    .toc-link:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .toc-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      color: var(--heading);
+      font-size: 0.76rem;
+      font-weight: 800;
+      border: 1px solid var(--border);
+    }
+
+    /* Section Frames */
+    .section-frame {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 26px;
+      margin-bottom: 24px;
+      scroll-margin-top: 72px;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1.5px solid var(--border-soft);
+    }
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--bg-pill);
+      color: var(--heading);
+      font-weight: 800;
+      font-size: 0.95rem;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .section-head h2 {
+      margin: 0;
+      color: var(--heading);
+      font-size: 1.28rem;
+      line-height: 1.35;
+    }
+    .sec-pill {
+      margin-left: auto;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .pill-red { background: var(--red-bg); color: var(--red-tx); border: 1px solid var(--red-bd); }
+    .pill-orange { background: var(--orange-bg); color: var(--orange-tx); border: 1px solid var(--orange-bd); }
+    .pill-yellow { background: var(--yellow-bg); color: var(--yellow-tx); border: 1px solid var(--yellow-bd); }
+    .pill-green { background: var(--green-bg); color: var(--green-tx); border: 1px solid var(--green-bd); }
+    .pill-blue { background: var(--blue-bg); color: var(--blue-tx); border: 1px solid var(--blue-bd); }
+    .pill-purple { background: var(--purple-bg); color: var(--purple-tx); border: 1px solid var(--purple-bd); }
+
+    /* Callouts */
+    .callout {
+      border-radius: 12px;
+      padding: 15px 18px;
+      margin: 14px 0;
+      border-left: 4px solid;
+    }
+    .callout-title {
+      font-weight: 800;
+      margin-bottom: 6px;
+      font-size: 0.98rem;
+    }
+    .callout-red { background: var(--red-bg); border-color: var(--red-bd); }
+    .callout-red .callout-title { color: var(--red-tx); }
+    .callout-orange { background: var(--orange-bg); border-color: var(--orange-bd); }
+    .callout-orange .callout-title { color: var(--orange-tx); }
+    .callout-yellow { background: var(--yellow-bg); border-color: var(--yellow-bd); }
+    .callout-yellow .callout-title { color: var(--yellow-tx); }
+    .callout-green { background: var(--green-bg); border-color: var(--green-bd); }
+    .callout-green .callout-title { color: var(--green-tx); }
+    .callout-blue { background: var(--blue-bg); border-color: var(--blue-bd); }
+    .callout-blue .callout-title { color: var(--blue-tx); }
+    .callout-purple { background: var(--purple-bg); border-color: var(--purple-bd); }
+    .callout-purple .callout-title { color: var(--purple-tx); }
+
+    /* Sub-cards Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin: 14px 0;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 14px 0;
+    }
+    .sub-card {
+      background: var(--bg-sub);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .sub-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.02rem;
+      color: var(--heading);
+    }
+    .sub-card p, .sub-card li {
+      font-size: 0.94rem;
+    }
+    .sub-card ul, .sub-card ol {
+      margin: 6px 0 0;
+      padding-left: 20px;
+    }
+    .sub-card li { margin-bottom: 5px; }
+
+    /* Red Flag 2x2 */
+    .flag-card {
+      background: var(--red-bg);
+      border: 1px solid var(--red-bd);
+      border-radius: 12px;
+      padding: 15px 17px;
+    }
+    .flag-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.98rem;
+      color: var(--red-tx);
+    }
+    .flag-card p {
+      margin: 0;
+      font-size: 0.92rem;
+    }
+
+    /* Source provenance badges */
+    .prov-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 4px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .prov-orig { background: var(--green-bg); color: var(--green-tx); border: 1px solid var(--green-bd); }
+    .prov-supp { background: var(--blue-bg); color: var(--blue-tx); border: 1px solid var(--blue-bd); }
+    .prov-ai { background: var(--purple-bg); color: var(--purple-tx); border: 1px solid var(--purple-bd); }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin: 14px 0;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th, td {
+      padding: 11px 13px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: top;
+    }
+    th {
+      background: var(--bg-pill);
+      color: var(--heading);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(189, 215, 238, 0.05); }
+
+    /* Filter Bar for DDI Table */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 14px 0 10px;
+    }
+    .filter-input {
+      flex: 1 1 220px;
+      background: var(--bg-sub);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+    .filter-btn {
+      background: var(--bg-pill);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--accent);
+      color: #0b0d10;
+      border-color: var(--accent);
+    }
+
+    /* SVG Figure Boxes */
+    .fig-box {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin: 18px 0;
+    }
+    .fig-zoom-wrap {
+      cursor: zoom-in;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .fig-caption {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .fig-caption strong { color: var(--heading); }
+
+    /* Lightbox */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 14, 0.92);
+      z-index: 2000;
+      padding: 20px;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-content {
+      width: min(1080px, 96vw);
+      max-height: 85vh;
+      overflow: auto;
+      background: #131922;
+      border: 1px solid #50565E;
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .lightbox-close {
+      margin-top: 12px;
+      background: #343943;
+      color: #F3ECE3;
+      border: 1px solid #50565E;
+      border-radius: 999px;
+      padding: 8px 20px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Memory Hook Banner */
+    .takeaway-banner {
+      background: linear-gradient(135deg, rgba(110, 181, 255, 0.16), rgba(78, 194, 134, 0.14));
+      border: 1.5px solid var(--accent);
+      border-radius: 14px;
+      padding: 18px 22px;
+      margin-top: 16px;
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: var(--heading);
+    }
+
+    /* References & Footer */
+    .ref-list {
+      padding-left: 20px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .ref-list li { margin-bottom: 6px; }
+    .ref-list a { color: var(--accent); text-decoration: none; }
+    .ref-list a:hover { text-decoration: underline; }
+
+    .note-box {
+      border: 1.5px dashed var(--purple-bd);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-top: 12px;
+      background: var(--bg-sub);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* Responsive (≤ 720px) */
+    @media (max-width: 720px) {
+      .container { padding: 14px 12px 48px; }
+      .hero-card, .section-frame, .tldr-card, .toc-card { padding: 18px 15px; border-radius: 14px; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .tldr-grid, .toc-grid, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .section-head { flex-wrap: wrap; }
+      .sec-pill { margin-left: 0; }
+      .meta-date { display: none; }
+
+      /* Card-stacked responsive tables */
+      table.rwd-table thead { display: none; }
+      table.rwd-table, table.rwd-table tbody, table.rwd-table tr, table.rwd-table td {
+        display: block;
+        width: 100%;
+      }
+      table.rwd-table tr {
+        margin-bottom: 12px;
+        border: 1px solid var(--border-soft);
+        border-radius: 10px;
+        background: var(--bg-sub);
+        padding: 6px 10px;
+      }
+      table.rwd-table td {
+        border-bottom: 1px dashed var(--border-soft);
+        padding: 7px 4px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      table.rwd-table td:last-child { border-bottom: none; }
+      table.rwd-table td::before {
+        content: attr(data-label);
+        font-size: 0.76rem;
+        font-weight: 700;
+        color: var(--heading);
+      }
+    }
+      .fig-box { overflow-x: auto; }
+    .fig-box svg { width: calc(100% * var(--kp-fig-zoom, 1)); max-width: calc(100% * var(--kp-fig-zoom, 1)); min-width: calc(580px * var(--kp-fig-zoom, 1)); }
+  </style>
+  <link rel="stylesheet" href="../theme.css?v=63fccc70">
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a class="btn-pill" href="https://wyverner2005.github.io/knowledge-planet/" target="_blank" rel="noopener">← 返回知識星球</a>
+        <span class="spec-badge">Infectious Disease｜感染科</span>
+        <span class="meta-date">更新：2026-12-09｜NEJM 2026・TFDA・FDA・EMA・PMDA</span>
+      </div>
+      <div class="topbar-right">
+        <span role="group" aria-label="調整字體大小">
+          <button class="btn-pill" id="fontDecrease" type="button" aria-label="縮小字體">A-</button>
+          <button class="btn-pill" id="fontReset" type="button" aria-label="恢復預設字體大小">A</button>
+          <button class="btn-pill" id="fontIncrease" type="button" aria-label="放大字體">A+</button>
+        </span>
+        <button class="btn-pill" id="themeToggle" type="button">☀️ 護眼淺黃</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="kp-categories" aria-label="專科分類"><a class="kp-category" href="../?category=infectious-diseases">感染症 · Infectious Diseases</a><a class="kp-category" href="../?category=clinical-pharmacology">臨床藥理 · Clinical Pharmacology</a></nav>
+    <!-- Hero -->
+    <section class="hero-card">
+      <div class="hero-eyebrow">
+        <span class="tag">COVID-19 暴露後預防（PEP）</span>
+        <span class="tag">3CLpro 抑制劑</span>
+        <span class="tag">SCORPIO-PEP（NEJM 2026）</span>
+        <span class="tag">自費新藥</span>
+      </div>
+      <h1>紓冠（Ensitrelvir / Xocova）COVID-19 暴露後預防（PEP）臨床新藥指南</h1>
+      <p class="hero-lead">
+        首款獲台灣食藥署、美國 FDA 與歐盟 EMA 核准用於「密切接觸 COVID-19 後口服 5 天預防」之 SARS-CoV-2 3CL 蛋白酶抑制劑。本筆記整合台灣第 1 版仿單、美國 DailyMed 第 2 版、FDA 審查摘要、EMA 產品資訊、PMDA 審查報告、NEJM SCORPIO-PEP 試驗與台灣健保給付現況，供家庭醫學科門診精準評估與安全開藥。
+      </p>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">mITT 第 10 天有症狀感染</div>
+          <div class="kpi-val">2.9% vs 9.0%</div>
+          <div class="kpi-sub">RR 0.33（降幅 67%）｜NNT ≈ 17</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">台灣仿單用法（共 7 錠）</div>
+          <div class="kpi-val">375 → 125 mg</div>
+          <div class="kpi-sub">D1 3 錠、D2–5 每日 1 錠｜≤72h 啟用</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">兩大臨床安全紅線</div>
+          <div class="kpi-val">孕婦禁用・CYP3A</div>
+          <div class="kpi-sub">末劑後避孕 2 週｜強效 CYP3A 抑制</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">台灣適應症與健保</div>
+          <div class="kpi-val">僅預防・無健保</div>
+          <div class="kpi-sub">12 歲以上密切接觸 PEP（非治療）</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TL;DR -->
+    <section class="tldr-card" id="sec-01">
+      <div class="tldr-header">📌 01｜TL;DR 30 秒臨床導讀</div>
+      <div class="tldr-grid">
+        <div class="tldr-item">
+          <h3>🎯 定位明確：只預防、不治療</h3>
+          <p>台灣、美國與 EMA 核准適應症皆僅限 <strong>12 歲以上密切接觸者之暴露後預防（PEP）</strong>，均無「治療」適應症；須於接觸後 <strong>72 小時內</strong>儘早服藥 5 天（D1 375 mg，D2–5 125 mg QD）。</p>
+        </div>
+        <div class="tldr-item">
+          <h3>📊 實證扎實但具地區基線差異</h3>
+          <p>SCORPIO-PEP 顯示 mITT 累計有症狀 COVID-19 <strong>2.9% vs 9.0%</strong>（RR 0.33）；日本安慰劑組發病率 23.0%（RR 0.18），美國僅 3.7%（RR 0.60，CI 含 1），FDA 依整體資料仍認定各地區皆有效。</p>
+        </div>
+        <div class="tldr-item">
+          <h3>🚨 門診開藥兩大把關＋自費溝通</h3>
+          <p>台灣仿單<strong>禁用於孕婦或可能懷孕者</strong>（末劑後避孕 2 週、不哺乳），且為<strong>強效 CYP3A／P-gp／BCRP 抑制劑</strong>須逐一核對併用藥；2026-12-07 健保檔查無品項，目前須自費。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOC -->
+    <nav class="toc-card" aria-label="章節目錄">
+      <div class="toc-title">🧭 章節快速跳轉（點擊直達）</div>
+      <div class="toc-grid">
+        <a class="toc-link" href="#sec-02"><span class="toc-num">02</span>🔴 臨床核心重點</a>
+        <a class="toc-link" href="#sec-03"><span class="toc-num">03</span>🟠 門診實務與決策流程</a>
+        <a class="toc-link" href="#sec-04"><span class="toc-num">04</span>🟡 重要數字與判讀門檻</a>
+        <a class="toc-link" href="#sec-05"><span class="toc-num">05</span>🟢 機轉、四國法規與健保</a>
+        <a class="toc-link" href="#sec-06"><span class="toc-num">06</span>🔵 SCORPIO-PEP 實證解析</a>
+        <a class="toc-link" href="#sec-07"><span class="toc-num">07</span>🟣 延伸思考與醫師筆記</a>
+        <a class="toc-link" href="#sec-08"><span class="toc-num">08</span>⚠️ 安全警訊與 CYP3A 查詢</a>
+        <a class="toc-link" href="#sec-09"><span class="toc-num">09</span>💡 記憶錨點與一句話帶走</a>
+        <a class="toc-link" href="#sec-ref"><span class="toc-num">Ref</span>📚 參考文獻與資料來源</a>
+      </div>
+    </nav>
+
+    <!-- Section 02: Clinical Takeaways -->
+    <section class="section-frame" id="sec-02">
+      <div class="section-head">
+        <span class="sec-num">02</span>
+        <h2>🔴 Clinical Takeaways｜臨床核心重點</h2>
+        <span class="sec-pill pill-red">核心結論</span>
+      </div>
+
+      <div class="callout callout-red">
+        <div class="callout-title">改變門診決策的 5 個關鍵事實 <span class="prov-tag prov-orig">原始資料</span><span class="prov-tag prov-supp">實證查核</span></div>
+        <ol style="margin:6px 0 0; padding-left:20px;">
+          <li><strong>填補口服 PEP 空白</strong>：在單株抗體失去對新變異株中和力後，紓冠（ensitrelvir）是全球首款於第三期隨機對照試驗（SCORPIO-PEP）證實可顯著降低同住接觸者有症狀 COVID-19 風險的口服抗病毒預防藥。</li>
+          <li><strong>適應症邊界務必守住</strong>：台灣食藥署仿單第 1 版、美國 DailyMed 第 2 版與 EMA 產品資訊皆<strong>不包含 COVID-19 治療適應症</strong>（僅日本同時核准治療與預防）；若接觸者已發病並確診，不應以紓冠取代既有標準治療藥物。</li>
+          <li><strong>不需 Ritonavir，但交互作用風險依然極高</strong>：雖然免除 ritonavir 的味覺異常（dysgeusia）困擾，但 ensitrelvir 本身即為<strong>強效 CYP3A 抑制劑</strong>並抑制 P-gp、BCRP，且半衰期長達 42–48 小時，開藥前必須比照 Paxlovid 等級嚴格清查所有併用藥。</li>
+          <li><strong>致畸性風險高於一般民眾預期</strong>：動物試驗顯示具胚胎胎兒毒性與骨骼畸形；台灣與 EMA 將孕婦及可能懷孕婦女列為<strong>絕對禁忌</strong>，處方前必須確認育齡女性懷孕狀態並衛教末劑後 2 週內有效避孕。</li>
+          <li><strong>健保尚未納入給付</strong>：截至 2026-12-07 健保藥品檔與給付規定均未收載紓冠（ensitrelvir），基層診所與醫院門診須以自費模式進行共享決策（SDM），優先聚焦於同住高重症風險接觸者。</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Section 03: Practice Points -->
+    <section class="section-frame" id="sec-03">
+      <div class="section-head">
+        <span class="sec-num">03</span>
+        <h2>🟠 Practice Points｜家醫科門診實務應用</h2>
+        <span class="sec-pill pill-orange">臨床操作</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-card">
+          <h3>1. 門診問診與評估檢核表 <span class="prov-tag prov-orig">原始資料</span></h3>
+          <ul>
+            <li><strong>接觸史精準核對</strong>：指標個案是否確診 COVID-19？同住或密切接觸時間是否仍在 <strong>72 小時黃金期</strong>內？越早服藥效果越佳。</li>
+            <li><strong>症狀與快篩確認</strong>：確認接觸者目前無發燒、咳嗽、喉嚨痛等 COVID-19 症狀（SCORPIO-PEP 主要納入基線無症狀且陰性之接觸者）。</li>
+            <li><strong>年齡與體重門檻</strong>：台灣仿單核准對象為 <strong>12 歲以上青少年及成人</strong>。</li>
+            <li><strong>重症風險分層</strong>：雖然台灣仿單未限制須具重症危險因子，但參考日本 PMDA 審查觀點與自費成本，優先建議高齡、慢性心肺腎病、糖尿病、免疫低下或同住照顧脆弱長者之接觸者評估使用。</li>
+          </ul>
+        </div>
+        <div class="sub-card">
+          <h3>2. 育齡女性與肝腎特殊族群處置 <span class="prov-tag prov-orig">原始資料</span><span class="prov-tag prov-supp">仿單查核</span></h3>
+          <ul>
+            <li><strong>懷孕排除（強制）</strong>：對所有具生育能力女性，開藥前務必詢問最後一次月經、避孕情形，必要時執行尿液驗孕；若已懷孕或可能懷孕，依台灣仿單<strong>絕對禁用</strong>。</li>
+            <li><strong>避孕與哺乳衛教</strong>：明確告知服藥期間及<strong>最後一劑後 2 週內</strong>須採取有效避孕措施（台灣仿單 5.1.1 節），且用藥期間<strong>建議不要哺乳</strong>；若期間懷疑懷孕須立即停藥回診。</li>
+            <li><strong>腎功能不全</strong>：台灣仿單載明<strong>不須調整劑量</strong>；但台灣仿單未提及透析，美國 DailyMed 第 2 版指出<strong>透析病人未經研究</strong>，臨床上應審慎評估。</li>
+            <li><strong>肝功能不全</strong>：輕中度肝不全免調劑量；重度肝不全（Child-Pugh C）缺乏臨床研究，EMA 明確<strong>不建議使用</strong>。</li>
+          </ul>
+        </div>
+      </div>
+
+      <figure class="fig-box">
+        <div class="fig-zoom-wrap" onclick="openLightbox(this)" title="點擊放大檢視流程圖">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 490" width="100%" height="auto" role="img" aria-label="家醫科門診開立紓冠 Ensitrelvir PEP 臨床決策流程圖">
+  <defs>
+    <linearGradient id="g3-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#1b2430"/>
+    </linearGradient>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#78d4a3"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f07878"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="490" rx="16" fill="url(#g3-bg)" stroke="#3b4758" stroke-width="1.5"/>
+
+  <text x="460" y="36" text-anchor="middle" fill="#BDD7EE" font-family="Noto Sans TC, sans-serif" font-size="19" font-weight="700">家醫科門診：紓冠（Ensitrelvir）COVID-19 暴露後預防開立決策流程</text>
+  <text x="460" y="58" text-anchor="middle" fill="#A9B4C2" font-family="Noto Sans TC, sans-serif" font-size="12.5">依台灣食藥署仿單第 1 版與健保現況設計之五關卡安全檢核（僅供預防，非治療用藥）</text>
+
+  <!-- Step 1 -->
+  <rect x="42" y="82" width="520" height="58" rx="10" fill="#182534" stroke="#5a8dc2" stroke-width="1.5"/>
+  <text x="62" y="106" fill="#7cb8f0" font-family="Noto Sans TC, sans-serif" font-size="13.5" font-weight="700">關卡 1｜確認適應症與時間窗</text>
+  <text x="62" y="127" fill="#F3ECE3" font-family="Noto Sans TC, sans-serif" font-size="12">年滿 12 歲以上 ＋ 密切接觸確診者 ≤72 小時內 ＋ 目前無症狀（非治療）</text>
+
+  <line x1="562" y1="111" x2="626" y2="111" stroke="#f07878" stroke-width="2" marker-end="url(#arr-r)"/>
+  <text x="594" y="103" text-anchor="middle" fill="#ffb3b8" font-family="Noto Sans TC, sans-serif" font-size="11">否</text>
+  <rect x="632" y="82" width="248" height="58" rx="10" fill="#32191d" stroke="#d96670" stroke-width="1.3"/>
+  <text x="756" y="106" text-anchor="middle" fill="#ffb3b8" font-family="Noto Sans TC, sans-serif" font-size="12.5" font-weight="700">✕ 不開立紓冠 PEP</text>
+  <text x="756" y="126" text-anchor="middle" fill="#e6cfd2" font-family="Noto Sans TC, sans-serif" font-size="11">若已發病且快篩陽性，改評估治療用藥</text>
+
+  <line x1="302" y1="140" x2="302" y2="162" stroke="#78d4a3" stroke-width="2" marker-end="url(#arr-g)"/>
+
+  <!-- Step 2 -->
+  <rect x="42" y="168" width="520" height="58" rx="10" fill="#291d2d" stroke="#a678d4" stroke-width="1.5"/>
+  <text x="62" y="192" fill="#d3b8ff" font-family="Noto Sans TC, sans-serif" font-size="13.5" font-weight="700">關卡 2｜育齡女性懷孕排除與避孕／哺乳評估</text>
+  <text x="62" y="213" fill="#F3ECE3" font-family="Noto Sans TC, sans-serif" font-size="12">確認未懷孕（問診／驗孕）＋ 衛教服藥期至末劑後 2 週有效避孕、不哺乳</text>
+
+  <line x1="562" y1="197" x2="626" y2="197" stroke="#f07878" stroke-width="2" marker-end="url(#arr-r)"/>
+  <text x="594" y="189" text-anchor="middle" fill="#ffb3b8" font-family="Noto Sans TC, sans-serif" font-size="11">懷孕</text>
+  <rect x="632" y="168" width="248" height="58" rx="10" fill="#32191d" stroke="#d96670" stroke-width="1.3"/>
+  <text x="756" y="192" text-anchor="middle" fill="#ffb3b8" font-family="Noto Sans TC, sans-serif" font-size="12.5" font-weight="700">✕ 絕對禁忌（台灣／EMA）</text>
+  <text x="756" y="212" text-anchor="middle" fill="#e6cfd2" font-family="Noto Sans TC, sans-serif" font-size="11">孕婦或可能懷孕婦女禁止使用</text>
+
+  <line x1="302" y1="226" x2="302" y2="248" stroke="#78d4a3" stroke-width="2" marker-end="url(#arr-g)"/>
+
+  <!-- Step 3 -->
+  <rect x="42" y="254" width="520" height="58" rx="10" fill="#2e2217" stroke="#e09a4f" stroke-width="1.5"/>
+  <text x="62" y="278" fill="#ffbe85" font-family="Noto Sans TC, sans-serif" font-size="13.5" font-weight="700">關卡 3｜全面清查用藥史（CYP3A / P-gp / BCRP）</text>
+  <text x="62" y="299" fill="#F3ECE3" font-family="Noto Sans TC, sans-serif" font-size="12">逐一比對台灣仿單 4.2 節禁止併用清單（含慢箋、安眠藥、中草藥、保健品）</text>
+
+  <line x1="562" y1="283" x2="626" y2="283" stroke="#f07878" stroke-width="2" marker-end="url(#arr-r)"/>
+  <text x="594" y="275" text-anchor="middle" fill="#ffb3b8" font-family="Noto Sans TC, sans-serif" font-size="11">衝突</text>
+  <rect x="632" y="254" width="248" height="58" rx="10" fill="#32191d" stroke="#d96670" stroke-width="1.3"/>
+  <text x="756" y="278" text-anchor="middle" fill="#ffb3b8" font-family="Noto Sans TC, sans-serif" font-size="12.5" font-weight="700">✕ 禁止併用／評估暫停或放棄</text>
+  <text x="756" y="298" text-anchor="middle" fill="#e6cfd2" font-family="Noto Sans TC, sans-serif" font-size="11">強效 CYP3A 誘導劑或狹治療窗受質</text>
+
+  <line x1="302" y1="312" x2="302" y2="334" stroke="#78d4a3" stroke-width="2" marker-end="url(#arr-g)"/>
+
+  <!-- Step 4 -->
+  <rect x="42" y="340" width="520" height="52" rx="10" fill="#1c2724" stroke="#5ca88a" stroke-width="1.5"/>
+  <text x="62" y="363" fill="#8ce0b3" font-family="Noto Sans TC, sans-serif" font-size="13.5" font-weight="700">關卡 4｜肝腎功能與自費意願（SDM 共享決策）</text>
+  <text x="62" y="382" fill="#F3ECE3" font-family="Noto Sans TC, sans-serif" font-size="12">腎不全免調劑量（透析未研究）；重度肝不全不建議；說明無健保給付須自費</text>
+
+  <line x1="562" y1="366" x2="626" y2="366" stroke="#f07878" stroke-width="2" marker-end="url(#arr-r)"/>
+  <text x="594" y="358" text-anchor="middle" fill="#ffb3b8" font-family="Noto Sans TC, sans-serif" font-size="11">不適</text>
+  <rect x="632" y="340" width="248" height="52" rx="10" fill="#2b2619" stroke="#d4aa4f" stroke-width="1.3"/>
+  <text x="756" y="363" text-anchor="middle" fill="#f0d27a" font-family="Noto Sans TC, sans-serif" font-size="12.5" font-weight="700">⚠ 審慎評估／改採非藥物防護</text>
+  <text x="756" y="381" text-anchor="middle" fill="#e6dfcf" font-family="Noto Sans TC, sans-serif" font-size="11">Child-Pugh C、透析、或低風險無自費意願</text>
+
+  <line x1="302" y1="392" x2="302" y2="412" stroke="#78d4a3" stroke-width="2" marker-end="url(#arr-g)"/>
+
+  <!-- Step 5: Prescribe -->
+  <rect x="42" y="418" width="838" height="54" rx="10" fill="#123026" stroke="#45b884" stroke-width="1.8"/>
+  <text x="461" y="442" text-anchor="middle" fill="#8ce0b3" font-family="Noto Sans TC, sans-serif" font-size="14.5" font-weight="700">✓ 關卡 5｜開立 5 天口服療程：Day 1 375 mg（3 錠）→ Day 2–5 每日一次 125 mg（1 錠）</text>
+  <text x="461" y="462" text-anchor="middle" fill="#d8e9df" font-family="Noto Sans TC, sans-serif" font-size="12">總計 7 錠（不拘飯前飯後）｜提醒完成 5 天療程、觀察 10 天內症狀變化、若出現過敏紅疹或呼吸困難立即停藥就醫</text>
+</svg>
+        </div>
+        <figcaption class="fig-caption">
+          <strong>圖 3｜家醫科門診開立紓冠（Ensitrelvir）PEP 五關卡決策流程圖</strong>（自製臨床教學圖｜依台灣食藥署仿單第 1 版與 DailyMed/EMA 資訊整理）。點擊圖面可放大檢視。
+        </figcaption>
+      </figure>
+
+      <div class="callout callout-orange">
+        <div class="callout-title">門診處方開立與病人衛教重點 <span class="prov-tag prov-orig">原始資料</span><span class="prov-tag prov-supp">DailyMed</span></div>
+        <ul style="margin:6px 0 0; padding-left:20px;">
+          <li><strong>服藥方式</strong>：第 1 天一次口服 <strong>375 mg（3 錠）</strong>，第 2 至第 5 天每日一次 <strong>125 mg（1 錠）</strong>，總療程 5 天共 7 錠，<strong>飯前或飯後皆可</strong>（高脂餐不影響臨床吸收）。</li>
+          <li><strong>停藥後追蹤與警訊</strong>：服藥後 10 天內仍應留意呼吸道症狀；若出現蕁麻疹、血管性水腫或呼吸困難等過敏反應（anaphylaxis / angioedema），立即停藥就醫。</li>
+          <li><strong>不可取代疫苗與防護</strong>：向病人說明 PEP 無法取代 COVID-19 疫苗接種，且同住隔離、配戴口罩與通風仍須並行。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Section 04: Numbers / Cutoffs -->
+    <section class="section-frame" id="sec-04">
+      <div class="section-head">
+        <span class="sec-num">04</span>
+        <h2>🟡 Numbers / Cutoffs｜重要數字與判讀門檻</h2>
+        <span class="sec-pill pill-yellow">精準數據</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="rwd-table">
+          <thead>
+            <tr>
+              <th>臨床項目</th>
+              <th>關鍵數值／門檻</th>
+              <th>適用條件與臨床解讀</th>
+              <th>資料來源</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="臨床項目"><strong>適用年齡</strong></td>
+              <td data-label="關鍵數值／門檻"><strong>≥ 12 歲</strong></td>
+              <td data-label="適用條件與臨床解讀">青少年及成人密切接觸 COVID-19 病人後預防；12 歲以下藥動尚未建立（日本另申請 6 歲以上治療適應症）</td>
+              <td data-label="資料來源">台灣仿單第 1 版、DailyMed 第 2 版、EMA</td>
+            </tr>
+            <tr>
+              <td data-label="臨床項目"><strong>給藥時間窗</strong></td>
+              <td data-label="關鍵數值／門檻"><strong>≤ 72 小時內</strong></td>
+              <td data-label="適用條件與臨床解讀">接觸確診者後 72 小時內儘早開始（SCORPIO-PEP 定義為指標病人發病 72 小時內納案）</td>
+              <td data-label="資料來源">台灣仿單第 1 版、SCORPIO-PEP</td>
+            </tr>
+            <tr>
+              <td data-label="臨床項目"><strong>標準口服劑量</strong></td>
+              <td data-label="關鍵數值／門檻"><strong>D1：375 mg（3 錠）<br>D2–5：125 mg QD（1 錠）</strong></td>
+              <td data-label="適用條件與臨床解讀">每錠 125 mg，總療程 5 天共 7 錠，可隨餐或空腹服用</td>
+              <td data-label="資料來源">台灣仿單第 1 版、DailyMed</td>
+            </tr>
+            <tr>
+              <td data-label="臨床項目"><strong>mITT 主要療效（Day 10）</strong></td>
+              <td data-label="關鍵數值／門檻"><strong>2.9% vs 9.0%</strong><br>RR 0.33（95% CI 0.22–0.49）</td>
+              <td data-label="適用條件與臨床解讀">基線 RT-PCR 陰性者（n=2,041），有症狀且持續 ≥48h 經 RT-PCR 確認；RRR 67%、<strong>ARR 6.1%、NNT ≈ 17</strong>（P &lt; 0.001）</td>
+              <td data-label="資料來源">SCORPIO-PEP（NEJM 2026）</td>
+            </tr>
+            <tr>
+              <td data-label="臨床項目"><strong>ITT 全體隨機療效（Day 10）</strong></td>
+              <td data-label="關鍵數值／門檻"><strong>4.4% vs 10.2%</strong><br>RR 0.43</td>
+              <td data-label="適用條件與臨床解讀">包含所有隨機分派者（n=2,387，含基線已呈陽性者）；RRR 57%、<strong>ARR 5.8%、NNT ≈ 18</strong></td>
+              <td data-label="資料來源">SCORPIO-PEP（NEJM 2026）</td>
+            </tr>
+            <tr>
+              <td data-label="臨床項目"><strong>地區次族群差異</strong></td>
+              <td data-label="關鍵數值／門檻">日本安慰劑 <strong>23.0%</strong>（RR 0.18）<br>美國安慰劑 <strong>3.7%</strong>（RR 0.60，CI 含 1）</td>
+              <td data-label="適用條件與臨床解讀">基線傳播率落差顯著；FDA 審查指出地區交互作用為事後分析，依整體資料仍認定各地區均有效</td>
+              <td data-label="資料來源">FDA 審查摘要、SCORPIO-PEP</td>
+            </tr>
+            <tr>
+              <td data-label="臨床項目"><strong>排除半衰期（t½）</strong></td>
+              <td data-label="關鍵數值／門檻"><strong>42.2 – 48.1 小時</strong></td>
+              <td data-label="適用條件與臨床解讀">單藥即可維持有效濃度，免搭 ritonavir；但停藥後 CYP3A 抑制與體內殘留時間較長</td>
+              <td data-label="資料來源">DailyMed / Shionogi US（實證補充）</td>
+            </tr>
+            <tr>
+              <td data-label="臨床項目"><strong>育齡女性避孕期</strong></td>
+              <td data-label="關鍵數值／門檻"><strong>用藥期間 ＋ 末劑後 2 週內</strong></td>
+              <td data-label="適用條件與臨床解讀">台灣仿單 5.1.1 節要求採取「有效避孕」，並建議不要哺乳（動物乳汁半衰期約 5.95h，具胚胎毒性）</td>
+              <td data-label="資料來源">台灣仿單第 1 版、DailyMed、FDA</td>
+            </tr>
+            <tr>
+              <td data-label="臨床項目"><strong>不良事件發生率</strong></td>
+              <td data-label="關鍵數值／門檻"><strong>15.1% vs 15.5%</strong>（安慰劑）</td>
+              <td data-label="適用條件與臨床解讀">整體耐受度與安慰劑相當；常見為頭痛、腹瀉、咳嗽（≥1%），<strong>試驗中無藥物相關味覺異常報告</strong></td>
+              <td data-label="資料來源">SCORPIO-PEP（NEJM 2026 補充）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 05: Background -->
+    <section class="section-frame" id="sec-05">
+      <div class="section-head">
+        <span class="sec-num">05</span>
+        <h2>🟢 Background｜背景知識、藥理機轉與四國法規比較</h2>
+        <span class="sec-pill pill-green">完整解析</span>
+      </div>
+
+      <p>
+        <strong>紓冠（Ensitrelvir fumaric acid，歐盟商品名 Zokovea，美日商品名 Xocova，ATC 代碼 J05AE16）</strong>由日本鹽野義製藥（Shionogi）研發，是一種口服、非共價、選擇性 <strong>SARS-CoV-2 3C-like 蛋白酶（3CLpro，又稱主蛋白酶 Mpro 或 nsp5）抑制劑</strong>。3CLpro 負責將病毒轉譯出的多蛋白切割成複製所需的非結構蛋白；在暴露後早期阻斷此酵素，即可於病毒大量擴增前中止感染進程。
+      </p>
+
+      <figure class="fig-box">
+        <div class="fig-zoom-wrap" onclick="openLightbox(this)" title="點擊放大檢視機轉圖">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 430" width="100%" height="auto" role="img" aria-label="紓冠 Ensitrelvir 作用機轉與藥動特性圖">
+  <defs>
+    <linearGradient id="g1-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#1b2430"/>
+    </linearGradient>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7cb8f0"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f07878"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f0b860"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="430" rx="16" fill="url(#g1-bg)" stroke="#3b4758" stroke-width="1.5"/>
+
+  <!-- Title -->
+  <text x="460" y="36" text-anchor="middle" fill="#BDD7EE" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif" font-size="19" font-weight="700">紓冠（Ensitrelvir）抗病毒作用機轉與藥動學特性示意圖</text>
+  <text x="460" y="58" text-anchor="middle" fill="#A9B4C2" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif" font-size="12.5">非共價選擇性 SARS-CoV-2 3CLpro（Mpro）抑制劑｜長半衰期免搭 Ritonavir，但自身即為強效 CYP3A 抑制劑</text>
+
+  <!-- Left panel: Antiviral mechanism -->
+  <rect x="26" y="78" width="445" height="324" rx="12" fill="#0d1218" stroke="#3a526e" stroke-width="1.3"/>
+  <text x="46" y="104" fill="#7cb8f0" font-family="Noto Sans TC, sans-serif" font-size="14.5" font-weight="700">一、抗病毒作用機轉（暴露後 72 小時內阻斷複製）</text>
+
+  <!-- Step 1 -->
+  <rect x="46" y="122" width="175" height="62" rx="9" fill="#1b2635" stroke="#4c6b8c" stroke-width="1.2"/>
+  <text x="133" y="147" text-anchor="middle" fill="#F3ECE3" font-family="Noto Sans TC, sans-serif" font-size="13" font-weight="700">SARS-CoV-2 入侵細胞</text>
+  <text x="133" y="168" text-anchor="middle" fill="#C7C0B6" font-family="Noto Sans TC, sans-serif" font-size="11.5">轉譯病毒多蛋白 pp1a / pp1ab</text>
+
+  <line x1="221" y1="153" x2="262" y2="153" stroke="#7cb8f0" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <!-- Step 2 -->
+  <rect x="268" y="122" width="182" height="62" rx="9" fill="#1b2635" stroke="#4c6b8c" stroke-width="1.2"/>
+  <text x="359" y="147" text-anchor="middle" fill="#F3ECE3" font-family="Noto Sans TC, sans-serif" font-size="13" font-weight="700">3CL 蛋白酶（Mpro）</text>
+  <text x="359" y="168" text-anchor="middle" fill="#C7C0B6" font-family="Noto Sans TC, sans-serif" font-size="11.5">負責切割多蛋白產生功能性非結構蛋白</text>
+
+  <!-- Inhibition badge -->
+  <rect x="268" y="216" width="182" height="66" rx="9" fill="#3a191d" stroke="#e06c75" stroke-width="1.6"/>
+  <text x="359" y="241" text-anchor="middle" fill="#ffb3b8" font-family="Noto Sans TC, sans-serif" font-size="13.5" font-weight="700">Ensitrelvir 精準阻斷</text>
+  <text x="359" y="262" text-anchor="middle" fill="#f3ece3" font-family="Noto Sans TC, sans-serif" font-size="11.5">直接結合 Mpro 活性位點（非共價）</text>
+  <line x1="359" y1="216" x2="359" y2="189" stroke="#f07878" stroke-width="2.4" marker-end="url(#arrow-red)"/>
+
+  <!-- Blocked outcome -->
+  <rect x="46" y="308" width="404" height="72" rx="9" fill="#142921" stroke="#3e8e68" stroke-width="1.4"/>
+  <text x="248" y="335" text-anchor="middle" fill="#8ce0b3" font-family="Noto Sans TC, sans-serif" font-size="14" font-weight="700">✕ 阻斷病毒 RNA 複製複合體組裝</text>
+  <text x="248" y="357" text-anchor="middle" fill="#d8e9df" font-family="Noto Sans TC, sans-serif" font-size="12">於暴露後初期壓低病毒複製 → 截至第 10 天有症狀感染風險降 67%（mITT）</text>
+
+  <line x1="359" y1="282" x2="359" y2="303" stroke="#7cb8f0" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <!-- Right panel: PK & DDI -->
+  <rect x="488" y="78" width="406" height="324" rx="12" fill="#0d1218" stroke="#6e563a" stroke-width="1.3"/>
+  <text x="508" y="104" fill="#f0b860" font-family="Noto Sans TC, sans-serif" font-size="14.5" font-weight="700">二、藥動學（PK）與交互作用核心機轉</text>
+
+  <!-- PK Box 1 -->
+  <rect x="508" y="122" width="366" height="74" rx="9" fill="#1e242d" stroke="#50565E" stroke-width="1.2"/>
+  <text x="524" y="145" fill="#BDD7EE" font-family="Noto Sans TC, sans-serif" font-size="13" font-weight="700">長排除半衰期：t½ 約 42.2 – 48.1 小時</text>
+  <text x="524" y="166" fill="#F3ECE3" font-family="Noto Sans TC, sans-serif" font-size="11.8">• 第 1 天負荷劑量 375 mg → 迅速達有效濃度；D2–5 每日 1 次 125 mg</text>
+  <text x="524" y="185" fill="#C7C0B6" font-family="Noto Sans TC, sans-serif" font-size="11.5">• 不需搭配 Ritonavir 增效；食物不影響吸收（飯前飯後皆可）</text>
+
+  <!-- PK Box 2 -->
+  <rect x="508" y="210" width="366" height="84" rx="9" fill="#321e17" stroke="#d98a4a" stroke-width="1.4"/>
+  <text x="524" y="233" fill="#ffbe85" font-family="Noto Sans TC, sans-serif" font-size="13" font-weight="700">強效時間依賴性 CYP3A 抑制劑 ＋ P-gp / BCRP 抑制</text>
+  <text x="524" y="254" fill="#F3ECE3" font-family="Noto Sans TC, sans-serif" font-size="11.8">• 大幅拉高 CYP3A 受質血中濃度 → 嚴重／致命毒性風險</text>
+  <text x="524" y="273" fill="#F3ECE3" font-family="Noto Sans TC, sans-serif" font-size="11.8">• 併用強效 CYP3A 誘導劑（如 Rifampin、Carbamazepine）→ 藥效失效</text>
+  <text x="524" y="289" fill="#f0b860" font-family="Noto Sans TC, sans-serif" font-size="11">※ 因半衰期長，停藥後 CYP3A 抑制效應仍可能持續數日</text>
+
+  <!-- PK Box 3 -->
+  <rect x="508" y="308" width="366" height="72" rx="9" fill="#251d2e" stroke="#9b7bd4" stroke-width="1.3"/>
+  <text x="524" y="331" fill="#d3b8ff" font-family="Noto Sans TC, sans-serif" font-size="13" font-weight="700">代謝排泄與生殖毒性警訊</text>
+  <text x="524" y="352" fill="#F3ECE3" font-family="Noto Sans TC, sans-serif" font-size="11.8">• 血漿主要為原型藥（≥90%）；腎功能不全免調劑量（透析未研究）</text>
+  <text x="524" y="371" fill="#ffb3b8" font-family="Noto Sans TC, sans-serif" font-size="11.8">• 動物具胚胎致畸性 → 台灣/EMA 禁用孕婦；末劑後須避孕 2 週</text>
+</svg>
+        </div>
+        <figcaption class="fig-caption">
+          <strong>圖 1｜紓冠（Ensitrelvir）抗病毒作用機轉與藥動學特性示意圖</strong>（自製臨床教學圖｜整合 DailyMed 第 2 版、EMA EPAR 與台灣仿單第 1 版）。點擊圖面可放大檢視。
+        </figcaption>
+      </figure>
+
+      <h3 style="color:var(--heading); margin-top:20px;">一、各國法規適應症、懷孕與肝腎規定比較 <span class="prov-tag prov-orig">原始資料</span><span class="prov-tag prov-supp">實證查核</span></h3>
+      <div class="table-wrap">
+        <table class="rwd-table">
+          <thead>
+            <tr>
+              <th>比較項目</th>
+              <th>台灣 TFDA（仿單第 1 版）</th>
+              <th>美國 FDA（DailyMed 第 2 版）</th>
+              <th>歐盟 EMA（Zokovea EPAR）</th>
+              <th>日本 PMDA（審查報告）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="比較項目"><strong>核准適應症</strong></td>
+              <td data-label="台灣 TFDA">12 歲以上密切接觸 COVID-19 病人後<strong>預防</strong>（無治療）</td>
+              <td data-label="美國 FDA">12 歲以上接觸者 <strong>PEP</strong>（2026-05-29 核准，無治療）</td>
+              <td data-label="歐盟 EMA">12 歲以上接觸者 <strong>PEP</strong>（無治療）</td>
+              <td data-label="日本 PMDA"><strong>治療 ＋ 暴露後預防</strong>（2026-03 擴大核准 PEP）</td>
+            </tr>
+            <tr>
+              <td data-label="比較項目"><strong>對象風險限制</strong></td>
+              <td data-label="台灣 TFDA">無重症危險因子限制或提醒</td>
+              <td data-label="美國 FDA">未限定高風險接觸者</td>
+              <td data-label="歐盟 EMA">未限定高風險接觸者</td>
+              <td data-label="日本 PMDA">PMDA 認為原則上應提醒用於<strong>具重症化危險因子之同居家人／共同生活者</strong></td>
+            </tr>
+            <tr>
+              <td data-label="比較項目"><strong>懷孕規範</strong></td>
+              <td data-label="台灣 TFDA"><strong>禁用</strong>於孕婦或可能懷孕婦女；末劑後 2 週有效避孕、建議不哺乳</td>
+              <td data-label="美國 FDA"><strong>禁忌欄未列懷孕</strong>，但警語（5.1）明載胚胎毒性、須驗孕與避孕 2 週</td>
+              <td data-label="歐盟 EMA">孕婦列為<strong>禁忌</strong></td>
+              <td data-label="日本 PMDA">孕婦或可能懷孕婦女<strong>絕對禁忌</strong>，搭配 RMP 檢核表與末劑後 2 週避孕</td>
+            </tr>
+            <tr>
+              <td data-label="比較項目"><strong>腎／肝功能</strong></td>
+              <td data-label="台灣 TFDA">腎不全免調劑量（未提透析）；重度肝不全無臨床研究</td>
+              <td data-label="美國 FDA">輕中度腎不全免調劑量；<strong>透析與重度肝不全未經研究</strong></td>
+              <td data-label="歐盟 EMA"><strong>不建議</strong>用於重度肝功能不全</td>
+              <td data-label="日本 PMDA">重度肝功能不全未確立安全性</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="color:var(--heading); margin-top:20px;">二、紓冠（Ensitrelvir）與 Paxlovid 臨床定位快速對照 <span class="prov-tag prov-supp">實證查核</span></h3>
+      <div class="table-wrap">
+        <table class="rwd-table">
+          <thead>
+            <tr>
+              <th>比較維度</th>
+              <th>紓冠（Ensitrelvir）</th>
+              <th>Paxlovid（Nirmatrelvir / Ritonavir）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="比較維度"><strong>台灣核准定位</strong></td>
+              <td data-label="紓冠"><strong>暴露後預防（PEP）</strong>，無治療適應症</td>
+              <td data-label="Paxlovid"><strong>輕中度確診病人之治療</strong>（具重症風險），無 PEP 適應症</td>
+            </tr>
+            <tr>
+              <td data-label="比較維度"><strong>給藥方式</strong></td>
+              <td data-label="紓冠">每日 1 次（D1 3 錠、D2–5 1 錠，共 7 錠）</td>
+              <td data-label="Paxlovid">每日 2 次，每次 3 錠（共 30 錠，腎不全減量）</td>
+            </tr>
+            <tr>
+              <td data-label="比較維度"><strong>CYP3A 交互作用</strong></td>
+              <td data-label="紓冠">單藥即為<strong>強效 CYP3A 抑制劑</strong>（且 t½ 長達 42–48h）</td>
+              <td data-label="Paxlovid">因含 Ritonavir 具<strong>強效 CYP3A 抑制</strong>（半衰期較短但抑制仍持久）</td>
+            </tr>
+            <tr>
+              <td data-label="比較維度"><strong>味覺異常（Dysgeusia）</strong></td>
+              <td data-label="紓冠">SCORPIO-PEP 中<strong>未見藥物相關味覺異常</strong></td>
+              <td data-label="Paxlovid">常見（約 5–6% 以上金屬苦味）</td>
+            </tr>
+            <tr>
+              <td data-label="比較維度"><strong>台灣健保給付</strong></td>
+              <td data-label="紓冠"><strong>無給付</strong>（2026-12-07 健保檔查無品項）</td>
+              <td data-label="Paxlovid">具公費／健保給付條件（依疾管署與健保規定）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 06: Evidence / Guideline -->
+    <section class="section-frame" id="sec-06">
+      <div class="section-head">
+        <span class="sec-num">06</span>
+        <h2>🔵 Evidence / Guideline｜SCORPIO-PEP 實證與審查觀點</h2>
+        <span class="sec-pill pill-blue">NEJM 2026</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-card">
+          <h3>試驗設計與收案特徵 <span class="prov-tag prov-orig">原始資料</span><span class="prov-tag prov-supp">NEJM 2026</span></h3>
+          <ul>
+            <li><strong>試驗名稱</strong>：SCORPIO-PEP（Hayden FG et al., <em>N Engl J Med</em> 2026, doi:10.1056/NEJMoa2509306），全球多中心第三期雙盲隨機安慰劑對照試驗。</li>
+            <li><strong>受試族群</strong>：共隨機分派 <strong>2,387 位</strong>與 COVID-19 指標病人同住的家庭接觸者（平均年齡 42.4 歲，逾 98% 具 SARS-CoV-2 抗體；約 19% 指標個案接受抗病毒治療）；其中 <strong>2,041 人</strong>於中央實驗室確認基線 RT-PCR 陰性，納入主要療效 mITT 族群。</li>
+            <li><strong>介入方式</strong>：指標個案出現症狀 72 小時內給予 ensitrelvir（D1 375 mg，D2–5 125 mg）或安慰劑，並於 D1、3、6、10、15、21、28 追蹤鼻咽拭子 RT-PCR。</li>
+            <li><strong>主要終點</strong>：截至第 10 天累計發生「有症狀（持續至少 48 小時）且經 RT-PCR 確認之 COVID-19」。</li>
+          </ul>
+        </div>
+        <div class="sub-card">
+          <h3>主要結果與高風險次族群 <span class="prov-tag prov-orig">原始資料</span><span class="prov-tag prov-supp">NEJM 2026</span></h3>
+          <ul>
+            <li><strong>mITT 族群</strong>：Ensitrelvir 組 <strong>2.9%</strong> vs 安慰劑組 <strong>9.0%</strong>；相對風險比（RR）<strong>0.33</strong>（95% CI 0.22–0.49，P &lt; 0.001），絕對風險降幅 6.1%（NNT ≈ 17）。</li>
+            <li><strong>全部隨機分派（ITT）</strong>：Ensitrelvir 組 <strong>4.4%</strong> vs 安慰劑組 <strong>10.2%</strong>；RR <strong>0.43</strong>（ARR 5.8%，NNT ≈ 18），顯示即使納入尚未測出陽性者仍保有顯著保護力。</li>
+            <li><strong>高重症風險次族群</strong>：據試驗報導，具重症風險因子之接觸者中，發病率約 <strong>2.4% vs 10%</strong>，保護趨勢與整體一致。</li>
+            <li><strong>安全性</strong>：不良事件率 <strong>15.1% vs 15.5%</strong>（頭痛、腹瀉、鼻咽炎、咳嗽、疲倦等 ≥1%），與安慰劑相當且無味覺異常。</li>
+          </ul>
+        </div>
+      </div>
+
+      <figure class="fig-box">
+        <div class="fig-zoom-wrap" onclick="openLightbox(this)" title="點擊放大檢視數據圖">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 450" width="100%" height="auto" role="img" aria-label="SCORPIO-PEP 第 10 天有症狀 COVID-19 累計發生率與地區差異圖">
+  <defs>
+    <linearGradient id="g2-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#1b2430"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="920" height="450" rx="16" fill="url(#g2-bg)" stroke="#3b4758" stroke-width="1.5"/>
+
+  <text x="460" y="36" text-anchor="middle" fill="#BDD7EE" font-family="Noto Sans TC, sans-serif" font-size="19" font-weight="700">SCORPIO-PEP 試驗（NEJM 2026）：第 10 天有症狀 COVID-19 累計發生率</text>
+  <text x="460" y="58" text-anchor="middle" fill="#A9B4C2" font-family="Noto Sans TC, sans-serif" font-size="12.5">主要終點：症狀持續 ≥48 小時且經 RT-PCR 確認｜隨機分派 2,387 人（mITT 族群 2,041 人）</text>
+
+  <!-- Legend -->
+  <rect x="295" y="72" width="14" height="14" rx="3" fill="#4fa3e0"/>
+  <text x="316" y="84" fill="#F3ECE3" font-family="Noto Sans TC, sans-serif" font-size="12.5">Ensitrelvir（紓冠）組</text>
+  <rect x="495" y="72" width="14" height="14" rx="3" fill="#7c8798"/>
+  <text x="516" y="84" fill="#F3ECE3" font-family="Noto Sans TC, sans-serif" font-size="12.5">安慰劑（Placebo）組</text>
+
+  <!-- Left Chart: Overall mITT vs ITT -->
+  <rect x="28" y="100" width="420" height="318" rx="12" fill="#0d1218" stroke="#3a526e" stroke-width="1.3"/>
+  <text x="238" y="128" text-anchor="middle" fill="#7cb8f0" font-family="Noto Sans TC, sans-serif" font-size="14.5" font-weight="700">整體療效（mITT 與全部隨機分派 ITT）</text>
+
+  <!-- Y axis grid (0% to 12%) -->
+  <line x1="78" y1="320" x2="420" y2="320" stroke="#50565E" stroke-width="1.2"/>
+  <line x1="78" y1="260" x2="420" y2="260" stroke="#2c3440" stroke-width="1" stroke-dasharray="4,4"/>
+  <line x1="78" y1="200" x2="420" y2="200" stroke="#2c3440" stroke-width="1" stroke-dasharray="4,4"/>
+  <line x1="78" y1="140" x2="420" y2="140" stroke="#2c3440" stroke-width="1" stroke-dasharray="4,4"/>
+  <text x="70" y="324" text-anchor="end" fill="#A9B4C2" font-family="Noto Sans TC, sans-serif" font-size="11">0%</text>
+  <text x="70" y="264" text-anchor="end" fill="#A9B4C2" font-family="Noto Sans TC, sans-serif" font-size="11">4%</text>
+  <text x="70" y="204" text-anchor="end" fill="#A9B4C2" font-family="Noto Sans TC, sans-serif" font-size="11">8%</text>
+  <text x="70" y="144" text-anchor="end" fill="#A9B4C2" font-family="Noto Sans TC, sans-serif" font-size="11">12%</text>
+
+  <!-- mITT bars: scale 1% = 15px (12% = 180px from y=320 to y=140) -->
+  <!-- Ensitrelvir 2.9% -> h=43.5, y=276.5 -->
+  <rect x="115" y="276.5" width="48" height="43.5" rx="5" fill="#4fa3e0"/>
+  <text x="139" y="270" text-anchor="middle" fill="#8fd0ff" font-family="Noto Sans TC, sans-serif" font-size="13" font-weight="700">2.9%</text>
+  <!-- Placebo 9.0% -> h=135, y=185 -->
+  <rect x="171" y="185" width="48" height="135" rx="5" fill="#7c8798"/>
+  <text x="195" y="178" text-anchor="middle" fill="#d4dbe6" font-family="Noto Sans TC, sans-serif" font-size="13" font-weight="700">9.0%</text>
+  <text x="167" y="342" text-anchor="middle" fill="#F3ECE3" font-family="Noto Sans TC, sans-serif" font-size="12.5" font-weight="700">mITT 主要分析</text>
+  <text x="167" y="362" text-anchor="middle" fill="#8ce0b3" font-family="Noto Sans TC, sans-serif" font-size="11.5" font-weight="700">RR 0.33（95% CI 0.22–0.49）</text>
+  <text x="167" y="381" text-anchor="middle" fill="#f0d27a" font-family="Noto Sans TC, sans-serif" font-size="11.5">ARR 6.1%｜NNT ≈ 17</text>
+
+  <!-- ITT bars -->
+  <!-- Ensitrelvir 4.4% -> h=66, y=254 -->
+  <rect x="278" y="254" width="48" height="66" rx="5" fill="#4fa3e0"/>
+  <text x="302" y="247" text-anchor="middle" fill="#8fd0ff" font-family="Noto Sans TC, sans-serif" font-size="13" font-weight="700">4.4%</text>
+  <!-- Placebo 10.2% -> h=153, y=167 -->
+  <rect x="334" y="167" width="48" height="153" rx="5" fill="#7c8798"/>
+  <text x="358" y="160" text-anchor="middle" fill="#d4dbe6" font-family="Noto Sans TC, sans-serif" font-size="13" font-weight="700">10.2%</text>
+  <text x="330" y="342" text-anchor="middle" fill="#F3ECE3" font-family="Noto Sans TC, sans-serif" font-size="12.5" font-weight="700">全部隨機分派（ITT）</text>
+  <text x="330" y="362" text-anchor="middle" fill="#8ce0b3" font-family="Noto Sans TC, sans-serif" font-size="11.5" font-weight="700">RR 0.43</text>
+  <text x="330" y="381" text-anchor="middle" fill="#f0d27a" font-family="Noto Sans TC, sans-serif" font-size="11.5">ARR 5.8%｜NNT ≈ 18</text>
+
+  <!-- Right Chart: Regional Difference (Japan vs US) -->
+  <rect x="468" y="100" width="424" height="318" rx="12" fill="#0d1218" stroke="#6e563a" stroke-width="1.3"/>
+  <text x="680" y="128" text-anchor="middle" fill="#f0b860" font-family="Noto Sans TC, sans-serif" font-size="14.5" font-weight="700">地區次族群差異（日本 vs 美國）</text>
+
+  <!-- Y axis grid (0% to 25%) scale 1% = 7.2px (25% = 180px from y=320 to y=140) -->
+  <line x1="518" y1="320" x2="868" y2="320" stroke="#50565E" stroke-width="1.2"/>
+  <line x1="518" y1="248" x2="868" y2="248" stroke="#2c3440" stroke-width="1" stroke-dasharray="4,4"/>
+  <line x1="518" y1="176" x2="868" y2="176" stroke="#2c3440" stroke-width="1" stroke-dasharray="4,4"/>
+  <text x="510" y="324" text-anchor="end" fill="#A9B4C2" font-family="Noto Sans TC, sans-serif" font-size="11">0%</text>
+  <text x="510" y="252" text-anchor="end" fill="#A9B4C2" font-family="Noto Sans TC, sans-serif" font-size="11">10%</text>
+  <text x="510" y="180" text-anchor="end" fill="#A9B4C2" font-family="Noto Sans TC, sans-serif" font-size="11">20%</text>
+
+  <!-- Japan: Placebo 23.0% (h=165.6, y=154.4), RR=0.18 => ~4.1% visual estimate marked as RR 0.18 -->
+  <rect x="556" y="290" width="48" height="30" rx="5" fill="#4fa3e0"/>
+  <text x="580" y="283" text-anchor="middle" fill="#8fd0ff" font-family="Noto Sans TC, sans-serif" font-size="11.5" font-weight="700">RR 0.18</text>
+  <rect x="612" y="154.4" width="48" height="165.6" rx="5" fill="#7c8798"/>
+  <text x="636" y="147" text-anchor="middle" fill="#ffb880" font-family="Noto Sans TC, sans-serif" font-size="13" font-weight="700">23.0%</text>
+  <text x="608" y="342" text-anchor="middle" fill="#F3ECE3" font-family="Noto Sans TC, sans-serif" font-size="12.5" font-weight="700">日本次族群</text>
+  <text x="608" y="362" text-anchor="middle" fill="#8ce0b3" font-family="Noto Sans TC, sans-serif" font-size="11.5">背景感染率極高（23.0%）</text>
+  <text x="608" y="381" text-anchor="middle" fill="#C7C0B6" font-family="Noto Sans TC, sans-serif" font-size="11">相對風險比 RR = 0.18</text>
+
+  <!-- US: Placebo 3.7% (h=26.6, y=293.4), RR=0.60 => ~2.2% (h=16, y=304) -->
+  <rect x="720" y="304" width="48" height="16" rx="4" fill="#4fa3e0"/>
+  <text x="744" y="297" text-anchor="middle" fill="#8fd0ff" font-family="Noto Sans TC, sans-serif" font-size="11.5" font-weight="700">RR 0.60</text>
+  <rect x="776" y="293.4" width="48" height="26.6" rx="4" fill="#7c8798"/>
+  <text x="800" y="286" text-anchor="middle" fill="#d4dbe6" font-family="Noto Sans TC, sans-serif" font-size="13" font-weight="700">3.7%</text>
+  <text x="772" y="342" text-anchor="middle" fill="#F3ECE3" font-family="Noto Sans TC, sans-serif" font-size="12.5" font-weight="700">美國次族群</text>
+  <text x="772" y="362" text-anchor="middle" fill="#f0b860" font-family="Noto Sans TC, sans-serif" font-size="11.5">背景感染率較低（3.7%）</text>
+  <text x="772" y="381" text-anchor="middle" fill="#ffb3b8" font-family="Noto Sans TC, sans-serif" font-size="11">RR = 0.60（95% CI 包含 1）</text>
+
+  <!-- Footer note -->
+  <text x="460" y="436" text-anchor="middle" fill="#A9B4C2" font-family="Noto Sans TC, sans-serif" font-size="11.5">註：FDA 審查指出地區交互作用檢定屬事後分析，試驗未設計用來單獨檢定各地區療效；依整體資料 FDA 仍認定各地區皆具保護效益。</text>
+</svg>
+        </div>
+        <figcaption class="fig-caption">
+          <strong>圖 2｜SCORPIO-PEP 第 10 天有症狀 COVID-19 累計發生率與日美地區次族群比較圖</strong>（依原始資料與 NEJM 2026 數據繪製）。點擊圖面可放大檢視。
+        </figcaption>
+      </figure>
+
+      <div class="callout callout-blue">
+        <div class="callout-title">深度解讀：為什麼日本與美國數據落差這麼大？FDA 與 PMDA 怎麼看？ <span class="prov-tag prov-orig">原始資料</span></div>
+        <ul style="margin:6px 0 0; padding-left:20px;">
+          <li><strong>現象</strong>：安慰劑組第 10 天累計發病率在<strong>日本高達 23.0%</strong>（RR 0.18），但在<strong>美國僅 3.7%</strong>（RR 0.60，且 95% 信賴區間包含 1）。</li>
+          <li><strong>FDA 統計審查觀點</strong>：日本與北美之間的「治療 × 地區」交互作用檢定屬於<strong>事後分析（post-hoc analysis）</strong>；原試驗設計並未具備足夠統計檢定力來偵測地區間療效差異，也不是設計來單獨證明每個地區各自顯著有效。基於整體試驗高度顯著且方向一致，FDA 仍認定各地區皆具臨床療效。</li>
+          <li><strong>PMDA 審查觀點與台灣適用性</strong>：PMDA 認為原則上應於日本仿單提醒優先用於「具重症化危險因子的同居家人或共同生活者」；台灣仿單雖未設此限制，但考量台灣家庭居住密度與亞洲流行型態較近日本、且目前為自費藥品，臨床上仍宜結合接觸強度與重症風險做個人化評估。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Section 07: My Notes / Reflection -->
+    <section class="section-frame" id="sec-07">
+      <div class="section-head">
+        <span class="sec-num">07</span>
+        <h2>🟣 My Notes / 思考｜臨床延伸思考</h2>
+        <span class="sec-pill pill-purple">AI 分析與個人空間</span>
+      </div>
+
+      <div class="callout callout-purple">
+        <div class="callout-title">【AI 臨床延伸分析】家醫科基層門診的實務反思 <span class="prov-tag prov-ai">AI 分析</span></div>
+        <ul style="margin:6px 0 0; padding-left:20px;">
+          <li><strong>最受益族群畫像</strong>：對年輕健康且已多次感染／接種疫苗的成人而言，即使未服藥重症風險極低，為降低約 6% 絕對發病風險（NNT ≈ 17）而自費服藥並承擔交互作用風險，性價比未必划算；反之，<strong>高齡長者、免疫不全、嚴重心肺腎共病者、或家中有上述脆弱成員的照顧者</strong>，於同住家人確診 72 小時內啟用 PEP 的臨床價值最高。</li>
+          <li><strong>「基線傳播率」決定真實 NNT</strong>：若以美國安慰劑組 3.7% 發病率推算，即使 RR 為 0.60，絕對風險降幅僅約 1.5%（NNT 超過 65）；若以日本同住高暴露環境 23% 推算，NNT 可低至 5–6 人。這提醒門診醫師：<strong>同住密切接觸（共餐、未隔離、照護幼兒或長者）</strong>與<strong>短暫社交接觸</strong>的效益天差地遠。</li>
+          <li><strong>停藥後 CYP3A 抑制「長尾效應」待警覺</strong>：因 ensitrelvir 終端半衰期達 42–48 小時，實務上若讓病人暫停 statin 或其他慢性病藥 5 天，重啟原藥的時機需考量殘留抑制效應（通常需多觀察數日，並依個別藥物仿單調整），不可在第 5 天吃完藥隔天就無縫恢復高風險狹治療窗藥物。</li>
+          <li><strong>待查證／後續追蹤項目</strong>：台灣實際自費定價與基層診所進藥通路、台灣食藥署仿單第 1 版 4.2 節完整逐項禁止併用清單 PDF 原文核對、以及未來健保署或疾管署是否針對長照機構群聚或高風險族群研議公費補助。</li>
+        </ul>
+      </div>
+
+      <div class="note-box">
+        <strong>✍️ 醫師個人臨床筆記補充區（保留供日後填寫）</strong><br>
+        • 門診實際遇到詢問紓冠自費 PEP 的病人情境與回饋：<br>
+        • 診所常見慢箋藥物（如 amlodipine、atorvastatin、DOACs、zolpidem/suvorexant）實際調整經驗：
+      </div>
+    </section>
+
+    <!-- Section 08: Pitfalls & Interactive DDI Table -->
+    <section class="section-frame" id="sec-08">
+      <div class="section-head">
+        <span class="sec-num">08</span>
+        <h2>⚠️ Pitfalls｜常見錯誤、安全紅旗與 CYP3A 互動查詢表</h2>
+        <span class="sec-pill pill-red">高危警訊</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="flag-card">
+          <h3>🚩 陷阱 1：誤當作「確診治療藥」開立</h3>
+          <p>台灣、美國與歐盟仿單<strong>均無治療適應症</strong>。病人若已出現發燒、喉嚨痛且快篩陽性，應依台灣指引評估 Paxlovid、Molnupiravir 或症狀治療，勿將紓冠當成無味覺異常版 Paxlovid 拿來治療。</p>
+        </div>
+        <div class="flag-card">
+          <h3>🚩 陷阱 2：漏問懷孕或漏衛教「末劑後 2 週避孕」</h3>
+          <p>日本 PMDA 上市後仍屢傳「服藥後才發現懷孕」案例。台灣仿單明確列為孕婦禁忌，開藥前務必確認懷孕狀態，並清楚告知停藥後仍須有效避孕滿 <strong>2 週</strong>、不建議哺乳。</p>
+        </div>
+        <div class="flag-card">
+          <h3>🚩 陷阱 3：忽略長效 CYP3A / P-gp / BCRP 交互作用</h3>
+          <p>FDA 上市後安全審查曾通報併用 <strong>quetiapine 致嗜睡死亡</strong>、併用 <strong>edoxaban 致黑便</strong>、併用 <strong>nifedipine 致嚴重低血壓（78/58 mmHg）</strong>、併用 <strong>bepridil 致 QT 延長</strong>及免疫抑制劑血中濃度飆升案例。</p>
+        </div>
+        <div class="flag-card">
+          <h3>🚩 陷阱 4：忽略中草藥、成藥與重度肝不全／透析</h3>
+          <p>聖約翰草（St. John's wort）等強效 CYP3A 誘導劑會讓紓冠完全失效；重度肝不全（Child-Pugh C）EMA 不建議使用；透析病人未經研究（DailyMed），不可因「腎不全免調劑量」就誤以為洗腎也能直接開。</p>
+        </div>
+      </div>
+
+      <h3 style="color:var(--heading); margin-top:22px;">🔍 CYP3A / P-gp / BCRP 常見禁止併用與高風險藥物檢索表 <span class="prov-tag prov-supp">DailyMed / FDA / EMA 整理</span></h3>
+      <p style="font-size:0.88rem; color:var(--muted); margin-top:4px;">
+        ※ 下表整合美國 DailyMed Table 1、EMA 產品資訊與 FDA 安全審查代表性藥物作為門診快查；實際處方前仍須逐一核對<strong>台灣食藥署仿單 4.2 節</strong>完整清單。
+      </p>
+
+      <div class="filter-bar">
+        <input type="text" id="ddiSearch" class="filter-input" placeholder="輸入藥名或類別快速篩選（如 statin、colchicine、rifampin、quetiapine）..." />
+        <button class="filter-btn active" data-cat="all" type="button">全部</button>
+        <button class="filter-btn" data-cat="cv" type="button">心血管／血脂</button>
+        <button class="filter-btn" data-cat="cns" type="button">精神／安眠／癲癇</button>
+        <button class="filter-btn" data-cat="inducer" type="button">CYP3A 誘導劑</button>
+        <button class="filter-btn" data-cat="other" type="button">痛風／免疫／其他</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="rwd-table" id="ddiTable">
+          <thead>
+            <tr>
+              <th>藥物類別</th>
+              <th>代表藥物（舉例）</th>
+              <th>交互作用方向</th>
+              <th>臨床風險與處置原則</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-cat="cv">
+              <td data-label="藥物類別">降血脂藥（Statins / 脂蛋白）</td>
+              <td data-label="代表藥物"><strong>Simvastatin</strong>, Lomitapide</td>
+              <td data-label="交互作用方向">↑ 併用藥濃度</td>
+              <td data-label="臨床風險與處置原則"><strong>禁止併用</strong>：橫紋肌溶解症與肌病變風險大增（其他 CYP3A statin 亦須評估暫停或減量）</td>
+            </tr>
+            <tr data-label="cv">
+              <td data-label="藥物類別">抗心律不整／心血管藥</td>
+              <td data-label="代表藥物"><strong>Quinidine, Ivabradine, Eplerenone, Finerenone</strong>, Bepridil</td>
+              <td data-label="交互作用方向">↑ 併用藥濃度</td>
+              <td data-label="臨床風險與處置原則"><strong>禁止併用</strong>：致命性心律不整、QT 延長、嚴重心搏過緩或高血鉀風險</td>
+            </tr>
+            <tr data-label="cv">
+              <td data-label="藥物類別">鈣離子阻斷劑／抗凝血劑</td>
+              <td data-label="代表藥物">Nifedipine, Edoxaban（P-gp 受質）</td>
+              <td data-label="交互作用方向">↑ 併用藥濃度</td>
+              <td data-label="臨床風險與處置原則"><strong>高度警戒</strong>：FDA 通報併用 nifedipine 致嚴重低血壓、edoxaban 致腸胃道出血，須核對仿單並密切監測或調整</td>
+            </tr>
+            <tr data-label="cns">
+              <td data-label="藥物類別">抗精神病藥／鎮靜安眠藥</td>
+              <td data-label="代表藥物"><strong>Lurasidone, Pimozide, Triazolam</strong>, Quetiapine, Suvorexant</td>
+              <td data-label="交互作用方向">↑ 併用藥濃度</td>
+              <td data-label="臨床風險與處置原則"><strong>禁止併用／極高風險</strong>：心律不整、過度鎮靜、呼吸抑制（上市後曾見併用 quetiapine 致嗜睡死亡案例）</td>
+            </tr>
+            <tr data-label="inducer">
+              <td data-label="藥物類別">抗結核／抗癲癇／抗癌／草藥（強效誘導劑）</td>
+              <td data-label="代表藥物"><strong>Rifampin, Carbamazepine, Phenytoin, Apalutamide, Enzalutamide, St. John's wort</strong></td>
+              <td data-label="交互作用方向">↓ Ensitrelvir 濃度</td>
+              <td data-label="臨床風險與處置原則"><strong>禁止併用</strong>：顯著降低紓冠血中濃度，導致抗病毒預防失效</td>
+            </tr>
+            <tr data-label="other">
+              <td data-label="藥物類別">痛風用藥</td>
+              <td data-label="代表藥物"><strong>Colchicine</strong></td>
+              <td data-label="交互作用方向">↑ Colchicine 濃度</td>
+              <td data-label="臨床風險與處置原則"><strong>禁止併用</strong>：尤其合併腎或肝功能不全者，可能引發嚴重甚至致命毒性</td>
+            </tr>
+            <tr data-label="other">
+              <td data-label="藥物類別">麥角生物鹼（偏頭痛／產科）</td>
+              <td data-label="代表藥物"><strong>Ergotamine, Dihydroergotamine, Methylergonovine</strong></td>
+              <td data-label="交互作用方向">↑ 麥角鹼濃度</td>
+              <td data-label="臨床風險與處置原則"><strong>禁止併用</strong>：急性麥角中毒、嚴重末梢血管痙攣與缺血</td>
+            </tr>
+            <tr data-label="other">
+              <td data-label="藥物類別">免疫抑制劑／PDE5i／其他</td>
+              <td data-label="代表藥物"><strong>Voclosporin</strong>, Everolimus, Tacrolimus, Avanafil, Vardenafil, Tadalafil（PAH）, Naloxegol</td>
+              <td data-label="交互作用方向">↑ 併用藥濃度</td>
+              <td data-label="臨床風險與處置原則"><strong>禁止併用或嚴密監測血中濃度</strong>：腎毒性、免疫過度抑制、嚴重低血壓或鴉片戒斷風險</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 09: Memory Hook -->
+    <section class="section-frame" id="sec-09">
+      <div class="section-head">
+        <span class="sec-num">09</span>
+        <h2>💡 Memory Hook｜記憶錨點與一句話帶走</h2>
+        <span class="sec-pill pill-green">臨床口訣</span>
+      </div>
+
+      <div class="grid-3">
+        <div class="sub-card">
+          <h3>🔑 數字口訣「72-3-1-2-3A」</h3>
+          <ul>
+            <li><strong>72</strong>：接觸後 <strong>72 小時內</strong>啟用</li>
+            <li><strong>3 → 1</strong>：D1 <strong>3 錠</strong>（375 mg），D2–5 每日 <strong>1 錠</strong>（125 mg）</li>
+            <li><strong>2</strong>：末劑後有效避孕 <strong>2 週</strong>（孕婦禁用）</li>
+            <li><strong>3A</strong>：強效 <strong>CYP3A</strong>（＋P-gp/BCRP）抑制劑必核對</li>
+          </ul>
+        </div>
+        <div class="sub-card">
+          <h3>📊 療效速記「3 對 9，少三分之二」</h3>
+          <p>SCORPIO-PEP 第 10 天 mITT 有症狀感染 <strong>2.9% vs 9.0%</strong>（約 3% 對 9%），相對風險降 67%（RR 0.33），NNT 約 <strong>17</strong>。</p>
+        </div>
+        <div class="sub-card">
+          <h3>🏥 台灣門診三不記</h3>
+          <ul>
+            <li><strong>不治療</strong>（僅核准 12 歲以上 PEP）</li>
+            <li><strong>不給孕婦</strong>（台灣與 EMA 絕對禁忌）</li>
+            <li><strong>不給付</strong>（2026-12-07 健保檔查無品項）</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="takeaway-banner">
+        💡 一句話帶走：紓冠（Ensitrelvir）是給 12 歲以上 COVID-19 密切接觸者於 72 小時內自費口服 5 天的預防藥（D1 3 錠、D2–5 1 錠，mITT 發病率 2.9% vs 9.0%），免搭 ritonavir 卻仍是強效 CYP3A 抑制劑，開藥前務必守住「非治療、排懷孕（避孕 2 週）、清查交互作用」三道防線。
+      </div>
+    </section>
+
+    <!-- References -->
+    <section class="section-frame" id="sec-ref">
+      <div class="section-head">
+        <span class="sec-num">Ref</span>
+        <h2>📚 參考文獻與官方資料來源</h2>
+      </div>
+      <ol class="ref-list">
+        <li>【原始資料】台灣衛生福利部食品藥物管理署（TFDA）：紓冠膜衣錠（ensitrelvir）仿單第 1 版。</li>
+        <li>【原始資料】衛生福利部中央健康保險署：健保藥品檔（2026-12-07）與全民健康保險藥品給付規定。</li>
+        <li>Hayden FG, Shinkai M, Clark TW, et al. Ensitrelvir for Covid-19 Postexposure Prophylaxis in Household Contacts (SCORPIO-PEP). <em>N Engl J Med</em>. 2026. <a href="https://www.nejm.org/doi/full/10.1056/NEJMoa2509306" target="_blank" rel="noopener">doi:10.1056/NEJMoa2509306</a>（含 NEJM 讀者投書）。</li>
+        <li>U.S. National Library of Medicine (DailyMed): <a href="https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=526acf60-abc3-2cc2-e063-6294a90affa6" target="_blank" rel="noopener">XOCOVA (ensitrelvir) tablets Prescribing Information (Version 2, 2026)</a>.</li>
+        <li>U.S. Food and Drug Administration (FDA): <a href="https://www.fda.gov/media/196794/download" target="_blank" rel="noopener">Combined Summary, Clinical and Statistical Review — NDA 220442 (Ensitrelvir/XOCOVA, May 2026)</a>.</li>
+        <li>European Medicines Agency (EMA): <a href="https://www.ema.europa.eu/en/documents/product-information/zokovea-epar-product-information_en.pdf" target="_blank" rel="noopener">Zokovea (ensitrelvir) EPAR Product Information (2026)</a>.</li>
+        <li>日本 PMDA 審查報告與育齡女性用藥安全警示（<a href="https://www.pmda.go.jp/files/000272692.pdf" target="_blank" rel="noopener">PMDA Precautions for Women of Childbearing Potential</a>）。</li>
+      </ol>
+    </section>
+    <section class="kp-related" id="related-articles" aria-label="相關文章"><h2>相關文章</h2><ul><li><a href="baloxavir-vs-oseltamivir.html">紓伏效（Baloxavir）真的有比克流感（Oseltamivir）好嗎？</a> · 比較病毒清除與症狀緩解、家戶傳播與暴露後預防，整理台灣仿單與門診選藥。</li><li><a href="capvaxive-pcv21.html">肺普息 CAPVAXIVE（PCV21）｜成人 21 價肺炎鏈球菌結合型疫苗</a> · PCV21 與 PCV20 血清型差異、STRIDE 免疫原性、台灣成人公費資格與移植後再接種。</li><li><a href="live-attenuated-vaccines-immunocompromised.html">活性減毒疫苗在特殊免疫低下族群的最新指引及建議</a> · 整合 ACIP、IDSA、ACR 與 ASCO 指引，解析免疫低下族群疫苗接種門檻與停藥時程。</li></ul></section>
+  </main>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+    <div class="lightbox-content" id="lightboxContent"></div>
+    <button class="lightbox-close" type="button" onclick="closeLightbox(event, true)">✕ 關閉放大檢視</button>
+  </div>
+
+  <script>
+    (function() {
+      // Theme toggle with try/catch localStorage
+      const htmlEl = document.documentElement;
+      const themeBtn = document.getElementById('themeToggle');
+      function applyTheme(theme) {
+        htmlEl.setAttribute('data-theme', theme);
+        themeBtn.textContent = theme === 'dark' ? '☀️ 護眼淺黃' : '🌙 深色模式';
+      }
+      try {
+        const saved = localStorage.getItem('kp_med_theme');
+        if (saved === 'light' || saved === 'dark') applyTheme(saved);
+      } catch (e) {}
+
+      themeBtn.addEventListener('click', function() {
+        const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        try { localStorage.setItem('kp_med_theme', next); } catch (e) {}
+      });
+
+      // Font size controls (A-/A/A+, root % steps, figures scale too)
+      var steps = [100, 112.5, 125, 137.5, 150], def = 1, idx = def;
+      try {
+        var savedStep = parseFloat(localStorage.getItem('kp_med_font_size'));
+        var found = steps.indexOf(savedStep);
+        if (found >= 0) idx = found;
+      } catch (e) {}
+      function applyFont() {
+        htmlEl.style.fontSize = steps[idx] + '%';
+        htmlEl.style.setProperty('--kp-fig-zoom', (steps[idx] / 112.5).toFixed(3));
+        try { localStorage.setItem('kp_med_font_size', String(steps[idx])); } catch (e) {}
+      }
+      applyFont();
+      document.getElementById('fontDecrease').addEventListener('click', function() { if (idx > 0) { idx--; applyFont(); } });
+      document.getElementById('fontReset').addEventListener('click', function() { idx = def; applyFont(); });
+      document.getElementById('fontIncrease').addEventListener('click', function() { if (idx < steps.length - 1) { idx++; applyFont(); } });
+
+      // Reading progress bar
+      const bar = document.getElementById('progressBar');
+      window.addEventListener('scroll', function() {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        bar.style.width = pct + '%';
+      }, { passive: true });
+
+      // DDI table filter
+      const searchInput = document.getElementById('ddiSearch');
+      const filterBtns = document.querySelectorAll('.filter-btn');
+      const rows = document.querySelectorAll('#ddiTable tbody tr');
+      let currentCat = 'all';
+
+      function filterRows() {
+        const q = (searchInput.value || '').trim().toLowerCase();
+        rows.forEach(function(row) {
+          const cat = row.getAttribute('data-cat');
+          const text = row.textContent.toLowerCase();
+          const matchCat = currentCat === 'all' || cat === currentCat;
+          const matchQ = !q || text.indexOf(q) !== -1;
+          row.style.display = (matchCat && matchQ) ? '' : 'none';
+        });
+      }
+      searchInput.addEventListener('input', filterRows);
+      filterBtns.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          filterBtns.forEach(function(b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          currentCat = btn.getAttribute('data-cat');
+          filterRows();
+        });
+      });
+    })();
+
+    // Lightbox functions
+    function openLightbox(wrap) {
+      const modal = document.getElementById('lightbox');
+      const content = document.getElementById('lightboxContent');
+      content.innerHTML = wrap.innerHTML;
+      modal.classList.add('open');
+    }
+    function closeLightbox(e, force) {
+      if (force || e.target.id === 'lightbox') {
+        document.getElementById('lightbox').classList.remove('open');
+      }
+    }
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') document.getElementById('lightbox').classList.remove('open');
+    });
+  </script>
+</body>
+</html>
