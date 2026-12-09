@@ -1191,7 +1191,7 @@
         if(user){fbRef=fsMod.doc(db,'duelAccounts',user.uid,'state','rs-sync');
           btn.textContent='☁️';btn.title='雲端同步：'+(user.email||'')+'（點按登出）';
           fsMod.onSnapshot(fbRef,snap=>{const d=snap.data();
-            if(d&&isValidSyncState(d.state)&&(d.updatedAt||0)!==getSyncBase()){applySyncState(d.state);setSyncBase(d.updatedAt);}
+            if(d&&isValidSyncState(d.state)&&(d.updatedAt||0)!==getSyncBase()){const m=mergeSyncStates(collectSyncState(),d.state);applySyncState(m);setSyncBase(d.updatedAt);scheduleSyncPush();}
           },e=>{console.warn('rs-sync snapshot error',e);showToast('同步讀取失敗：'+(e.code||e.message));});
         }else{fbRef=null;btn.textContent='☁️';btn.title='Firebase 雲端同步登入';}
       });
@@ -1206,7 +1206,7 @@
       try{const updatedAt=Date.now();
         await fbApi.fsMod.setDoc(fbRef,{state:collectSyncState(),updatedAt},{merge:true});
         setSyncBase(updatedAt);
-      }catch(e){}
+      }catch(e){showToast('同步上傳失敗：'+(e.code||e.message));}
       syncBusy=false;
     }
     function scheduleSyncPush(){
@@ -1219,7 +1219,7 @@
       try{const snap=await fbApi.fsMod.getDoc(fbRef);const d=snap.data();
         if(d&&isValidSyncState(d.state)){if((d.updatedAt||0)!==getSyncBase()){applySyncState(d.state);setSyncBase(d.updatedAt);}}
         else await syncPushNow();
-      }catch(e){}
+      }catch(e){showToast('同步讀取失敗：'+(e.code||e.message));}
     }
     ensureFirebase().catch(()=>{});
     // 📱 手機快閃併入 ⚡（同步上線後只留 ⚡，Chen 2026-12-05）
