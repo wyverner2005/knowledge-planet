@@ -881,7 +881,7 @@
     // 伺服器上的RS篩選仍由掃描器維護；同一突破不會重複提醒，
     // 只有該標的出現全新突破時才會再次出現；想整份清掉再從對話請 Muse 處理。
     const WATCH_LIST_ID = 'watch_observation';
-    function isWatchList(list) { return !!list && list.id === WATCH_LIST_ID; }
+    function isWatchList(list) { return !!list && (list.id === WATCH_LIST_ID || list.id === 's_focus'); } // RS篩選與⭐ S級重點觀察皆可個別刪除/一鍵清空（Chen 2026-12-09）
     function loadWatchRemoved() {
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_WATCH_REMOVED_KEY) || '{}');
@@ -2564,7 +2564,7 @@
             </button>
             ${(isWatch || isFlash) ? `<button type="button" data-remove-btn
               class="px-2 py-1 rounded-lg text-xs bg-[#222734] hover:bg-rose-500/20 text-[#cbd5e1] hover:text-rose-300 border border-[#2c3344] transition"
-              title="${isFlash ? `從${activeListForCard.name}移除` : '從RS篩選移除'}">
+              title="從${activeListForCard.name}移除">
               ✕
             </button>` : ''}
           </div>
