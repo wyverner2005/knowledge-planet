@@ -345,7 +345,9 @@ function renderTools(docs) {
     if (t.newTab) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
     box.append(h('div', { class: 'tool' }, a, t.description ? h('span', { class: 'tool-desc', text: t.description }) : null));
   }
-  if (!docs.length) box.append(h('span', { class: 'skeleton', text: '尚無工具' }));
+  const hero = h('a', { class: 'tool-chip', href: 'https://wyverner2005.github.io/web-game/hero-civ/' },
+    iconEl('scan'), h('span', { text: 'Butterfly × Civilization' }), iconEl('chev', 'icon chev'));
+  box.append(h('div', { class: 'tool' }, hero, h('span', { class: 'tool-desc', text: 'Butterfly Hero Kingdom／CHAD\'s Civilization 切換' })));
 }
 
 // ---------- AI 資源監控 ----------
