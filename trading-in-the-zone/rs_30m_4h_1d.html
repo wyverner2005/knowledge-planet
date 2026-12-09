@@ -3339,7 +3339,7 @@
             if(confirm('雲端同步已登入：'+(api.auth.currentUser.email||'')+'\n要登出嗎？')) await api.authMod.signOut(api.auth);
           }else{
             await api.authMod.signInWithPopup(api.auth,new api.authMod.GoogleAuthProvider());
-            setTimeout(async()=>{await syncPull();await syncPushNow();showToast('雲端同步已啟用');},600);
+            setTimeout(async()=>{await syncPull();showToast('雲端同步已啟用');},600);
           }
         }catch(e){showToast('Firebase 登入失敗：'+(e.code||'無法連線'));}
       });
