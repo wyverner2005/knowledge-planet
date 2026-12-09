@@ -122,7 +122,7 @@ function renderGate(kind, info = {}) {
     );
     if (info.error) g.append(h('p', { class: 'stale', role: 'alert', text: info.error }));
     if (info.offerRedirect) {
-      g.append(h('button', { class: 'btn', type: 'button', onclick: loginRedirect, text: '改用同分頁重導向登入' }));
+      g.append(h('button', { class: 'btn', type: 'button', onclick: loginRedirect, text: '改用同分頁登入（部分瀏覽器可能不支援）' }));
     }
   } else if (kind === 'checking') {
     g.append(h('p', { class: 'skeleton', text: '正在確認帳號權限…' }));
@@ -169,10 +169,14 @@ async function login() {
       await A.signInWithCredential(auth, cred);
       return;
     }
-    await A.signInWithRedirect(auth, makeProvider());
+    // GitHub Pages 與 Firebase authDomain 不同源；Safari 等瀏覽器會限制 redirect 的第三方儲存空間。
+    // 由使用者點擊直接啟動 popup，避免跨網站重導向遺失登入狀態。
+    await A.signInWithPopup(auth, makeProvider());
   } catch (e) {
     const map = {
-      'auth/popup-blocked': '瀏覽器擋下了登入視窗，請允許此網站開啟彈出視窗，或改用下方同分頁重導向登入。',
+      'auth/popup-blocked': '瀏覽器擋下了登入視窗。請使用 Safari 或 Chrome 的一般分頁直接開啟本站，允許彈出視窗後再試。',
+      'auth/operation-not-supported-in-this-environment': '目前的瀏覽器不支援 Google 登入。請從 Safari 或 Chrome 的一般分頁開啟本站，勿使用 App 內建瀏覽器。',
+      'auth/web-storage-unsupported': '瀏覽器無法使用登入所需的儲存空間。請在一般分頁開啟本站後重試。',
       'auth/unauthorized-domain': '此網域尚未加入 Firebase「授權網域」，請依設定教學第 4 步加入。',
       'auth/network-request-failed': '網路連線失敗，請稍後再試。',
       'auth/operation-not-allowed': 'Firebase 尚未啟用 Google 登入（設定教學第 4 步）。',
