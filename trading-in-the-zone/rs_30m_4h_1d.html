@@ -1331,6 +1331,19 @@
         // 開啟頁面預設顯示最新「強勢標的」（Chen 2026-12-05）；重新同步時保留目前選擇
         const strongList = state.lists.find(l => l.name.startsWith('強勢標的'));
         state.activeListId = matched ? matched.id : (strongList ? strongList.id : state.lists[0].id);
+        // 通知深連結：?list=rs-filter 可直接開啟 RS篩選，&group=... 可指定掃圖群組
+        if (!state.deepLinkApplied) {
+          state.deepLinkApplied = true;
+          const params = new URLSearchParams(window.location.search);
+          const wanted = params.get('list');
+          const aliases = { 'rs-filter': 'watch_observation', 'watch_observation': 'watch_observation', 'RS篩選': 'watch_observation', 's-focus': 's_focus' };
+          const target = state.lists.find(l => l.id === (aliases[wanted] || wanted) || l.name === wanted);
+          if (target) {
+            state.activeListId = target.id;
+            const group = params.get('group');
+            state.activeCategory = group && (target.categories || []).some(c => c.name === group) ? group : 'ALL';
+          }
+        }
 
         if (badge) {
           badge.className = 'px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-mono-num';
