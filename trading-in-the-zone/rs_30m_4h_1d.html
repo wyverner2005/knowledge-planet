@@ -1342,6 +1342,10 @@
             state.activeListId = target.id;
             const group = params.get('group');
             state.activeCategory = group && (target.categories || []).some(c => c.name === group) ? group : 'ALL';
+          } else if (strongList) {
+            // 無深連結時，開啟頁面預設回到最新「強勢標的」
+            state.activeListId = strongList.id;
+            state.activeCategory = 'ALL';
           }
         }
 
