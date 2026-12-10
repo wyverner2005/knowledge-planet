@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-10T09:04:45+08:00",
+  "updatedAt": "2026-12-10T16:00:58+08:00",
   "source": "rs-v4-scanner",
   "lists": [
     {
@@ -11,7 +11,7 @@
           "name": "加密貨幣",
           "symbols": [
             "BINANCE:ROBOUSDT.P",
-            "BINANCE:ACUUSDT.P"
+            "BINANCE:SHELLUSDT.P"
           ]
         },
         {
@@ -24,22 +24,14 @@
       "symbolMeta": {
         "加密貨幣::BINANCE:ROBOUSDT.P": {
           "grade": "S",
-          "previousGrade": "D",
+          "previousGrade": "S",
           "market": "加密貨幣",
-          "scanTime": "2026-12-10T09:00:00+08:00",
-          "dataTime": "2026-12-10T08:30:00+08:00",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
           "sources": [
-            "00觀察清單",
-            "TV快訊日誌"
+            "00觀察清單"
           ],
-          "alerts": [
-            {
-              "fire_time": "2026-12-10T07:21:56+08:00",
-              "name": "突兀量警报",
-              "resolution": "4h",
-              "message": "{ROBOUSDT.P 的價格是 0.002530， 當前成交量299011571， 已满足其中一個突兀量條件.}"
-            }
-          ],
+          "alerts": [],
           "highTf": "4H",
           "lowTf": "30M",
           "breakoutTime": "2026-12-10T04:00:00+08:00",
@@ -64,42 +56,35 @@
             "非垂直急拉"
           ],
           "confirmation": [
-            "回踩收針"
+            "回踩後轉強",
+            "高週期回測突破區守穩"
           ],
           "waiting": [],
-          "spreadPct": 0.94,
-          "distMa60Pct": 5.51,
+          "spreadPct": 2.37,
+          "distMa60Pct": 4.95,
           "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:ROBOUSDT.P"
         },
-        "加密貨幣::BINANCE:ACUUSDT.P": {
+        "加密貨幣::BINANCE:SHELLUSDT.P": {
           "grade": "S",
-          "previousGrade": "D",
+          "previousGrade": "C",
           "market": "加密貨幣",
-          "scanTime": "2026-12-10T09:00:00+08:00",
-          "dataTime": "2026-12-10T08:30:00+08:00",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
           "sources": [
-            "00觀察清單",
-            "TV快訊日誌"
+            "00觀察清單"
           ],
-          "alerts": [
-            {
-              "fire_time": "2026-12-09T23:30:45+08:00",
-              "name": "突兀量警报",
-              "resolution": "4h",
-              "message": "{ACUUSDT.P 的價格是 0.09898， 當前成交量2353812， 已满足其中一個突兀量條件.}"
-            }
-          ],
+          "alerts": [],
           "highTf": "4H",
           "lowTf": "30M",
-          "breakoutTime": "2026-12-09T20:00:00+08:00",
-          "volumeRatioPrev": 7.02,
-          "volumeRatio20Avg": 5.81,
-          "priorHigh": 0.09672,
-          "baseLow": 0.08323,
+          "breakoutTime": "2026-12-10T12:00:00+08:00",
+          "volumeRatioPrev": 5.42,
+          "volumeRatio20Avg": 3.9,
+          "priorHigh": 0.02483,
+          "baseLow": 0.02206,
           "keyLevel": {
-            "prior_high": 0.09672,
-            "breakout_high": 0.10431,
-            "breakout_low": 0.09159
+            "prior_high": 0.02483,
+            "breakout_high": 0.02648,
+            "breakout_low": 0.0244
           },
           "lowPattern": "上漲後縮量回檔再上漲",
           "lowFeatures": [
@@ -113,12 +98,12 @@
             "非垂直急拉"
           ],
           "confirmation": [
-            "高週期回測突破區守穩"
+            "回踩收針"
           ],
           "waiting": [],
-          "spreadPct": 2.87,
-          "distMa60Pct": 5.03,
-          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:ACUUSDT.P"
+          "spreadPct": 2.16,
+          "distMa60Pct": 8.17,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:SHELLUSDT.P"
         },
         "美股::NYSE:LLY": {
           "grade": "S",
@@ -169,6 +154,30 @@
       "name": "RS篩選",
       "createdAt": "2026-12-02",
       "categories": [
+        {
+          "name": "2026-12-10 1600｜Crypto",
+          "symbols": [
+            "BINANCE:ROBOUSDT.P",
+            "BINANCE:SHELLUSDT.P",
+            "BINANCE:JOEUSDT.P",
+            "BINANCE:SAPIENUSDT.P",
+            "BINANCE:BANUSDT.P",
+            "BINANCE:LPTUSDT.P",
+            "BINANCE:ACTUSDT.P",
+            "BINANCE:SAGAUSDT.P",
+            "BINANCE:OPENUSDT.P",
+            "BINANCE:NOMUSDT.P",
+            "BINANCE:ALGOUSDT.P",
+            "BINANCE:EDENUSDT.P",
+            "BINANCE:XNYUSDT.P",
+            "BINANCE:ACUUSDT.P",
+            "BINANCE:BANANAS31USDT.P",
+            "BINANCE:LYNUSDT.P",
+            "BINANCE:MANTRAUSDT.P",
+            "BINANCE:ETHUSDT.P",
+            "BINANCE:AVAXUSDT.P"
+          ]
+        },
         {
           "name": "2026-12-10 0900｜Crypto",
           "symbols": [
@@ -3156,6 +3165,813 @@
           ],
           "spreadPct": 0.94,
           "distMa60Pct": -0.12,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:AVAXUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:ROBOUSDT.P": {
+          "grade": "S",
+          "previousGrade": "S",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-10T04:00:00+08:00",
+          "volumeRatioPrev": 3.99,
+          "volumeRatio20Avg": 3.06,
+          "priorHigh": 0.002365,
+          "baseLow": 0.002111,
+          "keyLevel": {
+            "prior_high": 0.002365,
+            "breakout_high": 0.002557,
+            "breakout_low": 0.002312
+          },
+          "lowPattern": "上漲後縮量回檔再上漲",
+          "lowFeatures": [
+            "MA30>MA45>MA60",
+            "三均線向上",
+            "價格在MA30上方",
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "低點墊高",
+            "上漲量大於回檔量",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "回踩後轉強",
+            "高週期回測突破區守穩"
+          ],
+          "waiting": [],
+          "spreadPct": 2.37,
+          "distMa60Pct": 4.95,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:ROBOUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:SHELLUSDT.P": {
+          "grade": "S",
+          "previousGrade": "C",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-10T12:00:00+08:00",
+          "volumeRatioPrev": 5.42,
+          "volumeRatio20Avg": 3.9,
+          "priorHigh": 0.02483,
+          "baseLow": 0.02206,
+          "keyLevel": {
+            "prior_high": 0.02483,
+            "breakout_high": 0.02648,
+            "breakout_low": 0.0244
+          },
+          "lowPattern": "上漲後縮量回檔再上漲",
+          "lowFeatures": [
+            "MA30>MA45>MA60",
+            "三均線向上",
+            "價格在MA30上方",
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "低點墊高",
+            "上漲量大於回檔量",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "回踩收針"
+          ],
+          "waiting": [],
+          "spreadPct": 2.16,
+          "distMa60Pct": 8.17,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:SHELLUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:JOEUSDT.P": {
+          "grade": "B",
+          "previousGrade": "B",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-09T12:00:00+08:00",
+          "volumeRatioPrev": 38.16,
+          "volumeRatio20Avg": 28.66,
+          "priorHigh": 0.01645,
+          "baseLow": 0.01465,
+          "keyLevel": {
+            "prior_high": 0.01645,
+            "breakout_high": 0.01868,
+            "breakout_low": 0.01586
+          },
+          "lowPattern": "上漲後縮量回檔再上漲",
+          "lowFeatures": [
+            "MA30>MA45>MA60",
+            "三均線向上",
+            "價格在MA30上方",
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "低點墊高",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "回踩後轉強",
+            "高週期回測突破區守穩"
+          ],
+          "waiting": [
+            "上漲量大於回檔量"
+          ],
+          "spreadPct": 1.21,
+          "distMa60Pct": 1.74,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:JOEUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:SAPIENUSDT.P": {
+          "grade": "B",
+          "previousGrade": "B",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-07T12:00:00+08:00",
+          "volumeRatioPrev": 81.58,
+          "volumeRatio20Avg": 53.98,
+          "priorHigh": 0.03154,
+          "baseLow": 0.02347,
+          "keyLevel": {
+            "prior_high": 0.03154,
+            "breakout_high": 0.0362,
+            "breakout_low": 0.0274
+          },
+          "lowPattern": "上漲後縮量回檔再上漲",
+          "lowFeatures": [
+            "三均線向上",
+            "價格在MA30上方",
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "低點墊高",
+            "上漲量大於回檔量",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "回踩後轉強",
+            "高週期回測突破區守穩"
+          ],
+          "waiting": [
+            "MA30>MA45>MA60"
+          ],
+          "spreadPct": -0.19,
+          "distMa60Pct": 8.28,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:SAPIENUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:BANUSDT.P": {
+          "grade": "B",
+          "previousGrade": "B",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-08T20:00:00+08:00",
+          "volumeRatioPrev": 36.89,
+          "volumeRatio20Avg": 19.24,
+          "priorHigh": 0.04293,
+          "baseLow": 0.03407,
+          "keyLevel": {
+            "prior_high": 0.04293,
+            "breakout_high": 0.04868,
+            "breakout_low": 0.03869
+          },
+          "lowPattern": "緩步向上",
+          "lowFeatures": [
+            "MA30>MA45>MA60",
+            "三均線向上",
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "回踩收針",
+            "高週期回測突破區守穩"
+          ],
+          "waiting": [
+            "價格在MA30上方",
+            "低點墊高",
+            "上漲量大於回檔量"
+          ],
+          "spreadPct": 5.47,
+          "distMa60Pct": 3.8,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:BANUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:LPTUSDT.P": {
+          "grade": "B",
+          "previousGrade": "B",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-08T16:00:00+08:00",
+          "volumeRatioPrev": 36.28,
+          "volumeRatio20Avg": 15.83,
+          "priorHigh": 0.93,
+          "baseLow": 0.772,
+          "keyLevel": {
+            "prior_high": 0.93,
+            "breakout_high": 1.108,
+            "breakout_low": 0.893
+          },
+          "lowPattern": "上漲後縮量回檔再上漲",
+          "lowFeatures": [
+            "價格在MA30上方",
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "低點墊高",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "回踩收針",
+            "高週期回測突破區守穩"
+          ],
+          "waiting": [
+            "MA30>MA45>MA60",
+            "三均線向上",
+            "上漲量大於回檔量"
+          ],
+          "spreadPct": -0.13,
+          "distMa60Pct": 0.76,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:LPTUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:ACTUSDT.P": {
+          "grade": "B",
+          "previousGrade": "B",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-04T12:00:00+08:00",
+          "volumeRatioPrev": 33.34,
+          "volumeRatio20Avg": 6.95,
+          "priorHigh": 0.007323,
+          "baseLow": 0.006139,
+          "keyLevel": {
+            "prior_high": 0.007323,
+            "breakout_high": 0.007956,
+            "breakout_low": 0.006451
+          },
+          "lowPattern": "上漲後縮量回檔再上漲",
+          "lowFeatures": [
+            "價格在MA30上方",
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "低點墊高",
+            "上漲量大於回檔量",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "回踩後轉強",
+            "高週期回測突破區守穩"
+          ],
+          "waiting": [
+            "MA30>MA45>MA60",
+            "三均線向上"
+          ],
+          "spreadPct": -0.27,
+          "distMa60Pct": -0.02,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:ACTUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:SAGAUSDT.P": {
+          "grade": "B",
+          "previousGrade": "B",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-08T20:00:00+08:00",
+          "volumeRatioPrev": 10.69,
+          "volumeRatio20Avg": 6.77,
+          "priorHigh": 0.012,
+          "baseLow": 0.01006,
+          "keyLevel": {
+            "prior_high": 0.012,
+            "breakout_high": 0.01299,
+            "breakout_low": 0.01172
+          },
+          "lowPattern": "上漲後縮量回檔再上漲",
+          "lowFeatures": [
+            "價格在MA30上方",
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "低點墊高",
+            "上漲量大於回檔量",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "回踩後轉強",
+            "高週期回測突破區守穩"
+          ],
+          "waiting": [
+            "MA30>MA45>MA60",
+            "三均線向上"
+          ],
+          "spreadPct": -0.66,
+          "distMa60Pct": -0.58,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:SAGAUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:OPENUSDT.P": {
+          "grade": "B",
+          "previousGrade": "B",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-09T08:00:00+08:00",
+          "volumeRatioPrev": 10.53,
+          "volumeRatio20Avg": 5.2,
+          "priorHigh": 0.06428,
+          "baseLow": 0.05754,
+          "keyLevel": {
+            "prior_high": 0.06428,
+            "breakout_high": 0.06567,
+            "breakout_low": 0.06292
+          },
+          "lowPattern": "上漲後縮量回檔再上漲",
+          "lowFeatures": [
+            "MA30>MA45>MA60",
+            "三均線向上",
+            "價格在MA30上方",
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "低點墊高",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "回踩後轉強",
+            "高週期回測突破區守穩"
+          ],
+          "waiting": [
+            "上漲量大於回檔量"
+          ],
+          "spreadPct": 0.47,
+          "distMa60Pct": 1.12,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:OPENUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:NOMUSDT.P": {
+          "grade": "B",
+          "previousGrade": "D",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-10T12:00:00+08:00",
+          "volumeRatioPrev": 94.37,
+          "volumeRatio20Avg": 39.5,
+          "priorHigh": 0.001055,
+          "baseLow": 0.000898,
+          "keyLevel": {
+            "prior_high": 0.001055,
+            "breakout_high": 0.001275,
+            "breakout_low": 0.000955
+          },
+          "lowPattern": "上漲後縮量回檔再上漲",
+          "lowFeatures": [
+            "MA30>MA45>MA60",
+            "三均線向上",
+            "價格在MA30上方",
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "上漲量大於回檔量"
+          ],
+          "confirmation": [
+            "回踩後轉強"
+          ],
+          "waiting": [
+            "低點墊高",
+            "非垂直急拉"
+          ],
+          "spreadPct": 0.47,
+          "distMa60Pct": 12.79,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:NOMUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:ALGOUSDT.P": {
+          "grade": "B",
+          "previousGrade": "B",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:00:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-03T12:00:00+08:00",
+          "volumeRatioPrev": 11.73,
+          "volumeRatio20Avg": 8.94,
+          "priorHigh": 0.08248,
+          "baseLow": 0.07602,
+          "keyLevel": {
+            "prior_high": 0.08248,
+            "breakout_high": 0.08772,
+            "breakout_low": 0.07791
+          },
+          "lowPattern": "緩步向上",
+          "lowFeatures": [
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "上漲量大於回檔量",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "高週期回測突破區守穩"
+          ],
+          "waiting": [
+            "MA30>MA45>MA60",
+            "三均線向上",
+            "價格在MA30上方",
+            "低點墊高"
+          ],
+          "spreadPct": -0.79,
+          "distMa60Pct": -3.1,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:ALGOUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:EDENUSDT.P": {
+          "grade": "B",
+          "previousGrade": "B",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-08T08:00:00+08:00",
+          "volumeRatioPrev": 15.55,
+          "volumeRatio20Avg": 14.68,
+          "priorHigh": 0.04185,
+          "baseLow": 0.02948,
+          "keyLevel": {
+            "prior_high": 0.04185,
+            "breakout_high": 0.04755,
+            "breakout_low": 0.0389
+          },
+          "lowPattern": "上漲後縮量回檔再上漲",
+          "lowFeatures": [
+            "三均線向上",
+            "價格在MA30上方",
+            "均線未過度擴散",
+            "低點墊高",
+            "上漲量大於回檔量",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "高週期回測突破區守穩"
+          ],
+          "waiting": [
+            "MA30>MA45>MA60",
+            "未嚴重遠離MA60",
+            "價格過度延伸，等待回檔"
+          ],
+          "spreadPct": 3.78,
+          "distMa60Pct": 25.68,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:EDENUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:XNYUSDT.P": {
+          "grade": "B",
+          "previousGrade": "B",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-08T12:00:00+08:00",
+          "volumeRatioPrev": 8.73,
+          "volumeRatio20Avg": 3.34,
+          "priorHigh": 0.003969,
+          "baseLow": 0.003,
+          "keyLevel": {
+            "prior_high": 0.003969,
+            "breakout_high": 0.004561,
+            "breakout_low": 0.003905
+          },
+          "lowPattern": "上漲後縮量回檔再上漲",
+          "lowFeatures": [
+            "價格在MA30上方",
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "低點墊高",
+            "上漲量大於回檔量",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "回踩後轉強",
+            "高週期回測突破區守穩"
+          ],
+          "waiting": [
+            "MA30>MA45>MA60",
+            "三均線向上"
+          ],
+          "spreadPct": -1.32,
+          "distMa60Pct": -0.6,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:XNYUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:ACUUSDT.P": {
+          "grade": "B",
+          "previousGrade": "S",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-09T20:00:00+08:00",
+          "volumeRatioPrev": 7.02,
+          "volumeRatio20Avg": 5.81,
+          "priorHigh": 0.09672,
+          "baseLow": 0.08323,
+          "keyLevel": {
+            "prior_high": 0.09672,
+            "breakout_high": 0.10431,
+            "breakout_low": 0.09159
+          },
+          "lowPattern": "緩步向上",
+          "lowFeatures": [
+            "MA30>MA45>MA60",
+            "三均線向上",
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "上漲量大於回檔量",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "高週期回測突破區守穩"
+          ],
+          "waiting": [
+            "價格在MA30上方",
+            "低點墊高"
+          ],
+          "spreadPct": 3.9,
+          "distMa60Pct": 2.53,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:ACUUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:BANANAS31USDT.P": {
+          "grade": "B",
+          "previousGrade": "B",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-09T16:00:00+08:00",
+          "volumeRatioPrev": 2.54,
+          "volumeRatio20Avg": 2.5,
+          "priorHigh": 0.004675,
+          "baseLow": 0.003885,
+          "keyLevel": {
+            "prior_high": 0.004675,
+            "breakout_high": 0.004897,
+            "breakout_low": 0.004633
+          },
+          "lowPattern": "緩步向上",
+          "lowFeatures": [
+            "MA30>MA45>MA60",
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "低點墊高",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "回踩後轉強",
+            "高週期回測突破區守穩"
+          ],
+          "waiting": [
+            "三均線向上",
+            "價格在MA30上方",
+            "上漲量大於回檔量"
+          ],
+          "spreadPct": 3.34,
+          "distMa60Pct": 3.1,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:BANANAS31USDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:LYNUSDT.P": {
+          "grade": "B",
+          "previousGrade": "B",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-08T16:00:00+08:00",
+          "volumeRatioPrev": 22.18,
+          "volumeRatio20Avg": 7.49,
+          "priorHigh": 0.01752,
+          "baseLow": 0.01251,
+          "keyLevel": {
+            "prior_high": 0.01752,
+            "breakout_high": 0.02077,
+            "breakout_low": 0.01684
+          },
+          "lowPattern": "緩步向上",
+          "lowFeatures": [
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "高週期回測突破區守穩"
+          ],
+          "waiting": [
+            "MA30>MA45>MA60",
+            "三均線向上",
+            "價格在MA30上方",
+            "低點墊高",
+            "上漲量大於回檔量"
+          ],
+          "spreadPct": -1.16,
+          "distMa60Pct": -7.75,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:LYNUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:MANTRAUSDT.P": {
+          "grade": "B",
+          "previousGrade": "B",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-09T12:00:00+08:00",
+          "volumeRatioPrev": 5.01,
+          "volumeRatio20Avg": 4.4,
+          "priorHigh": 0.001795,
+          "baseLow": 0.001596,
+          "keyLevel": {
+            "prior_high": 0.001795,
+            "breakout_high": 0.001843,
+            "breakout_low": 0.001688
+          },
+          "lowPattern": "上漲後縮量回檔再上漲",
+          "lowFeatures": [
+            "MA30>MA45>MA60",
+            "價格在MA30上方",
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "低點墊高",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "回踩後轉強"
+          ],
+          "waiting": [
+            "三均線向上",
+            "上漲量大於回檔量"
+          ],
+          "spreadPct": 0.08,
+          "distMa60Pct": 1.83,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:MANTRAUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:ETHUSDT.P": {
+          "grade": "B",
+          "previousGrade": "B",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-09T20:00:00+08:00",
+          "volumeRatioPrev": 2.66,
+          "volumeRatio20Avg": 2.28,
+          "priorHigh": 1517.7,
+          "baseLow": 1378.84,
+          "keyLevel": {
+            "prior_high": 1517.7,
+            "breakout_high": 1542.13,
+            "breakout_low": 1439.2
+          },
+          "lowPattern": "緩步向上",
+          "lowFeatures": [
+            "MA30>MA45>MA60",
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "低點墊高",
+            "上漲量大於回檔量",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "回踩後轉強"
+          ],
+          "waiting": [
+            "三均線向上",
+            "價格在MA30上方"
+          ],
+          "spreadPct": 1.38,
+          "distMa60Pct": 0.67,
+          "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:ETHUSDT.P"
+        },
+        "2026-12-10 1600｜Crypto::BINANCE:AVAXUSDT.P": {
+          "grade": "B",
+          "previousGrade": "B",
+          "market": "加密貨幣",
+          "scanTime": "2026-12-10T16:00:00+08:00",
+          "dataTime": "2026-12-10T15:30:00+08:00",
+          "sources": [
+            "00觀察清單"
+          ],
+          "alerts": [],
+          "highTf": "4H",
+          "lowTf": "30M",
+          "breakoutTime": "2026-12-09T20:00:00+08:00",
+          "volumeRatioPrev": 3.19,
+          "volumeRatio20Avg": 2.66,
+          "priorHigh": 5.847,
+          "baseLow": 5.392,
+          "keyLevel": {
+            "prior_high": 5.847,
+            "breakout_high": 5.944,
+            "breakout_low": 5.681
+          },
+          "lowPattern": "上漲後縮量回檔再上漲",
+          "lowFeatures": [
+            "價格在MA30上方",
+            "均線未過度擴散",
+            "未嚴重遠離MA60",
+            "低點墊高",
+            "非垂直急拉"
+          ],
+          "confirmation": [
+            "回踩後轉強"
+          ],
+          "waiting": [
+            "MA30>MA45>MA60",
+            "三均線向上",
+            "上漲量大於回檔量"
+          ],
+          "spreadPct": 0.29,
+          "distMa60Pct": 0.6,
           "tvLink": "https://www.tradingview.com/chart/?symbol=BINANCE:AVAXUSDT.P"
         }
       }
