@@ -50,6 +50,78 @@ window.KP_READER_DATA = {
   ],
   "articles": [
     {
+      "slug": "ada-2027-introduction-methodology",
+      "path": "notes/ada-2027-introduction-methodology.html",
+      "title": "2027 ADA 糖尿病照護標準：導論與方法學",
+      "summary": "整理 ADA 指引制訂流程、證據分級、利益衝突管理與基層臨床應用。",
+      "tag": "",
+      "updated": "2026-12-15",
+      "readMins": 14,
+      "thumb": "",
+      "specialties": [
+        "endocrinology"
+      ],
+      "oldCategories": [
+        "endocrinology"
+      ],
+      "keywords": [
+        "ADA 2027",
+        "糖尿病",
+        "導論與方法學",
+        "證據分級",
+        "共識",
+        "利益衝突",
+        "臨床指引"
+      ],
+      "isGuideline": true,
+      "tools": [],
+      "related": [
+        "ada-2027-glycemic-pharmacotherapy",
+        "diabetes-social-determinants-social-prescribing",
+        "hba1c-and-glucose-variability",
+        "primary-care-chronic-disease-integrated-care"
+      ]
+    },
+    {
+      "slug": "ada-2027-glycemic-pharmacotherapy",
+      "path": "notes/ada-2027-glycemic-pharmacotherapy.html",
+      "title": "2027 ADA 糖尿病照護標準第 9 章：降糖藥理治療與舊版比較",
+      "summary": "比較 2025–2027 ADA 第 9 章，整理降糖藥物排序、胰島素調整、CGM／AID 與台灣給付。",
+      "tag": "",
+      "updated": "2026-12-15",
+      "readMins": 10,
+      "thumb": "",
+      "specialties": [
+        "endocrinology",
+        "clinical-pharmacology"
+      ],
+      "oldCategories": [
+        "endocrinology",
+        "clinical-pharmacology"
+      ],
+      "keywords": [
+        "ADA 2027",
+        "糖尿病",
+        "第 9 章",
+        "Metformin",
+        "SGLT2i",
+        "GLP-1 RA",
+        "Tirzepatide",
+        "基礎胰島素",
+        "CGM",
+        "AID",
+        "健保"
+      ],
+      "isGuideline": true,
+      "tools": [],
+      "related": [
+        "ada-2027-introduction-methodology",
+        "kdigo-2027-ckd-drug-therapy-draft",
+        "incretin-therapies-and-skin-disease",
+        "diabetes-social-determinants-social-prescribing"
+      ]
+    },
+    {
       "slug": "ensitrelvir-pep-clinical-guide",
       "path": "notes/ensitrelvir-pep-clinical-guide.html",
       "title": "紓冠（Ensitrelvir / Xocova）COVID-19 暴露後預防（PEP）臨床新藥指南",
@@ -137,7 +209,7 @@ window.KP_READER_DATA = {
       "path": "notes/kdigo-2027-ckd-drug-therapy-draft.html",
       "title": "KDIGO 2027 慢性腎臟病（CKD）藥物治療指引草案完整解析",
       "summary": "2027 KDIGO CKD 藥物治療草案：SGLT2i 升格 1B、Finerenone 升格 1A 並擴及 T1D 與非糖尿病 CKD、GLP-1 列為 1A，四大支柱護腎護心並重。",
-      "tag": "腎臟指引",
+      "tag": "",
       "updated": "2026-12-09",
       "readMins": 17,
       "thumb": "",
@@ -174,8 +246,8 @@ window.KP_READER_DATA = {
       "related": [
         "esc-era-cvd-ckd-2026",
         "sglt2i-perioperative-spaqi-2026",
-        "acc-aha-lipid-management-2026",
-        "primary-care-chronic-disease-integrated-care"
+        "ada-2027-glycemic-pharmacotherapy",
+        "acc-aha-lipid-management-2026"
       ]
     },
     {

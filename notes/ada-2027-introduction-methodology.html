@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 ADA 糖尿病照護標準：導論與方法學｜知識星球醫學筆記</title>
+  <meta name="keywords" content="ADA 2027, 糖尿病, 導論與方法學, 證據分級, 共識, 利益衝突, 臨床指引">
+  <meta name="description" content="整理 ADA 指引制訂流程、證據分級、利益衝突管理與基層臨床應用。">
+  <style>
+    :root {
+      --bg-page: #1F242A;
+      --bg-panel: #0B0D10;
+      --bg-card: #343943;
+      --bg-card-soft: #171B21;
+      --border-main: #50565E;
+      --border-soft: #383E47;
+      --text-title: #BDD7EE;
+      --text-body: #F3ECE3;
+      --text-muted: #C7C0B6;
+      --accent-red: #E06C75;
+      --accent-orange: #E59853;
+      --accent-yellow: #E5C07B;
+      --accent-green: #63C08C;
+      --accent-blue: #6AA9E9;
+      --accent-purple: #B58CEB;
+      --badge-bg: #26384C;
+      --badge-text: #BDD7EE;
+      --table-head: #242A33;
+      --table-row-alt: #14181E;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      --font-scale: 1;
+    }
+
+    [data-theme="light"] {
+      --bg-page: #F5EED8;
+      --bg-panel: #FDF9E7;
+      --bg-card: #F3E9C9;
+      --bg-card-soft: #FAF4DC;
+      --border-main: #CBBF9B;
+      --border-soft: #DCD2B3;
+      --text-title: #1D446B;
+      --text-body: #23201B;
+      --text-muted: #5C5549;
+      --accent-red: #B8323A;
+      --accent-orange: #B85D19;
+      --accent-yellow: #8F650E;
+      --accent-green: #1E7A4B;
+      --accent-blue: #1D5FA7;
+      --accent-purple: #6A3FA0;
+      --badge-bg: #DCE9F7;
+      --badge-text: #1D446B;
+      --table-head: #EAE0BE;
+      --table-row-alt: #F7F1DA;
+      --shadow: 0 8px 22px rgba(72, 58, 28, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-body);
+      font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: calc(16px * var(--font-scale));
+      line-height: 1.75;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow-x: hidden;
+    }
+
+    /* Top Sticky Toolbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 13, 16, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-main);
+      padding: 10px 16px;
+    }
+    [data-theme="light"] .topbar {
+      background: rgba(253, 249, 231, 0.95);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn-nav, .btn-tool {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-main);
+      background: var(--bg-card);
+      color: var(--text-body);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-nav:hover, .btn-tool:hover { opacity: 0.9; transform: translateY(-1px); }
+    .specialty-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      border: 1px solid var(--accent-blue);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .meta-pill {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1120px;
+      margin: 22px auto 60px;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    /* Outer Panel */
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-main);
+      border-radius: 16px;
+      padding: 26px 28px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Hero */
+    .hero-eyebrow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .hero-title {
+      margin: 0 0 12px;
+      font-size: 1.85rem;
+      line-height: 1.32;
+      color: var(--text-title);
+      letter-spacing: 0.01em;
+    }
+    .hero-lead {
+      margin: 0 0 20px;
+      font-size: 1.02rem;
+      color: var(--text-body);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-main);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .kpi-value {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-title);
+      line-height: 1.25;
+    }
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* TL;DR Box */
+    .tldr-panel {
+      border-left: 5px solid var(--accent-blue);
+    }
+    .tldr-list {
+      margin: 12px 0 0;
+      padding-left: 20px;
+    }
+    .tldr-list li {
+      margin-bottom: 8px;
+    }
+
+    /* TOC Navigation Grid */
+    .toc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .toc-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-main);
+      color: var(--text-body);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .toc-item:hover {
+      transform: translateY(-2px);
+      border-color: var(--text-title);
+    }
+    .toc-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--bg-panel);
+      color: var(--text-title);
+      font-size: 0.8rem;
+      font-weight: 800;
+      border: 1px solid var(--border-main);
+    }
+
+    /* Section Header */
+    .sec-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border-main);
+    }
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 1rem;
+      color: #0B0D10;
+      flex-shrink: 0;
+    }
+    .sec-title {
+      margin: 0;
+      font-size: 1.35rem;
+      color: var(--text-title);
+      line-height: 1.3;
+    }
+    .sec-subtitle {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Color coding */
+    .c-red { background: var(--accent-red); }
+    .c-orange { background: var(--accent-orange); }
+    .c-yellow { background: var(--accent-yellow); }
+    .c-green { background: var(--accent-green); }
+    .c-blue { background: var(--accent-blue); }
+    .c-purple { background: var(--accent-purple); }
+
+    .callout {
+      border-radius: 12px;
+      padding: 15px 18px;
+      margin: 14px 0 18px;
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border-soft);
+      border-left-width: 5px;
+    }
+    .callout-red { border-left-color: var(--accent-red); }
+    .callout-orange { border-left-color: var(--accent-orange); }
+    .callout-yellow { border-left-color: var(--accent-yellow); }
+    .callout-green { border-left-color: var(--accent-green); }
+    .callout-blue { border-left-color: var(--accent-blue); }
+    .callout-purple { border-left-color: var(--accent-purple); }
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text-title);
+    }
+
+    /* Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin: 14px 0;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 14px 0;
+    }
+    .subcard {
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .subcard h3 {
+      margin: 0 0 8px;
+      font-size: 1.04rem;
+      color: var(--text-title);
+    }
+    .subcard ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+    .subcard li { margin-bottom: 5px; }
+
+    /* Red Flag 2x2 Cards */
+    .pitfall-card {
+      background: var(--bg-card-soft);
+      border: 1px solid var(--accent-red);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .pitfall-badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 6px;
+      background: rgba(224, 108, 117, 0.2);
+      color: var(--accent-red);
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .pitfall-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.04rem;
+      color: var(--text-title);
+    }
+
+    /* Figures & Lightbox */
+    .figure-box {
+      margin: 18px 0;
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border-main);
+      text-align: center;
+    }
+    .figure-box img {
+      width: 100%;
+      max-width: 920px;
+      height: auto;
+      border-radius: 10px;
+      cursor: zoom-in;
+      display: block;
+      margin: 0 auto;
+    }
+    .figure-caption {
+      margin-top: 10px;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      text-align: left;
+      line-height: 1.6;
+    }
+
+    /* Filter Bar & Tables */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .filter-btn {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-main);
+      background: var(--bg-card);
+      color: var(--text-body);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--text-title);
+      color: #0B0D10;
+      border-color: var(--text-title);
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin: 12px 0 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border-main);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: top;
+    }
+    th {
+      background: var(--table-head);
+      color: var(--text-title);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    tr:nth-child(even) td {
+      background: var(--table-row-alt);
+    }
+    .grade-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-weight: 800;
+      color: #0B0D10;
+    }
+
+    /* Accordion for Member Lists */
+    details {
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-top: 12px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--text-title);
+    }
+    .member-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+    .chip {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      font-size: 0.82rem;
+    }
+
+    /* Takeaway Banner */
+    .takeaway-banner {
+      background: linear-gradient(135deg, rgba(106,169,233,0.16), rgba(99,192,140,0.14));
+      border: 1px solid var(--accent-blue);
+      border-radius: 14px;
+      padding: 18px 22px;
+      margin-top: 14px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-title);
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(0, 0, 0, 0.88);
+      padding: 20px;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 84vh;
+      border-radius: 10px;
+      background: #12161C;
+    }
+    .lightbox-close {
+      padding: 8px 18px;
+      border-radius: 8px;
+      border: 1px solid #666;
+      background: #232830;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      padding: 12px 16px 36px;
+    }
+
+    /* Mobile RWD <= 720px */
+    @media (max-width: 720px) {
+      .panel { padding: 18px 16px; border-radius: 14px; }
+      .hero-title { font-size: 1.42rem; }
+      .kpi-grid, .toc-grid, .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .meta-pill { display: none; }
+      /* Stackable responsive tables */
+      table.rwd-stack thead { display: none; }
+      table.rwd-stack, table.rwd-stack tbody, table.rwd-stack tr, table.rwd-stack td {
+        display: block;
+        width: 100%;
+      }
+      table.rwd-stack tr {
+        border-bottom: 2px solid var(--border-main);
+        padding: 8px 0;
+      }
+      table.rwd-stack td {
+        padding: 6px 12px;
+        border-bottom: none;
+      }
+      table.rwd-stack td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--text-title);
+        margin-bottom: 2px;
+      }
+    }
+      #related-articles a { color: var(--text-title); }
+    @media (max-width: 760px) {
+      .lightbox.open { align-items: center; justify-content: flex-start; overflow: auto; }
+      .lightbox img { width: 650px; max-width: none; flex-shrink: 0; }
+    }
+  </style>
+  <link rel="stylesheet" href="../theme.css?v=ada3132">
+  <link rel="stylesheet" href="../assets/css/medical-reader.css?v=2.0.0">
+  <script defer src="../assets/js/medical-reader-data.js?v=ada3132"></script>
+  <script defer src="../assets/js/medical-reader.js?v=2.0.0"></script>
+</head>
+<body>
+
+  <!-- Top Toolbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a class="btn-nav" href="../">← 返回知識星球</a>
+        <a class="kp-category kp-specialty-chip" data-specialty="endocrinology" href="../?category=endocrinology">內分泌／新陳代謝 · Endocrinology</a>
+        <span class="meta-pill">Diabetes Care 2027;50(Suppl. 1):S1–S5 ｜ 2026-12-15 整理</span>
+      </div>
+      <div class="topbar-right">
+        <button class="btn-tool" id="btnFontDown" title="縮小字體">A-</button>
+        <button class="btn-tool" id="btnFontUp" title="放大字體">A+</button>
+        <button class="btn-tool" id="btnTheme">☀️ 護眼淺黃</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero Panel -->
+    <section class="panel">
+      <div class="hero-eyebrow">
+        <span>📘 2027 ADA 糖尿病照護標準系列</span>
+        <span>•</span>
+        <span>DOI: 10.2337/dc27-SINT</span>
+        <span>•</span>
+        <span>家庭醫學科醫師臨床研讀版</span>
+      </div>
+      <h1 class="hero-title">2027 ADA 糖尿病照護標準：導論與方法學<br><span style="font-size:0.72em; font-weight:600; color:var(--text-muted);">Introduction and Methodology: Standards of Care in Diabetes—2027</span></h1>
+      <p class="hero-lead">完整拆解 2027 年版美國糖尿病學會（ADA）照護標準之制訂架構、系統性文獻檢索視窗、CMSS 利益衝突防線、80% 共識表決機制、A/B/C/E 證據分級系統與四大官方文件位階，協助基層與家醫科醫師精準讀懂並在地化套用最新糖尿病指引。</p>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">系統性文獻檢索期間</div>
+          <div class="kpi-value">2025/06 – 2026/07</div>
+          <div class="kpi-sub">PubMed / Medline / EMBASE（2025/06/01–2026/07/18）</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">建議通過共識門檻</div>
+          <div class="kpi-value">≥ 80% 表決同意</div>
+          <div class="kpi-sub">17 位跨專業 PPC 委員投票；SME 不具表決權</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">ADA 證據評級制度</div>
+          <div class="kpi-value">A / B / C / E 四級</div>
+          <div class="kpi-sub">僅評量「證據強度」，不代表「建議強度」</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">跨專科背書醫學會</div>
+          <div class="kpi-value">6 大權威學會</div>
+          <div class="kpi-sub">ASBMR・TOS・ACC・NKF・AGS・ISPAD</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TL;DR & TOC Panel -->
+    <section class="panel tldr-panel">
+      <h2 id="tldr" style="margin:0; font-size:1.22rem; color:var(--text-title);">📌 TL;DR｜30 秒臨床導讀</h2>
+      <ul class="tldr-list">
+        <li><strong>最高官方位階與取代效力</strong>：《Standards of Care in Diabetes—2027》代表 ADA <strong>官方臨床立場</strong>，自動取代所有先前 ADA 科學文件在同主題上的建議；相對地，<strong>共識報告</strong>、<strong>科學綜論</strong>與 <strong>ADA 背書</strong>皆不代表 ADA 官方立場。</li>
+        <li><strong>A/B/C/E 評的是「證據有多硬」，不是「臨床多重要」</strong>：E 級（專家共識／臨床經驗）屬獨立類別，涵蓋無試驗或試驗不可行的關鍵照護環節，門診絕不可輕忽。</li>
+        <li><strong>零藥廠資助與嚴格利益衝突防線</strong>：全案由 ADA 一般收入資助、委員無酬、零藥廠員工參與；PPC 主席（Mandeep Bajaj）於發布後 <strong>1 年內</strong>仍須維持無利益衝突。</li>
+        <li><strong>醫治個人而非族群（People, Not Populations）</strong>：指引不可取代臨床判斷，須依共病、年齡、失能與病人價值觀個別化調整，並掌握基層篩檢與專科轉診邊界。</li>
+      </ul>
+
+      <div class="toc-grid">
+        <a class="toc-item" href="#sec1"><span class="toc-num">01</span>🔴 臨床核心重點</a>
+        <a class="toc-item" href="#sec2"><span class="toc-num">02</span>🟠 臨床實務應用</a>
+        <a class="toc-item" href="#sec3"><span class="toc-num">03</span>🟡 數字與判讀門檻</a>
+        <a class="toc-item" href="#sec4"><span class="toc-num">04</span>🟢 背景與全文解析</a>
+        <a class="toc-item" href="#sec5"><span class="toc-num">05</span>🔵 實證與指引比較</a>
+        <a class="toc-item" href="#sec6"><span class="toc-num">06</span>🟣 延伸思考筆記</a>
+        <a class="toc-item" href="#sec7"><span class="toc-num">07</span>⚠️ 誤區與安全警訊</a>
+        <a class="toc-item" href="#sec8"><span class="toc-num">08</span>💡 記憶錨點金句</a>
+      </div>
+    </section>
+
+    <!-- Section 01: Clinical Takeaways -->
+    <section class="panel" id="sec1">
+      <div class="sec-header">
+        <div class="sec-num c-red">01</div>
+        <div>
+          <h2 class="sec-title">🔴 Clinical Takeaways｜臨床核心重點</h2>
+          <div class="sec-subtitle">影響門診判讀指引權威性與決策邏輯的關鍵原則</div>
+        </div>
+      </div>
+
+      <div class="callout callout-red">
+        <div class="callout-title">核心警訊：切勿混淆「證據等級」與「臨床必要性」</div>
+        ADA《Standards of Care》對所有建議僅給予<strong>證據強度評級（A / B / C / E）</strong>，不另給建議強度分數。無論評級高低，所有納入條文對全面糖尿病照護皆具關鍵地位；指引是用於協助醫病共享決策的工具，絕不可取代臨床判斷。
+      </div>
+
+      <div class="grid-2">
+        <div class="subcard">
+          <h3>🎯 超越控糖的全方位照護</h3>
+          <ul>
+            <li>糖尿病屬複雜慢性病，需持續性照護與超越單純血糖控制的<strong>全面風險降低策略</strong>。</li>
+            <li>持續性<strong>糖尿病自我管理教育與支持（DSMES）</strong>是賦能病人、預防急性併發症與降低長期併發症的核心支柱。</li>
+          </ul>
+        </div>
+        <div class="subcard">
+          <h3>⚖️ 最高官方效力與年度汰舊換新</h3>
+          <ul>
+            <li>由 ADA 專業實務委員會（PPC）每年更新；2027 年版於 <strong>2026 年 12 月</strong>完成最新完整修訂。</li>
+            <li>自動<strong>取代（supersedes）</strong>所有先前發表之 ADA 科學文件在同臨床主題上的指導建議。</li>
+          </ul>
+        </div>
+        <div class="subcard">
+          <h3>🛡️ 零藥廠介入的高度公信力</h3>
+          <ul>
+            <li>完全由 ADA 一般收入資助，<strong>零藥廠／醫材商贊助</strong>、委員無酬、無企業員工參與制訂。</li>
+            <li>具相關潛在利益衝突者強制禁止或排除表決，每條建議須達 <strong>≥80% 共識</strong>方能定案。</li>
+          </ul>
+        </div>
+        <div class="subcard">
+          <h3>🏥 明確的基層與專科分工邊界</h3>
+          <ul>
+            <li>指引提供併發症（視網膜、足部等）與心理行為議題之<strong>篩檢時機、基層初步處置與轉診建議</strong>。</li>
+            <li>不提供進階併發症（如視網膜病變、足部潰瘍）或精神疾病之完整專科治療計畫。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 02: Practice Points -->
+    <section class="panel" id="sec2">
+      <div class="sec-header">
+        <div class="sec-num c-orange">02</div>
+        <div>
+          <h2 class="sec-title">🟠 Practice Points｜臨床實務應用</h2>
+          <div class="sec-subtitle">家醫科與第一線門診如何正確判讀、個別化調整並轉譯 2027 ADA 指引</div>
+        </div>
+      </div>
+
+      <div class="callout callout-orange">
+        <div class="callout-title">家醫科門診操作原則：五步轉譯法</div>
+        閱讀 2027 ADA 各章節時，先確認文件位階（是否為 Standards of Care），再以「字母（證據）＋動詞（強度）」雙軌判讀，結合病人年齡分層、共病與價值觀，最後對照台灣 TFDA 仿單與健保給付規範落地執行。
+      </div>
+
+      <div class="figure-box">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgNDQwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9IjQ0MCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnMyIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMxMjE2MUMiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMUIyMTJBIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPG1hcmtlciBpZD0iYXJyMyIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI4IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iNyIgbWFya2VySGVpZ2h0PSI3IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+CiAgICAgIDxwYXRoIGQ9Ik0gMCAxIEwgMTAgNSBMIDAgOSB6IiBmaWxsPSIjN0ZCM0U2Ii8+CiAgICA8L21hcmtlcj4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSI0NDAiIHJ4PSIxNiIgZmlsbD0idXJsKCNiZzMpIiBzdHJva2U9IiMzRTQ2NTIiIHN0cm9rZS13aWR0aD0iMS41Ii8+CgogIDx0ZXh0IHg9IjQ4MCIgeT0iNDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNCREQ3RUUiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjAiIGZvbnQtd2VpZ2h0PSI3MDAiPuWutumGq+enkemWgOiouuato+eiuuWIpOiugOiIh+Wll+eUqCAyMDI3IEFEQSDmjIflvJXkuYvkupTmraXmsbrnrZbmtYHnqIs8L3RleHQ+CiAgPHRleHQgeD0iNDgwIiB5PSI2MyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI0I4QzJDRSIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+57WQ5ZCI44CM5Y6f5paH5pa55rOV5a245Y6f5YmH44CN6IiH44CM5Y+w54Gj5Z+65bGk6ZaA6Ki677yP5YGl5L+d5a+m5YuZ6L2J6K2v44CNPC90ZXh0PgoKICA8IS0tIDUgdmVydGljYWwvaG9yaXpvbnRhbCBmbG93IGNhcmRzIC0tPgogIDwhLS0gQm94IDEgLS0+CiAgPHJlY3QgeD0iMzAiIHk9IjkyIiB3aWR0aD0iMTY2IiBoZWlnaHQ9IjE5MCIgcng9IjEyIiBmaWxsPSIjMjMyQTM1IiBzdHJva2U9IiM1QjlCRDUiIHN0cm9rZS13aWR0aD0iMS44Ii8+CiAgPHRleHQgeD0iMTEzIiB5PSIxMjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM4Q0M0RjAiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI3MDAiPuKRoCDnorroqo3mlofku7bkvY3pmo48L3RleHQ+CiAgPGxpbmUgeDE9IjQ2IiB5MT0iMTMyIiB4Mj0iMTgwIiB5Mj0iMTMyIiBzdHJva2U9IiMzRTQ2NTIiIHN0cm9rZS13aWR0aD0iMSIvPgogIDx0ZXh0IHg9IjQ0IiB5PSIxNTYiIGZpbGw9IiNGM0VDRTMiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPuKAoiDlhKrlhYjku6XmnIDmlrDlubTluqY8L3RleHQ+CiAgPHRleHQgeD0iNTIiIHk9IjE3NCIgZmlsbD0iIzlDRTVCRSIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiIgZm9udC13ZWlnaHQ9IjcwMCI+U3RhbmRhcmRzIG9mIENhcmU8L3RleHQ+CiAgPHRleHQgeD0iNTIiIHk9IjE5MiIgZmlsbD0iI0YzRUNFMyIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+54K65rqW77yI5Y+W5Luj6IiK54mI77yJPC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSIyMTYiIGZpbGw9IiNDN0MwQjYiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEuNSI+4oCiIOWFseitmOWgseWRiu+8j+iDjOabuDwvdGV4dD4KICA8dGV4dCB4PSI1MiIgeT0iMjM0IiBmaWxsPSIjQzdDMEI2IiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExLjUiPuWxrOWwiOWutuingOm7nu+8jOmdnjwvdGV4dD4KICA8dGV4dCB4PSI1MiIgeT0iMjUyIiBmaWxsPSIjQzdDMEI2IiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExLjUiPuWumOaWueato+W8j+eri+WgtDwvdGV4dD4KCiAgPGxpbmUgeDE9IjE5NiIgeTE9IjE4NyIgeDI9IjIxNiIgeTI9IjE4NyIgc3Ryb2tlPSIjN0ZCM0U2IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYXJyMykiLz4KCiAgPCEtLSBCb3ggMiAtLT4KICA8cmVjdCB4PSIyMjAiIHk9IjkyIiB3aWR0aD0iMTY2IiBoZWlnaHQ9IjE5MCIgcng9IjEyIiBmaWxsPSIjMjMyQTM1IiBzdHJva2U9IiNFMEE4NEIiIHN0cm9rZS13aWR0aD0iMS44Ii8+CiAgPHRleHQgeD0iMzAzIiB5PSIxMjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNGQUQ0OEIiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI3MDAiPuKRoSDpm5nou4zop6PoroDoqZXntJo8L3RleHQ+CiAgPGxpbmUgeDE9IjIzNiIgeTE9IjEzMiIgeDI9IjM3MCIgeTI9IjEzMiIgc3Ryb2tlPSIjM0U0NjUyIiBzdHJva2Utd2lkdGg9IjEiLz4KICA8dGV4dCB4PSIyMzQiIHk9IjE1NiIgZmlsbD0iI0YzRUNFMyIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+4oCiIOeci+Wtl+avjSA8dHNwYW4gZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI0ZBRDQ4QiI+QS9CL0MvRTwvdHNwYW4+PC90ZXh0PgogIDx0ZXh0IHg9IjI0MiIgeT0iMTc0IiBmaWxsPSIjQzdDMEI2IiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExLjUiPuWIpOaWt+WvpuitieWTgeizqjwvdGV4dD4KICA8dGV4dCB4PSIyMzQiIHk9IjE5OCIgZmlsbD0iI0YzRUNFMyIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+4oCiIOeci+WLleipnuW8t+W6pjwvdGV4dD4KICA8dGV4dCB4PSIyNDIiIHk9IjIxNiIgZmlsbD0iIzlDRTVCRSIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMS41Ij5yZWNvbW1lbmRlZCAvPC90ZXh0PgogIDx0ZXh0IHg9IjI0MiIgeT0iMjMyIiBmaWxsPSIjOUNFNUJFIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExLjUiPnNob3VsZCAvIGNvbnNpZGVyPC90ZXh0PgogIDx0ZXh0IHg9IjIzNCIgeT0iMjU2IiBmaWxsPSIjRjI5QjlCIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExLjUiPuKAoiDli7/ovJXlv70gRSDntJrlu7rorbA8L3RleHQ+CgogIDxsaW5lIHgxPSIzODYiIHkxPSIxODciIHgyPSI0MDYiIHkyPSIxODciIHN0cm9rZT0iIzdGQjNFNiIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2FycjMpIi8+CgogIDwhLS0gQm94IDMgLS0+CiAgPHJlY3QgeD0iNDEwIiB5PSI5MiIgd2lkdGg9IjE2NiIgaGVpZ2h0PSIxOTAiIHJ4PSIxMiIgZmlsbD0iIzIzMkEzNSIgc3Ryb2tlPSIjNEZBNjc4IiBzdHJva2Utd2lkdGg9IjEuOCIvPgogIDx0ZXh0IHg9IjQ5MyIgeT0iMTIwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjOUNFNUJFIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIj7ikaIg5qC45bCN5bm06b2h6IiH5YiG5Z6LPC90ZXh0PgogIDxsaW5lIHgxPSI0MjYiIHkxPSIxMzIiIHgyPSI1NjAiIHkyPSIxMzIiIHN0cm9rZT0iIzNFNDY1MiIgc3Ryb2tlLXdpZHRoPSIxIi8+CiAgPHRleHQgeD0iNDI0IiB5PSIxNTYiIGZpbGw9IiNGM0VDRTMiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPuKAoiDlhZLnq6UgKDDigJMxMSDmrbIpPC90ZXh0PgogIDx0ZXh0IHg9IjQyNCIgeT0iMTc2IiBmaWxsPSIjRjNFQ0UzIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj7igKIg6Z2S5bCR5bm0ICgxMuKAkzE3IOatsik8L3RleHQ+CiAgPHRleHQgeD0iNDI0IiB5PSIxOTYiIGZpbGw9IiNGM0VDRTMiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPuKAoiDmiJDkurogKDE44oCTNjQg5q2yKTwvdGV4dD4KICA8dGV4dCB4PSI0MjQiIHk9IjIxNiIgZmlsbD0iI0YzRUNFMyIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+4oCiIOmrmOm9oSAo4omlNjUg5q2yKTwvdGV4dD4KICA8dGV4dCB4PSI0MjQiIHk9IjI0MiIgZmlsbD0iI0M3QzBCNiIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMS41Ij7igKIg56K66KqNIFQxRCAvIFQyRCAvPC90ZXh0PgogIDx0ZXh0IHg9IjQzMiIgeT0iMjU4IiBmaWxsPSIjQzdDMEI2IiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExLjUiPkdETSDmiJblhbbku5bpoZ7lnos8L3RleHQ+CgogIDxsaW5lIHgxPSI1NzYiIHkxPSIxODciIHgyPSI1OTYiIHkyPSIxODciIHN0cm9rZT0iIzdGQjNFNiIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2FycjMpIi8+CgogIDwhLS0gQm94IDQgLS0+CiAgPHJlY3QgeD0iNjAwIiB5PSI5MiIgd2lkdGg9IjE2NiIgaGVpZ2h0PSIxOTAiIHJ4PSIxMiIgZmlsbD0iIzIzMkEzNSIgc3Ryb2tlPSIjQTY3Q0UwIiBzdHJva2Utd2lkdGg9IjEuOCIvPgogIDx0ZXh0IHg9IjY4MyIgeT0iMTIwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjRDVCREY3IiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIj7ikaMg5YCL5Yil5YyW5YWx5ZCM5rG6562WPC90ZXh0PgogIDxsaW5lIHgxPSI2MTYiIHkxPSIxMzIiIHgyPSI3NTAiIHkyPSIxMzIiIHN0cm9rZT0iIzNFNDY1MiIgc3Ryb2tlLXdpZHRoPSIxIi8+CiAgPHRleHQgeD0iNjE0IiB5PSIxNTYiIGZpbGw9IiNGM0VDRTMiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPuKAoiDphqvmsrvjgIzlgIvkurrjgI3ogIzpnZ48L3RleHQ+CiAgPHRleHQgeD0iNjIyIiB5PSIxNzQiIGZpbGw9IiNGM0VDRTMiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPuWWrue0lOWll+eUqOaXj+e+pOe1seioiDwvdGV4dD4KICA8dGV4dCB4PSI2MTQiIHk9IjE5OCIgZmlsbD0iI0M3QzBCNiIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMS41Ij7igKIg57SN5YWl5YWx55eF44CB5bm06b2h44CBPC90ZXh0PgogIDx0ZXh0IHg9IjYyMiIgeT0iMjE2IiBmaWxsPSIjQzdDMEI2IiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExLjUiPuaVmeiCsueoi+W6puOAgeWkseiDveiIhzwvdGV4dD4KICA8dGV4dCB4PSI2MjIiIHk9IjIzNCIgZmlsbD0iI0Q1QkRGNyIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMS41IiBmb250LXdlaWdodD0iNzAwIj7nl4Xkurrlg7nlgLzop4DoiIflgY/lpb08L3RleHQ+CiAgPHRleHQgeD0iNjE0IiB5PSIyNTgiIGZpbGw9IiNDN0MwQjYiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEuNSI+4oCiIOaMgee6jCBEU01FUyDos6bog708L3RleHQ+CgogIDxsaW5lIHgxPSI3NjYiIHkxPSIxODciIHgyPSI3ODYiIHkyPSIxODciIHN0cm9rZT0iIzdGQjNFNiIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2FycjMpIi8+CgogIDwhLS0gQm94IDUgLS0+CiAgPHJlY3QgeD0iNzkwIiB5PSI5MiIgd2lkdGg9IjE0MiIgaGVpZ2h0PSIxOTAiIHJ4PSIxMiIgZmlsbD0iIzIzMkEzNSIgc3Ryb2tlPSIjRDk2QjZCIiBzdHJva2Utd2lkdGg9IjEuOCIvPgogIDx0ZXh0IHg9Ijg2MSIgeT0iMTIwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjRjI5QjlCIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIj7ikaQg5Zyo5Zyw5YyW6IiH6L2J6Ki6PC90ZXh0PgogIDxsaW5lIHgxPSI4MDQiIHkxPSIxMzIiIHgyPSI5MTgiIHkyPSIxMzIiIHN0cm9rZT0iIzNFNDY1MiIgc3Ryb2tlLXdpZHRoPSIxIi8+CiAgPHRleHQgeD0iODAyIiB5PSIxNTYiIGZpbGw9IiNGM0VDRTMiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEuNSI+4oCiIOaguOWwjeWPsOeBoyBURkRBPC90ZXh0PgogIDx0ZXh0IHg9IjgxMCIgeT0iMTc0IiBmaWxsPSIjRjNFQ0UzIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExLjUiPuS7v+WWruiIh+WBpeS/nee1puS7mDwvdGV4dD4KICA8dGV4dCB4PSI4MDIiIHk9IjE5OCIgZmlsbD0iI0YzRUNFMyIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMS41Ij7igKIg5bCN54Wn5Y+w54Gj57OW5bC/55eFPC90ZXh0PgogIDx0ZXh0IHg9IjgxMCIgeT0iMjE2IiBmaWxsPSIjRjNFQ0UzIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExLjUiPuWtuOacgyAoREFST0MpIOaMh+W8lTwvdGV4dD4KICA8dGV4dCB4PSI4MDIiIHk9IjI0MCIgZmlsbD0iI0ZBRDQ4QiIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMS41Ij7igKIg5Zq06YeN5L2155m855eH77yP57K+PC90ZXh0PgogIDx0ZXh0IHg9IjgxMCIgeT0iMjU4IiBmaWxsPSIjRkFENDhCIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExLjUiPuelnueWvuaCo+mBqeaZgui9ieioujwvdGV4dD4KCiAgPCEtLSBCb3R0b20gQmFubmVyIC0tPgogIDxyZWN0IHg9IjMwIiB5PSIzMDgiIHdpZHRoPSI5MDIiIGhlaWdodD0iMTA0IiByeD0iMTIiIGZpbGw9IiMxRDIyMkIiIHN0cm9rZT0iIzUwNTY1RSIgc3Ryb2tlLXdpZHRoPSIxLjQiLz4KICA8dGV4dCB4PSI1MCIgeT0iMzM2IiBmaWxsPSIjRkFENDhCIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0iNzAwIj7wn5OMIOWOn+aWh+eVjOWumuS5i+OAjOWfuuWxpOmGq+eZgiB2cyDlsIjnp5HovYnoqLrjgI3pgornlYzvvIhTY29wZSBvZiBHdWlkZWxpbmVz77yJPC90ZXh0PgogIDx0ZXh0IHg9IjUwIiB5PSIzNjIiIGZpbGw9IiNGM0VDRTMiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuNSI+4oCiIDx0c3BhbiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjOUNFNUJFIj7ln7rlsaToiIfns5blsL/nl4XnhaforbflnJjpmormoLjlv4Pogbfosqw8L3RzcGFuPu+8muezluWwv+eXheiIh+WFseeXhe+8j+S9teeZvOeXh+S5i+evqeaqouaZguapn+OAgeiouuaWt+OAgeWfuuWxpOWInee0muiZlee9ruOAgeWkmumHjeWNsemaquWboOWtkOaOp+WItuOAgURTTUVTIOihm+aVmeiIh+W/g+eQhuekvuacg+WIneevqeOAgjwvdGV4dD4KICA8dGV4dCB4PSI1MCIgeT0iMzg4IiBmaWxsPSIjRjNFQ0UzIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjUiPuKAoiA8dHNwYW4gZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI0YyOUI5QiI+6Z2e5pys5oyH5byV5a6M5pW05ra16JOL77yI6aCI6YGp5pmC6L2J6Ki65bCI56eR77yJPC90c3Bhbj7vvJrns5blsL/nl4XoppbntrLohpznl4XororjgIHns5blsL/nl4XotrPpg6jmvbDnmI3nrYnlmrTph43kvbXnmbznl4fkuYvpgLLpmo7msrvnmYLoqIjnlavvvIzku6Xlj4rpnIDlsIjnp5HomZXnva7kuYvnsr7npZ7nlr7nl4XjgII8L3RleHQ+Cjwvc3ZnPg==" alt="家醫科門診正確判讀與套用 2027 ADA 指引之五步決策流程" class="zoomable" />
+        <div class="figure-caption">
+          <strong>圖 3：家醫科門診判讀與套用 2027 ADA 指引之五步決策流程</strong>（自製示意圖，依據原文 Scope、Grading 與 Methodology 繪製；點擊圖片可放大檢視）。<br>
+          <strong>讀圖重點</strong>：步驟 ② 須同時閱讀字母等級與英文動詞強度（recommended / should / consider）；步驟 ⑤ 須銜接台灣健保給付與專科轉診邊界。
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="subcard">
+          <h3>1. 雙軌解讀建議條文</h3>
+          <ul>
+            <li><strong>看字母（A/B/C/E）</strong>：判斷背後 RCT／世代研究／專家共識之實證把握度。</li>
+            <li><strong>看動詞（額外補充實證）</strong>：ADA 無 Class I/II/III 分級，建議強度隱含於動詞（<em>is recommended</em> &gt; <em>should</em> &gt; <em>may consider</em>）。</li>
+          </ul>
+        </div>
+        <div class="subcard">
+          <h3>2. 醫病共享決策（SDM）</h3>
+          <ul>
+            <li>原文強調「<strong>照護個人，而非族群</strong>」。</li>
+            <li>訂定治療目標時必納入：共病、年齡、教育程度、失能狀態，以及最優先的<strong>病人價值觀與偏好</strong>。</li>
+          </ul>
+        </div>
+        <div class="subcard">
+          <h3>3. 台灣基層整合與轉診</h3>
+          <ul>
+            <li>善用台灣健保糖尿病共同照護網（P4P）落實跨專業 DSMES 與年度併發症篩檢。</li>
+            <li>遇視網膜病變、足部潰瘍、重度精神疾患或難治高血糖時，依指引邊界及時轉診專科。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 03: Numbers / Cutoffs -->
+    <section class="panel" id="sec3">
+      <div class="sec-header">
+        <div class="sec-num c-yellow">03</div>
+        <div>
+          <h2 class="sec-title">🟡 Numbers / Cutoffs｜重要數字與判讀門檻</h2>
+          <div class="sec-subtitle">完整重製原文 Table 1（證據評級）、方法學核心數字與四大官方文件位階表</div>
+        </div>
+      </div>
+
+      <h3 style="color:var(--text-title); margin: 0 0 8px;">表 1：ADA 糖尿病照護標準證據評級系統（完整重製原文 Table 1）</h3>
+      <div class="filter-bar" id="gradeFilterBar">
+        <button class="filter-btn active" data-grade="ALL">全部顯示 (A/B/C/E)</button>
+        <button class="filter-btn" data-grade="A">A 級（高品質 RCT）</button>
+        <button class="filter-btn" data-grade="B">B 級（世代／次優 RCT）</button>
+        <button class="filter-btn" data-grade="C">C 級（低品質／衝突）</button>
+        <button class="filter-btn" data-grade="E">E 級（專家共識）</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="rwd-stack" id="gradeTable">
+          <thead>
+            <tr>
+              <th>證據等級</th>
+              <th>原文定義與納入研究條件（Table 1, S3）</th>
+              <th>臨床判讀與應用重點</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-grade="A">
+              <td data-label="證據等級"><span class="grade-pill c-green">A</span></td>
+              <td data-label="原文定義與納入研究條件"><strong>明確證據（Clear evidence）</strong>或<strong>支持性證據（Supportive evidence）</strong>源自執行良好、具可外推性且檢定力充足之隨機對照試驗（RCT），包括：<br>• 執行良好之多中心臨床試驗（multicenter trial）<br>• 分析中納入品質評比之統合分析（meta-analysis）</td>
+              <td data-label="臨床判讀與應用重點">實證把握最高；套用於適當族群時，最有機會確實改善臨床預後。</td>
+            </tr>
+            <tr data-grade="B">
+              <td data-label="證據等級"><span class="grade-pill c-blue">B</span></td>
+              <td data-label="原文定義與納入研究條件">• 具單一已知缺陷（identified flaw）而可能限制結果效度之 RCT 證據<br>• 執行良好之世代研究支持性證據：前瞻性世代研究、登錄研究（registry）或世代統合分析<br>• 執行良好之病例對照研究（case-control study）支持性證據</td>
+              <td data-label="臨床判讀與應用重點">具中高度實證參考性，應用時須留意觀察性研究殘餘干擾或試驗外推限制。</td>
+            </tr>
+            <tr data-grade="C">
+              <td data-label="證據等級"><span class="grade-pill c-yellow">C</span></td>
+              <td data-label="原文定義與納入研究條件">• 控制不佳或無對照研究之支持性證據：具 <strong>≥1 項重大</strong>或 <strong>≥3 項次要</strong>方法學缺陷（可能使結果無效）之 RCT、高偏誤風險觀察性研究（如歷史對照病例系列）、病例系列／病例報告<br>• 衝突證據，但整體證據權重支持該建議</td>
+              <td data-label="臨床判讀與應用重點">實證確定性較低，需更審慎權衡病人個別風險與偏好。</td>
+            </tr>
+            <tr data-grade="E">
+              <td data-label="證據等級"><span class="grade-pill c-purple">E</span></td>
+              <td data-label="原文定義與納入研究條件"><strong>專家共識或臨床經驗（Expert consensus or clinical experience）</strong></td>
+              <td data-label="臨床判讀與應用重點"><strong>獨立類別</strong>！用於無試驗、試驗不可行或證據衝突之重要臨床照護，絕非次要建議。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="color:var(--text-title); margin: 18px 0 8px;">表 2：2027 ADA 導論與方法學關鍵數字總覽</h3>
+      <div class="table-wrap">
+        <table class="rwd-stack">
+          <thead>
+            <tr>
+              <th>項目類別</th>
+              <th>關鍵數值／門檻</th>
+              <th>適用條件與原文來源</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="項目類別"><strong>指引歷史沿革</strong></td>
+              <td data-label="關鍵數值／門檻"><strong>1988</strong> 年首度核准；<strong>1989</strong> 年首度發表（逾 <strong>35 年</strong>）</td>
+              <td data-label="適用條件與原文來源">原名 <em>Standards of Medical Care in Diabetes</em>，每年例行更新（S1, S4）</td>
+            </tr>
+            <tr>
+              <td data-label="項目類別"><strong>2027 版修訂日期</strong></td>
+              <td data-label="關鍵數值／門檻"><strong>2026 年 12 月</strong>完成完整審查與修訂</td>
+              <td data-label="適用條件與原文來源">刊載於 <em>Diabetes Care</em> 2027;50(Suppl. 1):S1–S5（S1）</td>
+            </tr>
+            <tr>
+              <td data-label="項目類別"><strong>文獻檢索視窗</strong></td>
+              <td data-label="關鍵數值／門檻"><strong>2025/06/01 – 2026/07/18</strong></td>
+              <td data-label="適用條件與原文來源">PubMed、Medline、EMBASE；限英文文獻＋手動檢索期刊／會議／法規網站（S3）</td>
+            </tr>
+            <tr>
+              <td data-label="項目類別"><strong>實體會議與表決門檻</strong></td>
+              <td data-label="關鍵數值／門檻"><strong>2026 年 7 月（2 天）</strong>；<strong>≥80% 共識</strong>通過</td>
+              <td data-label="適用條件與原文來源">於美國 Arlington, VA 舉行；僅 17 位 PPC 委員投票，衝突者迴避（S2, S3）</td>
+            </tr>
+            <tr>
+              <td data-label="項目類別"><strong>參與團隊規模</strong></td>
+              <td data-label="關鍵數值／門檻">PPC <strong>17 人</strong>｜SME <strong>18 人</strong>｜科學團隊 <strong>10 人</strong>｜外部審稿 <strong>40 人</strong></td>
+              <td data-label="適用條件與原文來源">主席 Mandeep Bajaj；首席方法學家 Sharon Saydah（S2, S4–S5）</td>
+            </tr>
+            <tr>
+              <td data-label="項目類別"><strong>利益衝突與資金防線</strong></td>
+              <td data-label="關鍵數值／門檻">任命前 <strong>1 年</strong>至發布；主席發布後 <strong>1 年</strong>無衝突；藥廠資金 <strong>0%</strong></td>
+              <td data-label="適用條件與原文來源">遵循 CMSS 企業互動準則第 7 節；完全由 ADA 一般收入資助、委員無酬（S2）</td>
+            </tr>
+            <tr>
+              <td data-label="項目類別"><strong>全生命週期年齡分層</strong></td>
+              <td data-label="關鍵數值／門檻">兒童 <strong>0–11 歲</strong>｜青少年 <strong>12–17 歲</strong>｜成人 <strong>18–64 歲</strong>｜高齡 <strong>≥65 歲</strong></td>
+              <td data-label="適用條件與原文來源">涵蓋 T1D、T2D、GDM 及其他類型糖尿病與高血糖狀態（S1）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="color:var(--text-title); margin: 18px 0 8px;">表 3：ADA 四大官方指導文件與外部背書位階對照</h3>
+      <div class="table-wrap">
+        <table class="rwd-stack">
+          <thead>
+            <tr>
+              <th>文件類別</th>
+              <th>ADA 官方立場</th>
+              <th>含臨床實務建議</th>
+              <th>定位、審核程序與臨床效力（S4）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="文件類別"><strong>Standards of Care</strong><br>（照護標準）</td>
+              <td data-label="ADA 官方立場">✅ <strong>是</strong></td>
+              <td data-label="含臨床實務建議">✅ <strong>是</strong></td>
+              <td data-label="定位、審核程序與臨床效力"><em>Diabetes Care</em> 年度增刊；PPC 主導，提供所有現行臨床建議並<strong>取代</strong>先前同主題 ADA 文件。</td>
+            </tr>
+            <tr>
+              <td data-label="文件類別"><strong>Consensus Report</strong><br>（共識／聯合共識報告）</td>
+              <td data-label="ADA 官方立場">❌ 否</td>
+              <td data-label="含臨床實務建議">⚠️ 專家小組分析</td>
+              <td data-label="定位、審核程序與臨床效力">針對證據矛盾、新興或不足議題提供專家集體分析並點出研究缺口；經外部同儕、PPC 與科學團隊審核。</td>
+            </tr>
+            <tr>
+              <td data-label="文件類別"><strong>Scientific Review</strong><br>（科學綜論）</td>
+              <td data-label="ADA 官方立場">❌ 否</td>
+              <td data-label="含臨床實務建議">❌ 否</td>
+              <td data-label="定位、審核程序與臨床效力">邀請專家進行之平衡性系統文獻回顧與分析（含專案小組報告），提供 Standards of Care 科學學理基礎。</td>
+            </tr>
+            <tr>
+              <td data-label="文件類別"><strong>ADA Statement</strong><br>（ADA 聲明）</td>
+              <td data-label="ADA 官方立場">✅ 是（觀點立場）</td>
+              <td data-label="含臨床實務建議">❌ 否</td>
+              <td data-label="定位、審核程序與臨床效力">針對倡議、政策、經濟或醫療議題發表立場；經外部同儕、PPC、臨床領導層、科學團隊及董事會審核。</td>
+            </tr>
+            <tr>
+              <td data-label="文件類別"><strong>ADA Endorsement</strong><br>（外部文件背書）</td>
+              <td data-label="ADA 官方立場">❌ 否</td>
+              <td data-label="含臨床實務建議">⚠️ 視原文件而定</td>
+              <td data-label="定位、審核程序與臨床效力">經 PPC 審核確認符合 ADA 使命與實證原則，支持科學概念但未必延伸至每一逐字措辭。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 04: Background -->
+    <section class="panel" id="sec4">
+      <div class="sec-header">
+        <div class="sec-num c-green">04</div>
+        <div>
+          <h2 class="sec-title">🟢 Background｜背景知識與完整主題解析</h2>
+          <div class="sec-subtitle">完整還原原文 S1–S5 各章節方法學、利益衝突治理、六大背書學會與委員會編制</div>
+        </div>
+      </div>
+
+      <div class="figure-box">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgNTQwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9IjU0MCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnMSIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMxMjE2MUMiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMUIyMTJBIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPG1hcmtlciBpZD0iYXJyb3cxIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjgiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI3IiBtYXJrZXJIZWlnaHQ9IjciIG9yaWVudD0iYXV0by1zdGFydC1yZXZlcnNlIj4KICAgICAgPHBhdGggZD0iTSAwIDEgTCAxMCA1IEwgMCA5IHoiIGZpbGw9IiM3RkIzRTYiLz4KICAgIDwvbWFya2VyPgogICAgPG1hcmtlciBpZD0iYXJyb3dXYXJuIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjgiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI3IiBtYXJrZXJIZWlnaHQ9IjciIG9yaWVudD0iYXV0by1zdGFydC1yZXZlcnNlIj4KICAgICAgPHBhdGggZD0iTSAwIDEgTCAxMCA1IEwgMCA5IHoiIGZpbGw9IiNFNkE4NUMiLz4KICAgIDwvbWFya2VyPgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iOTYwIiBoZWlnaHQ9IjU0MCIgcng9IjE2IiBmaWxsPSJ1cmwoI2JnMSkiIHN0cm9rZT0iIzNFNDY1MiIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KCiAgPCEtLSBIZWFkZXIgLS0+CiAgPHRleHQgeD0iNDgwIiB5PSI0MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI0JERDdFRSIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjcwMCI+MjAyNyBBREEg57OW5bC/55eF54Wn6K235qiZ5rqW77ya5bm05bqm5Yi26KiC44CB5Yip55uK6KGd56qB5o6n566h6IiH5aSa5bGk5a+p5qC45rWB56iLPC90ZXh0PgogIDx0ZXh0IHg9IjQ4MCIgeT0iNjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNCOEMyQ0UiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiPuizh+aWmeS+hua6kO+8mkRpYWJldGVzIENhcmUgMjAyNzs1MChTdXBwbC4gMSk6UzHigJNTNSAoZGMyNy1TSU5UKe+9nOmBteW+qiBDTVNTIOiHqOW6iuaMh+W8leWItuioguWOn+WJhzwvdGV4dD4KCiAgPCEtLSBSb3cgMTogNCBtYWluIHN0ZXBzIC0tPgogIDwhLS0gU3RlcCAxIC0tPgogIDxyZWN0IHg9IjMwIiB5PSI5NiIgd2lkdGg9IjIwNSIgaGVpZ2h0PSIxNDUiIHJ4PSIxMiIgZmlsbD0iIzIzMkEzNSIgc3Ryb2tlPSIjNUI5QkQ1IiBzdHJva2Utd2lkdGg9IjEuOCIvPgogIDxyZWN0IHg9IjQ0IiB5PSIxMDgiIHdpZHRoPSI1NiIgaGVpZ2h0PSIyMiIgcng9IjYiIGZpbGw9IiMyQTRBNkYiLz4KICA8dGV4dCB4PSI3MiIgeT0iMTIzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjQkREN0VFIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iNzAwIj5TVEVQIDE8L3RleHQ+CiAgPHRleHQgeD0iNDQiIHk9IjE1MiIgZmlsbD0iI0YzRUNFMyIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNSIgZm9udC13ZWlnaHQ9IjcwMCI+57GM57WEIFBQQyDoiIfoh6jluormj5DllY88L3RleHQ+CiAgPHRleHQgeD0iNDQiIHk9IjE3NCIgZmlsbD0iI0M3QzBCNiIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+4oCiIDE3IOS9jei3qOWwiOalreaKleelqOWnlOWToTwvdGV4dD4KICA8dGV4dCB4PSI0NCIgeT0iMTkyIiBmaWxsPSIjQzdDMEI2IiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj7igKIgMTgg5L2N6aCY5Z+f5bCI5a62IChTTUUpPC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSIyMTAiIGZpbGw9IiNDN0MwQjYiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPuKAoiDpppbluK3mlrnms5XlrbjlrrYgKFMuUy4pIOedo+WwjjwvdGV4dD4KICA8dGV4dCB4PSI0NCIgeT0iMjI4IiBmaWxsPSIjOENDNEYwIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExLjUiPuKAoiDlg4UgUFBDIOWnlOWToeWFt+acgOe1guihqOaxuuasijwvdGV4dD4KCiAgPGxpbmUgeDE9IjIzNSIgeTE9IjE2OCIgeDI9IjI2MyIgeTI9IjE2OCIgc3Ryb2tlPSIjN0ZCM0U2IiBzdHJva2Utd2lkdGg9IjIuMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdzEpIi8+CgogIDwhLS0gU3RlcCAyIC0tPgogIDxyZWN0IHg9IjI2OCIgeT0iOTYiIHdpZHRoPSIyMDUiIGhlaWdodD0iMTQ1IiByeD0iMTIiIGZpbGw9IiMyMzJBMzUiIHN0cm9rZT0iIzRGQTY3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiLz4KICA8cmVjdCB4PSIyODIiIHk9IjEwOCIgd2lkdGg9IjU2IiBoZWlnaHQ9IjIyIiByeD0iNiIgZmlsbD0iIzFGNEYzOSIvPgogIDx0ZXh0IHg9IjMxMCIgeT0iMTIzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjOUNFNUJFIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iNzAwIj5TVEVQIDI8L3RleHQ+CiAgPHRleHQgeD0iMjgyIiB5PSIxNTIiIGZpbGw9IiNGM0VDRTMiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTUiIGZvbnQtd2VpZ2h0PSI3MDAiPuezu+e1seaAp+aWh+eNu+aqoue0ojwvdGV4dD4KICA8dGV4dCB4PSIyODIiIHk9IjE3NCIgZmlsbD0iI0M3QzBCNiIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+4oCiIFB1Yk1lZCAvIE1lZGxpbmUgLyBFTUJBU0U8L3RleHQ+CiAgPHRleHQgeD0iMjgyIiB5PSIxOTIiIGZpbGw9IiM5Q0U1QkUiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiIGZvbnQtd2VpZ2h0PSI3MDAiPuKAoiAyMDI1LzA2LzAxIOKAkyAyMDI2LzA3LzE4PC90ZXh0PgogIDx0ZXh0IHg9IjI4MiIgeT0iMjEwIiBmaWxsPSIjQzdDMEI2IiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj7igKIg6ZmQ6Iux5paH5paH542777yL5omL5YuV5p+l5pyf5YiKL+azleimjzwvdGV4dD4KICA8dGV4dCB4PSIyODIiIHk9IjIyOCIgZmlsbD0iI0M3QzBCNiIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+4oCiIOebuOmXnOaWh+eNu+WFqOaVuOmAsuihjOWFqOaWh+WvqeafpTwvdGV4dD4KCiAgPGxpbmUgeDE9IjQ3MyIgeTE9IjE2OCIgeDI9IjUwMSIgeTI9IjE2OCIgc3Ryb2tlPSIjN0ZCM0U2IiBzdHJva2Utd2lkdGg9IjIuMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdzEpIi8+CgogIDwhLS0gU3RlcCAzIC0tPgogIDxyZWN0IHg9IjUwNiIgeT0iOTYiIHdpZHRoPSIyMDUiIGhlaWdodD0iMTQ1IiByeD0iMTIiIGZpbGw9IiMyMzJBMzUiIHN0cm9rZT0iI0UwQTg0QiIgc3Ryb2tlLXdpZHRoPSIxLjgiLz4KICA8cmVjdCB4PSI1MjAiIHk9IjEwOCIgd2lkdGg9IjU2IiBoZWlnaHQ9IjIyIiByeD0iNiIgZmlsbD0iIzVBNDIxNyIvPgogIDx0ZXh0IHg9IjU0OCIgeT0iMTIzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjRkFENDhCIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iNzAwIj5TVEVQIDM8L3RleHQ+CiAgPHRleHQgeD0iNTIwIiB5PSIxNTIiIGZpbGw9IiNGM0VDRTMiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTUiIGZvbnQtd2VpZ2h0PSI3MDAiPuitieaTmuWIhue0muiIh+WFseitmOihqOaxujwvdGV4dD4KICA8dGV4dCB4PSI1MjAiIHk9IjE3NCIgZmlsbD0iI0M3QzBCNiIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+4oCiIOaSsOWvq+itieaTmuaRmOimgeiIhyBBL0IvQy9FIOiplee0mjwvdGV4dD4KICA8dGV4dCB4PSI1MjAiIHk9IjE5MiIgZmlsbD0iI0M3QzBCNiIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+4oCiIDIwMjYvMDcg57at5ZCJ5bC85Lqe5a+m6auU5pyD6K2wPC90ZXh0PgogIDx0ZXh0IHg9IjUyMCIgeT0iMjEwIiBmaWxsPSIjRkFENDhCIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iNzAwIj7igKIg6aCI6YGUIOKJpTgwJSDlhbHorZjmlrnlvpfpgJrpgY48L3RleHQ+CiAgPHRleHQgeD0iNTIwIiB5PSIyMjgiIGZpbGw9IiNDN0MwQjYiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPuKAoiDliKnnm4rooZ3nqoHogIXnpoHmraLmiJbmjpLpmaTmipXnpag8L3RleHQ+CgogIDxsaW5lIHgxPSI3MTEiIHkxPSIxNjgiIHgyPSI3MzkiIHkyPSIxNjgiIHN0cm9rZT0iIzdGQjNFNiIgc3Ryb2tlLXdpZHRoPSIyLjIiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cxKSIvPgoKICA8IS0tIFN0ZXAgNCAtLT4KICA8cmVjdCB4PSI3NDQiIHk9Ijk2IiB3aWR0aD0iMTg2IiBoZWlnaHQ9IjE0NSIgcng9IjEyIiBmaWxsPSIjMjMyQTM1IiBzdHJva2U9IiNBNjdDRTAiIHN0cm9rZS13aWR0aD0iMS44Ii8+CiAgPHJlY3QgeD0iNzU4IiB5PSIxMDgiIHdpZHRoPSI1NiIgaGVpZ2h0PSIyMiIgcng9IjYiIGZpbGw9IiMzRTJBNUMiLz4KICA8dGV4dCB4PSI3ODYiIHk9IjEyMyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI0Q1QkRGNyIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiIgZm9udC13ZWlnaHQ9IjcwMCI+U1RFUCA0PC90ZXh0PgogIDx0ZXh0IHg9Ijc1OCIgeT0iMTUyIiBmaWxsPSIjRjNFQ0UzIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE1IiBmb250LXdlaWdodD0iNzAwIj7lm5vlsaTlr6nmoLjoiIfnmbzluIM8L3RleHQ+CiAgPHRleHQgeD0iNzU4IiB5PSIxNzQiIGZpbGw9IiNDN0MwQjYiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPjEuIEFEQSDnp5HlrbjlnJjpmorlhaflr6k8L3RleHQ+CiAgPHRleHQgeD0iNzU4IiB5PSIxOTIiIGZpbGw9IiNDN0MwQjYiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPjIuIOWklumDqOWQjOWEleiIhyA2IOWtuOacg+WvqeafpTwvdGV4dD4KICA8dGV4dCB4PSI3NTgiIHk9IjIxMCIgZmlsbD0iI0M3QzBCNiIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+My4gQURBIOmgmOWwjuWxpOiIh+iRo+S6i+acg+aguOWHhjwvdGV4dD4KICA8dGV4dCB4PSI3NTgiIHk9IjIyOCIgZmlsbD0iI0Q1QkRGNyIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiIgZm9udC13ZWlnaHQ9IjcwMCI+NC4gMjAyNi8xMiDlrozmlbTmlLnniYjnmbzluIM8L3RleHQ+CgogIDwhLS0gVmVydGljYWwgY29ubmVjdG9yIHRvIGdvdmVybmFuY2UgYmFyIC0tPgogIDxsaW5lIHgxPSI0ODAiIHkxPSIyNDEiIHgyPSI0ODAiIHkyPSIyNzgiIHN0cm9rZT0iI0U2QTg1QyIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtZGFzaGFycmF5PSI1LDQiIG1hcmtlci1lbmQ9InVybCgjYXJyb3dXYXJuKSIvPgoKICA8IS0tIEdvdmVybmFuY2UgJiBTYWZlZ3VhcmRzIEJveCAtLT4KICA8cmVjdCB4PSIzMCIgeT0iMjg0IiB3aWR0aD0iNDQ1IiBoZWlnaHQ9IjIyNiIgcng9IjEyIiBmaWxsPSIjMUQyMjJCIiBzdHJva2U9IiNEOTZCNkIiIHN0cm9rZS13aWR0aD0iMS42Ii8+CiAgPHRleHQgeD0iNDgiIHk9IjMxNCIgZmlsbD0iI0YyOUI5QiIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNS41IiBmb250LXdlaWdodD0iNzAwIj7wn5uh77iPIOWIqeebiuihneeqgSAoRHVhbGl0eSBvZiBJbnRlcmVzdCkg6IiH542o56uL5oCn6Ziy57eaPC90ZXh0PgogIDxsaW5lIHgxPSI0OCIgeTE9IjMyNiIgeDI9IjQ1NSIgeTI9IjMyNiIgc3Ryb2tlPSIjM0U0NjUyIiBzdHJva2Utd2lkdGg9IjEiLz4KICA8dGV4dCB4PSI0OCIgeT0iMzUwIiBmaWxsPSIjRjNFQ0UzIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjUiPuKAoiA8dHNwYW4gZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI0ZBRDQ4QiI+6LOH6YeR5a6M5YWo542o56uLPC90c3Bhbj7vvJrnlLEgQURBIOS4gOiIrOaUtuWFpeizh+WKqe+8jOmbtuiXpeW7oO+8j+mGq+adkOWVhui0iuWKqTwvdGV4dD4KICA8dGV4dCB4PSI0OCIgeT0iMzc0IiBmaWxsPSIjRjNFQ0UzIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjUiPuKAoiA8dHNwYW4gZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI0ZBRDQ4QiI+6Zu25LyB5qWt5ZOh5belPC90c3Bhbj7vvJpQUEMg6IiHIFNNRSDlhajlk6HmlrzliLboqILmnJ/plpPlnYfpnZ7ol6Xlu6DmiJbphqvmnZDllYblk6Hlt6U8L3RleHQ+CiAgPHRleHQgeD0iNDgiIHk9IjM5OCIgZmlsbD0iI0YzRUNFMyIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi41Ij7igKIgPHRzcGFuIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNGQUQ0OEIiPueEoemFrOWPg+iIhzwvdHNwYW4+77ya5omA5pyJ5aeU5ZOh5Z2H5pyq5pSv6aCY5Lu75L2V5oyH5byV5pKw5a+r5aCx6YWsPC90ZXh0PgogIDx0ZXh0IHg9IjQ4IiB5PSI0MjIiIGZpbGw9IiNGM0VDRTMiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuNSI+4oCiIDx0c3BhbiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjRkFENDhCIj7kuLvluK3lmrTmoLznhKHooZ3nqoE8L3RzcGFuPu+8muWkmuaVuOWnlOWToeWPiuS4u+W4rSAoTS5CLikg6aCI54Sh55u46Zec6KGd56qB77yMPC90ZXh0PgogIDx0ZXh0IHg9IjYwIiB5PSI0NDAiIGZpbGw9IiNDN0MwQjYiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPuS4lOS4u+W4reaWvOaMh+W8leeZvOW4g+W+jCAxIOW5tOWFp+S7jemgiOe2reaMgeeEoeWIqeebiuihneeqgTwvdGV4dD4KICA8dGV4dCB4PSI0OCIgeT0iNDY0IiBmaWxsPSIjRjNFQ0UzIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjUiPuKAoiA8dHNwYW4gZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI0ZBRDQ4QiI+5YWo56iL5YuV5oWL5o+t6ZyyPC90c3Bhbj7vvJrku7vlkb3liY0gMSDlubToh7PnmbzluIPml6XvvIzmr4/mrKHlpKfmnIPliY3nmobmm7TmlrDmj63pnLI8L3RleHQ+CiAgPHRleHQgeD0iNDgiIHk9IjQ4OCIgZmlsbD0iI0M3QzBCNiIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+4oCiIOmBteW+qiBDTVNTIOS8gealreS6kuWLlea6luWJh+esrCA3IOevgO+8m+acieihneeqgeiAheW8t+WItui/tOmBv+ihqOaxujwvdGV4dD4KCiAgPCEtLSBSaWdodCBCb3g6IDYgRW5kb3JzaW5nIFNvY2lldGllcyAmIFB1YmxpYyBGZWVkYmFjayAtLT4KICA8cmVjdCB4PSI0OTUiIHk9IjI4NCIgd2lkdGg9IjQzNSIgaGVpZ2h0PSIyMjYiIHJ4PSIxMiIgZmlsbD0iIzFEMjIyQiIgc3Ryb2tlPSIjNUI5QkQ1IiBzdHJva2Utd2lkdGg9IjEuNiIvPgogIDx0ZXh0IHg9IjUxMyIgeT0iMzE0IiBmaWxsPSIjQkREN0VFIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE1LjUiIGZvbnQtd2VpZ2h0PSI3MDAiPvCfpJ0gMjAyNyDlubQgNiDlpKfot6jlsIjnp5Hog4zmm7jphqvlrbjmnIPoiIflhajlubTlhaznnL7mhI/opos8L3RleHQ+CiAgPGxpbmUgeDE9IjUxMyIgeTE9IjMyNiIgeDI9IjkxMiIgeTI9IjMyNiIgc3Ryb2tlPSIjM0U0NjUyIiBzdHJva2Utd2lkdGg9IjEiLz4KCiAgPHJlY3QgeD0iNTEzIiB5PSIzMzgiIHdpZHRoPSIxOTQiIGhlaWdodD0iMzQiIHJ4PSI3IiBmaWxsPSIjMjczMTNGIi8+CiAgPHRleHQgeD0iNTIzIiB5PSIzNTkiIGZpbGw9IiNGM0VDRTMiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPjx0c3BhbiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjOENDNEYwIj5BU0JNUjwvdHNwYW4+IOKGkiDnrKwgNCDnq6Ag6aqo6aq85YGl5bq3PC90ZXh0PgoKICA8cmVjdCB4PSI3MTciIHk9IjMzOCIgd2lkdGg9IjE5NCIgaGVpZ2h0PSIzNCIgcng9IjciIGZpbGw9IiMyNzMxM0YiLz4KICA8dGV4dCB4PSI3MjciIHk9IjM1OSIgZmlsbD0iI0YzRUNFMyIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+PHRzcGFuIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiM4Q0M0RjAiPlRPUzwvdHNwYW4+IOKGkiDnrKwgOCDnq6Ag6IKl6IOW6IiH6auU6YeNPC90ZXh0PgoKICA8cmVjdCB4PSI1MTMiIHk9IjM4MCIgd2lkdGg9IjE5NCIgaGVpZ2h0PSIzNCIgcng9IjciIGZpbGw9IiMyNzMxM0YiLz4KICA8dGV4dCB4PSI1MjMiIHk9IjQwMSIgZmlsbD0iI0YzRUNFMyIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+PHRzcGFuIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiM4Q0M0RjAiPkFDQzwvdHNwYW4+IOKGkiDnrKwgMTAg56ugIOW/g+ihgOeuoeeWvueXhTwvdGV4dD4KCiAgPHJlY3QgeD0iNzE3IiB5PSIzODAiIHdpZHRoPSIxOTQiIGhlaWdodD0iMzQiIHJ4PSI3IiBmaWxsPSIjMjczMTNGIi8+CiAgPHRleHQgeD0iNzI3IiB5PSI0MDEiIGZpbGw9IiNGM0VDRTMiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPjx0c3BhbiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjOENDNEYwIj5OS0Y8L3RzcGFuPiDihpIg56ysIDExIOeroCDmhaLmgKfohY7oh5/nl4U8L3RleHQ+CgogIDxyZWN0IHg9IjUxMyIgeT0iNDIyIiB3aWR0aD0iMTk0IiBoZWlnaHQ9IjM0IiByeD0iNyIgZmlsbD0iIzI3MzEzRiIvPgogIDx0ZXh0IHg9IjUyMyIgeT0iNDQzIiBmaWxsPSIjRjNFQ0UzIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj48dHNwYW4gZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzhDQzRGMCI+QUdTPC90c3Bhbj4g4oaSIOesrCAxMyDnq6Ag6auY6b2h5oiQ5Lq6PC90ZXh0PgoKICA8cmVjdCB4PSI3MTciIHk9IjQyMiIgd2lkdGg9IjE5NCIgaGVpZ2h0PSIzNCIgcng9IjciIGZpbGw9IiMyNzMxM0YiLz4KICA8dGV4dCB4PSI3MjciIHk9IjQ0MyIgZmlsbD0iI0YzRUNFMyIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+PHRzcGFuIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiM4Q0M0RjAiPklTUEFEPC90c3Bhbj4g4oaSIOesrCAxNCDnq6Ag5YWS56ul6Z2S5bCR5bm0PC90ZXh0PgoKICA8dGV4dCB4PSI1MTMiIHk9IjQ4MiIgZmlsbD0iIzlDRTVCRSIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiIgZm9udC13ZWlnaHQ9IjcwMCI+8J+SrCDlhajlubTplovmlL7lhaznnL7mhI/opovlm57ppYvvvJo8L3RleHQ+CiAgPHRleHQgeD0iNTEzIiB5PSI1MDAiIGZpbGw9IiNDN0MwQjYiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEuNSI+55eF5Y+L44CB54Wn6K236ICF6IiH6Ieo5bqK6Yar5bir5Y+v5pa8IHByb2Zlc3Npb25hbC5kaWFiZXRlcy5vcmcvc3RhbmRhcmRzLW9mLWNhcmUg5bu66KiAPC90ZXh0Pgo8L3N2Zz4=" alt="2027 ADA 糖尿病照護標準年度制訂、利益衝突控管與多層審核流程" class="zoomable" />
+        <div class="figure-caption">
+          <strong>圖 1：2027 ADA 照護標準年度制訂、利益衝突防線與多層審核流程</strong>（自製示意圖，依據原文 S1–S4 繪製；點擊圖片可放大）。<br>
+          <strong>讀圖重點</strong>：上方為 4 階段年度制訂流程，左下為 CMSS 利益衝突與零藥廠贊助防線，右下為 2027 年 6 大跨專科背書醫學會與全年公眾回饋管道。
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="subcard">
+          <h3>1. 專業實務委員會（PPC）與多專業組成</h3>
+          <ul>
+            <li>每年透過全國公開申請招募，兼顧臨床實務卓越性、研究實力與多元代表性。</li>
+            <li>成員橫跨醫師、專科護理師、藥師、糖尿病衛教師、營養師、行為健康科學家，涵蓋成人與小兒內分泌、流病、公衛、心血管、微血管、腎臟、神經、眼科、足科、臨床藥理、孕期照護、肥胖、糖尿病預防、病友經驗與科技應用。</li>
+            <li><strong>首席方法學家（Sharon Saydah, PhD, MHS）</strong>督導所有實證方法學並擔任統計分析師。</li>
+          </ul>
+        </div>
+        <div class="subcard">
+          <h3>2. 利益衝突揭露與 CMSS 準則</h3>
+          <ul>
+            <li>所有 PPC、SME 與 ADA 科學團隊均須全面揭露財務、智識或其他可能被解讀為實際／潛在／外觀衝突之關係，<strong>無論是否與指引主題相關</strong>。</li>
+            <li>揭露時窗涵蓋任命前 1 年至發布日，且於每次全體會議前與章節提交時動態更新。</li>
+            <li>由專家小組與 ADA 法務部門依「金額權重」與「關聯度」評估；遵循 CMSS 企業互動準則第 7 節與臨床指引制訂原則。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 style="color:var(--text-title); margin: 18px 0 8px;">2027 年六大跨專科背書醫學會對照</h3>
+      <div class="table-wrap">
+        <table class="rwd-stack">
+          <thead>
+            <tr>
+              <th>背書學會（縮寫）</th>
+              <th>學會全名</th>
+              <th>審閱並背書之 2027 ADA 章節</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="背書學會"><strong>ASBMR</strong></td>
+              <td data-label="學會全名">American Society for Bone and Mineral Research</td>
+              <td data-label="背書章節">第 4 章「骨骼健康（Bone Health）」小節（綜合醫學評估與共病評估）</td>
+            </tr>
+            <tr>
+              <td data-label="背書學會"><strong>TOS</strong></td>
+              <td data-label="學會全名">The Obesity Society</td>
+              <td data-label="背書章節">第 8 章「肥胖與體重管理於糖尿病治療」</td>
+            </tr>
+            <tr>
+              <td data-label="背書學會"><strong>ACC</strong></td>
+              <td data-label="學會全名">American College of Cardiology</td>
+              <td data-label="背書章節">第 10 章「心血管疾病與風險管理」</td>
+            </tr>
+            <tr>
+              <td data-label="背書學會"><strong>NKF</strong></td>
+              <td data-label="學會全名">National Kidney Foundation</td>
+              <td data-label="背書章節">第 11 章「慢性腎臟病與風險管理」</td>
+            </tr>
+            <tr>
+              <td data-label="背書學會"><strong>AGS</strong></td>
+              <td data-label="學會全名">American Geriatrics Society</td>
+              <td data-label="背書章節">第 13 章「高齡成人（Older Adults）」</td>
+            </tr>
+            <tr>
+              <td data-label="背書學會"><strong>ISPAD</strong></td>
+              <td data-label="學會全名">International Society for Pediatric and Adolescent Diabetes</td>
+              <td data-label="背書章節">第 14 章「兒童與青少年（Children and Adolescents）」</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="figure-box">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgNTIwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9IjUyMCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnMiIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMxMjE2MUMiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMUIyMTJBIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iOTYwIiBoZWlnaHQ9IjUyMCIgcng9IjE2IiBmaWxsPSJ1cmwoI2JnMikiIHN0cm9rZT0iIzNFNDY1MiIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KCiAgPHRleHQgeD0iNDgwIiB5PSI0MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI0JERDdFRSIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMC41IiBmb250LXdlaWdodD0iNzAwIj5BREEg6K2J5pOa562J57SaIChBL0IvQy9FKSDoiIflm5vlpKflrpjmlrnmlofku7bkvY3pmo7lsI3nhaflnJbop6M8L3RleHQ+CiAgPHRleHQgeD0iNDgwIiB5PSI2MyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI0I4QzJDRSIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+5qC45b+D5o+Q6YaS77yaQURBIOiplee0muWDheS7o+ihqOOAjOitieaTmuW8t+W6puOAjeiAjOmdnuOAjOW7uuitsOW8t+W6puOAje+8m+S4lOWDhSBTdGFuZGFyZHMgb2YgQ2FyZSDlhbflrpjmlrnoh6jluorlu7rorbDkvY3pmo48L3RleHQ+CgogIDwhLS0gTGVmdCBQYW5lbDogRXZpZGVuY2UgR3JhZGluZyAtLT4KICA8cmVjdCB4PSIyOCIgeT0iODQiIHdpZHRoPSI0NDQiIGhlaWdodD0iNDEwIiByeD0iMTIiIGZpbGw9IiMxRDIyMkIiIHN0cm9rZT0iI0UwQTg0QiIgc3Ryb2tlLXdpZHRoPSIxLjYiLz4KICA8dGV4dCB4PSI0OCIgeT0iMTE0IiBmaWxsPSIjRkFENDhCIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE1LjUiIGZvbnQtd2VpZ2h0PSI3MDAiPvCfk4ogQURBIOitieaTmuetiee0muezu+e1sSAoVGFibGUgMSk8L3RleHQ+CiAgPHRleHQgeD0iNDgiIHk9IjEzNCIgZmlsbD0iI0M3QzBCNiIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+6KmV6YeP44CM5pSv5oyB6Kmy5bu66K2w55qE6K2J5pOa5ZOB6LOq44CN77yM5LiN5Luj6KGo6Ieo5bqK6YeN6KaB5oCn6auY5L2OPC90ZXh0PgoKICA8IS0tIExldmVsIEEgLS0+CiAgPHJlY3QgeD0iNDYiIHk9IjE1MCIgd2lkdGg9IjQwOCIgaGVpZ2h0PSI3MiIgcng9IjEwIiBmaWxsPSIjMUYzQjJFIiBzdHJva2U9IiM0RkE2NzgiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPGNpcmNsZSBjeD0iNzYiIGN5PSIxODYiIHI9IjE5IiBmaWxsPSIjNEZBNjc4Ii8+CiAgPHRleHQgeD0iNzYiIHk9IjE5MyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzBCMEQxMCIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxOSIgZm9udC13ZWlnaHQ9IjgwMCI+QTwvdGV4dD4KICA8dGV4dCB4PSIxMDgiIHk9IjE3MyIgZmlsbD0iIzlDRTVCRSIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9IjcwMCI+5piO56K677yP5pSv5oyB5oCn6auY5ZOB6LOq6Zqo5qmf5bCN54Wn6Kmm6amXIChSQ1QpPC90ZXh0PgogIDx0ZXh0IHg9IjEwOCIgeT0iMTkzIiBmaWxsPSIjRjNFQ0UzIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj7lhbfotrPlpKDmqqLlrprlipvjgIHlj6/lpJbmjqjkuYvlpJrkuK3lv4MgUkNU77yM5oiW57SN5YWl5ZOB6LOqPC90ZXh0PgogIDx0ZXh0IHg9IjEwOCIgeT0iMjEwIiBmaWxsPSIjRjNFQ0UzIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj7oqZXmr5TkuYvntbHlkIjliIbmnpAgKE1ldGEtYW5hbHlzaXMp44CC5pS55ZaE6aCQ5b6M5oqK5o+h5pyA6auY44CCPC90ZXh0PgoKICA8IS0tIExldmVsIEIgLS0+CiAgPHJlY3QgeD0iNDYiIHk9IjIzMiIgd2lkdGg9IjQwOCIgaGVpZ2h0PSI3MiIgcng9IjEwIiBmaWxsPSIjMUUyRjQ0IiBzdHJva2U9IiM1QjlCRDUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPGNpcmNsZSBjeD0iNzYiIGN5PSIyNjgiIHI9IjE5IiBmaWxsPSIjNUI5QkQ1Ii8+CiAgPHRleHQgeD0iNzYiIHk9IjI3NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzBCMEQxMCIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxOSIgZm9udC13ZWlnaHQ9IjgwMCI+QjwvdGV4dD4KICA8dGV4dCB4PSIxMDgiIHk9IjI1NSIgZmlsbD0iI0JERDdFRSIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9IjcwMCI+6Imv5aW95LiW5Luj56CU56m277yP55eF5L6L5bCN54Wn77yP5YW35Zau5LiA57y66Zm35LmLIFJDVDwvdGV4dD4KICA8dGV4dCB4PSIxMDgiIHk9IjI3NSIgZmlsbD0iI0YzRUNFMyIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+5Z+36KGM6Imv5aW95LmL5YmN55675oCn5LiW5Luj56CU56m244CB55m76YyE56CU56m244CB5LiW5Luj57Wx5ZCI5YiG5p6Q44CBPC90ZXh0PgogIDx0ZXh0IHg9IjEwOCIgeT0iMjkyIiBmaWxsPSIjRjNFQ0UzIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj7nl4XkvovlsI3nhafnoJTnqbbvvIzmiJblhbflt7Lnn6XpmZDliLbmlYjluqbnvLrpmbfkuYsgUkNU44CCPC90ZXh0PgoKICA8IS0tIExldmVsIEMgLS0+CiAgPHJlY3QgeD0iNDYiIHk9IjMxNCIgd2lkdGg9IjQwOCIgaGVpZ2h0PSI3MiIgcng9IjEwIiBmaWxsPSIjM0IyRTFBIiBzdHJva2U9IiNFMEE4NEIiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPGNpcmNsZSBjeD0iNzYiIGN5PSIzNTAiIHI9IjE5IiBmaWxsPSIjRTBBODRCIi8+CiAgPHRleHQgeD0iNzYiIHk9IjM1NyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzBCMEQxMCIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxOSIgZm9udC13ZWlnaHQ9IjgwMCI+QzwvdGV4dD4KICA8dGV4dCB4PSIxMDgiIHk9IjMzNyIgZmlsbD0iI0ZBRDQ4QiIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9IjcwMCI+5o6n5Yi25LiN5L2z77yP54Sh5bCN54Wn56CU56m277yP5YW36KGd56qB5L2G5pW06auU5pSv5oyBPC90ZXh0PgogIDx0ZXh0IHg9IjEwOCIgeT0iMzU3IiBmaWxsPSIjRjNFQ0UzIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj7lhbcg4omlMSDpoIXph43lpKfmiJYg4omlMyDpoIXmrKHopoHmlrnms5XnvLrpmbfkuYsgUkNU44CB6auY5YGP6Kqk6aKo6ZqqPC90ZXh0PgogIDx0ZXh0IHg9IjEwOCIgeT0iMzc0IiBmaWxsPSIjRjNFQ0UzIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj7op4Dlr5/noJTnqbbjgIHnl4Xkvovns7vliJfvvI/loLHlkYrvvIzmiJbooZ3nqoHorYnmk5rkvYbmlbTpq5TmlK/mjIHjgII8L3RleHQ+CgogIDwhLS0gTGV2ZWwgRSAtLT4KICA8cmVjdCB4PSI0NiIgeT0iMzk2IiB3aWR0aD0iNDA4IiBoZWlnaHQ9Ijc4IiByeD0iMTAiIGZpbGw9IiMyRjIyM0YiIHN0cm9rZT0iI0E2N0NFMCIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICA8Y2lyY2xlIGN4PSI3NiIgY3k9IjQzNSIgcj0iMTkiIGZpbGw9IiNBNjdDRTAiLz4KICA8dGV4dCB4PSI3NiIgeT0iNDQyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMEIwRDEwIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE5IiBmb250LXdlaWdodD0iODAwIj5FPC90ZXh0PgogIDx0ZXh0IHg9IjEwOCIgeT0iNDIwIiBmaWxsPSIjRDVCREY3IiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0iNzAwIj7lsIjlrrblhbHorZjmiJboh6jluorntpPpqZfvvIjnjajnq4vpoZ7liKXvvIk8L3RleHQ+CiAgPHRleHQgeD0iMTA4IiB5PSI0NDAiIGZpbGw9IiNGM0VDRTMiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPue8uuS5j+iHqOW6iuippumpl+OAgeippumpl+S4jeWPr+ihjOaIluitieaTmuihneeqgeaZgu+8jOeUsSBQUEMg6IiHPC90ZXh0PgogIDx0ZXh0IHg9IjEwOCIgeT0iNDU3IiBmaWxsPSIjRjNFQ0UzIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj7poJjln5/lsIjlrrblvaLmiJDlhbHorZjjgILmtrXok4vpl5zpjbXnhaforbfopoHntKDvvIzntZXpnZ7mrKHopoHlu7rorbDvvIE8L3RleHQ+CgogIDwhLS0gUmlnaHQgUGFuZWw6IDQgR3VpZGFuY2UgQ2F0ZWdvcmllcyArIEVuZG9yc2VtZW50IC0tPgogIDxyZWN0IHg9IjQ4OCIgeT0iODQiIHdpZHRoPSI0NDQiIGhlaWdodD0iNDEwIiByeD0iMTIiIGZpbGw9IiMxRDIyMkIiIHN0cm9rZT0iIzVCOUJENSIgc3Ryb2tlLXdpZHRoPSIxLjYiLz4KICA8dGV4dCB4PSI1MDgiIHk9IjExNCIgZmlsbD0iI0JERDdFRSIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNS41IiBmb250LXdlaWdodD0iNzAwIj7wn5OaIEFEQSDmlofku7bkvY3pmo7oiIfog4zmm7jmlYjlipvljYDliIY8L3RleHQ+CiAgPHRleHQgeD0iNTA4IiB5PSIxMzQiIGZpbGw9IiNDN0MwQjYiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPui+qOWIpeOAjOWumOaWueeri+WgtOOAjeiIh+OAjOaYr+WQpuWFt+iHqOW6iuWvpuWLmeW7uuitsOOAjTwvdGV4dD4KCiAgPCEtLSBEb2MgMSAtLT4KICA8cmVjdCB4PSI1MDYiIHk9IjE1MCIgd2lkdGg9IjQwOCIgaGVpZ2h0PSI2MiIgcng9IjkiIGZpbGw9IiMxRjNCMkUiIHN0cm9rZT0iIzRGQTY3OCIgc3Ryb2tlLXdpZHRoPSIxLjYiLz4KICA8dGV4dCB4PSI1MjAiIHk9IjE3MiIgZmlsbD0iIzlDRTVCRSIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMy41IiBmb250LXdlaWdodD0iNzAwIj4xLiBTdGFuZGFyZHMgb2YgQ2FyZe+8iOeFp+itt+aomea6lu+9nOW5tOW6puWinuWIiu+8iTwvdGV4dD4KICA8dGV4dCB4PSI1MjAiIHk9IjE5MSIgZmlsbD0iI0YzRUNFMyIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+4pyFIEFEQSDlrpjmlrnnq4vloLTjgIDinIUg5ZCr6Ieo5bqK5a+m5YuZ5bu66K2w44CA4pyFIOWPluS7o+iIiueJiCBBREEg5paH5Lu2PC90ZXh0PgogIDx0ZXh0IHg9IjUyMCIgeT0iMjA2IiBmaWxsPSIjQjhDMkNFIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExIj7nlLEgUFBDIOS4u+Wwju+8jOeCuuacgOmrmOasiuWogeiHqOW6iuaMh+W8lTwvdGV4dD4KCiAgPCEtLSBEb2MgMiAtLT4KICA8cmVjdCB4PSI1MDYiIHk9IjIyMCIgd2lkdGg9IjQwOCIgaGVpZ2h0PSI2MCIgcng9IjkiIGZpbGw9IiMyMzJCMzgiIHN0cm9rZT0iIzVCOUJENSIgc3Ryb2tlLXdpZHRoPSIxLjQiLz4KICA8dGV4dCB4PSI1MjAiIHk9IjI0MiIgZmlsbD0iI0JERDdFRSIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMy41IiBmb250LXdlaWdodD0iNzAwIj4yLiBDb25zZW5zdXMgUmVwb3J077yI5YWx6K2Y5aCx5ZGK77yP6IGv5ZCI5YWx6K2Y77yJPC90ZXh0PgogIDx0ZXh0IHg9IjUyMCIgeT0iMjYxIiBmaWxsPSIjRjNFQ0UzIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj7inYwg6Z2eIEFEQSDlrpjmlrnnq4vloLTjgIDimqDvuI8g5bCI5a625bCP57WE57ac5ZCI5YiG5p6Q6IiH5oSP6KaLPC90ZXh0PgogIDx0ZXh0IHg9IjUyMCIgeT0iMjc1IiBmaWxsPSIjQjhDMkNFIiBmb250LWZhbWlseT0iJ05vdG8gU2FucyBUQycsICdQaW5nRmFuZyBUQycsICdNaWNyb3NvZnQgSmhlbmdIZWknLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExIj7ph53lsI3nn5vnm77jgIHmlrDoiIjmiJborYnmk5rkuI3otrPorbDpoYzmj5DkvpvmtJ7opovkuKbpu57lh7rnoJTnqbbnvLrlj6M8L3RleHQ+CgogIDwhLS0gRG9jIDMgLS0+CiAgPHJlY3QgeD0iNTA2IiB5PSIyODgiIHdpZHRoPSI0MDgiIGhlaWdodD0iNTgiIHJ4PSI5IiBmaWxsPSIjMjMyQjM4IiBzdHJva2U9IiM2Qjc4ODgiIHN0cm9rZS13aWR0aD0iMS40Ii8+CiAgPHRleHQgeD0iNTIwIiB5PSIzMTAiIGZpbGw9IiNFMEU2RUQiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMuNSIgZm9udC13ZWlnaHQ9IjcwMCI+My4gU2NpZW50aWZpYyBSZXZpZXfvvIjnp5Hlrbjntpzoq5bvvIk8L3RleHQ+CiAgPHRleHQgeD0iNTIwIiB5PSIzMjkiIGZpbGw9IiNGM0VDRTMiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPuKdjCDpnZ4gQURBIOWumOaWueeri+WgtOOAgOKdjCDkuI3lkKvoh6jluorlr6bli5nlu7rorbA8L3RleHQ+CiAgPHRleHQgeD0iNTIwIiB5PSIzNDMiIGZpbGw9IiNCOEMyQ0UiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiPuW5s+ihoeaAp+ezu+e1seaWh+eNu+Wbnumhp++8jOWPr+S9nOeCuiBTdGFuZGFyZHMgb2YgQ2FyZSDnmoTnp5Hlrbjkvp3mk5o8L3RleHQ+CgogIDwhLS0gRG9jIDQgLS0+CiAgPHJlY3QgeD0iNTA2IiB5PSIzNTQiIHdpZHRoPSI0MDgiIGhlaWdodD0iNTgiIHJ4PSI5IiBmaWxsPSIjMjMyQjM4IiBzdHJva2U9IiNFMEE4NEIiIHN0cm9rZS13aWR0aD0iMS40Ii8+CiAgPHRleHQgeD0iNTIwIiB5PSIzNzYiIGZpbGw9IiNGQUQ0OEIiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMuNSIgZm9udC13ZWlnaHQ9IjcwMCI+NC4gQURBIFN0YXRlbWVudO+8iEFEQSDogbLmmI7vvIk8L3RleHQ+CiAgPHRleHQgeD0iNTIwIiB5PSIzOTUiIGZpbGw9IiNGM0VDRTMiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPuKchSBBREEg6KeA6bue77yP56uL5aC044CA4p2MIOS4jeWQq+iHqOW6iuWvpuWLmeW7uuitsDwvdGV4dD4KICA8dGV4dCB4PSI1MjAiIHk9IjQwOSIgZmlsbD0iI0I4QzJDRSIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMSI+6Yed5bCN5YCh6K2w44CB5pS/562W44CB57aT5r+f5oiW6Yar55mC6K2w6aGM55m86KGo5q2j5byP6KeA6buePC90ZXh0PgoKICA8IS0tIERvYyA1OiBFbmRvcnNlbWVudCAtLT4KICA8cmVjdCB4PSI1MDYiIHk9IjQyMCIgd2lkdGg9IjQwOCIgaGVpZ2h0PSI1OCIgcng9IjkiIGZpbGw9IiMyQzIyMjQiIHN0cm9rZT0iI0Q5NkI2QiIgc3Ryb2tlLXdpZHRoPSIxLjQiLz4KICA8dGV4dCB4PSI1MjAiIHk9IjQ0MiIgZmlsbD0iI0YyOUI5QiIgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgVEMnLCAnUGluZ0ZhbmcgVEMnLCAnTWljcm9zb2Z0IEpoZW5nSGVpJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMy41IiBmb250LXdlaWdodD0iNzAwIj41LiBBREEgRW5kb3JzZW1lbnTvvIjlpJbpg6jmlofku7bog4zmm7jvvIk8L3RleHQ+CiAgPHRleHQgeD0iNTIwIiB5PSI0NjEiIGZpbGw9IiNGM0VDRTMiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPuKdjCDpnZ4gQURBIOWumOaWueeri+WgtOOAgOKaoO+4jyDmlK/mjIHnp5HlrbjmpoLlv7XkvYbkuI3lv4Xoqo3lkIzpgJDlrZfmjqrovq08L3RleHQ+CiAgPHRleHQgeD0iNTIwIiB5PSI0NzUiIGZpbGw9IiNCOEMyQ0UiIGZvbnQtZmFtaWx5PSInTm90byBTYW5zIFRDJywgJ1BpbmdGYW5nIFRDJywgJ01pY3Jvc29mdCBKaGVuZ0hlaScsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiPue2kyBQUEMg5a+p5qC456K66KqN56ym5ZCIIEFEQSDkvb/lkb3jgIHnhaforbfmqJnmupboiIflr6borYnljp/liYc8L3RleHQ+Cjwvc3ZnPg==" alt="ADA 證據等級與四大官方文件位階對照圖解" class="zoomable" />
+        <div class="figure-caption">
+          <strong>圖 2：ADA 證據等級（A/B/C/E）與四大指導文件／背書位階對照圖解</strong>（自製示意圖，依據原文 Table 1 與 S4 繪製；點擊圖片可放大）。<br>
+          <strong>讀圖重點</strong>：明確區分「研究證據品質（左）」與「官方文件位階及臨床建議效力（右）」，避免臨床引用失準。
+        </div>
+      </div>
+
+      <details>
+        <summary>👥 展開檢視：2027 ADA 專業實務委員會（PPC 17 人）、領域專家（SME 18 人）與 ADA 科學團隊（10 人）完整名單</summary>
+        <p style="margin:10px 0 4px; font-weight:700; color:var(--accent-blue);">PPC 投票委員（17 位，具最終建議表決權）</p>
+        <div class="member-chips">
+          <span class="chip"><strong>Mandeep Bajaj, MBBS, FRCP (Chair)</strong></span>
+          <span class="chip">Noël C. Barengo, MD, PhD</span>
+          <span class="chip">Natalie J. Bellini, DNP</span>
+          <span class="chip">Elizabeth A. Beverly, PhD, MS</span>
+          <span class="chip">Sagar B. Dugani, MD, PhD</span>
+          <span class="chip">Brendan M. Everett, MD, MPH</span>
+          <span class="chip">Rajesh K. Garg, MD</span>
+          <span class="chip">Lori M. Laffel, MD, MPH</span>
+          <span class="chip">Rayhan Lal, MD</span>
+          <span class="chip">Nestoras Mathioudakis, MD, MHS</span>
+          <span class="chip">Naushira Pandya, MD, FACP</span>
+          <span class="chip">Anne L. Peters, MD</span>
+          <span class="chip">Giulio R. Romeo, MD</span>
+          <span class="chip">Sylvia E. Rosas, MD, MSCE</span>
+          <span class="chip">Christine A. Schumacher, PharmD, BCPS</span>
+          <span class="chip">Emily D. Szmuilowicz, MD, MS</span>
+          <span class="chip">Gretchen Youssef, MS, RDN</span>
+        </div>
+        <p style="margin:14px 0 4px; font-weight:700; color:var(--accent-green);">指定領域專家 SME（18 位，協助撰寫但不投票；*為 ADA 職員）</p>
+        <div class="member-chips">
+          <span class="chip">G. Todd Alonso, MD</span>
+          <span class="chip">Florence M. Brown, MD</span>
+          <span class="chip">Sandeep R. Das, MD, MPH</span>
+          <span class="chip">Dave L. Dixon, PharmD, FACC</span>
+          <span class="chip">Andjela T. Drincic, MD</span>
+          <span class="chip">Osagie Ebekozien, MD, MPH*</span>
+          <span class="chip">Sunir J. Garg, MD, FACS</span>
+          <span class="chip">Amy Hess-Fischl, MS, RDN</span>
+          <span class="chip">Lisa Murdock*</span>
+          <span class="chip">Rodica Pop-Busui, MD, PhD</span>
+          <span class="chip">Lee C. Rogers, DPM</span>
+          <span class="chip">Mishaela R. Rubin, MD</span>
+          <span class="chip">Arun J. Sanyal, MBBS, MD</span>
+          <span class="chip">Alpana P. Shukla, MD, FTOS</span>
+          <span class="chip">Kimber M. Simmons, MD, MS</span>
+          <span class="chip">Shylaja Srinivasan, MD, MAS</span>
+          <span class="chip">Molly L. Tanenbaum, PhD</span>
+          <span class="chip">Crystal C. Woodward, MPS*</span>
+        </div>
+        <p style="margin:14px 0 4px; font-weight:700; color:var(--accent-yellow);">ADA 科學團隊（10 位）</p>
+        <div class="member-chips">
+          <span class="chip"><strong>Sharon Saydah, PhD, MHS (Chief Methodologist)</strong></span>
+          <span class="chip"><strong>Joshua J. Neumiller, PharmD, CDCES (Corresponding Author)</strong></span>
+          <span class="chip">Kirthikaa Balapattabi, PhD</span>
+          <span class="chip">Allison K. Bennett, PhD</span>
+          <span class="chip">Katherine Fazioli, MS</span>
+          <span class="chip">Rita R. Kalyani, MD, MHS</span>
+          <span class="chip">Caitlin Krekel, MSPH, RD</span>
+          <span class="chip">Elena Lazarus, BS</span>
+          <span class="chip">Selena L. Rice, PhD</span>
+          <span class="chip">Nathan I. Vardeleon, PhD</span>
+        </div>
+      </details>
+    </section>
+
+    <!-- Section 05: Evidence / Guideline -->
+    <section class="panel" id="sec5">
+      <div class="sec-header">
+        <div class="sec-num c-blue">05</div>
+        <div>
+          <h2 class="sec-title">🔵 Evidence / Guideline｜實證與臨床指引</h2>
+          <div class="sec-subtitle">ADA 與國際／台灣指引評級系統比較，以及台灣健保與基層臨床適用性</div>
+        </div>
+      </div>
+
+      <div class="callout callout-blue">
+        <div class="callout-title">【額外補充實證】主流臨床指引評級系統差異</div>
+        不同學會的評級架構差異極大：ADA 採「單軸證據評級」，而 ESC、ACC/AHA、KDIGO（GRADE）與台灣中華民國糖尿病學會（DAROC）皆採「證據品質＋建議強度」雙軸架構。跨指引比對時務必先對齊評級定義。
+      </div>
+
+      <div class="table-wrap">
+        <table class="rwd-stack">
+          <thead>
+            <tr>
+              <th>指引系統</th>
+              <th>評級架構</th>
+              <th>證據品質</th>
+              <th>建議強度</th>
+              <th>台灣門診閱讀提醒</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="指引系統"><strong>ADA 2027</strong>（本篇）</td>
+              <td data-label="評級架構">單軸（僅評證據）</td>
+              <td data-label="證據品質">A / B / C / E</td>
+              <td data-label="建議強度">無獨立代碼（看動詞）</td>
+              <td data-label="台灣門診閱讀提醒">E 級非弱建議；須對照台灣 TFDA 仿單與健保給付規範。</td>
+            </tr>
+            <tr>
+              <td data-label="指引系統"><strong>ESC / ACC-AHA</strong></td>
+              <td data-label="評級架構">雙軸</td>
+              <td data-label="證據品質">Level A / B / C</td>
+              <td data-label="建議強度">Class I / IIa / IIb / III</td>
+              <td data-label="台灣門診閱讀提醒">常見「Class I, Level C」（證據有限但臨床高度建議）。</td>
+            </tr>
+            <tr>
+              <td data-label="指引系統"><strong>GRADE (KDIGO)</strong></td>
+              <td data-label="評級架構">雙軸</td>
+              <td data-label="證據品質">High / Mod / Low / Very Low</td>
+              <td data-label="建議強度">1（強烈） / 2（弱）</td>
+              <td data-label="台灣門診閱讀提醒">清楚呈現證據確定性與利弊／病人價值觀之權衡。</td>
+            </tr>
+            <tr>
+              <td data-label="指引系統"><strong>台灣糖尿病學會 (DAROC)</strong></td>
+              <td data-label="評級架構">雙軸＋華人資料</td>
+              <td data-label="證據品質">高 / 中 / 低 / 極低</td>
+              <td data-label="建議強度">強烈 / 中等 / 弱建議</td>
+              <td data-label="台灣門診閱讀提醒">額外標註「有無華人／台灣本土資料」，貼近在地實務。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2">
+        <div class="subcard">
+          <h3>🇹🇼 台灣臨床與健保落地要點</h3>
+          <ul>
+            <li><strong>法規與給付轉譯</strong>：ADA 指引為美國架構，提及「核准」係指 FDA；台灣開立腸泌素、SGLT2i、CGM 或新興 MASH 用藥時，須核對台灣 TFDA 與健保給付規定。</li>
+            <li><strong>P4P 共同照護網銜接</strong>：原文強調之跨專業團隊與持續性 DSMES，可直接對應台灣健保糖尿病醫療給付改善方案（P4P）之收案追蹤架構。</li>
+          </ul>
+        </div>
+        <div class="subcard">
+          <h3>⏳ 檢索時窗與動態更新限制</h3>
+          <ul>
+            <li>本次檢索截止日為 <strong>2026 年 7 月 18 日</strong>且僅納英文文獻，非英文之亞洲本土研究或 2026 年下半年大型試驗可能尚未納入正式條文。</li>
+            <li>追蹤重大突破試驗時，宜同步關注 ADA 年中 Living Standards 更新與台灣 DAROC 最新共識。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 06: My Notes -->
+    <section class="panel" id="sec6">
+      <div class="sec-header">
+        <div class="sec-num c-purple">06</div>
+        <div>
+          <h2 class="sec-title">🟣 My Notes / 思考｜延伸思考</h2>
+          <div class="sec-subtitle">區分 AI 補充分析與醫師個人門診心得保留區</div>
+        </div>
+      </div>
+
+      <div class="callout callout-purple">
+        <div class="callout-title">【AI 補充分析】從方法學看 2027 ADA 的三大臨床訊號</div>
+        <ul style="margin:6px 0 0; padding-left:18px;">
+          <li><strong>讀懂方法學是正確引用全書的前提</strong>：在晨會報告、同儕討論或醫病解釋時，能明確區分 <em>Standards of Care</em>（官方立場）與 <em>Consensus Report</em>（專家共識），避免把探索性共識誤當強制規範。</li>
+          <li><strong>六大背書學會揭示多器官整合趨勢</strong>：ASBMR（骨骼）與 TOS（肥胖）並列 ACC、NKF、AGS、ISPAD 背書，代表高強度減重時代下，骨骼健康與肌少症評估已正式納入糖尿病核心共病管理。</li>
+          <li><strong>傳統實證階梯對全人醫療的侷限</strong>：原文於 S3 指出，多重危險因子整合介入雖有強力整體證據，卻難以拆解單一元件獨立效益——這正是家醫科全人、連續性照護無可取代的專業價值。</li>
+        </ul>
+      </div>
+
+      <div class="subcard">
+        <h3>✍️ 醫師個人臨床心得與待查證筆記（保留區）</h3>
+        <p style="color:var(--text-muted); margin:0;">（此區保留予醫師日後於 Notion Medical Wiki 補充：2027 ADA 各章節新制在台灣基層門診之實際推行障礙、健保自費衛教話術與個案經驗。）</p>
+      </div>
+    </section>
+
+    <!-- Section 07: Pitfalls -->
+    <section class="panel" id="sec7">
+      <div class="sec-header">
+        <div class="sec-num c-red">07</div>
+        <div>
+          <h2 class="sec-title">⚠️ Pitfalls｜常見錯誤與安全警訊</h2>
+          <div class="sec-subtitle">2×2 臨床紅旗卡：門診引用與解讀 ADA 指引最常見的四大陷阱</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="pitfall-card">
+          <span class="pitfall-badge">紅旗陷阱 01</span>
+          <h3>誤將 A/B/C/E 當作「建議強度」</h3>
+          <p style="margin:0;">看到 E 級便以為「可做可不做」而忽略關鍵衛教或篩檢。<strong>正解</strong>：ADA 評級僅代表實證品質，E 級涵蓋無法執行 RCT 的重要臨床處置，須併讀英文動詞強度。</p>
+        </div>
+        <div class="pitfall-card">
+          <span class="pitfall-badge">紅旗陷阱 02</span>
+          <h3>混淆共識報告／背書與官方立場</h3>
+          <p style="margin:0;">將 ADA 聯合共識報告或背書之外部指引誤稱為「ADA 官方正式立場」。<strong>正解</strong>：僅年度 <em>Standards of Care</em> 具官方臨床建議效力並取代舊版。</p>
+        </div>
+        <div class="pitfall-card">
+          <span class="pitfall-badge">紅旗陷阱 03</span>
+          <h3>未轉譯美國 FDA／保險語境直接開藥</h3>
+          <p style="margin:0;">未確認台灣 TFDA 適應症與健保給付條文即比照美國指引處方新藥或 CGM，易衍生核刪或醫病爭議。<strong>正解</strong>：實證看 ADA，給付核銷看台灣健保並清楚溝通自費選項。</p>
+        </div>
+        <div class="pitfall-card">
+          <span class="pitfall-badge">紅旗陷阱 04</span>
+          <h3>機械式套用族群目標（忽略個別化）</h3>
+          <p style="margin:0;">對高齡衰弱、多重共病或失能病人硬性追求嚴格控糖目標，反而增加低血糖與跌倒風險。<strong>正解</strong>：落實「照護個人而非族群」，以病人價值觀為核心共同決策。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 08: Memory Hook -->
+    <section class="panel" id="sec8">
+      <div class="sec-header">
+        <div class="sec-num c-blue">08</div>
+        <div>
+          <h2 class="sec-title">💡 Memory Hook｜記憶錨點與一句話帶走</h2>
+          <div class="sec-subtitle">考前複習與門診快速回想口訣</div>
+        </div>
+      </div>
+
+      <div class="subcard">
+        <h3>🧠 核心記憶口訣：「80、1 年、6 學會；證據看 ABCE，立場只認 SOC」</h3>
+        <ul>
+          <li><strong>80%</strong>：PPC 17 位投票委員表決通過共識門檻（SME 協助撰寫但不投票）。</li>
+          <li><strong>1 年</strong>：利益衝突揭露自任命前 1 年起算，主席發布後 1 年內仍須維持無衝突（零藥廠資助）。</li>
+          <li><strong>6 學會</strong>：ASBMR（骨）、TOS（肥）、ACC（心）、NKF（腎）、AGS（老）、ISPAD（少）跨專科背書。</li>
+          <li><strong>證據看 ABCE</strong>：僅評實證強度，不評建議強度，E 級同樣關鍵。</li>
+          <li><strong>立場只認 SOC</strong>：僅 <em>Standards of Care</em>（SOC）兼具官方立場、臨床建議與取代舊版效力。</li>
+        </ul>
+      </div>
+
+      <div class="takeaway-banner">
+        💡 一句話帶走：ADA 2027 照護標準是零藥廠資助、80% 共識把關的最高實證地圖，但它的 A/B/C/E 只標示「證據有多硬」而非「臨床多重要」——真正決定治療方向的，永遠是醫師結合病人共病與價值觀的個別化判斷。
+      </div>
+    </section>
+    <section class="panel kp-related" id="related-articles"><h2>相關文章</h2><ul>
+      <li><a href="ada-2027-glycemic-pharmacotherapy.html">2027 ADA 糖尿病照護標準第 9 章：降糖藥理治療與舊版比較</a>。接著閱讀第 9 章如何運用這套證據分級。</li>
+    </ul></section>
+  </main>
+
+  <footer>
+    整理依據：American Diabetes Association Professional Practice Committee for Diabetes. <em>Diabetes Care</em> 2027;50(Suppl. 1):S1–S5 (doi:10.2337/dc27-SINT)｜知識星球醫學筆記離線版
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox">
+    <img id="lightboxImg" src="" alt="放大檢視圖表" />
+    <button class="lightbox-close" id="lightboxClose">✕ 關閉放大檢視</button>
+  </div>
+
+  <script>
+    // Theme toggle with localStorage (default dark)
+    const root = document.documentElement;
+    const btnTheme = document.getElementById('btnTheme');
+    const savedTheme = localStorage.getItem('kp_med_theme') || 'dark';
+    function applyTheme(theme) {
+      root.setAttribute('data-theme', theme);
+      btnTheme.textContent = theme === 'dark' ? '☀️ 護眼淺黃' : '🌙 深色模式';
+      localStorage.setItem('kp_med_theme', theme);
+    }
+    applyTheme(savedTheme);
+    btnTheme.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+    });
+
+    // Font size controls
+    let fontScale = parseFloat(localStorage.getItem('kp_med_font_scale') || '1');
+    function applyFontScale() {
+      root.style.setProperty('--font-scale', fontScale.toFixed(2));
+      localStorage.setItem('kp_med_font_scale', fontScale.toFixed(2));
+    }
+    applyFontScale();
+    document.getElementById('btnFontUp').addEventListener('click', () => {
+      if (fontScale < 1.3) { fontScale += 0.08; applyFontScale(); }
+    });
+    document.getElementById('btnFontDown').addEventListener('click', () => {
+      if (fontScale > 0.84) { fontScale -= 0.08; applyFontScale(); }
+    });
+
+    // Interactive Table 1 Filter
+    const filterBtns = document.querySelectorAll('#gradeFilterBar .filter-btn');
+    const gradeRows = document.querySelectorAll('#gradeTable tbody tr');
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.getAttribute('data-grade');
+        gradeRows.forEach(row => {
+          row.style.display = (target === 'ALL' || row.getAttribute('data-grade') === target) ? '' : 'none';
+        });
+      });
+    });
+
+    // Lightbox for Figures
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+    document.querySelectorAll('.zoomable').forEach(img => {
+      img.addEventListener('click', () => {
+        lightboxImg.src = img.src;
+        lightbox.classList.add('open');
+      });
+    });
+    document.getElementById('lightboxClose').addEventListener('click', () => lightbox.classList.remove('open'));
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox) lightbox.classList.remove('open');
+    });
+  </script>
+</body>
+</html>
