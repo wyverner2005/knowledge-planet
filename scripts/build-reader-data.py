@@ -49,8 +49,6 @@ FAMILY_MED_SLUGS = {
 }
 
 GUIDELINE_SLUGS = {
-    "ada-2027-introduction-methodology",
-    "ada-2027-glycemic-pharmacotherapy",
     "ensitrelvir-pep-clinical-guide",
     "kdigo-2027-ckd-drug-therapy-draft",
     "sglt2i-perioperative-spaqi-2026",
