@@ -889,20 +889,44 @@
       } catch (e) { /* ignore */ }
       return {};
     }
+    // 移除紀錄：新格式 {s:代號, scan:當次掃描時間}，只隱藏該次掃描的結構；
+    // 之後掃描重新出現（scanTime 更新）就自動再顯示，不被舊刪除永久擋住。
+    // 舊格式純字串：RS篩選維持隱藏；⭐ S級舊紀錄視為過期（2026-12-17 Chen 手機 S級被舊刪除擋住）。
+    function removedEntrySymbol(e) { return typeof e === 'string' ? e : (e && e.s); }
+    function isRemovedItem(list, item) {
+      const arr = loadWatchRemoved()[list.id] || [];
+      return arr.some(e => {
+        if (removedEntrySymbol(e) !== item.displaySymbol) return false;
+        if (typeof e === 'string') return list.id !== 's_focus';
+        const cur = item.meta && (item.meta.scanTime || item.meta.dataTime);
+        if (!cur || !e.scan) return true;
+        return cur <= e.scan;
+      });
+    }
+    function isRemovedGroup(list, category) {
+      if (list.id === 's_focus') return false; // S級分類是市場（加密貨幣/台股），刪分組不能擋未來新S
+      return (loadWatchRemovedGroups()[list.id] || []).includes(category);
+    }
+    function makeRemovedEntry(list, item) {
+      const scan = (item && item.meta && (item.meta.scanTime || item.meta.dataTime)) || new Date().toISOString();
+      return { s: item.displaySymbol, scan };
+    }
     function saveWatchRemoved(map) {
       try { localStorage.setItem(STORAGE_WATCH_REMOVED_KEY, JSON.stringify(map)); } catch (e) { /* ignore */ }
       scheduleSyncPush();
     }
     function getWatchRemovedCount(listId) {
-      const map = loadWatchRemoved();
-      const arr = map[listId];
-      return Array.isArray(arr) ? arr.length : 0;
+      const list = state.lists.find(l => l.id === listId);
+      if (!list) return 0;
+      return getFlattenedItems(list).filter(it => isRemovedItem(list, it) || isRemovedGroup(list, it.category)).length;
     }
     function removeFromWatchList(list, displaySymbol) {
       if (!isWatchList(list)) return;
       const map = loadWatchRemoved();
       const arr = Array.isArray(map[list.id]) ? map[list.id] : [];
-      if (!arr.includes(displaySymbol)) arr.push(displaySymbol);
+      const item = getFlattenedItems(list).find(it => it.displaySymbol === displaySymbol) || { displaySymbol };
+      const entry = makeRemovedEntry(list, item);
+      if (!arr.some(e => removedEntrySymbol(e) === displaySymbol && typeof e !== 'string' && e.scan === entry.scan)) arr.push(entry);
       map[list.id] = arr;
       saveWatchRemoved(map);
       state.loadedCards.delete(displaySymbol);
@@ -927,13 +951,11 @@
       if (!isWatchList(list)) return;
       const map = loadWatchRemoved();
       const arr = Array.isArray(map[list.id]) ? map[list.id] : [];
-      const removedSet = new Set(arr);
-      const removedGroups = new Set(loadWatchRemovedGroups()[list.id] || []);
       const visible = getFlattenedItems(list).filter(it =>
-        !removedSet.has(it.displaySymbol) && !removedGroups.has(it.category));
+        !isRemovedItem(list, it) && !isRemovedGroup(list, it.category));
       if (visible.length === 0) return;
       if (!confirm(`確定要一鍵清空「${list.name}」目前的 ${visible.length} 檔標的嗎？（僅此裝置，可用「恢復已移除」還原）`)) return;
-      visible.forEach(it => { if (!arr.includes(it.displaySymbol)) arr.push(it.displaySymbol); });
+      visible.forEach(it => { const en = makeRemovedEntry(list, it); if (!arr.some(e => removedEntrySymbol(e) === en.s && typeof e !== 'string' && e.scan === en.scan)) arr.push(en); });
       map[list.id] = arr;
       saveWatchRemoved(map);
       renderAllCardsView();
@@ -1152,7 +1174,7 @@
       const unionMap = (x, y) => {
         const out = {};
         [...Object.keys(x || {}), ...Object.keys(y || {})].forEach(k => {
-          out[k] = [...new Set([...(x && x[k] || []), ...(y && y[k] || [])])];
+          const seen = new Set(); out[k] = [...(x && x[k] || []), ...(y && y[k] || [])].filter(e => { const key = typeof e === 'string' ? e : JSON.stringify(e); if (seen.has(key)) return false; seen.add(key); return true; });
         });
         return out;
       };
@@ -2375,9 +2397,7 @@
       delBtn.classList.toggle('hidden', !list.isCustom);
 
       const restoreBtn = document.getElementById('restoreWatchBtn');
-      const removedCount = isWatchList(list)
-        ? getWatchRemovedCount(list.id) + getWatchRemovedGroupsCount(list.id)
-        : 0;
+      const removedCount = isWatchList(list) ? getWatchRemovedCount(list.id) : 0;
       if (restoreBtn) {
         restoreBtn.classList.toggle('hidden', removedCount === 0);
         if (removedCount > 0) restoreBtn.textContent = `↩ 恢復已移除 (${removedCount})`;
@@ -2386,10 +2406,8 @@
       if (clearWatchBtn) {
         let showClear = false;
         if (isWatchList(list)) {
-          const removedSet = new Set(loadWatchRemoved()[list.id] || []);
-          const removedGroups = new Set(loadWatchRemovedGroups()[list.id] || []);
           showClear = getFlattenedItems(list).some(it =>
-            !removedSet.has(it.displaySymbol) && !removedGroups.has(it.category));
+            !isRemovedItem(list, it) && !isRemovedGroup(list, it.category));
         }
         clearWatchBtn.classList.toggle('hidden', !showClear);
       }
@@ -2784,10 +2802,7 @@
       let allItems = getFlattenedItems(list);
       // RS篩選：排除本機已移除的標的與分組（localStorage），分類計數跟著變
       if (isWatchList(list)) {
-        const removed = new Set(loadWatchRemoved()[list.id] || []);
-        if (removed.size > 0) allItems = allItems.filter(i => !removed.has(i.displaySymbol));
-        const removedGroups = new Set(loadWatchRemovedGroups()[list.id] || []);
-        if (removedGroups.size > 0) allItems = allItems.filter(i => !removedGroups.has(i.category));
+        allItems = allItems.filter(i => !isRemovedItem(list, i) && !isRemovedGroup(list, i.category));
       }
       renderCategoryBar(allItems);
 
