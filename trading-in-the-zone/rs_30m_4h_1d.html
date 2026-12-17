@@ -1234,7 +1234,32 @@
     }
 
     async function syncRemoteWatchlists(silent = true) {
+      if (state._remoteSyncing) return;
+      state._remoteSyncing = true;
+      state._lastRemoteSyncAt = Date.now();
       const badge = document.getElementById('statusSyncBadge');
+      let observationLists = [];
+      try {
+        const obsRes = await fetch(`${OBSERVATION_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        if (obsRes.ok) {
+          const obsData = await obsRes.json();
+          const obsArr = Array.isArray(obsData) ? obsData : (Array.isArray(obsData.lists) ? obsData.lists : []);
+          observationLists = obsArr
+            .filter(l => l && l.name && Array.isArray(l.categories))
+            .map((l, idx) => ({
+              id: l.id || `observation_${idx}_${l.name}`,
+              name: l.name,
+              createdAt: l.createdAt || obsData.updatedAt || new Date().toISOString().slice(0, 10),
+              isCustom: false,
+              isRemote: true,
+              isObservation: true,
+              isSFocus: l.id === 's_focus',
+              symbolMeta: l.symbolMeta || {},
+              categories: l.categories
+            }));
+        }
+      } catch (e) { /* observation 抓不到時保留既有清單 */ }
+      if (!observationLists.length) observationLists = state.lists.filter(l => l.isObservation);
       try {
         const res = await fetch(`${REMOTE_WATCHLIST_URL}?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1255,29 +1280,7 @@
 
         if (normalizedRemote.length === 0) throw new Error('清單格式不符');
 
-        // RS篩選：獨立檔案 observation.json（不在 watchlists.json 裡，避免 TV 同步洗掉）
-        let observationLists = [];
-        try {
-          const obsRes = await fetch(`${OBSERVATION_URL}?t=${Date.now()}`, { cache: 'no-store' });
-          if (obsRes.ok) {
-            const obsData = await obsRes.json();
-            const obsArr = Array.isArray(obsData) ? obsData : (Array.isArray(obsData.lists) ? obsData.lists : []);
-            observationLists = obsArr
-              .filter(l => l && l.name && Array.isArray(l.categories))
-              .map((l, idx) => ({
-                id: l.id || `observation_${idx}_${l.name}`,
-                name: l.name,
-                createdAt: l.createdAt || obsData.updatedAt || new Date().toISOString().slice(0, 10),
-                isCustom: false,
-                isRemote: true,
-                isObservation: true,
-                isSFocus: l.id === 's_focus',
-                symbolMeta: l.symbolMeta || {},
-                categories: l.categories
-              }));
-          }
-        } catch (e) { /* 沒有 observation.json 就不顯示RS篩選 */ }
-
+        // observationLists 已於上方獨立抓取（RS篩選／⭐ S級重點觀察）
         // RS>80 台美股清單：獨立檔案 rs80.json（不在 watchlists.json 裡，避免 TV 同步洗掉），
         // 資料由 martin RS 排行站的 RS>=80 + 型態篩選產生。
         let rs80Lists = [];
@@ -1299,6 +1302,18 @@
               }));
           }
         } catch (e) { /* 沒有 rs80.json 就不顯示 RS>80 清單 */ }
+
+        // 清單內容未變時不重繪（手機回到前景自動刷新用，避免閃爍）；S級重點觀察等新清單出現時 sig 必變
+        const remoteSig = JSON.stringify([observationLists, rs80Lists, normalizedRemote].map(arr =>
+          arr.map(l => [l.id, l.name, (l.categories || []).map(c => [c.name, c.symbols])])));
+        if (state._remoteSig === remoteSig && state.lists.some(l => l.isObservation)) {
+          if (badge) {
+            badge.className = 'px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-mono-num';
+            badge.textContent = `☁️ JSON 已同步 (${data.updatedAt || state.remoteSyncedAt || ''})`;
+          }
+          return;
+        }
+        state._remoteSig = remoteSig;
 
         // 當 watchlists.json 載入成功時，以最新 JSON 清單取代內建預設清單（自動移除昨日舊資料），僅保留使用者手動貼上的自訂清單
         const keptCustom = state.lists.filter(l => l.isCustom);
@@ -1360,12 +1375,29 @@
         renderAllCardsView();
         if (!silent) showToast(`已從 watchlists.json 同步 ${normalizedRemote.length} 個清單`);
       } catch (err) {
+        if (observationLists.length) {
+          const rest = state.lists.filter(l => !l.isObservation);
+          const flashIdx = rest.findIndex(l => l.isFlash);
+          state.lists = flashIdx >= 0
+            ? [...observationLists, ...rest]
+            : [...observationLists, buildFlashList('flash'), ...rest];
+          state._remoteSig = null;
+          renderWatchlistSelect();
+          if (state.lists.some(l => l.id === state.activeListId)) renderAllCardsView();
+        }
         if (badge && !state.remoteSyncedAt) {
           badge.className = 'px-2 py-0.5 rounded-full bg-[#222734] text-[#8b949e] border border-[#2c3344] font-mono-num';
           badge.textContent = '本機模式';
         }
         if (!silent) showToast('找不到 watchlists.json（目前使用本機清單）');
+      } finally {
+        state._remoteSyncing = false;
       }
+    }
+
+    // 手機分頁常駐/bfcache：回到前景時清單可能已更新（如 S級重點觀察），節流重新抓取
+    function refreshRemoteListsIfStale() {
+      if (Date.now() - (state._lastRemoteSyncAt || 0) > 60000) syncRemoteWatchlists(true);
     }
 
     function saveReadMap() {
@@ -3363,6 +3395,7 @@
         showToast(getSyncBase() ? '跨裝置同步已啟用' : '同步失敗，請確認密碼是否正確');
       });
       document.getElementById('reloadBtn').addEventListener('click', () => {
+        syncRemoteWatchlists(true);
         state.klineCache.clear();
         state.loadedCards.clear();
         state.suddenCardsMap.clear(); state.volCardsMap.clear();
@@ -3619,9 +3652,9 @@
       syncRemoteWatchlists(true);
       syncPull();
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') syncPull();
+        if (document.visibilityState === 'visible') { syncPull(); refreshRemoteListsIfStale(); }
       });
-      window.addEventListener('pageshow', (e) => { if (e.persisted) syncPull(); });
+      window.addEventListener('pageshow', (e) => { if (e.persisted) { syncPull(); refreshRemoteListsIfStale(); } });
     });
   </script>
 
