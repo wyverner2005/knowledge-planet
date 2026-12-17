@@ -1,0 +1,983 @@
+/* RS Scanner v2.0 — Core Pure Engine (Browser + Node.js UMD)
+ * Implements:
+ * - P0-1: Metadata-aware remoteSig (FNV-1a hash of symbolMeta + updatedAt + scanner-events)
+ * - P0-2/3: Independent Event Engine & single-card Radar deduplication with history timeline
+ * - P0-5: Safe v3 -> v2 state migration & non-blocking legacy dismissal rules
+ * - P0-6: Timeframe-aware kline cache TTL + market closed-candle boundary detection
+ * - P0-7: Explicit 5-state data health (never conflating fetch error with signal disappearance)
+ * - P0-8: Per-key LWW + Tombstone cross-device sync (zero stale-device resurrection)
+ * - P0-9: 4-state lifecycle (VIEWED / ACKNOWLEDGED / DISMISSED / EXPORTED)
+ * - Sec 12: Missed Move Research Lab analytics
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.RSScannerV2Core = factory();
+  }
+}(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const V2_SCHEMA_VERSION = '2.0.0';
+  const V2_RULE_VERSION = 'rs_v2.0.0';
+
+  const EVENT_PRIORITY = {
+    GRADE_UPGRADE: 100,
+    HTF_BREAKOUT: 92,
+    NEW_SETUP: 88,
+    LTF_CONFIRMATION: 85,
+    HTF_RETEST: 80,
+    EARLY_SETUP: 74,
+    LTF_STRUCTURE: 70,
+    FIRST_SEEN: 60,
+    GRADE_DOWNGRADE: 35,
+    INVALIDATED: 20,
+  };
+
+  const EVENT_BUCKET = {
+    FIRST_SEEN: 'emerging',
+    EARLY_SETUP: 'emerging',
+    LTF_STRUCTURE: 'emerging',
+    NEW_SETUP: 'emerging',
+    HTF_BREAKOUT: 'breakout',
+    HTF_RETEST: 'breakout',
+    LTF_CONFIRMATION: 'breakout',
+    GRADE_UPGRADE: 'upgrade',
+    GRADE_DOWNGRADE: 'archive',
+    INVALIDATED: 'archive',
+  };
+
+  const EVENT_LABELS_ZH = {
+    FIRST_SEEN: '首次入選',
+    EARLY_SETUP: '行情萌芽',
+    HTF_BREAKOUT: '高週期突破',
+    HTF_RETEST: '高週期回測',
+    LTF_STRUCTURE: '低週期緩步',
+    LTF_CONFIRMATION: '低週期確認',
+    GRADE_UPGRADE: '結構升級',
+    GRADE_DOWNGRADE: '評級調整',
+    INVALIDATED: '結構失效',
+    NEW_SETUP: '新波段結構',
+  };
+
+  const VALIDITY_META = {
+    ACTIVE: { label: '有效', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' },
+    EXTENDED: { label: '過度延伸', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/40' },
+    INVALIDATED: { label: '結構失效', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/40' },
+    EXPIRED_BACKFILL: { label: '補掃過期', cls: 'bg-slate-500/20 text-slate-300 border-slate-500/40' },
+    INSUFFICIENT_DATA: { label: '資料不足', cls: 'bg-orange-500/15 text-orange-300 border-orange-500/40' },
+    STALE_DATA: { label: '資料過期', cls: 'bg-yellow-500/15 text-yellow-200 border-yellow-500/40' },
+    FETCH_ERROR: { label: '取得失敗', cls: 'bg-rose-500/20 text-rose-200 border-rose-500/50' },
+    WAITING_CLOSE: { label: '等待收盤', cls: 'bg-sky-500/15 text-sky-200 border-sky-500/40' },
+  };
+
+  const GRADE_RANK = { S: 4, A: 3, B: 2, C: 1, D: 0 };
+
+  const CACHE_TTL_MS = {
+    '30m': 90 * 1000,
+    '1h': 120 * 1000,
+    '4h': 300 * 1000,
+    '1d': 600 * 1000,
+    error: 15 * 1000,
+  };
+
+  const TF_MS = {
+    '30m': 30 * 60 * 1000,
+    '1h': 60 * 60 * 1000,
+    '4h': 4 * 60 * 60 * 1000,
+    '1d': 24 * 60 * 60 * 1000,
+  };
+
+  // --- Deterministic Fast Hash (FNV-1a 64-bit split as 16 hex chars) ---
+  function fnv1aHex(str) {
+    let h1 = 0x811c9dc5;
+    let h2 = 0x01000193;
+    const s = String(str || '');
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      h1 ^= c;
+      h1 = Math.imul(h1, 0x01000193) >>> 0;
+      h2 ^= (c + i) & 0xff;
+      h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+    }
+    return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+  }
+
+  function stableStringify(obj) {
+    if (obj === null || typeof obj !== 'object') return JSON.stringify(obj);
+    if (Array.isArray(obj)) return '[' + obj.map(stableStringify).join(',') + ']';
+    const keys = Object.keys(obj).sort();
+    return '{' + keys.map(k => JSON.stringify(k) + ':' + stableStringify(obj[k])).join(',') + '}';
+  }
+
+  function computeSymbolMetaHash(symbolMeta) {
+    if (!symbolMeta || typeof symbolMeta !== 'object') return 'empty';
+    return fnv1aHex(stableStringify(symbolMeta));
+  }
+
+  // P0-1: remoteSig MUST include symbolMeta hash, list updatedAt, and scannerEvents signature
+  function computeRemoteSig(observationLists, rs80Lists, remoteLists, scannerEvents) {
+    const summarizeLists = (arr) => (arr || []).map(l => ({
+      id: l.id,
+      name: l.name,
+      createdAt: l.createdAt || '',
+      updatedAt: l.updatedAt || '',
+      metaHash: computeSymbolMetaHash(l.symbolMeta),
+      cats: (l.categories || []).map(c => [c.name, c.symbols || []]),
+    }));
+    const evSig = scannerEvents
+      ? {
+          v: scannerEvents.schemaVersion || '',
+          g: scannerEvents.generatedAt || '',
+          n: (scannerEvents.latestEvents || []).length,
+          top: (scannerEvents.latestEvents || []).slice(0, 10).map(e => [e.event_id, e.validity_status, e.curr_grade, e.seen_count]),
+          stHash: fnv1aHex(stableStringify(
+            Object.keys(scannerEvents.symbolStates || {}).sort().map(k => {
+              const s = scannerEvents.symbolStates[k];
+              return [k, s.current_grade, s.last_event_id, s.validity_status, s.last_scan_time];
+            })
+          )),
+        }
+      : null;
+    return fnv1aHex(stableStringify({
+      obs: summarizeLists(observationLists),
+      rs80: summarizeLists(rs80Lists),
+      rem: summarizeLists(remoteLists),
+      ev: evSig,
+    }));
+  }
+
+  // --- Market & Symbol Helpers ---
+  function inferMarket(rawSymbol, hint) {
+    if (hint) {
+      const h = String(hint).trim().toUpperCase();
+      if (h === 'CRYPTO' || h === '加密貨幣') return 'CRYPTO';
+      if (h === 'TW' || h === 'TWSE' || h === 'TPEX' || h === '台股') return 'TW';
+      if (h === 'US' || h === 'NASDAQ' || h === 'NYSE' || h === 'AMEX' || h === '美股') return 'US';
+    }
+    const clean = String(rawSymbol || '').trim().toUpperCase();
+    if (/^(BINANCE|BYBIT|OKX|GATE|MEXC|BITGET):/.test(clean) || /USDT(\.P)?$|USDC(\.P)?$/.test(clean)) return 'CRYPTO';
+    if (/^(TWSE|TPEX):/.test(clean) || /^\d{4,6}[A-Z]?$/.test(clean)) return 'TW';
+    return 'US';
+  }
+
+  function displaySymbolOf(raw) {
+    const clean = String(raw || '').trim().toUpperCase();
+    return clean.includes(':') ? clean.split(':')[1] : clean;
+  }
+
+  function safeDomId(key) {
+    return 'card_' + fnv1aHex(String(key || ''));
+  }
+
+  function canonicalEventId(market, instrumentId, setupId, timeframe, eventType, candleCloseTime) {
+    const ms = Date.parse(candleCloseTime);
+    const normTime = Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 19) + 'Z' : String(candleCloseTime || '').trim();
+    const raw = [
+      String(market || '').toUpperCase(),
+      String(instrumentId || '').toUpperCase(),
+      String(setupId || ''),
+      String(timeframe || '').toUpperCase(),
+      String(eventType || '').toUpperCase(),
+      normTime,
+    ].join('|');
+    return 'evt_js_' + fnv1aHex(raw);
+  }
+
+  function buildSetupId(instrumentId, highTf, anchorTime) {
+    const ms = Date.parse(anchorTime);
+    const norm = Number.isFinite(ms)
+      ? new Date(ms).toISOString().slice(0, 16).replace(/[-:]/g, '')
+      : String(anchorTime || '').slice(0, 16);
+    return 'stp_js_' + fnv1aHex(`${String(instrumentId || '').toUpperCase()}|${String(highTf || '').toUpperCase()}|${norm}`).slice(0, 12);
+  }
+
+  function parseLegacyCategoryTime(catName) {
+    const head = String(catName || '').split('｜')[0].trim();
+    const parts = head.split(/\s+/);
+    if (parts.length === 2 && parts[0].length === 10 && parts[1].length === 4) {
+      return `${parts[0]}T${parts[1].slice(0, 2)}:${parts[1].slice(2)}:00+08:00`;
+    }
+    if (parts.length === 2 && parts[0].length === 5 && parts[1].length === 4) {
+      return `2026-${parts[0]}T${parts[1].slice(0, 2)}:${parts[1].slice(2)}:00+08:00`;
+    }
+    if (parts.length === 1 && parts[0].length === 5 && parts[0].includes('-')) {
+      return `2026-${parts[0]}T20:00:00+08:00`;
+    }
+    return null;
+  }
+
+  // --- P0-6: Expected Latest Closed Candle per Market (Crypto / TW / US) ---
+  function expectedLatestClosedCandleMs(market, tf, nowMs) {
+    const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+    const lowTf = String(tf || '30m').toLowerCase();
+    const mkt = String(market || 'CRYPTO').toUpperCase();
+    if (mkt === 'CRYPTO') {
+      const step = TF_MS[lowTf] || TF_MS['30m'];
+      return Math.floor(now / step) * step;
+    }
+    // For TW (Asia/Taipei UTC+8, 09:00-13:30) and US (America/New_York, 09:30-16:00)
+    // Use Intl.DateTimeFormat for DST-safe local wall-clock parts
+    const tz = mkt === 'TW' ? 'Asia/Taipei' : 'America/New_York';
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz,
+        weekday: 'short',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).formatToParts(new Date(now));
+      const map = {};
+      parts.forEach(p => { map[p.type] = p.value; });
+      const wd = map.weekday;
+      const hm = Number(map.hour) * 60 + Number(map.minute);
+      const isWeekend = wd === 'Sat' || wd === 'Sun';
+      const openMin = mkt === 'TW' ? 9 * 60 : 9 * 60 + 30;
+      const closeMin = mkt === 'TW' ? 13 * 60 + 30 : 16 * 60;
+      if (isWeekend || hm < openMin) {
+        // Prior session already closed; allow 24h-72h staleness window without false stale alarms
+        const step = TF_MS[lowTf] || TF_MS['1h'];
+        return Math.floor((now - 24 * 3600 * 1000) / step) * step;
+      }
+      if (hm >= closeMin) {
+        // Today's session closed
+        const diffMin = hm - closeMin;
+        return now - diffMin * 60 * 1000;
+      }
+      // During session
+      const step = TF_MS[lowTf] || TF_MS['1h'];
+      return Math.floor(now / step) * step;
+    } catch (e) {
+      const step = TF_MS[lowTf] || TF_MS['1h'];
+      return Math.floor(now / step) * step;
+    }
+  }
+
+  function isCacheEntryFresh(entry, market, tf, nowMs) {
+    if (!entry) return false;
+    const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+    if (now >= (entry.expiresAt || 0)) return false;
+    if (entry.error) return false; // Never trust cached error past short TTL
+    const expectedClose = expectedLatestClosedCandleMs(market, tf, now);
+    if (entry.lastClosedCandleTime && entry.lastClosedCandleTime + 60 * 1000 < expectedClose) {
+      // A newer closed candle should now exist!
+      return false;
+    }
+    return true;
+  }
+
+  // --- Client-side Fallback Event Synthesizer (from observation.json when scanner-events.json unavailable) ---
+  function synthesizeEventsFromObservation(observationLists, nowMs) {
+    const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+    const watchList = (observationLists || []).find(l => l.id === 'watch_observation');
+    const sFocusList = (observationLists || []).find(l => l.id === 's_focus');
+    const symbolStates = {};
+    const eventsById = new Map();
+    const scanTimesByMkt = { CRYPTO: new Set(), TW: new Set(), US: new Set() };
+
+    function upsertEvent(ev) {
+      const existing = eventsById.get(ev.event_id);
+      if (existing) {
+        existing.seen_count = (existing.seen_count || 1) + 1;
+        existing.last_seen_at = ev.detected_at;
+        existing.validity_status = ev.validity_status;
+      } else {
+        eventsById.set(ev.event_id, { ...ev, seen_count: 1, last_seen_at: ev.detected_at });
+      }
+    }
+
+    function processRecord(instId, catName, meta) {
+      const market = inferMarket(instId, meta && meta.market);
+      const highTf = String((meta && meta.highTf) || (market === 'CRYPTO' ? '4H' : '1D')).toUpperCase();
+      const lowTf = String((meta && meta.lowTf) || (market === 'CRYPTO' ? '30M' : '1H')).toUpperCase();
+      const disp = displaySymbolOf(instId);
+      const prev = symbolStates[instId] || null;
+
+      if (!meta) {
+        const approxTime = parseLegacyCategoryTime(catName) || new Date(now).toISOString();
+        const setupId = prev ? prev.current_setup_id : buildSetupId(instId, highTf, approxTime);
+        if (!prev) {
+          const eid = canonicalEventId(market, instId, setupId, highTf, 'FIRST_SEEN', approxTime);
+          upsertEvent({
+            event_id: eid,
+            setup_id: setupId,
+            market,
+            instrument_id: instId,
+            display_symbol: disp,
+            event_type: 'FIRST_SEEN',
+            timeframe: highTf,
+            event_time: approxTime,
+            detected_at: approxTime,
+            backfilled: false,
+            prev_grade: null,
+            curr_grade: null,
+            reason: `舊版觀察紀錄出現（${catName}，無 symbolMeta）`,
+            radar_bucket: 'archive',
+            priority_score: 30,
+            validity_status: 'INSUFFICIENT_DATA',
+            data_quality: 'LEGACY_NO_META_APPEARANCE',
+            rule_version: V2_RULE_VERSION,
+          });
+          symbolStates[instId] = {
+            instrument_id: instId,
+            market,
+            display_symbol: disp,
+            high_tf: highTf,
+            low_tf: lowTf,
+            current_setup_id: setupId,
+            current_grade: null,
+            previous_grade: null,
+            phase: 'LEGACY',
+            validity_status: 'INSUFFICIENT_DATA',
+            first_seen_at: approxTime,
+            first_breakout_at: null,
+            last_event_id: eid,
+            last_event_type: 'FIRST_SEEN',
+            last_event_time: approxTime,
+            last_scan_time: approxTime,
+            last_data_time: null,
+            seen_count: 1,
+            low_pattern: null,
+            spread_pct: null,
+            dist_ma60_pct: null,
+            reason_summary: '歷史出現（無 symbolMeta）',
+            meta: null,
+            tv_link: `https://www.tradingview.com/chart/?symbol=${instId}`,
+            data_quality: 'LEGACY_NO_META_APPEARANCE',
+            timeline: [],
+          };
+        } else {
+          prev.seen_count += 1;
+        }
+        return;
+      }
+
+      if (meta.scanTime && scanTimesByMkt[market]) scanTimesByMkt[market].add(meta.scanTime);
+      const scanTime = meta.scanTime || new Date(now).toISOString();
+      const dataTime = meta.dataTime || scanTime;
+      const boTime = meta.breakoutTime || null;
+      const currGrade = meta.grade || null;
+      const prevGrade = meta.previousGrade != null ? meta.previousGrade : (prev ? prev.current_grade : null);
+      const conf = Array.isArray(meta.confirmation) ? meta.confirmation : [];
+      const waiting = Array.isArray(meta.waiting) ? meta.waiting : [];
+      const lowPattern = meta.lowPattern || '';
+
+      const anchor = boTime || dataTime;
+      const candSetup = buildSetupId(instId, highTf, anchor);
+      let setupId = candSetup;
+      let isNewSetup = false;
+      if (prev && prev.data_quality !== 'LEGACY_NO_META_APPEARANCE') {
+        if (prev.current_setup_id !== candSetup) {
+          const prevBoMs = Date.parse(prev.first_breakout_at || '');
+          const curBoMs = Date.parse(boTime || '');
+          const minGapMs = (market === 'CRYPTO' ? 48 : 120) * 3600 * 1000;
+          if (Number.isFinite(prevBoMs) && Number.isFinite(curBoMs) && Math.abs(curBoMs - prevBoMs) >= minGapMs) {
+            setupId = candSetup;
+            isNewSetup = true;
+          } else {
+            setupId = prev.current_setup_id;
+          }
+        } else {
+          setupId = prev.current_setup_id;
+        }
+      }
+
+      const isExtended = (typeof meta.distMa60Pct === 'number' && meta.distMa60Pct >= 18) ||
+        (typeof meta.spreadPct === 'number' && meta.spreadPct >= 10);
+      const validity = isExtended ? 'EXTENDED' : 'ACTIVE';
+      const emittedHere = [];
+
+      const pushEv = (evType, tf, evTime, reason) => {
+        const eid = canonicalEventId(market, instId, setupId, tf, evType, evTime);
+        let prio = EVENT_PRIORITY[evType] || 50;
+        if (currGrade === 'S') prio += 15;
+        else if (currGrade === 'A') prio += 8;
+        if (validity === 'EXTENDED') prio -= 18;
+        const ev = {
+          event_id: eid,
+          setup_id: setupId,
+          market,
+          instrument_id: instId,
+          display_symbol: disp,
+          event_type: evType,
+          timeframe: tf,
+          event_time: evTime,
+          detected_at: scanTime,
+          backfilled: false,
+          prev_grade: prevGrade,
+          curr_grade: currGrade,
+          reason,
+          radar_bucket: EVENT_BUCKET[evType] || 'emerging',
+          priority_score: prio,
+          validity_status: validity,
+          data_quality: 'KNOWN_META_SAMPLE',
+          rule_version: V2_RULE_VERSION,
+          payload: { lowPattern, confirmation: conf, waiting, spreadPct: meta.spreadPct, distMa60Pct: meta.distMa60Pct, breakoutTime: boTime },
+        };
+        upsertEvent(ev);
+        emittedHere.push(ev);
+      };
+
+      if (!prev) {
+        pushEv('FIRST_SEEN', highTf, dataTime, `首次進入 RS 觀察（${currGrade || ''}級｜${lowPattern || '結構初現'}）`);
+      } else if (isNewSetup) {
+        pushEv('NEW_SETUP', highTf, boTime || dataTime, `新波段結構啟動（${currGrade || ''}級）`);
+      }
+      if (boTime) {
+        pushEv('HTF_BREAKOUT', highTf, boTime, `${highTf} 突破前高${meta.priorHigh ? ' ' + meta.priorHigh : ''}${meta.volumeRatio20Avg ? ' · 均量 ' + meta.volumeRatio20Avg + 'x' : ''}`);
+      }
+      if (prevGrade && currGrade && prevGrade !== currGrade) {
+        const pr = GRADE_RANK[prevGrade] ?? -1;
+        const cr = GRADE_RANK[currGrade] ?? -1;
+        if (cr > pr) pushEv('GRADE_UPGRADE', lowTf, dataTime, `評級升級 ${prevGrade} → ${currGrade}（${conf.join('、') || lowPattern || '轉強'}）`);
+        else if (cr < pr) pushEv('GRADE_DOWNGRADE', lowTf, dataTime, `評級調整 ${prevGrade} → ${currGrade}`);
+      }
+      const prevConf = new Set((prev && prev.meta && prev.meta.confirmation) || []);
+      if (conf.some(c => c.includes('回測')) && (!prev || isNewSetup || !Array.from(prevConf).some(c => c.includes('回測')))) {
+        pushEv('HTF_RETEST', highTf, dataTime, `${highTf} 回測突破區守穩`);
+      }
+      if (conf.some(c => c.includes('回踩') || c.includes('收針') || c.includes('突破近高')) && (!prev || isNewSetup || !Array.from(prevConf).some(c => c.includes('回踩') || c.includes('收針')))) {
+        pushEv('LTF_CONFIRMATION', lowTf, dataTime, `${lowTf} ${conf.join('、')}`);
+      }
+      if (lowPattern && (!prev || isNewSetup || (prev.meta && prev.meta.lowPattern) !== lowPattern)) {
+        pushEv(lowPattern.includes('緩步') ? 'LTF_STRUCTURE' : 'EARLY_SETUP', lowTf, dataTime, `${lowTf} ${lowPattern}`);
+      }
+
+      const headline = emittedHere.length
+        ? emittedHere.reduce((a, b) => (b.priority_score > a.priority_score ? b : a), emittedHere[0])
+        : null;
+
+      const reasonParts = [];
+      if (prevGrade && currGrade && prevGrade !== currGrade) reasonParts.push(`${prevGrade}→${currGrade}`);
+      if (conf.length) reasonParts.push(conf.slice(0, 2).join(' · '));
+      else if (lowPattern) reasonParts.push(lowPattern);
+
+      symbolStates[instId] = {
+        instrument_id: instId,
+        market,
+        display_symbol: disp,
+        high_tf: highTf,
+        low_tf: lowTf,
+        current_setup_id: setupId,
+        current_grade: currGrade,
+        previous_grade: prevGrade,
+        phase: validity === 'EXTENDED' ? 'EXTENDED' : (currGrade === 'S' ? 'UPGRADED' : (headline && headline.radar_bucket === 'breakout' ? 'BREAKOUT' : 'EMERGING')),
+        validity_status: validity,
+        first_seen_at: prev ? prev.first_seen_at : (dataTime || scanTime),
+        first_breakout_at: (prev && prev.first_breakout_at && !isNewSetup) ? prev.first_breakout_at : boTime,
+        last_event_id: headline ? headline.event_id : (prev ? prev.last_event_id : null),
+        last_event_type: headline ? headline.event_type : (prev ? prev.last_event_type : null),
+        last_event_time: headline ? headline.event_time : (prev ? prev.last_event_time : dataTime),
+        last_scan_time: scanTime,
+        last_data_time: dataTime,
+        seen_count: prev ? prev.seen_count + 1 : 1,
+        low_pattern: lowPattern,
+        spread_pct: meta.spreadPct ?? null,
+        dist_ma60_pct: meta.distMa60Pct ?? null,
+        reason_summary: reasonParts.join('｜') || (headline ? headline.reason : ''),
+        meta,
+        tv_link: meta.tvLink || `https://www.tradingview.com/chart/?symbol=${instId}`,
+        data_quality: 'KNOWN_META_SAMPLE',
+        timeline: [],
+      };
+    }
+
+    if (watchList) {
+      const symMeta = watchList.symbolMeta || {};
+      const cats = [...(watchList.categories || [])].reverse();
+      cats.forEach(cat => {
+        (cat.symbols || []).forEach(symRaw => {
+          const instId = String(symRaw || '').trim().toUpperCase();
+          const meta = symMeta[`${cat.name}::${symRaw}`] || symMeta[`${cat.name}::${instId}`] || null;
+          processRecord(instId, cat.name, meta);
+        });
+      });
+    }
+    if (sFocusList) {
+      const sfMeta = sFocusList.symbolMeta || {};
+      (sFocusList.categories || []).forEach(cat => {
+        (cat.symbols || []).forEach(symRaw => {
+          const instId = String(symRaw || '').trim().toUpperCase();
+          const meta = sfMeta[`${cat.name}::${symRaw}`] || sfMeta[`${cat.name}::${instId}`] || null;
+          if (!meta) return;
+          const prev = symbolStates[instId];
+          if (prev && prev.last_scan_time === meta.scanTime && prev.current_grade === meta.grade) return;
+          processRecord(instId, `s_focus::${cat.name}`, meta);
+        });
+      });
+    }
+
+    const latestEvents = Array.from(eventsById.values()).sort((a, b) => {
+      const ta = Date.parse(a.event_time) || 0;
+      const tb = Date.parse(b.event_time) || 0;
+      return tb - ta || (b.priority_score || 0) - (a.priority_score || 0);
+    });
+
+    latestEvents.forEach(ev => {
+      const st = symbolStates[ev.instrument_id];
+      if (st && st.timeline.length < 20) st.timeline.push(ev);
+    });
+
+    return {
+      schemaVersion: V2_SCHEMA_VERSION,
+      generatedAt: new Date(now).toISOString(),
+      source: 'client-synthesized-from-observation',
+      scanHealth: { status: 'CLIENT_FALLBACK', totalEventsInDb: latestEvents.length },
+      latestEvents,
+      symbolStates,
+    };
+  }
+
+  // --- P0-8: Conflict-Free LWW + Tombstone Cross-Device Sync ---
+  function createEmptyV2UserState(deviceId) {
+    return {
+      schemaVersion: V2_SCHEMA_VERSION,
+      deviceId: deviceId || ('dev_' + Math.random().toString(36).slice(2, 10)),
+      migratedFromV3At: null,
+      // Each map entry: { value, updatedAt, deleted: boolean, deviceId }
+      eventStates: {},      // event_id -> { viewedAt, acknowledgedAt, dismissedAt, exportedAt, notSopReason }
+      symbolActions: {},    // instrument_id -> { lastExportedAt, lastViewedEventId, dismissedUpToTime, notSopReason }
+      flashItems: {},       // displaySymbol -> { raw, date, addedAt }
+      dismissedGroups: {},  // listId::groupName -> { dismissedAt }
+      legacyReadMap: {},    // readKey -> { read: boolean }
+      updatedAt: 0,
+    };
+  }
+
+  function mergeLwwMap(localMap, remoteMap) {
+    const out = {};
+    const keys = new Set([...Object.keys(localMap || {}), ...Object.keys(remoteMap || {})]);
+    keys.forEach(k => {
+      const a = localMap && localMap[k];
+      const b = remoteMap && remoteMap[k];
+      if (!a) { out[k] = { ...b }; return; }
+      if (!b) { out[k] = { ...a }; return; }
+      const ta = Number(a.updatedAt || 0);
+      const tb = Number(b.updatedAt || 0);
+      if (tb > ta) {
+        out[k] = { ...b };
+      } else if (ta > tb) {
+        out[k] = { ...a };
+      } else {
+        // Deterministic tie-breaker: prefer explicit deletion or lexicographically higher deviceId
+        if (a.deleted !== b.deleted) {
+          out[k] = a.deleted ? { ...a } : { ...b };
+        } else {
+          out[k] = String(b.deviceId || '') > String(a.deviceId || '') ? { ...b } : { ...a };
+        }
+      }
+    });
+    return out;
+  }
+
+  function mergeV2SyncStates(localState, remoteState) {
+    if (!localState) return remoteState ? JSON.parse(JSON.stringify(remoteState)) : createEmptyV2UserState();
+    if (!remoteState) return JSON.parse(JSON.stringify(localState));
+    return {
+      schemaVersion: V2_SCHEMA_VERSION,
+      deviceId: localState.deviceId || remoteState.deviceId,
+      migratedFromV3At: localState.migratedFromV3At || remoteState.migratedFromV3At || null,
+      eventStates: mergeLwwMap(localState.eventStates, remoteState.eventStates),
+      symbolActions: mergeLwwMap(localState.symbolActions, remoteState.symbolActions),
+      flashItems: mergeLwwMap(localState.flashItems, remoteState.flashItems),
+      dismissedGroups: mergeLwwMap(localState.dismissedGroups, remoteState.dismissedGroups),
+      legacyReadMap: mergeLwwMap(localState.legacyReadMap, remoteState.legacyReadMap),
+      updatedAt: Math.max(Number(localState.updatedAt || 0), Number(remoteState.updatedAt || 0)),
+    };
+  }
+
+  function setLwwEntry(map, key, value, deleted, deviceId, nowMs) {
+    const ts = Math.max(Number(nowMs || Date.now()), ((map[key] && map[key].updatedAt) || 0) + 1);
+    map[key] = {
+      value: value === undefined ? null : value,
+      deleted: !!deleted,
+      updatedAt: ts,
+      deviceId: deviceId || 'local',
+    };
+    return ts;
+  }
+
+  function getLwwValue(map, key) {
+    const entry = map && map[key];
+    if (!entry || entry.deleted) return null;
+    return entry.value;
+  }
+
+  // --- P0-5 / Sec 14 #11: Non-destructive v3 -> v2 Migration (Rollback-safe) ---
+  function migrateV3StorageToV2(v3Data, deviceId, nowMs) {
+    const ts = Number.isFinite(nowMs) ? nowMs : Date.now();
+    const st = createEmptyV2UserState(deviceId);
+    st.migratedFromV3At = new Date(ts).toISOString();
+    st.updatedAt = ts;
+
+    // 1. Flash items
+    const flashArr = Array.isArray(v3Data && v3Data.flash) ? v3Data.flash : [];
+    flashArr.forEach(item => {
+      if (item && item.raw) {
+        const key = displaySymbolOf(item.raw);
+        setLwwEntry(st.flashItems, key, { raw: item.raw, date: item.date || new Date(ts).toISOString().slice(0, 10) }, false, deviceId, ts);
+      }
+    });
+
+    // 2. Legacy readMap -> legacyReadMap
+    const readMap = (v3Data && v3Data.readMap) || {};
+    Object.keys(readMap).forEach(rk => {
+      if (readMap[rk]) {
+        setLwwEntry(st.legacyReadMap, rk, { read: true }, false, deviceId, ts);
+      }
+    });
+
+    // 3. Legacy watchRemoved -> symbolActions.dismissedUpToTime (NEVER blocks future new events!)
+    const watchRemoved = (v3Data && v3Data.watchRemoved) || {};
+    Object.keys(watchRemoved).forEach(listId => {
+      const arr = Array.isArray(watchRemoved[listId]) ? watchRemoved[listId] : [];
+      arr.forEach(entry => {
+        if (typeof entry === 'string') {
+          // Legacy string entry: ONLY suppresses pre-migration events (capped at migration timestamp - 1s)
+          // and NEVER blocks s_focus or any brand-new event_id after migration!
+          if (listId === 's_focus') return;
+          const disp = displaySymbolOf(entry);
+          const cutoffIso = new Date(ts - 1000).toISOString();
+          setLwwEntry(st.symbolActions, `legacy::${disp}`, {
+            dismissedUpToTime: cutoffIso,
+            legacyStringMigrated: true,
+          }, false, deviceId, ts);
+        } else if (entry && entry.s) {
+          const disp = displaySymbolOf(entry.s);
+          const scanIso = entry.scan || new Date(ts - 1000).toISOString();
+          const prev = getLwwValue(st.symbolActions, `legacy::${disp}`);
+          if (!prev || (prev.dismissedUpToTime || '') < scanIso) {
+            setLwwEntry(st.symbolActions, `legacy::${disp}`, {
+              dismissedUpToTime: scanIso,
+              legacyStringMigrated: false,
+            }, false, deviceId, ts);
+          }
+        }
+      });
+    });
+
+    // 4. Legacy watchRemovedGroups -> dismissedGroups with timestamp (only hides groups created <= dismissedAt)
+    const watchGroups = (v3Data && v3Data.watchRemovedGroups) || {};
+    Object.keys(watchGroups).forEach(listId => {
+      if (listId === 's_focus') return; // Never let s_focus group removal block future S signals
+      const arr = Array.isArray(watchGroups[listId]) ? watchGroups[listId] : [];
+      arr.forEach(groupName => {
+        setLwwEntry(st.dismissedGroups, `${listId}::${groupName}`, { dismissedAt: new Date(ts).toISOString() }, false, deviceId, ts);
+      });
+    });
+
+    return st;
+  }
+
+  // Check if an event is currently dismissed (event-scoped: new event_id or newer event_time ALWAYS surfaces!)
+  function isEventDismissed(v2UserState, event) {
+    if (!v2UserState || !event) return false;
+    // 1. Direct event_id dismissal
+    const evRec = getLwwValue(v2UserState.eventStates, event.event_id);
+    if (evRec && evRec.dismissedAt) return true;
+
+    // 2. Symbol-level dismissedUpToTime (from legacy migration or clear-radar action)
+    const symRec = getLwwValue(v2UserState.symbolActions, event.instrument_id)
+      || getLwwValue(v2UserState.symbolActions, `legacy::${event.display_symbol}`);
+    if (symRec && symRec.dismissedUpToTime) {
+      // Important: GRADE_UPGRADE to S or NEW_SETUP after dismissal ALWAYS breaks through legacy string blocks
+      const evMs = Date.parse(event.event_time || '');
+      const cutMs = Date.parse(symRec.dismissedUpToTime || '');
+      if (Number.isFinite(evMs) && Number.isFinite(cutMs)) {
+        if (evMs <= cutMs) return true;
+      }
+    }
+    return false;
+  }
+
+  function isEventAcknowledged(v2UserState, event) {
+    if (!v2UserState || !event) return false;
+    const evRec = getLwwValue(v2UserState.eventStates, event.event_id);
+    return !!(evRec && evRec.acknowledgedAt);
+  }
+
+  function isEventViewed(v2UserState, event) {
+    if (!v2UserState || !event) return false;
+    const evRec = getLwwValue(v2UserState.eventStates, event.event_id);
+    return !!(evRec && evRec.viewedAt);
+  }
+
+  function getSymbolExportedAt(v2UserState, instrumentId, displaySymbol) {
+    if (!v2UserState) return null;
+    const rec = getLwwValue(v2UserState.symbolActions, instrumentId)
+      || getLwwValue(v2UserState.symbolActions, `sym::${displaySymbol}`);
+    return (rec && rec.lastExportedAt) || null;
+  }
+
+  // --- Radar Card Builder (Strictly 1 Card per Symbol!) ---
+  function buildRadarCards(scannerEventsData, v2UserState, options) {
+    const opts = options || {};
+    const marketFilter = opts.market || 'ALL';
+    const includeDismissed = !!opts.includeDismissed;
+    const symbolStates = (scannerEventsData && scannerEventsData.symbolStates) || {};
+    const latestEvents = (scannerEventsData && scannerEventsData.latestEvents) || [];
+
+    // Group events by instrument_id
+    const eventsByInst = new Map();
+    latestEvents.forEach(ev => {
+      if (!eventsByInst.has(ev.instrument_id)) eventsByInst.set(ev.instrument_id, []);
+      eventsByInst.get(ev.instrument_id).push(ev);
+    });
+
+    const cards = [];
+    Object.keys(symbolStates).forEach(instId => {
+      const st = symbolStates[instId];
+      if (!st) return;
+      if (marketFilter !== 'ALL' && st.market !== marketFilter) return;
+
+      const symEvents = eventsByInst.get(instId) || st.timeline || [];
+      // Pick highest-impact recent event for this symbol
+      const sortedEvs = [...symEvents].sort((a, b) => {
+        const ta = Date.parse(a.event_time) || 0;
+        const tb = Date.parse(b.event_time) || 0;
+        if (Math.abs(tb - ta) > 12 * 3600 * 1000) return tb - ta;
+        return (b.priority_score || 0) - (a.priority_score || 0) || tb - ta;
+      });
+      const primaryEvent = sortedEvs[0] || {
+        event_id: st.last_event_id || canonicalEventId(st.market, instId, st.current_setup_id, st.high_tf, st.last_event_type || 'FIRST_SEEN', st.last_event_time || st.last_scan_time),
+        setup_id: st.current_setup_id,
+        market: st.market,
+        instrument_id: instId,
+        display_symbol: st.display_symbol,
+        event_type: st.last_event_type || 'FIRST_SEEN',
+        timeframe: st.high_tf,
+        event_time: st.last_event_time || st.last_scan_time,
+        detected_at: st.last_scan_time,
+        backfilled: false,
+        prev_grade: st.previous_grade,
+        curr_grade: st.current_grade,
+        reason: st.reason_summary || '歷史觀察紀錄',
+        radar_bucket: EVENT_BUCKET[st.last_event_type] || 'emerging',
+        priority_score: EVENT_PRIORITY[st.last_event_type] || 50,
+        validity_status: st.validity_status || 'ACTIVE',
+      };
+
+      const dismissed = isEventDismissed(v2UserState, primaryEvent);
+      if (dismissed && !includeDismissed) return;
+
+      const viewed = isEventViewed(v2UserState, primaryEvent);
+      const acknowledged = isEventAcknowledged(v2UserState, primaryEvent);
+      const exportedAt = getSymbolExportedAt(v2UserState, instId, st.display_symbol);
+      const inFlash = !!getLwwValue(v2UserState && v2UserState.flashItems, st.display_symbol);
+      const evStateRec = getLwwValue(v2UserState && v2UserState.eventStates, primaryEvent.event_id);
+      const notSopReason = (evStateRec && evStateRec.notSopReason) || null;
+
+      // Determine Radar bucket membership
+      const buckets = new Set();
+      if (primaryEvent.backfilled || primaryEvent.validity_status === 'EXPIRED_BACKFILL') {
+        buckets.add('backfill');
+      } else {
+        if (primaryEvent.event_type === 'GRADE_UPGRADE' || (st.previous_grade && st.current_grade && (GRADE_RANK[st.current_grade] ?? -1) > (GRADE_RANK[st.previous_grade] ?? -1))) {
+          buckets.add('upgrade');
+        }
+        if (['HTF_BREAKOUT', 'HTF_RETEST', 'LTF_CONFIRMATION'].includes(primaryEvent.event_type)) {
+          buckets.add('breakout');
+        }
+        if (['FIRST_SEEN', 'EARLY_SETUP', 'LTF_STRUCTURE', 'NEW_SETUP'].includes(primaryEvent.event_type) || buckets.size === 0) {
+          buckets.add('emerging');
+        }
+      }
+      if (!acknowledged && !dismissed && primaryEvent.validity_status !== 'INVALIDATED' && primaryEvent.validity_status !== 'EXPIRED_BACKFILL') {
+        buckets.add('unseen');
+      }
+
+      // Compute composite sort score: important active events pinned to top!
+      let rankScore = Number(primaryEvent.priority_score || 50);
+      if (st.current_grade === 'S') rankScore += 30;
+      else if (st.current_grade === 'A') rankScore += 15;
+      if (buckets.has('upgrade')) rankScore += 25;
+      if (!acknowledged) rankScore += 12;
+      if (st.validity_status === 'EXTENDED') rankScore -= 25;
+      if (st.validity_status === 'INVALIDATED' || st.validity_status === 'EXPIRED_BACKFILL') rankScore -= 45;
+      if (st.data_quality === 'LEGACY_NO_META_APPEARANCE') rankScore -= 40;
+
+      cards.push({
+        instrument_id: instId,
+        display_symbol: st.display_symbol,
+        market: st.market,
+        high_tf: st.high_tf,
+        low_tf: st.low_tf,
+        current_grade: st.current_grade,
+        previous_grade: st.previous_grade,
+        validity_status: st.validity_status,
+        data_quality: st.data_quality,
+        first_seen_at: st.first_seen_at,
+        first_breakout_at: st.first_breakout_at,
+        last_event_time: primaryEvent.event_time,
+        last_scan_time: st.last_scan_time,
+        seen_count: st.seen_count || 1,
+        low_pattern: st.low_pattern,
+        spread_pct: st.spread_pct,
+        dist_ma60_pct: st.dist_ma60_pct,
+        reason: primaryEvent.reason || st.reason_summary || '',
+        meta: st.meta || null,
+        tv_link: st.tv_link,
+        primaryEvent,
+        timeline: st.timeline && st.timeline.length ? st.timeline : sortedEvs.slice(0, 15),
+        buckets: Array.from(buckets),
+        viewed,
+        acknowledged,
+        dismissed,
+        exportedAt,
+        inFlash,
+        notSopReason,
+        rankScore,
+      });
+    });
+
+    cards.sort((a, b) => {
+      if (b.rankScore !== a.rankScore) return b.rankScore - a.rankScore;
+      const tb = Date.parse(b.last_event_time || '') || 0;
+      const ta = Date.parse(a.last_event_time || '') || 0;
+      return tb - ta;
+    });
+
+    return cards;
+  }
+
+  // --- Section 12: Missed Move Research Lab Analytics ---
+  function computeResearchAnalytics(scannerEventsData, v2UserState) {
+    const events = (scannerEventsData && scannerEventsData.latestEvents) || [];
+    const states = (scannerEventsData && scannerEventsData.symbolStates) || {};
+    const health = (scannerEventsData && scannerEventsData.scanHealth) || {};
+    const resSum = (scannerEventsData && scannerEventsData.researchSummary) || {};
+
+    let unseenCount = 0;
+    let viewedNotAckCount = 0;
+    let ackCount = 0;
+    let backfilledCount = 0;
+    let notSopCount = 0;
+    const timeToViewMins = [];
+    const attributionCounts = {
+      UNSEEN: 0,
+      NOT_SCANNED: 0,
+      CONDITIONS_NOT_MET: 0,
+      NOT_SOP: 0,
+      INSUFFICIENT_DATA: 0,
+    };
+
+    events.forEach(ev => {
+      const rec = getLwwValue(v2UserState && v2UserState.eventStates, ev.event_id);
+      const viewedAt = rec && rec.viewedAt;
+      const ackAt = rec && rec.acknowledgedAt;
+      const notSop = rec && rec.notSopReason;
+
+      if (ev.backfilled) backfilledCount += 1;
+      if (ev.validity_status === 'INSUFFICIENT_DATA' || ev.data_quality === 'LEGACY_NO_META_APPEARANCE') {
+        attributionCounts.INSUFFICIENT_DATA += 1;
+      }
+      if (notSop) {
+        notSopCount += 1;
+        if (attributionCounts[notSop] !== undefined) attributionCounts[notSop] += 1;
+        else attributionCounts.NOT_SOP += 1;
+      }
+      if (!viewedAt && !ackAt) {
+        unseenCount += 1;
+        attributionCounts.UNSEEN += 1;
+      } else if (viewedAt && !ackAt) {
+        viewedNotAckCount += 1;
+      } else if (ackAt) {
+        ackCount += 1;
+      }
+
+      if (viewedAt && ev.event_time) {
+        const diffMin = (Date.parse(viewedAt) - Date.parse(ev.event_time)) / 60000;
+        if (Number.isFinite(diffMin) && diffMin >= 0) timeToViewMins.push(diffMin);
+      }
+    });
+
+    timeToViewMins.sort((a, b) => a - b);
+    const medianViewMin = timeToViewMins.length
+      ? timeToViewMins[Math.floor(timeToViewMins.length / 2)]
+      : null;
+
+    // B -> S upgrade ratio from real symbol states & events
+    const bSyms = new Set();
+    const upgradedToSSyms = new Set();
+    events.forEach(ev => {
+      if (ev.curr_grade === 'B' || ev.prev_grade === 'B') bSyms.add(ev.instrument_id);
+      if (ev.event_type === 'GRADE_UPGRADE' && ev.curr_grade === 'S') upgradedToSSyms.add(ev.instrument_id);
+    });
+    Object.values(states).forEach(st => {
+      if (st.current_grade === 'B' || st.previous_grade === 'B') bSyms.add(st.instrument_id);
+      if (st.current_grade === 'S' && st.previous_grade && st.previous_grade !== 'S') upgradedToSSyms.add(st.instrument_id);
+    });
+
+    const scheduleGaps = (health.scheduleGaps && health.scheduleGaps.CRYPTO) || [];
+    attributionCounts.NOT_SCANNED = scheduleGaps.length;
+
+    return {
+      totalEventsEvaluated: events.length,
+      totalUniqueSymbols: Object.keys(states).length,
+      unseenCount,
+      viewedNotAckCount,
+      ackCount,
+      medianTimeToViewMinutes: medianViewMin !== null ? Math.round(medianViewMin) : null,
+      backfilledCount: Math.max(backfilledCount, resSum.backfilledCount || 0),
+      bGradeBaseCount: bSyms.size,
+      upgradedToSCount: Math.max(upgradedToSSyms.size, resSum.bToSCount || 0),
+      bToSConversionPct: bSyms.size > 0 ? Math.round((upgradedToSSyms.size / bSyms.size) * 1000) / 10 : 0,
+      notSopCount,
+      scheduleGaps,
+      attributionCounts,
+      methodologyNote: '統計嚴格區分未看到訊號、系統未掃到、當時條件未成立、不符 SOP 與資料不足；絕不以事後價格上漲反推當時存在交易機會。',
+    };
+  }
+
+  function formatDurationSince(isoTime, nowMs) {
+    const ms = Date.parse(isoTime || '');
+    if (!Number.isFinite(ms)) return '--';
+    const diffMs = Math.max(0, (Number.isFinite(nowMs) ? nowMs : Date.now()) - ms);
+    const totalMin = Math.floor(diffMs / 60000);
+    if (totalMin < 60) return `${totalMin}m`;
+    const totalH = Math.floor(totalMin / 60);
+    if (totalH < 24) return `${totalH}h ${totalMin % 60}m`;
+    const days = Math.floor(totalH / 24);
+    return `${days}d ${totalH % 24}h`;
+  }
+
+  return {
+    V2_SCHEMA_VERSION,
+    V2_RULE_VERSION,
+    EVENT_PRIORITY,
+    EVENT_BUCKET,
+    EVENT_LABELS_ZH,
+    VALIDITY_META,
+    GRADE_RANK,
+    CACHE_TTL_MS,
+    TF_MS,
+    fnv1aHex,
+    stableStringify,
+    computeSymbolMetaHash,
+    computeRemoteSig,
+    inferMarket,
+    displaySymbolOf,
+    safeDomId,
+    canonicalEventId,
+    buildSetupId,
+    expectedLatestClosedCandleMs,
+    isCacheEntryFresh,
+    synthesizeEventsFromObservation,
+    createEmptyV2UserState,
+    mergeLwwMap,
+    mergeV2SyncStates,
+    setLwwEntry,
+    getLwwValue,
+    migrateV3StorageToV2,
+    isEventDismissed,
+    isEventAcknowledged,
+    isEventViewed,
+    getSymbolExportedAt,
+    buildRadarCards,
+    computeResearchAnalytics,
+    formatDurationSince,
+  };
+}));

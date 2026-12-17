@@ -1,0 +1,92 @@
+{
+  "schemaVersion": "2.0.0",
+  "ruleVersion": "rs_v2.0.0",
+  "description": "Versioned trading strategy parameters preserving existing MA30/45/60, Crypto 4H+30M, TW/US 1D+1H rules.",
+  "markets": {
+    "CRYPTO": {
+      "highTf": "4H",
+      "lowTf": "30M",
+      "timezone": "UTC",
+      "alwaysOpen": true,
+      "backfillExpireHours": 24,
+      "staleToleranceMinutes": 90
+    },
+    "TW": {
+      "highTf": "1D",
+      "lowTf": "1H",
+      "timezone": "Asia/Taipei",
+      "openTime": "09:00",
+      "closeTime": "13:30",
+      "backfillExpireHours": 72,
+      "staleToleranceMinutes": 1440,
+      "holidays2026": [
+        "2026-01-01",
+        "2026-02-16",
+        "2026-02-17",
+        "2026-02-18",
+        "2026-02-19",
+        "2026-02-20",
+        "2026-02-27",
+        "2026-04-03",
+        "2026-04-06",
+        "2026-05-01",
+        "2026-06-19",
+        "2026-09-25",
+        "2026-10-09",
+        "2026-12-25"
+      ]
+    },
+    "US": {
+      "highTf": "1D",
+      "lowTf": "1H",
+      "timezone": "America/New_York",
+      "openTime": "09:30",
+      "closeTime": "16:00",
+      "backfillExpireHours": 72,
+      "staleToleranceMinutes": 1440,
+      "holidays2026": [
+        "2026-01-01",
+        "2026-01-19",
+        "2026-02-16",
+        "2026-04-03",
+        "2026-05-25",
+        "2026-06-19",
+        "2026-07-03",
+        "2026-09-07",
+        "2026-11-26",
+        "2026-12-25"
+      ]
+    }
+  },
+  "indicators": {
+    "maTypeDefault": "SMA",
+    "maPeriods": [30, 45, 60],
+    "warmupBars": 65,
+    "priorHighLen": 20,
+    "volAvgLen": 20,
+    "spikeMult1": 2.5,
+    "spikeMult2": 5.0
+  },
+  "eventRules": {
+    "retestTolerancePct": 1.5,
+    "pinLowerShadowBodyRatio": 2.0,
+    "pinNearMaPct": 1.0,
+    "extendedDistMa60Pct": 18.0,
+    "extendedSpreadPct": 10.0,
+    "invalidationCloseBelowMa60Bars": 2,
+    "invalidationBelowBaseLowPct": 0.5,
+    "newSetupMinGapHoursCrypto": 48,
+    "newSetupMinGapHoursStock": 120,
+    "gradeRank": {
+      "S": 4,
+      "A": 3,
+      "B": 2,
+      "C": 1,
+      "D": 0
+    }
+  },
+  "export": {
+    "latestEventsLimit": 200,
+    "historyPageSize": 250
+  }
+}
