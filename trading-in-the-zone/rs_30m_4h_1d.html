@@ -427,7 +427,6 @@
         <!-- 5 Core Radar Tabs -->
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div id="radarTabs" class="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-radar-tab="upgrade" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">⭐ 結構升級 / S <span data-tab-cnt="upgrade" class="font-mono-num ml-0.5">0</span></button>
             <div id="watchlistDropdown" class="relative">
           <button id="watchlistDropdownBtn" type="button" title="切換觀察清單" aria-expanded="false" aria-controls="watchlistDropdownPanel"
             class="bg-[#14171f] text-xs sm:text-sm font-semibold border border-[#2c3344] rounded-lg px-2 py-1 max-w-[220px] sm:max-w-[280px] flex items-center gap-1.5">
@@ -436,6 +435,7 @@
           </button>
           <div id="watchlistDropdownPanel" class="hidden absolute left-0 top-[calc(100%+4px)] z-40 min-w-[240px] max-w-[300px] bg-[#1b1f29] border border-[#2f3646] rounded-xl shadow-2xl py-1 max-h-[60vh] overflow-y-auto"></div>
         </div>
+            <button type="button" data-radar-tab="upgrade" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">⭐ 結構升級 / S <span data-tab-cnt="upgrade" class="font-mono-num ml-0.5">0</span></button>
             <button type="button" data-radar-tab="breakout" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">🚀 新突破 <span data-tab-cnt="breakout" class="font-mono-num ml-0.5">0</span></button>
             <button type="button" data-radar-tab="emerging" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">🌱 行情萌芽 <span data-tab-cnt="emerging" class="font-mono-num ml-0.5">0</span></button>
             <button type="button" data-radar-tab="unseen" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">👀 尚未查看 <span data-tab-cnt="unseen" class="font-mono-num ml-0.5">0</span></button>
@@ -2045,7 +2045,7 @@
       scannerEvents: null,          // Loaded from scanner-events.json OR synthesized from observation.json
       radarCards: [],
       radarTab: 'upgrade',
-      scannerView: 'events',
+      scannerView: 'watchlist',
       radarMarket: 'ALL',
       radarCollapsed: false,
       radarShowAll: true,
