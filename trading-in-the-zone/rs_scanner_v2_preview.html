@@ -4280,6 +4280,7 @@
             <span class="text-[11px] font-mono-num hidden px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35" data-sudden-badge></span>
             <span class="text-[11px] font-medium hidden px-2 py-0.5 rounded-full border" data-stage-badge></span>
             <span class="text-[11px] font-medium hidden px-2 py-0.5 rounded-full border bg-rose-500/20 text-rose-200 border-rose-500/45" data-health-badge></span>
+            <span class="text-[11px] font-medium hidden px-2 py-0.5 rounded-full border bg-indigo-500/15 text-indigo-200 border-indigo-400/40" data-daily-badge title="1D 趨勢背景（Shadow 研究層，非篩選條件，不影響評級）"></span>
           </div>
           <div class="flex items-center gap-1.5">
             <button type="button" data-retry-btn class="hidden px-2 py-1 rounded-lg text-xs bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/45 transition">↻ 重試</button>
@@ -5237,5 +5238,30 @@
       });
     });
   </script>
+
+<script>
+/* RS V2.3 Shadow: 1D context labels (preview only, context not filter) */
+(function(){
+  let map = null;
+  function paint(){
+    if(!map) return;
+    document.querySelectorAll('article[data-symbol]').forEach(function(card){
+      const info = map[card.dataset.symbol];
+      const el = card.querySelector('[data-daily-badge]');
+      if(!el) return;
+      if(info && info.shadow_label){
+        el.textContent = info.shadow_label + (info.risk_flags && info.risk_flags.includes('OVEREXTENDED') ? '｜⚠延伸' : '');
+        el.classList.remove('hidden');
+      } else { el.classList.add('hidden'); }
+    });
+  }
+  fetch('./daily-context-shadow.json?t=' + Date.now(), {cache:'no-store'})
+    .then(r => r.ok ? r.json() : null)
+    .then(j => { if(j && j.symbols){ map = j.symbols; paint();
+      new MutationObserver(paint).observe(document.body, {childList:true, subtree:true});
+    }})
+    .catch(function(){});
+})();
+</script>
 </body>
 </html>
