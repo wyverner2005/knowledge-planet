@@ -426,6 +426,7 @@
         <!-- 5 Core Radar Tabs -->
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div id="radarTabs" class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-radar-tab="steady" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">🌿 緩步擴張 <span data-tab-cnt="steady" class="font-mono-num ml-0.5">0</span></button>
             <button type="button" data-radar-tab="upgrade" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">⭐ 結構升級 <span data-tab-cnt="upgrade" class="font-mono-num ml-0.5">0</span></button>
             <button type="button" data-radar-tab="breakout" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">🚀 新突破 <span data-tab-cnt="breakout" class="font-mono-num ml-0.5">0</span></button>
             <button type="button" data-radar-tab="emerging" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">🌱 行情萌芽 <span data-tab-cnt="emerging" class="font-mono-num ml-0.5">0</span></button>
@@ -5261,6 +5262,50 @@
       new MutationObserver(paint).observe(document.body, {childList:true, subtree:true});
     }})
     .catch(function(){});
+})();
+</script>
+
+<script>
+(function(){
+  var data=null;
+  function fmt(t){try{return new Date(t).toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}catch(e){return t}}
+  function draw(cv,series){
+    if(!cv||!series||series.length<2)return; var ctx=cv.getContext('2d');
+    var w=cv.width=cv.offsetWidth*2,h=cv.height=180; var mn=Math.min.apply(null,series),mx=Math.max.apply(null,series),rg=(mx-mn)||1;
+    ctx.strokeStyle='#48B896';ctx.lineWidth=2;ctx.beginPath();
+    series.forEach(function(v,i){var x=i/(series.length-1)*w,y=h-8-((v-mn)/rg)*(h-16);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+    [30,45,60].forEach(function(p,idx){ctx.strokeStyle=['#a78bfa','#659BCE','#48B896'][idx];ctx.lineWidth=1;ctx.beginPath();var started=false;
+      series.forEach(function(v,i){if(i<p-1)return;var m=series.slice(i-p+1,i+1).reduce(function(a,b){return a+b},0)/p;var x=i/(series.length-1)*w,y=h-8-((m-mn)/rg)*(h-16);started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true});ctx.stroke()});
+  }
+  function render(){
+    var grid=document.getElementById('radarGrid'),empty=document.getElementById('radarEmpty');
+    document.getElementById('radarResults').classList.remove('hidden');
+    document.getElementById('watchlistWall').classList.add('hidden');
+    if(!data||!data.items.length){grid.innerHTML='';empty.classList.remove('hidden');empty.textContent='🌿 緩步擴張目前無符合標的';return}
+    empty.classList.add('hidden');
+    grid.innerHTML=data.items.map(function(it){
+      var sym=it.symbol.replace('BINANCE:','');
+      return '<div class="radar-card p-3 flex flex-col gap-2"><div class="flex justify-between"><b>'+sym+'</b><span>'+it.stage+' · '+it.score+'分</span></div>'
+      +'<canvas class="se-chart" style="width:100%;height:90px"></canvas>'
+      +'<div class="text-xs">首次符合 '+fmt(it.first_detected_at)+'｜發現 '+fmt(it.discovered_at)+'</div>'
+      +'<div class="text-xs">'+(it.reason||'')+(it.context_4h&&it.context_4h.resonance?' · 4H/30M共振':'')+'</div>'
+      +'<div class="flex gap-2"><a target="_blank" href="'+it.tv_link+'">TradingView</a>'
+      +'<button class="se-flash" data-sym="'+it.symbol+'">⚡加入快閃</button></div></div>'}).join('');
+    grid.querySelectorAll('.se-chart').forEach(function(cv,i){draw(cv,data.items[i].series)});
+    grid.querySelectorAll('.se-flash').forEach(function(b){b.onclick=function(){
+      try{var k='rs_tv_scanner_flash_v3';var cur=JSON.parse(localStorage.getItem(k)||'[]');
+      if(!cur.some(function(x){return (x.symbol||x)===b.dataset.sym}))cur.push({symbol:b.dataset.sym,addedAt:new Date().toISOString()});
+      localStorage.setItem(k,JSON.stringify(cur));b.textContent='⚡已加入'}catch(e){b.textContent='加入失敗'}}});
+  }
+  fetch('steady-expansion.json?v='+Date.now()).then(function(r){return r.json()}).then(function(d){
+    data=d;var el=document.querySelector('[data-tab-cnt="steady"]');if(el)el.textContent=d.items.length;
+  }).catch(function(){});
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-radar-tab="steady"]');if(!b)return;
+    e.stopPropagation();e.preventDefault();
+    document.querySelectorAll('.radar-tab-btn').forEach(function(x){x.classList.toggle('bg-cyan-500/20',x===b)});
+    render();
+  },true);
 })();
 </script>
 </body>
