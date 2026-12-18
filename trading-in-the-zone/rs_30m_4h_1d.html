@@ -5233,6 +5233,10 @@
       toggleFlashItem,
       dismissRadarEvent,
       restoreDismissedRadarEvents,
+      drawKlineChart,
+      bindCanvasHover,
+      fetchKlinesForItem,
+      normalizeSymbol,
     };
 
     // =========================================================================
@@ -5262,13 +5266,16 @@
 (function(){
   var data=null;
   function fmt(t){try{return new Date(t).toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}catch(e){return t}}
-  function draw(cv,series){
-    if(!cv||!series||series.length<2)return; var ctx=cv.getContext('2d');
-    var w=cv.width=cv.offsetWidth*2,h=cv.height=180; var mn=Math.min.apply(null,series),mx=Math.max.apply(null,series),rg=(mx-mn)||1;
-    ctx.strokeStyle='#48B896';ctx.lineWidth=2;ctx.beginPath();
-    series.forEach(function(v,i){var x=i/(series.length-1)*w,y=h-8-((v-mn)/rg)*(h-16);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
-    [30,45,60].forEach(function(p,idx){ctx.strokeStyle=['#a78bfa','#659BCE','#48B896'][idx];ctx.lineWidth=1;ctx.beginPath();var started=false;
-      series.forEach(function(v,i){if(i<p-1)return;var m=series.slice(i-p+1,i+1).reduce(function(a,b){return a+b},0)/p;var x=i/(series.length-1)*w,y=h-8-((m-mn)/rg)*(h-16);started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true});ctx.stroke()});
+  function draw(cv,it){
+    var api=window.__RS_V2__; if(!cv||!api||!api.drawKlineChart)return;
+    var item=api.normalizeSymbol(it.symbol);
+    api.bindCanvasHover(cv);
+    api.drawKlineChart(cv,null,item,'30m');
+    api.fetchKlinesForItem(item,'30m').then(function(res){
+      if(cv.isConnected)api.drawKlineChart(cv,res,item,'30m');
+    }).catch(function(e){
+      if(cv.isConnected)api.drawKlineChart(cv,{error:String(e&&e.message||e),candles:[]},item,'30m');
+    });
   }
   function render(){
     var grid=document.getElementById('radarGrid'),empty=document.getElementById('radarEmpty');
@@ -5279,12 +5286,12 @@
     grid.innerHTML=data.items.map(function(it){
       var sym=it.symbol.replace('BINANCE:','');
       return '<div class="radar-card p-3 flex flex-col gap-2"><div class="flex justify-between"><b>'+sym+'</b><span>'+it.stage+' · '+it.score+'分</span></div>'
-      +'<canvas class="se-chart" style="width:100%;height:90px"></canvas>'
+      +'<div class="chart-box" data-tf="30m"><canvas class="kline-canvas se-chart" data-se-tf="30m"></canvas></div>'
       +'<div class="text-xs">首次符合 '+fmt(it.first_detected_at)+'｜發現 '+fmt(it.discovered_at)+'</div>'
       +'<div class="text-xs">'+(it.reason||'')+(it.context_4h&&it.context_4h.resonance?' · 4H/30M共振':'')+'</div>'
       +'<div class="flex gap-2"><a target="_blank" href="'+it.tv_link+'">TradingView</a>'
       +'<button class="se-flash" data-sym="'+it.symbol+'">⚡加入快閃</button></div></div>'}).join('');
-    grid.querySelectorAll('.se-chart').forEach(function(cv,i){draw(cv,data.items[i].series)});
+    grid.querySelectorAll('.se-chart').forEach(function(cv,i){draw(cv,data.items[i])});
     grid.querySelectorAll('.se-flash').forEach(function(b){b.onclick=function(){
       try{var k='rs_tv_scanner_flash_v3';var cur=JSON.parse(localStorage.getItem(k)||'[]');
       if(!cur.some(function(x){return (x.symbol||x)===b.dataset.sym}))cur.push({symbol:b.dataset.sym,addedAt:new Date().toISOString()});
