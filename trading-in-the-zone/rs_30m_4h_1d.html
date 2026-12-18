@@ -91,6 +91,11 @@
     .radar-card.radar-upgrade { border-color: rgba(251, 191, 36, 0.45); background: linear-gradient(180deg, rgba(251,191,36,0.06), #181c26 42%); }
     .radar-card.radar-acked { opacity: 0.72; }
     .radar-scroll { scrollbar-width: thin; }
+    #radarGrid .radar-card { min-width: 0; }
+    #radarGrid .radar-chart-status { font-size: 12px; color: var(--text-muted); }
+    #radarGrid .radar-card.opacity-60 { opacity: 1; }
+    #radarGrid .radar-card.radar-acked { opacity: 1; }
+    #radarStrongListBtn { font-size: var(--fs-radar-title); }
 
     @media (max-width: 768px) {
       html { font-size: 16px; }
@@ -425,14 +430,15 @@
         <!-- 5 Core Radar Tabs -->
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div id="radarTabs" class="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-radar-tab="upgrade" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">⭐ 結構升級 <span data-tab-cnt="upgrade" class="font-mono-num ml-0.5">0</span></button>
+            <button type="button" data-radar-tab="upgrade" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">⭐ 結構升級 / S <span data-tab-cnt="upgrade" class="font-mono-num ml-0.5">0</span></button>
+            <button id="radarStrongListBtn" type="button" class="px-3 py-1 rounded-full text-xs font-semibold border border-violet-400/50 text-violet-200 bg-violet-500/10 hover:bg-violet-500/20 transition" title="跳至最新強勢標的觀察清單">☁ 強勢標的 <span id="radarStrongCount" class="font-mono-num">0</span></button>
             <button type="button" data-radar-tab="breakout" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">🚀 新突破 <span data-tab-cnt="breakout" class="font-mono-num ml-0.5">0</span></button>
             <button type="button" data-radar-tab="emerging" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">🌱 行情萌芽 <span data-tab-cnt="emerging" class="font-mono-num ml-0.5">0</span></button>
             <button type="button" data-radar-tab="unseen" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">👀 尚未查看 <span data-tab-cnt="unseen" class="font-mono-num ml-0.5">0</span></button>
             <button type="button" data-radar-tab="backfill" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">🕰 歷史補掃 <span data-tab-cnt="backfill" class="font-mono-num ml-0.5">0</span></button>
           </div>
           <div class="flex items-center gap-2 text-[11px] text-[#8b949e]">
-            <span id="radarTabHint">重要事件置頂 · 停留 2 秒僅記 VIEWED，主動按 ✓ 才算確認</span>
+            <span id="radarTabHint">直接顯示 K 線 · 停留 2 秒僅記 VIEWED，主動按 ✓ 才算確認</span>
             <button id="radarExpandAllBtn" type="button" class="text-cyan-300 hover:underline hidden">展開全部</button>
           </div>
         </div>
@@ -2033,7 +2039,7 @@
       radarTab: 'upgrade',
       radarMarket: 'ALL',
       radarCollapsed: false,
-      radarShowAll: false,
+      radarShowAll: true,
       expandedTimelines: new Set(),
       v2UserState: null,            // LWW + Tombstone user state
       settings: {
@@ -2060,6 +2066,8 @@
     let activeFetches = 0;
     const MAX_CONCURRENT_FETCHES = 6;
     let cardObserver = null;
+    let radarChartObserver = null;
+    const radarChartRequests = new Map();
     let dwellObserver = null;
     const dwellTimers = new Map();
     const activeCanvases = new Set();
@@ -2933,6 +2941,8 @@
       }
       if (expiredKeys > 0) {
         showToast(`偵測到最新收盤 K 棒，已自動更新 ${expiredKeys} 筆過期快取`);
+        // Refresh the inline radar charts from the same candle cache.
+        renderRadarGrid();
         // Re-fetch currently visible loaded cards
         document.querySelectorAll('#cardsContainer article[data-loaded="1"]').forEach(card => {
           const idx = Number(card.dataset.index);
@@ -3798,14 +3808,15 @@
       // Auto-select best initial tab on first load if current tab is empty
       if (!state._radarTabInitialized) {
         state._radarTabInitialized = true;
-        const hasUpgrade = cards.some(c => c.buckets.includes('upgrade'));
+        const hasUpgrade = cards.some(c => radarMatchesTab(c, 'upgrade'));
         const hasBreakout = cards.some(c => c.buckets.includes('breakout'));
         state.radarTab = hasUpgrade ? 'upgrade' : (hasBreakout ? 'breakout' : 'unseen');
       }
 
       // Update counts for all 5 tabs
       const counts = { upgrade: 0, breakout: 0, emerging: 0, unseen: 0, backfill: 0 };
-      cards.forEach(c => c.buckets.forEach(b => { if (counts[b] !== undefined) counts[b]++; }));
+      cards.forEach(c => Object.keys(counts).forEach(b => { if (radarMatchesTab(c, b)) counts[b]++; }));
+      syncRadarStrongButton();
       Object.keys(counts).forEach(k => {
         const el = document.querySelector(`[data-tab-cnt="${k}"]`);
         if (el) el.textContent = String(counts[k]);
@@ -3852,8 +3863,90 @@
       renderRadarGrid();
     }
 
+    function radarMatchesTab(card, tab) {
+      // S is a grade, not an upgrade event. Expose both in one UI category
+      // without changing the event engine or the history of either.
+      return card.buckets.includes(tab) || (tab === 'upgrade' && card.current_grade === 'S' && !card.buckets.includes('backfill'));
+    }
+
     function getFilteredRadarCards() {
-      return state.radarCards.filter(c => c.buckets.includes(state.radarTab));
+      return state.radarCards.filter(c => radarMatchesTab(c, state.radarTab));
+    }
+
+    function getStrongRadarList() {
+      return state.lists.find(l => l.name && l.name.startsWith('強勢標的')) || null;
+    }
+
+    function syncRadarStrongButton() {
+      const btn = document.getElementById('radarStrongListBtn');
+      const count = document.getElementById('radarStrongCount');
+      const list = getStrongRadarList();
+      if (!btn || !count) return;
+      btn.disabled = !list;
+      btn.style.opacity = list ? '1' : '.5';
+      btn.title = list ? '跳至 ' + list.name + ' 圖牆' : '尚無強勢標的清單';
+      count.textContent = list ? String(getFlattenedItems(list).length) : '0';
+    }
+
+    function openStrongRadarList() {
+      const list = getStrongRadarList();
+      if (!list) return;
+      state.activeListId = list.id;
+      state.activeCategory = 'ALL';
+      state.loadedCards.clear();
+      renderWatchlistSelect();
+      renderAllCardsView();
+      document.getElementById('statusCounts').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+
+    function radarChartFetch(item, tf, force = false) {
+      const key = item.raw + '::' + tf;
+      if (radarChartRequests.has(key)) return radarChartRequests.get(key);
+      const pending = Promise.resolve().then(() => fetchKlinesForItem(item, tf, force))
+        .catch(e => ({ error: String(e && e.message || e), candles: [] }))
+        .finally(() => radarChartRequests.delete(key));
+      radarChartRequests.set(key, pending);
+      return pending;
+    }
+
+    async function loadRadarCharts(el, force = false) {
+      if (!el.isConnected || (!force && el.dataset.radarLoaded === '1')) return;
+      el.dataset.radarLoaded = '1';
+      const generation = (el._radarGeneration || 0) + 1;
+      el._radarGeneration = generation;
+      const item = el._radarChartItem;
+      const status = el.querySelector('[data-r-chart-status]');
+      const retry = el.querySelector('[data-r-chart-retry]');
+      status.textContent = '載入 K 線…';
+      retry.classList.add('hidden');
+      const canvases = [...el.querySelectorAll('canvas[data-radar-tf]')];
+      const results = await Promise.all(canvases.map(async canvas => {
+        const tf = canvas.dataset.radarTf;
+        bindCanvasHover(canvas);
+        drawKlineChart(canvas, null, item, tf);
+        const res = await radarChartFetch(item, tf, force);
+        if (el.isConnected && el._radarGeneration === generation) drawKlineChart(canvas, res, item, tf);
+        return res;
+      }));
+      if (!el.isConnected || el._radarGeneration !== generation) return;
+      const failures = results.filter(r => !r || r.error).length;
+      status.textContent = failures ? '⚠ ' + failures + ' 個週期行情取得失敗（事件保留）' : '';
+      retry.classList.toggle('hidden', !failures);
+    }
+
+    function attachRadarCharts(el, card) {
+      const item = normalizeSymbol(card.instrument_id);
+      el._radarChartItem = item;
+      const area = el.querySelector('[data-radar-charts]');
+      const tfs = getActiveTimeframes();
+      area.innerHTML = `<div class="${getCardGridClass()}" data-chart-grid>${tfs.map(tf =>
+        `<div class="chart-box" data-tf="${tf}"><canvas class="kline-canvas" data-radar-tf="${tf}"></canvas></div>`).join('')}</div>
+        <div class="flex items-center gap-2"><span class="radar-chart-status" data-r-chart-status></span>
+        <button type="button" data-r-chart-retry class="hidden px-2 py-1 rounded-lg text-xs bg-rose-500/20 text-rose-200 border border-rose-400/40">↻ 重試行情</button></div>`;
+      area.querySelector('[data-r-chart-retry]').addEventListener('click', () => loadRadarCharts(el, true));
+      area.querySelectorAll('.chart-box').forEach(box => box.addEventListener('dblclick', () => openRadarLightbox(card)));
+      if (radarChartObserver) radarChartObserver.observe(el);
+      else loadRadarCharts(el);
     }
 
     function renderRadarGrid() {
@@ -3875,7 +3968,23 @@
         }
       }
 
+      if (radarChartObserver) radarChartObserver.disconnect();
+      // Drop detached canvas references and cancel old card dwell timers.
+      grid.querySelectorAll('[data-dwell-event-id]').forEach(old => {
+        if (dwellObserver) dwellObserver.unobserve(old);
+        const eid = old.dataset.dwellEventId;
+        if (dwellTimers.has(eid)) { clearTimeout(dwellTimers.get(eid)); dwellTimers.delete(eid); }
+      });
+      grid.querySelectorAll('canvas').forEach(c => activeCanvases.delete(c));
+      grid.className = `cards-cols-${state.settings.cardsPerRow || 1} chart-h-${state.settings.chartHeight || 'md'}`;
       grid.innerHTML = '';
+      radarChartObserver = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting || !entry.target.isConnected) return;
+          radarChartObserver.unobserve(entry.target);
+          loadRadarCharts(entry.target);
+        });
+      }, { rootMargin: '250px 0px' });
       if (shown.length === 0) {
         empty.classList.remove('hidden');
         return;
@@ -3936,7 +4045,7 @@
               ${ev.backfilled ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] bg-violet-500/20 text-violet-200 border border-violet-400/40">補掃</span>' : ''}
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              <button type="button" data-r-chart class="px-2 py-1 rounded-lg text-[11px] bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-500/35 transition" title="放大檢視多週期 K 線">📊 看圖</button>
+              <button type="button" data-r-chart class="px-2 py-1 rounded-lg text-[11px] bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-500/35 transition" title="放大檢視多週期 K 線">📊 放大</button>
               <button type="button" data-r-flash class="px-1.5 py-1 rounded-lg text-xs border transition ${card.inFlash ? FLASH_KIND_META.activeClass : 'bg-[#222734] hover:bg-[#2c3242] text-[#e6edf3] border-[#3a4358]'}" title="${card.inFlash ? '從快閃清單移除' : '加入快閃清單'}">⚡</button>
               <button type="button" data-r-ack class="px-2 py-1 rounded-lg text-[11px] border transition ${card.acknowledged ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/45' : 'bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border-[#2c3344]'}" title="主動確認（ACKNOWLEDGED，與 VIEWED 不同）">${card.acknowledged ? '✓ 已確認' : '○ 確認'}</button>
               <button type="button" data-r-dismiss class="px-1.5 py-1 rounded-lg text-[11px] bg-[#222734] hover:bg-rose-500/20 text-[#94a3b8] hover:text-rose-300 border border-[#2c3344] transition" title="忽略本次事件（DISMISSED，不阻擋未來新事件）">✕</button>
@@ -3962,10 +4071,11 @@
               <span data-viewed-badge="${ev.event_id}" class="px-1.5 py-0.5 rounded text-[10px] ${card.viewed ? 'bg-slate-700/60 text-slate-300 border border-slate-600/50' : 'bg-sky-500/15 text-sky-300 border border-sky-500/35'}">${card.viewed ? '👁 VIEWED 已看過' : '● UNSEEN 未看'}</span>
               <button type="button" data-r-timeline class="px-1.5 py-0.5 rounded text-[10px] bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344]" title="展開多次掃描歷史時間軸">📜 ${card.seen_count}次</button>
               <button type="button" data-r-feedback class="px-1.5 py-0.5 rounded text-[10px] bg-[#222734] text-[#8b949e] hover:text-cyan-200 border border-[#2c3344]" title="回饋此判讀（/rs：優質/太晚/漏判/誤判/差異；引導研究，不改評級）">💬</button>
-              <button type="button" data-r-notsop class=""px-1.5 py-0.5 rounded text-[10px] ${card.notSopReason ? 'bg-rose-500/20 text-rose-200 border border-rose-400/40' : 'bg-[#222734] text-[#8b949e] hover:text-rose-300 border border-[#2c3344]'}" title="復盤標記：不符合 SOP / 條件未成立">🚫</button>
+              <button type="button" data-r-notsop class="px-1.5 py-0.5 rounded text-[10px] ${card.notSopReason ? 'bg-rose-500/20 text-rose-200 border border-rose-400/40' : 'bg-[#222734] text-[#8b949e] hover:text-rose-300 border border-[#2c3344]'}" title="復盤標記：不符合 SOP / 條件未成立">🚫</button>
             </div>
           </div>
           ${timelineHtml}
+          <div data-radar-charts></div>
         `;
 
         el.querySelector('[data-r-chart]').addEventListener('click', () => openRadarLightbox(card));
@@ -3990,7 +4100,8 @@
         }));
 
         grid.appendChild(el);
-        observeCardDwell(el, ev.event_id);
+        attachRadarCharts(el, card);
+        observeCardDwell(el.firstElementChild, ev.event_id);
       });
     }
 
@@ -4100,6 +4211,8 @@
       const cols = state.settings.cardsPerRow || 1;
       const hMode = state.settings.chartHeight || 'md';
       container.className = `cards-cols-${cols} chart-h-${hMode}${cols >= 2 ? ' cards-compact' : ''}`;
+      const radar = document.getElementById('radarGrid');
+      if (radar) radar.className = `cards-cols-${cols} chart-h-${hMode}`;
     }
 
     function gradeBadgeHtml(item) {
@@ -4346,7 +4459,7 @@
     function updateSummaryBanner() {
       const list = getActiveList();
       syncWatchlistSelectColor();
-      document.getElementById('statusCounts').textContent = `總計 ${state.visibleItems.length} 檔 · 已載入 ${state.loadedCards.size} 檔`;
+      document.getElementById('statusCounts').textContent = `${list.name.startsWith('強勢標的') ? list.name + ' · ' : ''}總計 ${state.visibleItems.length} 檔 · 已載入 ${state.loadedCards.size} 檔`;
 
       const suddenEl = document.getElementById('statusSuddenCount');
       if (state.suddenCardsMap.size > 0) {
@@ -4391,7 +4504,8 @@
       if (!label) return;
       const list = getActiveList();
       const prefix = list.isFlash ? '⚡ ' : (list.isRs80 ? '📈 ' : (list.isSFocus ? '' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : '')))));
-      label.textContent = `${prefix}${list.name}${list.isFlash ? ` (${loadFlashItems().length})` : ''}`;
+      const strong = getStrongRadarList();
+      label.textContent = strong && list.id === strong.id ? '其他觀察清單' : `${prefix}${list.name}${list.isFlash ? ` (${loadFlashItems().length})` : ''}`;
       label.style.color = getListColorHex(list);
       const tvBtn = document.getElementById('tvOpenListBtn');
       const url = TV_SHARE_URLS[list.name] || '';
@@ -4402,7 +4516,8 @@
       const panel = document.getElementById('watchlistDropdownPanel');
       if (!panel) return;
       panel.innerHTML = '';
-      state.lists.forEach(list => {
+      const strong = getStrongRadarList();
+      state.lists.filter(list => !list.isSFocus && (!strong || list.id !== strong.id)).forEach(list => {
         const prefix = list.isFlash ? '⚡ ' : (list.isRs80 ? '📈 ' : (list.isSFocus ? '' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : '')))));
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -4421,6 +4536,7 @@
         panel.appendChild(btn);
       });
       syncWatchlistSelectColor();
+      syncRadarStrongButton();
     }
 
     let categoriesCollapsed = false, categoryCount = 0;
@@ -4836,13 +4952,15 @@
         state.radarCollapsed = !state.radarCollapsed;
         document.getElementById('radarBody').classList.toggle('hidden', state.radarCollapsed);
         document.getElementById('radarChevron').textContent = state.radarCollapsed ? '▸' : '▾';
+        if (!state.radarCollapsed) requestAnimationFrame(redrawAllVisibleCanvases);
       });
       document.querySelectorAll('.radar-tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => { state.radarTab = btn.dataset.radarTab; state.radarShowAll = false; rebuildRadar(); });
+        btn.addEventListener('click', () => { state.radarTab = btn.dataset.radarTab; state.radarShowAll = true; rebuildRadar(); });
       });
       document.querySelectorAll('.radar-mkt-btn').forEach(btn => {
-        btn.addEventListener('click', () => { state.radarMarket = btn.dataset.radarMkt; state.radarShowAll = false; rebuildRadar(); });
+        btn.addEventListener('click', () => { state.radarMarket = btn.dataset.radarMkt; state.radarShowAll = true; rebuildRadar(); });
       });
+      document.getElementById('radarStrongListBtn').addEventListener('click', openStrongRadarList);
       document.getElementById('radarExpandAllBtn').addEventListener('click', () => { state.radarShowAll = !state.radarShowAll; renderRadarGrid(); });
       document.getElementById('radarExportFlashBtn').addEventListener('click', downloadFlashList);
       document.getElementById('radarClearBtn').addEventListener('click', clearCurrentRadarTab);
@@ -4910,7 +5028,7 @@
         const cur = state.settings.activeTimeframes;
         if (cur.includes(tf)) { if (cur.length <= 1) { showToast('至少保留 1 個週期'); return; } state.settings.activeTimeframes = cur.filter(t => t !== tf); }
         else state.settings.activeTimeframes = ALL_TIMEFRAMES.filter(t => t === tf || cur.includes(t));
-        saveSettings(); syncSettingsUI(); renderAllCardsView();
+        saveSettings(); syncSettingsUI(); renderRadarGrid(); renderAllCardsView();
       }));
       document.querySelectorAll('.cards-cols-btn').forEach(b => b.addEventListener('click', () => { state.settings.cardsPerRow = Number(b.dataset.cardsCols); saveSettings(); syncSettingsUI(); applyCardsContainerLayout(); setTimeout(redrawAllVisibleCanvases, 60); }));
       document.querySelectorAll('.chart-height-btn').forEach(b => b.addEventListener('click', () => { state.settings.chartHeight = b.dataset.chartHeight; saveSettings(); syncSettingsUI(); applyCardsContainerLayout(); setTimeout(redrawAllVisibleCanvases, 60); }));
@@ -4923,7 +5041,7 @@
         state.settings.stockProxyUrl = e.target.value.trim().replace(/\/+$/, '');
         saveSettings(); syncSettingsUI();
         for (const k of [...state.klineCache.keys()]) if (k.startsWith('stock_')) state.klineCache.delete(k);
-        renderAllCardsView();
+        renderRadarGrid(); renderAllCardsView();
       });
       document.getElementById('layoutToggleBtn').addEventListener('click', () => {
         state.layoutCols = state.layoutCols === 3 ? 2 : 3;
@@ -4955,6 +5073,7 @@
         syncRemoteWatchlists(true);
         state.klineCache.clear();
         state.dataHealthMap.clear();
+        renderRadarGrid();
         showToast('已清除過期快取，重新同步事件與即時行情...');
         renderAllCardsView();
       });
