@@ -7,6 +7,8 @@
  * - P0-7: Explicit 5-state data health (never conflating fetch error with signal disappearance)
  * - P0-8: Per-key LWW + Tombstone cross-device sync (zero stale-device resurrection)
  * - P0-9: 4-state lifecycle (VIEWED / ACKNOWLEDGED / DISMISSED / EXPORTED)
+ * - Formal v2: STALE old-signal status, newest-event-primary 1-card-per-symbol,
+ *   V1 (rs-sync) flash/settings migration into rs-sync-v2 without resurrection
  * - Sec 12: Missed Move Research Lab analytics
  */
 (function (root, factory) {
@@ -66,12 +68,35 @@
     INVALIDATED: { label: '結構失效', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/40' },
     EXPIRED_BACKFILL: { label: '補掃過期', cls: 'bg-slate-500/20 text-slate-300 border-slate-500/40' },
     INSUFFICIENT_DATA: { label: '資料不足', cls: 'bg-orange-500/15 text-orange-300 border-orange-500/40' },
-    STALE_DATA: { label: '資料過期', cls: 'bg-yellow-500/15 text-yellow-200 border-yellow-500/40' },
+    STALE: { label: 'STALE 過期訊號', cls: 'bg-yellow-500/20 text-yellow-100 border-yellow-400/60' },
+    STALE_DATA: { label: 'STALE 過期訊號', cls: 'bg-yellow-500/20 text-yellow-100 border-yellow-400/60' },
     FETCH_ERROR: { label: '取得失敗', cls: 'bg-rose-500/20 text-rose-200 border-rose-500/50' },
     WAITING_CLOSE: { label: '等待收盤', cls: 'bg-sky-500/15 text-sky-200 border-sky-500/40' },
   };
 
   const GRADE_RANK = { S: 4, A: 3, B: 2, C: 1, D: 0 };
+
+  // STALE: no fresh scan confirming the signal within the market's scan cadence.
+  // Crypto scans 09:00/16:00/22:00 Taipei (max normal gap 11h) -> 36h = missed a full day+.
+  // TW/US scan once per trading day -> 120h covers a long weekend/holiday stretch.
+  const STALE_THRESHOLDS_MS = {
+    CRYPTO: 36 * 3600 * 1000,
+    TW: 120 * 3600 * 1000,
+    US: 120 * 3600 * 1000,
+  };
+
+  function getSignalStaleness(symbolState, primaryEvent, nowMs) {
+    const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+    const market = String((symbolState && symbolState.market) || (primaryEvent && primaryEvent.market) || 'CRYPTO').toUpperCase();
+    const thresholdMs = STALE_THRESHOLDS_MS[market] || STALE_THRESHOLDS_MS.CRYPTO;
+    const basis = (symbolState && (symbolState.last_scan_time || symbolState.last_data_time))
+      || (primaryEvent && (primaryEvent.detected_at || primaryEvent.event_time))
+      || (symbolState && symbolState.last_event_time) || null;
+    const basisMs = Date.parse(basis || '');
+    if (!Number.isFinite(basisMs)) return { stale: false, ageMs: null, thresholdMs, basisTime: basis };
+    const ageMs = now - basisMs;
+    return { stale: ageMs > thresholdMs, ageMs, thresholdMs, basisTime: basis };
+  }
 
   const CACHE_TTL_MS = {
     '30m': 90 * 1000,
@@ -537,6 +562,9 @@
       schemaVersion: V2_SCHEMA_VERSION,
       deviceId: deviceId || ('dev_' + Math.random().toString(36).slice(2, 10)),
       migratedFromV3At: null,
+      migratedFromV1At: null,
+      migratedV1UpdatedAt: 0,
+      settingsEntry: null,  // LWW entry { value: settings, updatedAt, deleted, deviceId }
       // Each map entry: { value, updatedAt, deleted: boolean, deviceId }
       eventStates: {},      // event_id -> { viewedAt, acknowledgedAt, dismissedAt, exportedAt, notSopReason }
       symbolActions: {},    // instrument_id -> { lastExportedAt, lastViewedEventId, dismissedUpToTime, notSopReason }
@@ -573,6 +601,13 @@
     return out;
   }
 
+  function mergeLwwEntry(a, b) {
+    if (!a) return b ? JSON.parse(JSON.stringify(b)) : null;
+    if (!b) return JSON.parse(JSON.stringify(a));
+    const merged = mergeLwwMap({ entry: a }, { entry: b });
+    return merged.entry || null;
+  }
+
   function mergeV2SyncStates(localState, remoteState) {
     if (!localState) return remoteState ? JSON.parse(JSON.stringify(remoteState)) : createEmptyV2UserState();
     if (!remoteState) return JSON.parse(JSON.stringify(localState));
@@ -580,6 +615,9 @@
       schemaVersion: V2_SCHEMA_VERSION,
       deviceId: localState.deviceId || remoteState.deviceId,
       migratedFromV3At: localState.migratedFromV3At || remoteState.migratedFromV3At || null,
+      migratedFromV1At: [localState.migratedFromV1At, remoteState.migratedFromV1At].filter(Boolean).sort().pop() || null,
+      migratedV1UpdatedAt: Math.max(Number(localState.migratedV1UpdatedAt || 0), Number(remoteState.migratedV1UpdatedAt || 0)),
+      settingsEntry: mergeLwwEntry(localState.settingsEntry, remoteState.settingsEntry),
       eventStates: mergeLwwMap(localState.eventStates, remoteState.eventStates),
       symbolActions: mergeLwwMap(localState.symbolActions, remoteState.symbolActions),
       flashItems: mergeLwwMap(localState.flashItems, remoteState.flashItems),
@@ -669,7 +707,82 @@
       });
     });
 
+    // 5. Legacy settings (v3 local key) -> synced settingsEntry, only as a baseline
+    if (v3Data && v3Data.settings && typeof v3Data.settings === 'object' && !st.settingsEntry) {
+      st.settingsEntry = { value: JSON.parse(JSON.stringify(v3Data.settings)), updatedAt: ts, deleted: false, deviceId: deviceId || 'local' };
+    }
+
     return st;
+  }
+
+  // Formal-switch migration: V1 Firebase doc `rs-sync` ({flash, readMap,
+  // watchRemoved, watchRemovedGroups}) + local V1 settings -> rs-sync-v2 state.
+  // No-loss + no-resurrection rules:
+  // - Entries are stamped with the V1 doc's updatedAt (not migration time), so any
+  //   newer V2 tombstone/edit always wins a later merge.
+  // - Any key already present in V2 (including a flash tombstone) is left untouched:
+  //   a symbol deleted in V2 is never re-added from the stale V1 doc.
+  // - Settings only seed settingsEntry when V2 has none (call after merging the
+  //   remote rs-sync-v2 doc), so synced settings are never overwritten by a
+  //   device that merely logs in late with old local settings.
+  function migrateV1SyncStateToV2(existingState, v1State, options) {
+    const opts = options || {};
+    const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
+    const deviceId = opts.deviceId || (existingState && existingState.deviceId) || 'local';
+    const v1UpdatedAt = Number(opts.v1UpdatedAt || 0) || 0;
+    const entryTs = Math.min(v1UpdatedAt || nowMs, nowMs);
+    const st = existingState ? mergeV2SyncStates(existingState, null) : createEmptyV2UserState(deviceId);
+    st.deviceId = (existingState && existingState.deviceId) || deviceId;
+    const report = { flashAdded: 0, readAdded: 0, removedAdded: 0, groupsAdded: 0, settingsSeeded: false, skippedExisting: 0 };
+    const v1 = v1State || {};
+
+    (Array.isArray(v1.flash) ? v1.flash : []).forEach(item => {
+      if (!item || !item.raw) return;
+      const key = displaySymbolOf(item.raw);
+      if (st.flashItems[key]) { report.skippedExisting++; return; }
+      setLwwEntry(st.flashItems, key, { raw: item.raw, date: item.date || new Date(entryTs).toISOString().slice(0, 10), ...(item.addedAt ? { addedAt: item.addedAt } : {}) }, false, deviceId, entryTs);
+      report.flashAdded++;
+    });
+
+    Object.keys(v1.readMap || {}).forEach(rk => {
+      if (!v1.readMap[rk]) return;
+      if (st.legacyReadMap[rk]) { report.skippedExisting++; return; }
+      setLwwEntry(st.legacyReadMap, rk, { read: true }, false, deviceId, entryTs);
+      report.readAdded++;
+    });
+
+    Object.keys(v1.watchRemoved || {}).forEach(listId => {
+      if (listId === 's_focus') return;
+      (Array.isArray(v1.watchRemoved[listId]) ? v1.watchRemoved[listId] : []).forEach(entry => {
+        const rawSym = typeof entry === 'string' ? entry : (entry && entry.s);
+        if (!rawSym) return;
+        const key = `legacy::${displaySymbolOf(rawSym)}`;
+        if (st.symbolActions[key]) { report.skippedExisting++; return; }
+        const cutoffIso = (entry && entry.scan) || new Date(entryTs - 1000).toISOString();
+        setLwwEntry(st.symbolActions, key, { dismissedUpToTime: cutoffIso, legacyStringMigrated: typeof entry === 'string' }, false, deviceId, entryTs);
+        report.removedAdded++;
+      });
+    });
+
+    Object.keys(v1.watchRemovedGroups || {}).forEach(listId => {
+      if (listId === 's_focus') return;
+      (Array.isArray(v1.watchRemovedGroups[listId]) ? v1.watchRemovedGroups[listId] : []).forEach(groupName => {
+        const key = `${listId}::${groupName}`;
+        if (st.dismissedGroups[key]) { report.skippedExisting++; return; }
+        setLwwEntry(st.dismissedGroups, key, { dismissedAt: new Date(entryTs).toISOString() }, false, deviceId, entryTs);
+        report.groupsAdded++;
+      });
+    });
+
+    if (opts.settings && typeof opts.settings === 'object' && !st.settingsEntry) {
+      st.settingsEntry = { value: JSON.parse(JSON.stringify(opts.settings)), updatedAt: nowMs, deleted: false, deviceId };
+      report.settingsSeeded = true;
+    }
+
+    if (v1UpdatedAt > Number(st.migratedV1UpdatedAt || 0)) st.migratedV1UpdatedAt = v1UpdatedAt;
+    st.migratedFromV1At = new Date(nowMs).toISOString();
+    st.updatedAt = Math.max(Number(st.updatedAt || 0), nowMs);
+    return { state: st, report };
   }
 
   // Check if an event is currently dismissed (event-scoped: new event_id or newer event_time ALWAYS surfaces!)
@@ -705,41 +818,107 @@
     return !!(evRec && evRec.viewedAt);
   }
 
-  function getSymbolExportedAt(v2UserState, instrumentId, displaySymbol) {
+  function getSymbolExportedAt(v2UserState, instrumentId, displaySymbol, sinceIso) {
     if (!v2UserState) return null;
     const rec = getLwwValue(v2UserState.symbolActions, instrumentId)
       || getLwwValue(v2UserState.symbolActions, `sym::${displaySymbol}`);
-    return (rec && rec.lastExportedAt) || null;
+    const exportedAt = (rec && rec.lastExportedAt) || null;
+    if (!exportedAt || !sinceIso) return exportedAt;
+    // EXPORTED is per-signal: an export that predates the current (new) event
+    // must not mark the new event as exported.
+    const expMs = Date.parse(exportedAt);
+    const sinceMs = Date.parse(sinceIso);
+    if (Number.isFinite(expMs) && Number.isFinite(sinceMs) && expMs < sinceMs) return null;
+    return exportedAt;
   }
 
-  // --- Radar Card Builder (Strictly 1 Card per Symbol!) ---
+  function getEventLifecycle(v2UserState, event, instrumentId, displaySymbol) {
+    const rec = (event && getLwwValue(v2UserState && v2UserState.eventStates, event.event_id)) || {};
+    const sinceIso = event && (event.detected_at || event.event_time);
+    const exportedAt = getSymbolExportedAt(v2UserState, instrumentId || (event && event.instrument_id), displaySymbol || (event && event.display_symbol), sinceIso);
+    const lifecycle = {
+      viewedAt: rec.viewedAt || null,
+      acknowledgedAt: rec.acknowledgedAt || null,
+      dismissedAt: rec.dismissedAt || null,
+      exportedAt: exportedAt || null,
+      viewed: !!rec.viewedAt,
+      acknowledged: !!rec.acknowledgedAt,
+      dismissed: !!rec.dismissedAt,
+      exported: !!exportedAt,
+    };
+    // Distinct states: DISMISSED/ACKNOWLEDGED/VIEWED are mutually exclusive as the
+    // headline status; EXPORTED is an independent flag that can co-exist.
+    lifecycle.status = lifecycle.dismissed ? 'DISMISSED'
+      : lifecycle.acknowledged ? 'ACKNOWLEDGED'
+      : lifecycle.viewed ? 'VIEWED' : 'UNSEEN';
+    return lifecycle;
+  }
+
+  // --- Radar Card Builder (Strictly 1 Card per Symbol, newest event is primary!) ---
   function buildRadarCards(scannerEventsData, v2UserState, options) {
     const opts = options || {};
     const marketFilter = opts.market || 'ALL';
     const includeDismissed = !!opts.includeDismissed;
+    const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
     const symbolStates = (scannerEventsData && scannerEventsData.symbolStates) || {};
     const latestEvents = (scannerEventsData && scannerEventsData.latestEvents) || [];
 
-    // Group events by instrument_id
     const eventsByInst = new Map();
     latestEvents.forEach(ev => {
       if (!eventsByInst.has(ev.instrument_id)) eventsByInst.set(ev.instrument_id, []);
       eventsByInst.get(ev.instrument_id).push(ev);
     });
 
-    const cards = [];
+    // One card per symbol even if the same symbol arrives under instrument_id
+    // variants (BINANCE:XUSDT.P vs XUSDT.P, TWSE:2330 vs 2330): group by
+    // market + display symbol, representative = freshest scan / highest grade.
+    const groups = new Map();
     Object.keys(symbolStates).forEach(instId => {
       const st = symbolStates[instId];
       if (!st) return;
       if (marketFilter !== 'ALL' && st.market !== marketFilter) return;
+      const disp = st.display_symbol || displaySymbolOf(instId);
+      const key = `${st.market || inferMarket(instId)}::${disp}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({ instId, st });
+    });
 
-      const symEvents = eventsByInst.get(instId) || st.timeline || [];
-      // Pick highest-impact recent event for this symbol
-      const sortedEvs = [...symEvents].sort((a, b) => {
+    const cards = [];
+    groups.forEach(members => {
+      members.sort((a, b) => {
+        const ta = Date.parse(a.st.last_scan_time || a.st.last_event_time || '') || 0;
+        const tb = Date.parse(b.st.last_scan_time || b.st.last_event_time || '') || 0;
+        if (tb !== ta) return tb - ta;
+        const ga = GRADE_RANK[a.st.current_grade] ?? -1;
+        const gb = GRADE_RANK[b.st.current_grade] ?? -1;
+        if (gb !== ga) return gb - ga;
+        return (b.st.seen_count || 0) - (a.st.seen_count || 0);
+      });
+      const { instId, st } = members[0];
+
+      // Merge events from every variant; dedupe by event_id (keep richest copy).
+      const evById = new Map();
+      members.forEach(({ instId: mid, st: mst }) => {
+        const evs = [...(eventsByInst.get(mid) || []), ...((mst && mst.timeline) || [])];
+        evs.forEach(ev => {
+          if (!ev || !ev.event_id) return;
+          const norm = { ...ev, instrument_id: ev.instrument_id || mid, display_symbol: ev.display_symbol || st.display_symbol, market: ev.market || st.market };
+          const prev = evById.get(ev.event_id);
+          if (!prev || Object.keys(norm).length > Object.keys(prev).length) evById.set(ev.event_id, norm);
+        });
+      });
+      // New-event priority: the NEWEST event is always the card's primary event
+      // (its VIEWED/ACK/DISMISSED state governs the card), so a fresh signal can
+      // never be hidden behind an older high-priority event's state. Priority
+      // score only breaks ties between events of the same scan/time.
+      const sortedEvs = [...evById.values()].sort((a, b) => {
         const ta = Date.parse(a.event_time) || 0;
         const tb = Date.parse(b.event_time) || 0;
-        if (Math.abs(tb - ta) > 12 * 3600 * 1000) return tb - ta;
-        return (b.priority_score || 0) - (a.priority_score || 0) || tb - ta;
+        if (tb !== ta) return tb - ta;
+        const da = Date.parse(a.detected_at || '') || 0;
+        const db = Date.parse(b.detected_at || '') || 0;
+        if (db !== da) return db - da;
+        return (b.priority_score || EVENT_PRIORITY[b.event_type] || 0) - (a.priority_score || EVENT_PRIORITY[a.event_type] || 0);
       });
       const primaryEvent = sortedEvs[0] || {
         event_id: st.last_event_id || canonicalEventId(st.market, instId, st.current_setup_id, st.high_tf, st.last_event_type || 'FIRST_SEEN', st.last_event_time || st.last_scan_time),
@@ -763,14 +942,20 @@
       const dismissed = isEventDismissed(v2UserState, primaryEvent);
       if (dismissed && !includeDismissed) return;
 
-      const viewed = isEventViewed(v2UserState, primaryEvent);
-      const acknowledged = isEventAcknowledged(v2UserState, primaryEvent);
-      const exportedAt = getSymbolExportedAt(v2UserState, instId, st.display_symbol);
+      const lifecycle = getEventLifecycle(v2UserState, primaryEvent, instId, st.display_symbol);
+      const viewed = lifecycle.viewed;
+      const acknowledged = lifecycle.acknowledged;
+      const exportedAt = lifecycle.exportedAt;
       const inFlash = !!getLwwValue(v2UserState && v2UserState.flashItems, st.display_symbol);
       const evStateRec = getLwwValue(v2UserState && v2UserState.eventStates, primaryEvent.event_id);
       const notSopReason = (evStateRec && evStateRec.notSopReason) || null;
 
-      // Determine Radar bucket membership
+      // STALE: old signal with no fresh confirming scan. Kept visible with an
+      // explicit STALE status, but excluded from 尚未查看 and sorted last.
+      const staleness = getSignalStaleness(st, primaryEvent, nowMs);
+      const stale = staleness.stale && !['INVALIDATED', 'EXPIRED_BACKFILL'].includes(st.validity_status);
+      const validityStatus = stale ? 'STALE' : st.validity_status;
+
       const buckets = new Set();
       if (primaryEvent.backfilled || primaryEvent.validity_status === 'EXPIRED_BACKFILL') {
         buckets.add('backfill');
@@ -785,35 +970,40 @@
           buckets.add('emerging');
         }
       }
-      if (!acknowledged && !dismissed && primaryEvent.validity_status !== 'INVALIDATED' && primaryEvent.validity_status !== 'EXPIRED_BACKFILL') {
+      if (!stale && !acknowledged && !dismissed && primaryEvent.validity_status !== 'INVALIDATED' && primaryEvent.validity_status !== 'EXPIRED_BACKFILL') {
         buckets.add('unseen');
       }
 
-      // Compute composite sort score: important active events pinned to top!
-      let rankScore = Number(primaryEvent.priority_score || 50);
+      let rankScore = Number(primaryEvent.priority_score || EVENT_PRIORITY[primaryEvent.event_type] || 50);
       if (st.current_grade === 'S') rankScore += 30;
       else if (st.current_grade === 'A') rankScore += 15;
       if (buckets.has('upgrade')) rankScore += 25;
       if (!acknowledged) rankScore += 12;
-      if (st.validity_status === 'EXTENDED') rankScore -= 25;
-      if (st.validity_status === 'INVALIDATED' || st.validity_status === 'EXPIRED_BACKFILL') rankScore -= 45;
+      if (validityStatus === 'EXTENDED') rankScore -= 25;
+      if (validityStatus === 'INVALIDATED' || validityStatus === 'EXPIRED_BACKFILL') rankScore -= 45;
+      if (stale) rankScore -= 60;
       if (st.data_quality === 'LEGACY_NO_META_APPEARANCE') rankScore -= 40;
 
       cards.push({
         instrument_id: instId,
+        instrument_ids: members.map(m => m.instId),
         display_symbol: st.display_symbol,
         market: st.market,
         high_tf: st.high_tf,
         low_tf: st.low_tf,
         current_grade: st.current_grade,
         previous_grade: st.previous_grade,
-        validity_status: st.validity_status,
+        validity_status: validityStatus,
+        validity_status_original: st.validity_status,
+        stale,
+        stale_age_ms: staleness.ageMs,
+        stale_basis_time: staleness.basisTime,
         data_quality: st.data_quality,
         first_seen_at: st.first_seen_at,
         first_breakout_at: st.first_breakout_at,
         last_event_time: primaryEvent.event_time,
         last_scan_time: st.last_scan_time,
-        seen_count: st.seen_count || 1,
+        seen_count: members.reduce((n, m) => Math.max(n, m.st.seen_count || 1), 1),
         low_pattern: st.low_pattern,
         spread_pct: st.spread_pct,
         dist_ma60_pct: st.dist_ma60_pct,
@@ -821,8 +1011,9 @@
         meta: st.meta || null,
         tv_link: st.tv_link,
         primaryEvent,
-        timeline: st.timeline && st.timeline.length ? st.timeline : sortedEvs.slice(0, 15),
+        timeline: sortedEvs.slice(0, 20),
         buckets: Array.from(buckets),
+        lifecycle,
         viewed,
         acknowledged,
         dismissed,
@@ -834,6 +1025,7 @@
     });
 
     cards.sort((a, b) => {
+      if (!!a.stale !== !!b.stale) return a.stale ? 1 : -1;
       if (b.rankScore !== a.rankScore) return b.rankScore - a.rankScore;
       const tb = Date.parse(b.last_event_time || '') || 0;
       const ta = Date.parse(a.last_event_time || '') || 0;
@@ -951,6 +1143,8 @@
     EVENT_BUCKET,
     EVENT_LABELS_ZH,
     VALIDITY_META,
+    STALE_THRESHOLDS_MS,
+    getSignalStaleness,
     GRADE_RANK,
     CACHE_TTL_MS,
     TF_MS,
@@ -972,6 +1166,9 @@
     setLwwEntry,
     getLwwValue,
     migrateV3StorageToV2,
+    migrateV1SyncStateToV2,
+    mergeLwwEntry,
+    getEventLifecycle,
     isEventDismissed,
     isEventAcknowledged,
     isEventViewed,

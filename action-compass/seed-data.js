@@ -14,11 +14,11 @@ export const DEFAULT_LINKS = [
   { id: 'clinic-notes',   label: '山裡有光', url: 'https://wyverner2005.github.io/clinic-notes/',                        icon: 'trees',     tone: 'sage',     order: 5 },
 ];
 
-// RS 掃圖：沿用原頁的相對連結與「同分頁開啟」行為，
-// RS 頁的 📊 額度按鈕靠 document.referrer 判斷是否 history.back()。
+// RS 掃圖：v2 正式版相對連結、同分頁開啟；RS 頁有 📊 羅盤返回按鈕。
+// 既有 Firestore 文件若仍指向預覽/舊版，app.js renderTools 會正規化到此正式 URL。
 export const DEFAULT_TOOLS = [
   { id: 'rs-scan', label: 'RS 掃圖', url: './trading-in-the-zone/rs_30m_4h_1d.html',
-    description: 'RS 均線掃圖 · 1D / 4H / 1H / 30M · 突兀量標記', newTab: false, order: 1 },
+    description: 'RS Scanner v2 正式版 · 行情雷達 · 1D / 4H / 1H / 30M', newTab: false, order: 1 },
 ];
 
 export const LEGACY_DEFAULT_TODOS = [

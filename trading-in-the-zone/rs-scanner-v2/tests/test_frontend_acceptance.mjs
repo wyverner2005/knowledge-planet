@@ -237,4 +237,117 @@ test('Sec 12: Research Lab computes unseen, B->S conversion, and crypto schedule
   assert.equal(stats.scheduleGaps.length, 8);
 });
 
+
+// Formal switch C12: STALE status for old signals (fresh scan stays ACTIVE, stale leaves 尚未查看)
+test('C12: Old signal gets STALE status, excluded from unseen, sorted after fresh', () => {
+  const nowMs = Date.parse('2026-12-18T00:00:00Z');
+  const mk = (sym, lastScan) => ({
+    instrument_id: sym, market: 'CRYPTO', display_symbol: sym.split(':')[1],
+    high_tf: '4H', low_tf: '30M', current_setup_id: 'stp_' + sym, current_grade: 'S', previous_grade: 'B',
+    validity_status: 'ACTIVE', first_seen_at: lastScan, first_breakout_at: lastScan,
+    last_event_id: 'evt_' + sym, last_event_type: 'GRADE_UPGRADE', last_event_time: lastScan,
+    last_scan_time: lastScan, seen_count: 3, timeline: [],
+  });
+  const data = {
+    symbolStates: {
+      'BINANCE:OLDUSDT.P': mk('BINANCE:OLDUSDT.P', '2026-12-10T00:00:00Z'),
+      'BINANCE:NEWUSDT.P': mk('BINANCE:NEWUSDT.P', '2026-12-17T14:00:00Z'),
+    },
+    latestEvents: [],
+  };
+  const cards = V2.buildRadarCards(data, V2.createEmptyV2UserState('dev_stale'), { nowMs });
+  assert.equal(cards.length, 2);
+  assert.equal(cards[0].display_symbol, 'NEWUSDT.P', 'fresh card first');
+  assert.equal(cards[0].stale, false);
+  assert.equal(cards[1].display_symbol, 'OLDUSDT.P');
+  assert.equal(cards[1].stale, true);
+  assert.equal(cards[1].validity_status, 'STALE');
+  assert.ok(!cards[1].buckets.includes('unseen'), 'STALE must not pollute 尚未查看');
+});
+
+// Formal switch C13: one card per symbol across instrument variants + newest event primary
+test('C13: Variant instrument_ids merge to 1 card; newest event governs lifecycle', () => {
+  const nowMs = Date.parse('2026-12-18T00:00:00Z');
+  const st = (id) => ({
+    instrument_id: id, market: 'CRYPTO', display_symbol: 'AAAUSDT.P', high_tf: '4H', low_tf: '30M',
+    current_setup_id: 'stp_a', current_grade: 'A', previous_grade: 'B', validity_status: 'ACTIVE',
+    first_seen_at: '2026-12-17T00:00:00Z', last_event_id: 'evt_new', last_event_type: 'EARLY_SETUP',
+    last_event_time: '2026-12-17T20:00:00Z', last_scan_time: '2026-12-17T20:00:00Z', seen_count: 2, timeline: [],
+  });
+  const data = {
+    symbolStates: { 'BINANCE:AAAUSDT.P': st('BINANCE:AAAUSDT.P'), 'AAAUSDT.P': st('AAAUSDT.P') },
+    latestEvents: [
+      { event_id: 'evt_old_big', instrument_id: 'BINANCE:AAAUSDT.P', display_symbol: 'AAAUSDT.P', market: 'CRYPTO', event_type: 'GRADE_UPGRADE', event_time: '2026-12-17T10:00:00Z', detected_at: '2026-12-17T10:00:00Z', priority_score: 115, validity_status: 'ACTIVE' },
+      { event_id: 'evt_new', instrument_id: 'AAAUSDT.P', display_symbol: 'AAAUSDT.P', market: 'CRYPTO', event_type: 'EARLY_SETUP', event_time: '2026-12-17T20:00:00Z', detected_at: '2026-12-17T20:00:00Z', priority_score: 74, validity_status: 'ACTIVE' },
+    ],
+  };
+  const userState = V2.createEmptyV2UserState('dev_new');
+  // Old event acknowledged + exported BEFORE the new event: neither may leak onto it.
+  V2.setLwwEntry(userState.eventStates, 'evt_old_big', { viewedAt: '2026-12-17T11:00:00Z', acknowledgedAt: '2026-12-17T11:00:00Z' }, false, 'dev_new', 1000);
+  V2.setLwwEntry(userState.symbolActions, 'BINANCE:AAAUSDT.P', { lastExportedAt: '2026-12-17T12:00:00Z' }, false, 'dev_new', 1000);
+  const cards = V2.buildRadarCards(data, userState, { nowMs });
+  assert.equal(cards.length, 1, 'variants must be one card');
+  assert.equal(cards[0].primaryEvent.event_id, 'evt_new', 'newest event is primary despite lower priority');
+  assert.equal(cards[0].lifecycle.status, 'UNSEEN');
+  assert.equal(cards[0].exportedAt, null, 'pre-event export must not mark new event EXPORTED');
+  assert.equal(cards[0].timeline.length, 2);
+});
+
+// Formal switch C14: VIEWED / ACKNOWLEDGED / DISMISSED / EXPORTED are distinct
+test('C14: Lifecycle states are distinct; EXPORTED co-exists, DISMISSED is headline', () => {
+  const userState = V2.createEmptyV2UserState('dev_lc');
+  const ev = { event_id: 'evt_lc', instrument_id: 'BINANCE:BBBUSDT.P', display_symbol: 'BBBUSDT.P', event_time: '2026-12-17T10:00:00Z', detected_at: '2026-12-17T10:00:00Z' };
+  assert.equal(V2.getEventLifecycle(userState, ev).status, 'UNSEEN');
+  V2.setLwwEntry(userState.eventStates, 'evt_lc', { viewedAt: '2026-12-17T11:00:00Z' }, false, 'dev_lc', 1000);
+  let lc = V2.getEventLifecycle(userState, ev);
+  assert.equal(lc.status, 'VIEWED'); assert.equal(lc.acknowledged, false);
+  V2.setLwwEntry(userState.eventStates, 'evt_lc', { viewedAt: '2026-12-17T11:00:00Z', acknowledgedAt: '2026-12-17T12:00:00Z' }, false, 'dev_lc', 2000);
+  V2.setLwwEntry(userState.symbolActions, 'BINANCE:BBBUSDT.P', { lastExportedAt: '2026-12-17T13:00:00Z' }, false, 'dev_lc', 2000);
+  lc = V2.getEventLifecycle(userState, ev);
+  assert.equal(lc.status, 'ACKNOWLEDGED'); assert.equal(lc.exported, true); assert.equal(lc.dismissed, false);
+  V2.setLwwEntry(userState.eventStates, 'evt_lc', { viewedAt: '2026-12-17T11:00:00Z', acknowledgedAt: '2026-12-17T12:00:00Z', dismissedAt: '2026-12-17T14:00:00Z' }, false, 'dev_lc', 3000);
+  lc = V2.getEventLifecycle(userState, ev);
+  assert.equal(lc.status, 'DISMISSED'); assert.equal(lc.exported, true);
+});
+
+// Formal switch C15: V1 rs-sync flash/settings migrate into rs-sync-v2 without loss or resurrection
+test('C15: V1 migration fills missing flash/settings, never resurrects V2 deletions', () => {
+  const existing = V2.createEmptyV2UserState('phone');
+  // User already deleted GONE in V2 (tombstone) and has synced settings.
+  V2.setLwwEntry(existing.flashItems, 'GONEUSDT.P', null, true, 'phone', 5000);
+  existing.settingsEntry = { value: { chartTheme: 'cream' }, updatedAt: 5000, deleted: false, deviceId: 'phone' };
+  const v1 = {
+    flash: [
+      { raw: 'BINANCE:GONEUSDT.P', date: '2026-12-16' },
+      { raw: 'BINANCE:KEPTUSDT.P', date: '2026-12-17' },
+      { raw: 'TWSE:2330', date: '2026-12-17' },
+    ],
+    readMap: { 'watch::KEPT': true },
+    watchRemoved: { watch_observation: ['OLDUSDT.P'], s_focus: ['KEPTUSDT.P'] },
+    watchRemovedGroups: { watch_observation: ['12-02'] },
+  };
+  const { state, report } = V2.migrateV1SyncStateToV2(existing, v1, {
+    deviceId: 'phone', v1UpdatedAt: 4000, nowMs: 6000, settings: { chartTheme: 'dark' },
+  });
+  assert.equal(V2.getLwwValue(state.flashItems, 'GONEUSDT.P'), null, 'deleted flash must not resurrect from V1');
+  assert.ok(V2.getLwwValue(state.flashItems, 'KEPTUSDT.P'), 'V1 flash migrated without loss');
+  assert.ok(V2.getLwwValue(state.flashItems, '2330'));
+  assert.equal(report.flashAdded, 2);
+  assert.ok(V2.getLwwValue(state.legacyReadMap, 'watch::KEPT'));
+  assert.equal(state.settingsEntry.value.chartTheme, 'cream', 'synced settings not overwritten by late local settings');
+  assert.equal(state.migratedV1UpdatedAt, 4000);
+  // Merging the migrated state with a stale pre-deletion copy still cannot resurrect.
+  const stale = V2.createEmptyV2UserState('desktop');
+  V2.setLwwEntry(stale.flashItems, 'GONEUSDT.P', { raw: 'BINANCE:GONEUSDT.P', date: '2026-12-16' }, false, 'desktop', 4000);
+  const merged = V2.mergeV2SyncStates(state, stale);
+  assert.equal(V2.getLwwValue(merged.flashItems, 'GONEUSDT.P'), null);
+  assert.equal(merged.settingsEntry.value.chartTheme, 'cream');
+  // Settings seed only when V2 has none.
+  const fresh = V2.migrateV1SyncStateToV2(V2.createEmptyV2UserState('new'), { flash: [] }, {
+    deviceId: 'new', v1UpdatedAt: 4000, nowMs: 6000, settings: { chartTheme: 'dark', mult1: 3 },
+  });
+  assert.equal(fresh.report.settingsSeeded, true);
+  assert.equal(fresh.state.settingsEntry.value.mult1, 3);
+});
+
 console.log(`\nALL ${passed} FRONTEND CORE ACCEPTANCE TESTS PASSED.`);
