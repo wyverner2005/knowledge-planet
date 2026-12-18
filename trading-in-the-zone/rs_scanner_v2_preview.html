@@ -3803,41 +3803,6 @@
         ctx.fillText(formatTimeLabel(candles[i].time, tf), xOfIdx(i), height - padBottom + 5);
       }
 
-      // 緩步擴張時間標註：首次符合／實際發現（垂直虛線貫穿價格與成交量區）
-      if (opts && Array.isArray(opts.markers)) {
-        opts.markers.forEach((mk, mi) => {
-          const mt = Number(mk.time);
-          if (!Number.isFinite(mt)) return;
-          let idx = -1;
-          for (let i = 0; i < candles.length; i++) { if (candles[i].time <= mt) idx = i; else break; }
-          let edge = '';
-          if (idx < 0) { idx = 0; edge = '◀ '; }
-          if (mt > candles[candles.length - 1].time && candles.length > 1 && mt - candles[candles.length - 1].time > (candles[1].time - candles[0].time)) edge = '▶ ';
-          const x = xOfIdx(idx);
-          ctx.save();
-          ctx.setLineDash([4, 3]);
-          ctx.strokeStyle = mk.color;
-          ctx.lineWidth = 1.4;
-          ctx.beginPath(); ctx.moveTo(x, padTop); ctx.lineTo(x, padTop + plotH); ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillStyle = mk.color;
-          ctx.beginPath(); ctx.arc(x, yOfPrice(candles[idx].close), 3.2, 0, Math.PI * 2); ctx.fill();
-          ctx.font = '600 10px Inter, sans-serif';
-          const label = edge + mk.label;
-          const lw = ctx.measureText(label).width + 8;
-          let lx = x + 5;
-          if (lx + lw > width - padRight) lx = x - 5 - lw;
-          const ly = padTop + 4 + mi * 16;
-          ctx.fillStyle = 'rgba(13,17,23,0.92)';
-          ctx.fillRect(lx, ly, lw, 14);
-          ctx.strokeStyle = mk.color; ctx.lineWidth = 1;
-          ctx.strokeRect(lx + 0.5, ly + 0.5, lw, 14);
-          ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.fillText(label, lx + 4, ly + 7.5);
-          ctx.restore();
-        });
-      }
-
       // Crosshair on Hover
       const activeIdx = hoverIdx >= 0 && hoverIdx < candles.length ? hoverIdx : candles.length - 1;
       if (hoverIdx >= 0 && hoverIdx < candles.length) {
@@ -3873,8 +3838,21 @@
       const volMaVal = volMA[activeIdx];
       const volMaText = showVolMA && volMaVal != null ? ` MA${volMAPeriod}:${formatVolume(volMaVal)}` : '';
       const spikeText = state.settings.showSuddenVol && aSpike && aSpike.level > 0 ? ` ⚡${aSpike.ratio.toFixed(1)}x` : '';
-      const headerText = `${tf.toUpperCase()}  O:${formatPrice(ac.open)} H:${formatPrice(ac.high)} L:${formatPrice(ac.low)} C:${formatPrice(ac.close)}  ${volText}${volMaText}${spikeText}`;
-      ctx.fillText(headerText, padLeft + 2, 13);
+      const headerPrefix = `${tf.toUpperCase()}  O:${formatPrice(ac.open)} H:${formatPrice(ac.high)} L:${formatPrice(ac.low)} C:${formatPrice(ac.close)}  `;
+      ctx.fillText(headerPrefix, padLeft + 2, 13);
+      // 成交量標示：全卡共用同一格式，以醒目膠囊凸顯（緩步擴張與其他卡一致）
+      const volLabel = `${volText}${volMaText}${spikeText}`;
+      ctx.font = '700 11px "JetBrains Mono", monospace';
+      const volX = padLeft + 2 + ctx.measureText(headerPrefix).width;
+      const volW = ctx.measureText(volLabel).width + 10;
+      ctx.fillStyle = isCream ? 'rgba(217, 173, 88, 0.32)' : 'rgba(217, 173, 88, 0.24)';
+      ctx.strokeStyle = isCream ? '#b45309' : '#D9AD58';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(volX, 4, volW, 18, 4); else ctx.rect(volX, 4, volW, 18);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = aSpike && aSpike.level > 0 ? (isCream ? '#b91c1c' : '#fca5a5') : (isCream ? '#7c2d12' : '#fde68a');
+      ctx.fillText(volLabel, volX + 5, 13);
       ctx.restore();
     }
 
@@ -5317,11 +5295,7 @@
     var api=window.__RS_V2__; if(!cv||!api||!api.drawKlineChart)return;
     var item=api.normalizeSymbol(it.symbol);
     api.bindCanvasHover(cv);
-    function mkLabel(prefix,t){var d=new Date(t);return prefix+' '+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
-    var opts={forceVolume:true,markers:[
-      {time:Date.parse(it.first_detected_at),label:mkLabel('首次符合',it.first_detected_at),color:'#48B896'},
-      {time:Date.parse(it.discovered_at),label:mkLabel('發現',it.discovered_at),color:'#D9AD58'}
-    ]};
+    var opts={forceVolume:true};
     api.drawKlineChart(cv,null,item,tf,-1,opts);
     api.fetchKlinesForItem(item,tf).then(function(res){
       if(cv.isConnected)api.drawKlineChart(cv,res,item,tf,-1,opts);
