@@ -571,6 +571,7 @@
       flashItems: {},       // displaySymbol -> { raw, date, addedAt }
       dismissedGroups: {},  // listId::groupName -> { dismissedAt }
       legacyReadMap: {},    // readKey -> { read: boolean }
+      humanFeedback: {},    // feedback_id -> human feedback (/rs, research only, not a label)
       updatedAt: 0,
     };
   }
@@ -623,6 +624,7 @@
       flashItems: mergeLwwMap(localState.flashItems, remoteState.flashItems),
       dismissedGroups: mergeLwwMap(localState.dismissedGroups, remoteState.dismissedGroups),
       legacyReadMap: mergeLwwMap(localState.legacyReadMap, remoteState.legacyReadMap),
+      humanFeedback: mergeLwwMap(localState.humanFeedback, remoteState.humanFeedback),
       updatedAt: Math.max(Number(localState.updatedAt || 0), Number(remoteState.updatedAt || 0)),
     };
   }
@@ -643,6 +645,54 @@
     if (!entry || entry.deleted) return null;
     return entry.value;
   }
+
+  // --- Human Feedback (/rs): research guidance only, NEVER a training label ---
+  // Stored in rs-sync-v2 state.humanFeedback (LWW map keyed by feedback_id);
+  // Muse syncs it into SQLite human_feedback with feedback_id dedupe.
+  const HUMAN_FEEDBACK_TYPES = [
+    { id: 'POSITIVE_CASE', label: '優質判讀' },
+    { id: 'LATE_DETECTION', label: '偵測太晚' },
+    { id: 'SUSPECTED_MISS', label: '疑似漏判' },
+    { id: 'SUSPECTED_FALSE_POSITIVE', label: '疑似誤判' },
+    { id: 'ANALYSIS_DIFFERENCE', label: '判讀差異' },
+  ];
+  function createHumanFeedbackId() {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+    return 'fb_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
+  }
+  function addHumanFeedback(v2UserState, input) {
+    if (!v2UserState || !input) return null;
+    if (!HUMAN_FEEDBACK_TYPES.some(t => t.id === input.feedback_type)) return null;
+    v2UserState.humanFeedback = v2UserState.humanFeedback || {};
+    const feedbackId = input.feedback_id || createHumanFeedbackId();
+    const existing = getLwwValue(v2UserState.humanFeedback, feedbackId);
+    if (existing) return existing; // feedback_id dedupe: never double-write
+    const value = {
+      feedback_id: feedbackId,
+      instrument_id: input.instrument_id || null,
+      display_symbol: input.display_symbol || null,
+      market: input.market || null,
+      setup_id: input.setup_id || null,
+      event_id: input.event_id || null,
+      feedback_at: input.feedback_at || new Date().toISOString(),
+      feedback_type: input.feedback_type,
+      user_text: String(input.user_text || '').slice(0, 500),
+      source: input.source || 'web_card',
+      ai_judgment: input.ai_judgment || null,
+      rule_version: input.rule_version || null,
+      market_context: input.market_context || null,
+      research_status: 'PENDING',
+    };
+    setLwwEntry(v2UserState.humanFeedback, feedbackId, value, false, v2UserState.deviceId);
+    return value;
+  }
+  function listHumanFeedback(v2UserState) {
+    return Object.values((v2UserState && v2UserState.humanFeedback) || {})
+      .filter(e => e && !e.deleted && e.value)
+      .map(e => e.value)
+      .sort((a, b) => String(b.feedback_at || '').localeCompare(String(a.feedback_at || '')));
+  }
+
 
   // --- P0-5 / Sec 14 #11: Non-destructive v3 -> v2 Migration (Rollback-safe) ---
   function migrateV3StorageToV2(v3Data, deviceId, nowMs) {
@@ -1168,6 +1218,10 @@
     migrateV3StorageToV2,
     migrateV1SyncStateToV2,
     mergeLwwEntry,
+    HUMAN_FEEDBACK_TYPES,
+    createHumanFeedbackId,
+    addHumanFeedback,
+    listHumanFeedback,
     getEventLifecycle,
     isEventDismissed,
     isEventAcknowledged,
