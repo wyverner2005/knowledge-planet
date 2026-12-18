@@ -3462,9 +3462,10 @@
     // =========================================================================
     // 6. High-DPI Canvas K-Line Renderer (Dark #292c35 & Cream #FAF0E1)
     // =========================================================================
-    function drawKlineChart(canvas, res, item, tf, hoverIdx = -1) {
+    function drawKlineChart(canvas, res, item, tf, hoverIdx = -1, opts = null) {
       if (!canvas) return;
-      canvas._chartState = { res, item, tf };
+      if (opts === null && canvas._chartState && canvas._chartState.opts) opts = canvas._chartState.opts;
+      canvas._chartState = { res, item, tf, opts };
       activeCanvases.add(canvas);
 
       const isCream = state.settings.chartTheme === 'cream';
@@ -3575,7 +3576,9 @@
       const padRight = 58;
       const plotW = Math.max(40, width - padLeft - padRight);
       const plotH = Math.max(50, height - padTop - padBottom);
-      const volH = state.settings.showVolume ? Math.floor(plotH * 0.22) : 0;
+      const showVol = !!(opts && opts.forceVolume) || state.settings.showVolume;
+      const showVolMA = !!(opts && opts.forceVolume) || state.settings.showVolMA;
+      const volH = showVol ? Math.floor(plotH * 0.22) : 0;
       const priceH = plotH - volH;
 
       // Price range
@@ -3640,11 +3643,11 @@
       }
 
       // Volume Bars & 24H Vol MA
-      if (state.settings.showVolume && volH > 8) {
+      if (showVol && volH > 8) {
         let maxQVol = 0;
         for (let i = 0; i < candles.length; i++) {
           if (candles[i].quoteVolume > maxQVol) maxQVol = candles[i].quoteVolume;
-          if (state.settings.showVolMA && volMA[i] != null && volMA[i] > maxQVol) maxQVol = volMA[i];
+          if (showVolMA && volMA[i] != null && volMA[i] > maxQVol) maxQVol = volMA[i];
         }
         maxQVol = maxQVol || 1;
 
@@ -3658,7 +3661,7 @@
           ctx.fillRect(x - barW / 2, volBaseY - h, barW, h);
         }
 
-        if (state.settings.showVolMA) {
+        if (showVolMA) {
           ctx.strokeStyle = palette.volMA;
           ctx.lineWidth = 1.1;
           ctx.beginPath();
@@ -3800,6 +3803,41 @@
         ctx.fillText(formatTimeLabel(candles[i].time, tf), xOfIdx(i), height - padBottom + 5);
       }
 
+      // 緩步擴張時間標註：首次符合／實際發現（垂直虛線貫穿價格與成交量區）
+      if (opts && Array.isArray(opts.markers)) {
+        opts.markers.forEach((mk, mi) => {
+          const mt = Number(mk.time);
+          if (!Number.isFinite(mt)) return;
+          let idx = -1;
+          for (let i = 0; i < candles.length; i++) { if (candles[i].time <= mt) idx = i; else break; }
+          let edge = '';
+          if (idx < 0) { idx = 0; edge = '◀ '; }
+          if (mt > candles[candles.length - 1].time && candles.length > 1 && mt - candles[candles.length - 1].time > (candles[1].time - candles[0].time)) edge = '▶ ';
+          const x = xOfIdx(idx);
+          ctx.save();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = mk.color;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(x, padTop); ctx.lineTo(x, padTop + plotH); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = mk.color;
+          ctx.beginPath(); ctx.arc(x, yOfPrice(candles[idx].close), 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '600 10px Inter, sans-serif';
+          const label = edge + mk.label;
+          const lw = ctx.measureText(label).width + 8;
+          let lx = x + 5;
+          if (lx + lw > width - padRight) lx = x - 5 - lw;
+          const ly = padTop + 4 + mi * 16;
+          ctx.fillStyle = 'rgba(13,17,23,0.92)';
+          ctx.fillRect(lx, ly, lw, 14);
+          ctx.strokeStyle = mk.color; ctx.lineWidth = 1;
+          ctx.strokeRect(lx + 0.5, ly + 0.5, lw, 14);
+          ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText(label, lx + 4, ly + 7.5);
+          ctx.restore();
+        });
+      }
+
       // Crosshair on Hover
       const activeIdx = hoverIdx >= 0 && hoverIdx < candles.length ? hoverIdx : candles.length - 1;
       if (hoverIdx >= 0 && hoverIdx < candles.length) {
@@ -3833,7 +3871,7 @@
 
       const volText = `額 ${formatVolume(ac.quoteVolume)}`;
       const volMaVal = volMA[activeIdx];
-      const volMaText = state.settings.showVolMA && volMaVal != null ? ` MA${volMAPeriod}:${formatVolume(volMaVal)}` : '';
+      const volMaText = showVolMA && volMaVal != null ? ` MA${volMAPeriod}:${formatVolume(volMaVal)}` : '';
       const spikeText = state.settings.showSuddenVol && aSpike && aSpike.level > 0 ? ` ⚡${aSpike.ratio.toFixed(1)}x` : '';
       const headerText = `${tf.toUpperCase()}  O:${formatPrice(ac.open)} H:${formatPrice(ac.high)} L:${formatPrice(ac.low)} C:${formatPrice(ac.close)}  ${volText}${volMaText}${spikeText}`;
       ctx.fillText(headerText, padLeft + 2, 13);
@@ -5279,11 +5317,16 @@
     var api=window.__RS_V2__; if(!cv||!api||!api.drawKlineChart)return;
     var item=api.normalizeSymbol(it.symbol);
     api.bindCanvasHover(cv);
-    api.drawKlineChart(cv,null,item,tf);
+    function mkLabel(prefix,t){var d=new Date(t);return prefix+' '+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+    var opts={forceVolume:true,markers:[
+      {time:Date.parse(it.first_detected_at),label:mkLabel('首次符合',it.first_detected_at),color:'#48B896'},
+      {time:Date.parse(it.discovered_at),label:mkLabel('發現',it.discovered_at),color:'#D9AD58'}
+    ]};
+    api.drawKlineChart(cv,null,item,tf,-1,opts);
     api.fetchKlinesForItem(item,tf).then(function(res){
-      if(cv.isConnected)api.drawKlineChart(cv,res,item,tf);
+      if(cv.isConnected)api.drawKlineChart(cv,res,item,tf,-1,opts);
     }).catch(function(e){
-      if(cv.isConnected)api.drawKlineChart(cv,{error:String(e&&e.message||e),candles:[]},item,tf);
+      if(cv.isConnected)api.drawKlineChart(cv,{error:String(e&&e.message||e),candles:[]},item,tf,-1,opts);
     });
   }
   function activeTfs(){
