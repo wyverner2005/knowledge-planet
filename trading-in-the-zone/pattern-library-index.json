@@ -1,0 +1,163 @@
+{
+  "schemaVersion": "2.2.0",
+  "taxonomyVersion": "2.2.0",
+  "evaluationRuleVersion": "outcome_v2.2.0",
+  "generatedAt": "2026-12-18T07:53:46Z",
+  "privacyGuarantee": "Public de-identified market cases only. Private bookmarks, user feedback, and manual notes stay in Firebase rs-sync-v2.",
+  "counts": {
+    "totalCases": 177,
+    "withReplayCandles": 17,
+    "sampleTestCases": 7,
+    "byOutcome": {
+      "CONTINUED": 8,
+      "CONFIRMED": 80,
+      "INVALIDATED": 4,
+      "PENDING": 2,
+      "NOT_CONFIRMED": 4,
+      "INSUFFICIENT_DATA": 79
+    },
+    "byMarket": {
+      "TW": 5,
+      "US": 29,
+      "CRYPTO": 143
+    },
+    "byTag": {
+      "A_PRE_BREAKOUT_CONSOLIDATION": 79,
+      "B_MA_CONVERGENCE_TO_EXPANSION": 110,
+      "C_FIRST_PULLBACK_AFTER_BREAKOUT": 99,
+      "D_ORDERLY_MA_UPTREND": 107,
+      "E_B_TO_S_UPGRADE": 27,
+      "F_LOW_VOL_PULLBACK_RESUMPTION": 50,
+      "H_SUDDEN_VOL_TREND_STRUCTURE": 74,
+      "G_PULLBACK_PIN_BAR": 45,
+      "J_STRUCTURE_BREAKDOWN": 3,
+      "I_FALSE_BREAKOUT": 1,
+      "K_B_GRADE_UNCONFIRMED": 4
+    }
+  },
+  "astraQuotaConfig": {
+    "autoCallEnabled": false,
+    "dailyMaxCalls": 5,
+    "weeklyMaxCalls": 20,
+    "dailyMaxTokens": 50000,
+    "weeklyMaxTokens": 200000
+  },
+  "taxonomy": [
+    {
+      "code": "A_PRE_BREAKOUT_CONSOLIDATION",
+      "short": "A",
+      "name": "盤整突破前夕",
+      "group": "precursor",
+      "description": "高週期尚在盤整區上緣附近蓄勢，波動收斂、尚未完全延伸"
+    },
+    {
+      "code": "B_MA_CONVERGENCE_TO_EXPANSION",
+      "short": "B",
+      "name": "均線收斂轉發散",
+      "group": "precursor",
+      "description": "MA30/45/60 緊密糾結（spreadPct 小）後開始多頭發散"
+    },
+    {
+      "code": "C_FIRST_PULLBACK_AFTER_BREAKOUT",
+      "short": "C",
+      "name": "突破後第一次回踩",
+      "group": "confirmation",
+      "description": "高週期突破關鍵價位後首次回測突破區或均線支撐"
+    },
+    {
+      "code": "D_ORDERLY_MA_UPTREND",
+      "short": "D",
+      "name": "均線等距緩步上行",
+      "group": "precursor",
+      "description": "低週期呈有序緩步墊高、非垂直急拉、均線等距展開"
+    },
+    {
+      "code": "E_B_TO_S_UPGRADE",
+      "short": "E",
+      "name": "B → S 結構升級",
+      "group": "upgrade",
+      "description": "原始掃描紀錄由 B 級升級至 S 級（僅代表評級演變，不等同成功結果）"
+    },
+    {
+      "code": "F_LOW_VOL_PULLBACK_RESUMPTION",
+      "short": "F",
+      "name": "縮量回檔後重新轉強",
+      "group": "confirmation",
+      "description": "上漲量大於回檔量，縮量整理後再度放量轉強"
+    },
+    {
+      "code": "G_PULLBACK_PIN_BAR",
+      "short": "G",
+      "name": "回踩收針",
+      "group": "confirmation",
+      "description": "低週期回踩均線或關鍵價位留下長下影針並收回"
+    },
+    {
+      "code": "H_SUDDEN_VOL_TREND_STRUCTURE",
+      "short": "H",
+      "name": "突兀量與趨勢結構",
+      "group": "breakout",
+      "description": "突破伴隨突兀成交量（≥2.5x 均量）且維持多頭均線結構"
+    },
+    {
+      "code": "I_FALSE_BREAKOUT",
+      "short": "I",
+      "name": "假突破",
+      "group": "failure",
+      "description": "突破關鍵高點後迅速跌回突破區或區間內，屬於結構失敗反例"
+    },
+    {
+      "code": "J_STRUCTURE_BREAKDOWN",
+      "short": "J",
+      "name": "結構破壞",
+      "group": "failure",
+      "description": "跌破 MA60 連續確認或跌破突破低點，原有結構正式失效"
+    },
+    {
+      "code": "K_B_GRADE_UNCONFIRMED",
+      "short": "K",
+      "name": "B 級未能完成確認",
+      "group": "unconfirmed",
+      "description": "觀察期內維持 B 級或降級，未完成低週期確認（與結構失敗分開統計）"
+    }
+  ],
+  "outcomeDefinitions": {
+    "PENDING": {
+      "label": "追蹤中",
+      "bucket": "tracking",
+      "description": "觀察窗口尚未結束，尚待市場驗證"
+    },
+    "CONFIRMED": {
+      "label": "結構確認",
+      "bucket": "success",
+      "description": "依版本化條件完成回踩／收針／轉強等既定結構確認"
+    },
+    "CONTINUED": {
+      "label": "結構延續",
+      "bucket": "success",
+      "description": "確認後未觸及破壞點且結構持續推進（含 MFE/MAE 追蹤）"
+    },
+    "INVALIDATED": {
+      "label": "結構失效",
+      "bucket": "failure",
+      "description": "觸及結構破壞條件（連續收破 MA60 或跌破突破低點／假突破）"
+    },
+    "NOT_CONFIRMED": {
+      "label": "未能確認",
+      "bucket": "failure",
+      "description": "觀察期屆滿仍未完成確認（與結構破壞明確分開）"
+    },
+    "INSUFFICIENT_DATA": {
+      "label": "資料不足",
+      "bucket": "tracking",
+      "description": "缺少足夠預熱或後續收盤 K 棒，不補造判定結果"
+    }
+  },
+  "pages": [
+    "pattern-library-cases-p1.json",
+    "pattern-library-cases-p2.json",
+    "pattern-library-cases-p3.json",
+    "pattern-library-cases-p4.json",
+    "pattern-library-cases-p5.json"
+  ]
+}

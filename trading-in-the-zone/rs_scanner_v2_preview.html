@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RS Scanner v2.1 預覽版 · 行情雷達與事件追蹤</title>
+  <title>RS Scanner V2.2 預覽版 · 行情雷達與走勢圖鑑整合</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -227,14 +227,15 @@
   <header class="sticky top-0 z-30 bg-[#1b1f29]/95 backdrop-blur-md border-b border-[#262b38]">
     <div class="max-w-[1760px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
 
-      <!-- Left: Brand + v2 Preview Pill + Settings -->
+      <!-- Left: Brand + v2 Pill + Settings -->
       <div class="topbar-row1 flex items-center gap-2 flex-wrap relative">
         <a href="./" class="topbar-back-link px-2.5 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition">← 交易心流</a>
-        <a href="rs_30m_4h_1d.html" class="topbar-back-link px-2.5 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#94a3b8] border border-[#2c3344] transition" title="回到正式版 v1">v1 正式版</a>
+        <a href="../ai-quota.html" class="header-keep px-2.5 py-1 rounded-lg text-xs font-medium bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition" title="返回行動羅盤（AI 額度）">📊 羅盤</a>
+        <a href="rs_pattern_library_preview.html" class="header-keep px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#48B896]/15 hover:bg-[#48B896]/25 text-[#48B896] border border-[#48B896]/45 transition" title="開啟 V2.2 成功走勢前置樣貌圖鑑（獨立預覽版）">📚 走勢圖鑑</a>
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
           <h1 class="text-sm sm:text-base font-bold tracking-tight text-[#e6edf3]">RS Scanner</h1>
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-num font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/40" title="獨立測試版本，不影響 main 分支與正式站">v2.1 PREVIEW</span>
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-num font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40" title="v2 正式版（舊版保留於 rs_scanner_v1_legacy.html）">V2.2 PREVIEW</span>
         </div>
 
         <button id="headerCollapseBtn" type="button"
@@ -304,15 +305,17 @@
           <div class="border-t border-[#262b38] pt-2.5 space-y-1.5">
             <div class="flex items-center justify-between text-[11px]">
               <span class="text-[#8b949e]">v2 狀態遷移與回滾</span>
-              <span id="v2MigrationBadge" class="font-mono-num text-emerald-300">安全獨立</span>
+              <span id="v2MigrationBadge" class="font-mono-num text-emerald-300">rs-sync-v2</span>
             </div>
             <div class="text-[10px] text-[#8b949e] leading-snug">
-              v2 狀態存於獨立鍵值 <code class="text-cyan-300">rs_scanner_v2_state</code>，原始 v3 資料完整保留可供無損回滾。
+              同步文件 <code class="text-cyan-300">rs-sync-v2</code>；登入時自動遷移 v1（<code class="text-cyan-300">rs-sync</code>）快閃／已讀／移除與本機設定，已刪除項目以 Tombstone 防復活，v1 文件不被修改。
             </div>
             <button id="rollbackV2Btn" type="button"
               class="w-full px-2.5 py-1.5 rounded-lg text-[11px] bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 transition">
-              ↩ 重設 v2 狀態並重新從 v3 遷移
+              ↩ 重新檢查 v1 遷移（不清除 v2 狀態）
             </button>
+            <a href="rs_scanner_v1_legacy.html" class="block text-center w-full px-2.5 py-1.5 rounded-lg text-[11px] bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition">↩ 回到 v1 舊版（rs_scanner_v1_legacy.html）</a>
+            <a href="../ai-quota.html" class="block text-center w-full px-2.5 py-1.5 rounded-lg text-[11px] bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition">📊 返回行動羅盤</a>
           </div>
         </div>
       </div>
@@ -622,6 +625,8 @@
  * - P0-7: Explicit 5-state data health (never conflating fetch error with signal disappearance)
  * - P0-8: Per-key LWW + Tombstone cross-device sync (zero stale-device resurrection)
  * - P0-9: 4-state lifecycle (VIEWED / ACKNOWLEDGED / DISMISSED / EXPORTED)
+ * - Formal v2: STALE old-signal status, newest-event-primary 1-card-per-symbol,
+ *   V1 (rs-sync) flash/settings migration into rs-sync-v2 without resurrection
  * - Sec 12: Missed Move Research Lab analytics
  */
 (function (root, factory) {
@@ -681,12 +686,35 @@
     INVALIDATED: { label: '結構失效', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/40' },
     EXPIRED_BACKFILL: { label: '補掃過期', cls: 'bg-slate-500/20 text-slate-300 border-slate-500/40' },
     INSUFFICIENT_DATA: { label: '資料不足', cls: 'bg-orange-500/15 text-orange-300 border-orange-500/40' },
-    STALE_DATA: { label: '資料過期', cls: 'bg-yellow-500/15 text-yellow-200 border-yellow-500/40' },
+    STALE: { label: 'STALE 過期訊號', cls: 'bg-yellow-500/20 text-yellow-100 border-yellow-400/60' },
+    STALE_DATA: { label: 'STALE 過期訊號', cls: 'bg-yellow-500/20 text-yellow-100 border-yellow-400/60' },
     FETCH_ERROR: { label: '取得失敗', cls: 'bg-rose-500/20 text-rose-200 border-rose-500/50' },
     WAITING_CLOSE: { label: '等待收盤', cls: 'bg-sky-500/15 text-sky-200 border-sky-500/40' },
   };
 
   const GRADE_RANK = { S: 4, A: 3, B: 2, C: 1, D: 0 };
+
+  // STALE: no fresh scan confirming the signal within the market's scan cadence.
+  // Crypto scans 09:00/16:00/22:00 Taipei (max normal gap 11h) -> 36h = missed a full day+.
+  // TW/US scan once per trading day -> 120h covers a long weekend/holiday stretch.
+  const STALE_THRESHOLDS_MS = {
+    CRYPTO: 36 * 3600 * 1000,
+    TW: 120 * 3600 * 1000,
+    US: 120 * 3600 * 1000,
+  };
+
+  function getSignalStaleness(symbolState, primaryEvent, nowMs) {
+    const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+    const market = String((symbolState && symbolState.market) || (primaryEvent && primaryEvent.market) || 'CRYPTO').toUpperCase();
+    const thresholdMs = STALE_THRESHOLDS_MS[market] || STALE_THRESHOLDS_MS.CRYPTO;
+    const basis = (symbolState && (symbolState.last_scan_time || symbolState.last_data_time))
+      || (primaryEvent && (primaryEvent.detected_at || primaryEvent.event_time))
+      || (symbolState && symbolState.last_event_time) || null;
+    const basisMs = Date.parse(basis || '');
+    if (!Number.isFinite(basisMs)) return { stale: false, ageMs: null, thresholdMs, basisTime: basis };
+    const ageMs = now - basisMs;
+    return { stale: ageMs > thresholdMs, ageMs, thresholdMs, basisTime: basis };
+  }
 
   const CACHE_TTL_MS = {
     '30m': 90 * 1000,
@@ -1152,6 +1180,9 @@
       schemaVersion: V2_SCHEMA_VERSION,
       deviceId: deviceId || ('dev_' + Math.random().toString(36).slice(2, 10)),
       migratedFromV3At: null,
+      migratedFromV1At: null,
+      migratedV1UpdatedAt: 0,
+      settingsEntry: null,  // LWW entry { value: settings, updatedAt, deleted, deviceId }
       // Each map entry: { value, updatedAt, deleted: boolean, deviceId }
       eventStates: {},      // event_id -> { viewedAt, acknowledgedAt, dismissedAt, exportedAt, notSopReason }
       symbolActions: {},    // instrument_id -> { lastExportedAt, lastViewedEventId, dismissedUpToTime, notSopReason }
@@ -1159,6 +1190,8 @@
       dismissedGroups: {},  // listId::groupName -> { dismissedAt }
       legacyReadMap: {},    // readKey -> { read: boolean }
       humanFeedback: {},    // feedback_id -> human feedback (/rs, research only, not a label)
+      patternBookmarks: {}, // case_id -> { case_id, event_id, setup_id, instrument_id, ... } (survives wall clear!)
+      patternManualLevels: {}, // case_id -> { consolidation_high, breakout_level, retest_support, ltf_confirm_price, invalidation_level }
       updatedAt: 0,
     };
   }
@@ -1189,6 +1222,13 @@
     return out;
   }
 
+  function mergeLwwEntry(a, b) {
+    if (!a) return b ? JSON.parse(JSON.stringify(b)) : null;
+    if (!b) return JSON.parse(JSON.stringify(a));
+    const merged = mergeLwwMap({ entry: a }, { entry: b });
+    return merged.entry || null;
+  }
+
   function mergeV2SyncStates(localState, remoteState) {
     if (!localState) return remoteState ? JSON.parse(JSON.stringify(remoteState)) : createEmptyV2UserState();
     if (!remoteState) return JSON.parse(JSON.stringify(localState));
@@ -1196,12 +1236,17 @@
       schemaVersion: V2_SCHEMA_VERSION,
       deviceId: localState.deviceId || remoteState.deviceId,
       migratedFromV3At: localState.migratedFromV3At || remoteState.migratedFromV3At || null,
+      migratedFromV1At: [localState.migratedFromV1At, remoteState.migratedFromV1At].filter(Boolean).sort().pop() || null,
+      migratedV1UpdatedAt: Math.max(Number(localState.migratedV1UpdatedAt || 0), Number(remoteState.migratedV1UpdatedAt || 0)),
+      settingsEntry: mergeLwwEntry(localState.settingsEntry, remoteState.settingsEntry),
       eventStates: mergeLwwMap(localState.eventStates, remoteState.eventStates),
       symbolActions: mergeLwwMap(localState.symbolActions, remoteState.symbolActions),
       flashItems: mergeLwwMap(localState.flashItems, remoteState.flashItems),
       dismissedGroups: mergeLwwMap(localState.dismissedGroups, remoteState.dismissedGroups),
       legacyReadMap: mergeLwwMap(localState.legacyReadMap, remoteState.legacyReadMap),
       humanFeedback: mergeLwwMap(localState.humanFeedback, remoteState.humanFeedback),
+      patternBookmarks: mergeLwwMap(localState.patternBookmarks, remoteState.patternBookmarks),
+      patternManualLevels: mergeLwwMap(localState.patternManualLevels, remoteState.patternManualLevels),
       updatedAt: Math.max(Number(localState.updatedAt || 0), Number(remoteState.updatedAt || 0)),
     };
   }
@@ -1223,15 +1268,17 @@
     return entry.value;
   }
 
-  // --- Human Feedback (/rs): research guidance only, NEVER a training label ---
+  // --- Human Feedback (/rs) + V2.2 Pattern Bookmark linkage: research guidance only, NEVER a training label ---
   // Stored in rs-sync-v2 state.humanFeedback (LWW map keyed by feedback_id);
-  // Muse syncs it into SQLite human_feedback with feedback_id dedupe.
+  // Muse syncs it into SQLite human_feedback with feedback_id dedupe and case_id FK.
   const HUMAN_FEEDBACK_TYPES = [
     { id: 'POSITIVE_CASE', label: '優質判讀' },
     { id: 'LATE_DETECTION', label: '偵測太晚' },
     { id: 'SUSPECTED_MISS', label: '疑似漏判' },
     { id: 'SUSPECTED_FALSE_POSITIVE', label: '疑似誤判' },
     { id: 'ANALYSIS_DIFFERENCE', label: '判讀差異' },
+    { id: 'PATTERN_BOOKMARK', label: '收藏研究案例' },
+    { id: 'KEY_LEVEL_NOTE', label: '關鍵價位註記' },
   ];
   function createHumanFeedbackId() {
     if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
@@ -1251,6 +1298,7 @@
       market: input.market || null,
       setup_id: input.setup_id || null,
       event_id: input.event_id || null,
+      case_id: input.case_id || null,
       feedback_at: input.feedback_at || new Date().toISOString(),
       feedback_type: input.feedback_type,
       user_text: String(input.user_text || '').slice(0, 500),
@@ -1258,6 +1306,9 @@
       ai_judgment: input.ai_judgment || null,
       rule_version: input.rule_version || null,
       market_context: input.market_context || null,
+      is_bookmark: !!input.is_bookmark,
+      research_priority: Number(input.research_priority || 0),
+      snapshot_ref: input.snapshot_ref || null,
       research_status: 'PENDING',
     };
     setLwwEntry(v2UserState.humanFeedback, feedbackId, value, false, v2UserState.deviceId);
@@ -1268,6 +1319,89 @@
       .filter(e => e && !e.deleted && e.value)
       .map(e => e.value)
       .sort((a, b) => String(b.feedback_at || '').localeCompare(String(a.feedback_at || '')));
+  }
+
+  // --- V2.2 Precursor Pattern Library Bookmarks & Private Manual Key Levels ---
+  // Survives clearing the RS Scanner wall; synced privately via Firebase rs-sync-v2 (never pushed to public GitHub).
+  function makeBookmarkKey(input) {
+    if (input && input.case_id) return String(input.case_id);
+    const mkt = String((input && input.market) || inferMarket(input && input.instrument_id)).toUpperCase();
+    const inst = String((input && input.instrument_id) || (input && input.display_symbol) || '').trim().toUpperCase();
+    const stp = String((input && input.setup_id) || (input && input.event_id) || 'manual');
+    return 'bm_' + fnv1aHex(`${mkt}|${inst}|${stp}`);
+  }
+  function isPatternBookmarked(v2UserState, keyOrObj) {
+    if (!v2UserState || !v2UserState.patternBookmarks) return false;
+    const key = typeof keyOrObj === 'string' ? keyOrObj : makeBookmarkKey(keyOrObj);
+    return !!getLwwValue(v2UserState.patternBookmarks, key);
+  }
+  function togglePatternBookmark(v2UserState, input, nowMs) {
+    if (!v2UserState || !input) return { bookmarked: false, key: null };
+    v2UserState.patternBookmarks = v2UserState.patternBookmarks || {};
+    const key = makeBookmarkKey(input);
+    const exists = !!getLwwValue(v2UserState.patternBookmarks, key);
+    if (exists) {
+      setLwwEntry(v2UserState.patternBookmarks, key, null, true, v2UserState.deviceId, nowMs);
+      return { bookmarked: false, key };
+    }
+    const tsIso = new Date(Number.isFinite(nowMs) ? nowMs : Date.now()).toISOString();
+    const mkt = String(input.market || inferMarket(input.instrument_id)).toUpperCase();
+    const record = {
+      case_id: key,
+      instrument_id: String(input.instrument_id || '').trim().toUpperCase(),
+      display_symbol: input.display_symbol || displaySymbolOf(input.instrument_id),
+      market: mkt,
+      setup_id: input.setup_id || null,
+      event_id: input.event_id || null,
+      high_tf: input.high_tf || (mkt === 'CRYPTO' ? '4H' : '1D'),
+      low_tf: input.low_tf || (mkt === 'CRYPTO' ? '30M' : '1H'),
+      as_of_time: input.as_of_time || tsIso,
+      original_grade: input.original_grade || null,
+      key_levels: input.key_levels || {},
+      data_ref: input.data_ref || null,
+      note: String(input.note || '').slice(0, 500),
+      research_priority: Number(input.research_priority || 1),
+      bookmarkedAt: tsIso,
+    };
+    setLwwEntry(v2UserState.patternBookmarks, key, record, false, v2UserState.deviceId, nowMs);
+    // Also link into V2.1 humanFeedback with deterministic feedback_id dedupe (reuses human_feedback!)
+    addHumanFeedback(v2UserState, {
+      feedback_id: `fb_bm_${key}`,
+      case_id: key,
+      instrument_id: record.instrument_id,
+      display_symbol: record.display_symbol,
+      market: record.market,
+      setup_id: record.setup_id,
+      event_id: record.event_id,
+      feedback_type: 'PATTERN_BOOKMARK',
+      user_text: record.note || '從掃圖卡片收藏為研究案例（代表值得研究，不代表確定成功）',
+      source: input.source || 'web_pattern_bookmark',
+      is_bookmark: true,
+      research_priority: record.research_priority,
+      snapshot_ref: { high_tf: record.high_tf, low_tf: record.low_tf, as_of_time: record.as_of_time, key_levels: record.key_levels },
+      rule_version: V2_RULE_VERSION,
+    });
+    return { bookmarked: true, key, record };
+  }
+  function listPatternBookmarks(v2UserState) {
+    return Object.values((v2UserState && v2UserState.patternBookmarks) || {})
+      .filter(e => e && !e.deleted && e.value)
+      .map(e => e.value)
+      .sort((a, b) => String(b.bookmarkedAt || '').localeCompare(String(a.bookmarkedAt || '')));
+  }
+  function setManualKeyLevel(v2UserState, caseId, levelsObj, nowMs) {
+    if (!v2UserState || !caseId) return null;
+    v2UserState.patternManualLevels = v2UserState.patternManualLevels || {};
+    const clean = {};
+    ['consolidation_high', 'breakout_level', 'retest_support', 'ltf_confirm_price', 'invalidation_level'].forEach(k => {
+      const v = levelsObj && levelsObj[k];
+      if (v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v))) clean[k] = Number(v);
+    });
+    setLwwEntry(v2UserState.patternManualLevels, String(caseId), clean, Object.keys(clean).length === 0, v2UserState.deviceId, nowMs);
+    return clean;
+  }
+  function getManualKeyLevel(v2UserState, caseId) {
+    return getLwwValue(v2UserState && v2UserState.patternManualLevels, String(caseId)) || null;
   }
 
 
@@ -1334,7 +1468,82 @@
       });
     });
 
+    // 5. Legacy settings (v3 local key) -> synced settingsEntry, only as a baseline
+    if (v3Data && v3Data.settings && typeof v3Data.settings === 'object' && !st.settingsEntry) {
+      st.settingsEntry = { value: JSON.parse(JSON.stringify(v3Data.settings)), updatedAt: ts, deleted: false, deviceId: deviceId || 'local' };
+    }
+
     return st;
+  }
+
+  // Formal-switch migration: V1 Firebase doc `rs-sync` ({flash, readMap,
+  // watchRemoved, watchRemovedGroups}) + local V1 settings -> rs-sync-v2 state.
+  // No-loss + no-resurrection rules:
+  // - Entries are stamped with the V1 doc's updatedAt (not migration time), so any
+  //   newer V2 tombstone/edit always wins a later merge.
+  // - Any key already present in V2 (including a flash tombstone) is left untouched:
+  //   a symbol deleted in V2 is never re-added from the stale V1 doc.
+  // - Settings only seed settingsEntry when V2 has none (call after merging the
+  //   remote rs-sync-v2 doc), so synced settings are never overwritten by a
+  //   device that merely logs in late with old local settings.
+  function migrateV1SyncStateToV2(existingState, v1State, options) {
+    const opts = options || {};
+    const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
+    const deviceId = opts.deviceId || (existingState && existingState.deviceId) || 'local';
+    const v1UpdatedAt = Number(opts.v1UpdatedAt || 0) || 0;
+    const entryTs = Math.min(v1UpdatedAt || nowMs, nowMs);
+    const st = existingState ? mergeV2SyncStates(existingState, null) : createEmptyV2UserState(deviceId);
+    st.deviceId = (existingState && existingState.deviceId) || deviceId;
+    const report = { flashAdded: 0, readAdded: 0, removedAdded: 0, groupsAdded: 0, settingsSeeded: false, skippedExisting: 0 };
+    const v1 = v1State || {};
+
+    (Array.isArray(v1.flash) ? v1.flash : []).forEach(item => {
+      if (!item || !item.raw) return;
+      const key = displaySymbolOf(item.raw);
+      if (st.flashItems[key]) { report.skippedExisting++; return; }
+      setLwwEntry(st.flashItems, key, { raw: item.raw, date: item.date || new Date(entryTs).toISOString().slice(0, 10), ...(item.addedAt ? { addedAt: item.addedAt } : {}) }, false, deviceId, entryTs);
+      report.flashAdded++;
+    });
+
+    Object.keys(v1.readMap || {}).forEach(rk => {
+      if (!v1.readMap[rk]) return;
+      if (st.legacyReadMap[rk]) { report.skippedExisting++; return; }
+      setLwwEntry(st.legacyReadMap, rk, { read: true }, false, deviceId, entryTs);
+      report.readAdded++;
+    });
+
+    Object.keys(v1.watchRemoved || {}).forEach(listId => {
+      if (listId === 's_focus') return;
+      (Array.isArray(v1.watchRemoved[listId]) ? v1.watchRemoved[listId] : []).forEach(entry => {
+        const rawSym = typeof entry === 'string' ? entry : (entry && entry.s);
+        if (!rawSym) return;
+        const key = `legacy::${displaySymbolOf(rawSym)}`;
+        if (st.symbolActions[key]) { report.skippedExisting++; return; }
+        const cutoffIso = (entry && entry.scan) || new Date(entryTs - 1000).toISOString();
+        setLwwEntry(st.symbolActions, key, { dismissedUpToTime: cutoffIso, legacyStringMigrated: typeof entry === 'string' }, false, deviceId, entryTs);
+        report.removedAdded++;
+      });
+    });
+
+    Object.keys(v1.watchRemovedGroups || {}).forEach(listId => {
+      if (listId === 's_focus') return;
+      (Array.isArray(v1.watchRemovedGroups[listId]) ? v1.watchRemovedGroups[listId] : []).forEach(groupName => {
+        const key = `${listId}::${groupName}`;
+        if (st.dismissedGroups[key]) { report.skippedExisting++; return; }
+        setLwwEntry(st.dismissedGroups, key, { dismissedAt: new Date(entryTs).toISOString() }, false, deviceId, entryTs);
+        report.groupsAdded++;
+      });
+    });
+
+    if (opts.settings && typeof opts.settings === 'object' && !st.settingsEntry) {
+      st.settingsEntry = { value: JSON.parse(JSON.stringify(opts.settings)), updatedAt: nowMs, deleted: false, deviceId };
+      report.settingsSeeded = true;
+    }
+
+    if (v1UpdatedAt > Number(st.migratedV1UpdatedAt || 0)) st.migratedV1UpdatedAt = v1UpdatedAt;
+    st.migratedFromV1At = new Date(nowMs).toISOString();
+    st.updatedAt = Math.max(Number(st.updatedAt || 0), nowMs);
+    return { state: st, report };
   }
 
   // Check if an event is currently dismissed (event-scoped: new event_id or newer event_time ALWAYS surfaces!)
@@ -1370,41 +1579,107 @@
     return !!(evRec && evRec.viewedAt);
   }
 
-  function getSymbolExportedAt(v2UserState, instrumentId, displaySymbol) {
+  function getSymbolExportedAt(v2UserState, instrumentId, displaySymbol, sinceIso) {
     if (!v2UserState) return null;
     const rec = getLwwValue(v2UserState.symbolActions, instrumentId)
       || getLwwValue(v2UserState.symbolActions, `sym::${displaySymbol}`);
-    return (rec && rec.lastExportedAt) || null;
+    const exportedAt = (rec && rec.lastExportedAt) || null;
+    if (!exportedAt || !sinceIso) return exportedAt;
+    // EXPORTED is per-signal: an export that predates the current (new) event
+    // must not mark the new event as exported.
+    const expMs = Date.parse(exportedAt);
+    const sinceMs = Date.parse(sinceIso);
+    if (Number.isFinite(expMs) && Number.isFinite(sinceMs) && expMs < sinceMs) return null;
+    return exportedAt;
   }
 
-  // --- Radar Card Builder (Strictly 1 Card per Symbol!) ---
+  function getEventLifecycle(v2UserState, event, instrumentId, displaySymbol) {
+    const rec = (event && getLwwValue(v2UserState && v2UserState.eventStates, event.event_id)) || {};
+    const sinceIso = event && (event.detected_at || event.event_time);
+    const exportedAt = getSymbolExportedAt(v2UserState, instrumentId || (event && event.instrument_id), displaySymbol || (event && event.display_symbol), sinceIso);
+    const lifecycle = {
+      viewedAt: rec.viewedAt || null,
+      acknowledgedAt: rec.acknowledgedAt || null,
+      dismissedAt: rec.dismissedAt || null,
+      exportedAt: exportedAt || null,
+      viewed: !!rec.viewedAt,
+      acknowledged: !!rec.acknowledgedAt,
+      dismissed: !!rec.dismissedAt,
+      exported: !!exportedAt,
+    };
+    // Distinct states: DISMISSED/ACKNOWLEDGED/VIEWED are mutually exclusive as the
+    // headline status; EXPORTED is an independent flag that can co-exist.
+    lifecycle.status = lifecycle.dismissed ? 'DISMISSED'
+      : lifecycle.acknowledged ? 'ACKNOWLEDGED'
+      : lifecycle.viewed ? 'VIEWED' : 'UNSEEN';
+    return lifecycle;
+  }
+
+  // --- Radar Card Builder (Strictly 1 Card per Symbol, newest event is primary!) ---
   function buildRadarCards(scannerEventsData, v2UserState, options) {
     const opts = options || {};
     const marketFilter = opts.market || 'ALL';
     const includeDismissed = !!opts.includeDismissed;
+    const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
     const symbolStates = (scannerEventsData && scannerEventsData.symbolStates) || {};
     const latestEvents = (scannerEventsData && scannerEventsData.latestEvents) || [];
 
-    // Group events by instrument_id
     const eventsByInst = new Map();
     latestEvents.forEach(ev => {
       if (!eventsByInst.has(ev.instrument_id)) eventsByInst.set(ev.instrument_id, []);
       eventsByInst.get(ev.instrument_id).push(ev);
     });
 
-    const cards = [];
+    // One card per symbol even if the same symbol arrives under instrument_id
+    // variants (BINANCE:XUSDT.P vs XUSDT.P, TWSE:2330 vs 2330): group by
+    // market + display symbol, representative = freshest scan / highest grade.
+    const groups = new Map();
     Object.keys(symbolStates).forEach(instId => {
       const st = symbolStates[instId];
       if (!st) return;
       if (marketFilter !== 'ALL' && st.market !== marketFilter) return;
+      const disp = st.display_symbol || displaySymbolOf(instId);
+      const key = `${st.market || inferMarket(instId)}::${disp}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({ instId, st });
+    });
 
-      const symEvents = eventsByInst.get(instId) || st.timeline || [];
-      // Pick highest-impact recent event for this symbol
-      const sortedEvs = [...symEvents].sort((a, b) => {
+    const cards = [];
+    groups.forEach(members => {
+      members.sort((a, b) => {
+        const ta = Date.parse(a.st.last_scan_time || a.st.last_event_time || '') || 0;
+        const tb = Date.parse(b.st.last_scan_time || b.st.last_event_time || '') || 0;
+        if (tb !== ta) return tb - ta;
+        const ga = GRADE_RANK[a.st.current_grade] ?? -1;
+        const gb = GRADE_RANK[b.st.current_grade] ?? -1;
+        if (gb !== ga) return gb - ga;
+        return (b.st.seen_count || 0) - (a.st.seen_count || 0);
+      });
+      const { instId, st } = members[0];
+
+      // Merge events from every variant; dedupe by event_id (keep richest copy).
+      const evById = new Map();
+      members.forEach(({ instId: mid, st: mst }) => {
+        const evs = [...(eventsByInst.get(mid) || []), ...((mst && mst.timeline) || [])];
+        evs.forEach(ev => {
+          if (!ev || !ev.event_id) return;
+          const norm = { ...ev, instrument_id: ev.instrument_id || mid, display_symbol: ev.display_symbol || st.display_symbol, market: ev.market || st.market };
+          const prev = evById.get(ev.event_id);
+          if (!prev || Object.keys(norm).length > Object.keys(prev).length) evById.set(ev.event_id, norm);
+        });
+      });
+      // New-event priority: the NEWEST event is always the card's primary event
+      // (its VIEWED/ACK/DISMISSED state governs the card), so a fresh signal can
+      // never be hidden behind an older high-priority event's state. Priority
+      // score only breaks ties between events of the same scan/time.
+      const sortedEvs = [...evById.values()].sort((a, b) => {
         const ta = Date.parse(a.event_time) || 0;
         const tb = Date.parse(b.event_time) || 0;
-        if (Math.abs(tb - ta) > 12 * 3600 * 1000) return tb - ta;
-        return (b.priority_score || 0) - (a.priority_score || 0) || tb - ta;
+        if (tb !== ta) return tb - ta;
+        const da = Date.parse(a.detected_at || '') || 0;
+        const db = Date.parse(b.detected_at || '') || 0;
+        if (db !== da) return db - da;
+        return (b.priority_score || EVENT_PRIORITY[b.event_type] || 0) - (a.priority_score || EVENT_PRIORITY[a.event_type] || 0);
       });
       const primaryEvent = sortedEvs[0] || {
         event_id: st.last_event_id || canonicalEventId(st.market, instId, st.current_setup_id, st.high_tf, st.last_event_type || 'FIRST_SEEN', st.last_event_time || st.last_scan_time),
@@ -1428,14 +1703,20 @@
       const dismissed = isEventDismissed(v2UserState, primaryEvent);
       if (dismissed && !includeDismissed) return;
 
-      const viewed = isEventViewed(v2UserState, primaryEvent);
-      const acknowledged = isEventAcknowledged(v2UserState, primaryEvent);
-      const exportedAt = getSymbolExportedAt(v2UserState, instId, st.display_symbol);
+      const lifecycle = getEventLifecycle(v2UserState, primaryEvent, instId, st.display_symbol);
+      const viewed = lifecycle.viewed;
+      const acknowledged = lifecycle.acknowledged;
+      const exportedAt = lifecycle.exportedAt;
       const inFlash = !!getLwwValue(v2UserState && v2UserState.flashItems, st.display_symbol);
       const evStateRec = getLwwValue(v2UserState && v2UserState.eventStates, primaryEvent.event_id);
       const notSopReason = (evStateRec && evStateRec.notSopReason) || null;
 
-      // Determine Radar bucket membership
+      // STALE: old signal with no fresh confirming scan. Kept visible with an
+      // explicit STALE status, but excluded from 尚未查看 and sorted last.
+      const staleness = getSignalStaleness(st, primaryEvent, nowMs);
+      const stale = staleness.stale && !['INVALIDATED', 'EXPIRED_BACKFILL'].includes(st.validity_status);
+      const validityStatus = stale ? 'STALE' : st.validity_status;
+
       const buckets = new Set();
       if (primaryEvent.backfilled || primaryEvent.validity_status === 'EXPIRED_BACKFILL') {
         buckets.add('backfill');
@@ -1450,35 +1731,40 @@
           buckets.add('emerging');
         }
       }
-      if (!acknowledged && !dismissed && primaryEvent.validity_status !== 'INVALIDATED' && primaryEvent.validity_status !== 'EXPIRED_BACKFILL') {
+      if (!stale && !acknowledged && !dismissed && primaryEvent.validity_status !== 'INVALIDATED' && primaryEvent.validity_status !== 'EXPIRED_BACKFILL') {
         buckets.add('unseen');
       }
 
-      // Compute composite sort score: important active events pinned to top!
-      let rankScore = Number(primaryEvent.priority_score || 50);
+      let rankScore = Number(primaryEvent.priority_score || EVENT_PRIORITY[primaryEvent.event_type] || 50);
       if (st.current_grade === 'S') rankScore += 30;
       else if (st.current_grade === 'A') rankScore += 15;
       if (buckets.has('upgrade')) rankScore += 25;
       if (!acknowledged) rankScore += 12;
-      if (st.validity_status === 'EXTENDED') rankScore -= 25;
-      if (st.validity_status === 'INVALIDATED' || st.validity_status === 'EXPIRED_BACKFILL') rankScore -= 45;
+      if (validityStatus === 'EXTENDED') rankScore -= 25;
+      if (validityStatus === 'INVALIDATED' || validityStatus === 'EXPIRED_BACKFILL') rankScore -= 45;
+      if (stale) rankScore -= 60;
       if (st.data_quality === 'LEGACY_NO_META_APPEARANCE') rankScore -= 40;
 
       cards.push({
         instrument_id: instId,
+        instrument_ids: members.map(m => m.instId),
         display_symbol: st.display_symbol,
         market: st.market,
         high_tf: st.high_tf,
         low_tf: st.low_tf,
         current_grade: st.current_grade,
         previous_grade: st.previous_grade,
-        validity_status: st.validity_status,
+        validity_status: validityStatus,
+        validity_status_original: st.validity_status,
+        stale,
+        stale_age_ms: staleness.ageMs,
+        stale_basis_time: staleness.basisTime,
         data_quality: st.data_quality,
         first_seen_at: st.first_seen_at,
         first_breakout_at: st.first_breakout_at,
         last_event_time: primaryEvent.event_time,
         last_scan_time: st.last_scan_time,
-        seen_count: st.seen_count || 1,
+        seen_count: members.reduce((n, m) => Math.max(n, m.st.seen_count || 1), 1),
         low_pattern: st.low_pattern,
         spread_pct: st.spread_pct,
         dist_ma60_pct: st.dist_ma60_pct,
@@ -1486,8 +1772,9 @@
         meta: st.meta || null,
         tv_link: st.tv_link,
         primaryEvent,
-        timeline: st.timeline && st.timeline.length ? st.timeline : sortedEvs.slice(0, 15),
+        timeline: sortedEvs.slice(0, 20),
         buckets: Array.from(buckets),
+        lifecycle,
         viewed,
         acknowledged,
         dismissed,
@@ -1499,6 +1786,7 @@
     });
 
     cards.sort((a, b) => {
+      if (!!a.stale !== !!b.stale) return a.stale ? 1 : -1;
       if (b.rankScore !== a.rankScore) return b.rankScore - a.rankScore;
       const tb = Date.parse(b.last_event_time || '') || 0;
       const ta = Date.parse(a.last_event_time || '') || 0;
@@ -1616,6 +1904,8 @@
     EVENT_BUCKET,
     EVENT_LABELS_ZH,
     VALIDITY_META,
+    STALE_THRESHOLDS_MS,
+    getSignalStaleness,
     GRADE_RANK,
     CACHE_TTL_MS,
     TF_MS,
@@ -1637,10 +1927,19 @@
     setLwwEntry,
     getLwwValue,
     migrateV3StorageToV2,
+    migrateV1SyncStateToV2,
+    mergeLwwEntry,
     HUMAN_FEEDBACK_TYPES,
     createHumanFeedbackId,
     addHumanFeedback,
     listHumanFeedback,
+    makeBookmarkKey,
+    isPatternBookmarked,
+    togglePatternBookmark,
+    listPatternBookmarks,
+    setManualKeyLevel,
+    getManualKeyLevel,
+    getEventLifecycle,
     isEventDismissed,
     isEventAcknowledged,
     isEventViewed,
@@ -1653,7 +1952,7 @@
 
   </script>
 
-  <!-- Main RS Scanner v2.0 Preview Application -->
+  <!-- Main RS Scanner v2.0 Formal Application -->
   <script>
     const V2 = window.RSScannerV2Core;
 
@@ -1909,6 +2208,7 @@
         readMap: safeJson(STORAGE_READ_KEY, {}),
         watchRemoved: safeJson(STORAGE_WATCH_REMOVED_KEY, {}),
         watchRemovedGroups: safeJson(STORAGE_WATCH_GROUPS_KEY, {}),
+        settings: safeJson(STORAGE_SETTINGS_KEY, null),
       };
     }
 
@@ -1918,7 +2218,12 @@
         const saved = JSON.parse(localStorage.getItem(STORAGE_V2_USER_STATE_KEY) || 'null');
         if (saved && saved.schemaVersion === V2.V2_SCHEMA_VERSION) {
           saved.deviceId = deviceId;
+          saved.settingsEntry = saved.settingsEntry || null;
+          saved.migratedFromV1At = saved.migratedFromV1At || null;
+          saved.migratedV1UpdatedAt = Number(saved.migratedV1UpdatedAt || 0);
           saved.humanFeedback = saved.humanFeedback || {};
+          saved.patternBookmarks = saved.patternBookmarks || {};
+          saved.patternManualLevels = saved.patternManualLevels || {};
           state.v2UserState = saved;
           return;
         }
@@ -1939,16 +2244,21 @@
     }
 
     function rollbackAndRemigrateV2() {
-      if (!confirm('確定要清除 v2 預覽狀態並重新從原始 v3 本機資料安全遷移嗎？（原始 v3 資料不會被修改）')) return;
-      try { localStorage.removeItem(STORAGE_V2_USER_STATE_KEY); } catch (e) {}
-      loadV2UserState();
+      // Safe re-migration only: fill in anything missing from v1/v3 local data.
+      // Never clears v2 state, so tombstones/settings cannot be resurrected.
+      if (!confirm('重新檢查 v1 本機資料並補齊遷移？（不會清除 v2 狀態，已刪除項目不會復活；回到舊版請用設定內的 v1 連結）')) return;
+      const legacy = readLegacyV3Storage();
+      const { state: migrated, report } = V2.migrateV1SyncStateToV2(state.v2UserState, legacy, {
+        deviceId: state.v2UserState.deviceId, settings: legacy.settings,
+      });
+      state.v2UserState = migrated;
+      saveV2UserState(true);
       refreshFlashListInState();
       renderWatchlistSelect();
       rebuildRadar();
       renderAllCardsView();
-      showToast('已安全重設 v2 狀態並保留 v3 原資料');
+      showToast(`v1 遷移檢查完成：快閃 +${report.flashAdded}、已讀 +${report.readAdded}`);
     }
-
     // --- 4-State Event Lifecycle Helpers (VIEWED / ACKNOWLEDGED / DISMISSED / EXPORTED) ---
     function updateEventStateFields(eventId, patch, pushCloud = true) {
       if (!eventId || !state.v2UserState) return;
@@ -1965,7 +2275,7 @@
       updateEventStateFields(eventId, { viewedAt: new Date().toISOString() }, true);
       // Lightly update badge in place without jarring full re-render
       document.querySelectorAll(`[data-viewed-badge="${eventId}"]`).forEach(el => {
-        el.textContent = '👁 已看過';
+        el.textContent = '👁 VIEWED 已看過';
         el.className = 'px-1.5 py-0.5 rounded text-[10px] bg-slate-700/60 text-slate-300 border border-slate-600/50';
       });
     }
@@ -1979,8 +2289,11 @@
         updateEventStateFields(eventId, { acknowledgedAt: nextAck, viewedAt: cur.viewedAt || new Date().toISOString() });
       }
       if (readKeyOpt) {
-        const curRead = !!V2.getLwwValue(state.v2UserState.legacyReadMap, readKeyOpt);
-        V2.setLwwEntry(state.v2UserState.legacyReadMap, readKeyOpt, { read: !curRead }, curRead, state.v2UserState.deviceId);
+        // Keep wall read mark in lock-step with ACKNOWLEDGED (never flip independently).
+        const ackedNow = eventId
+          ? !!(V2.getLwwValue(state.v2UserState.eventStates, eventId) || {}).acknowledgedAt
+          : !V2.getLwwValue(state.v2UserState.legacyReadMap, readKeyOpt);
+        V2.setLwwEntry(state.v2UserState.legacyReadMap, readKeyOpt, ackedNow ? { read: true } : null, !ackedNow, state.v2UserState.deviceId);
         saveV2UserState(true);
       }
       rebuildRadar();
@@ -1990,10 +2303,8 @@
 
     function dismissRadarEvent(event) {
       if (!event || !event.event_id) return;
-      updateEventStateFields(event.event_id, {
-        dismissedAt: new Date().toISOString(),
-        viewedAt: (V2.getLwwValue(state.v2UserState.eventStates, event.event_id) || {}).viewedAt || new Date().toISOString(),
-      });
+      // DISMISSED is its own state; do not fabricate a VIEWED timestamp.
+      updateEventStateFields(event.event_id, { dismissedAt: new Date().toISOString() });
       rebuildRadar();
       showToast(`已忽略本次事件（${event.display_symbol}）；若後續出現新事件仍會自動提醒`);
     }
@@ -2302,10 +2613,41 @@
       showToast(`已恢復「${list.name}」的已移除標的與分組 (${cnt})`);
     }
 
-    // --- Firebase v2 Cloud Sync (Isolated doc rs-sync-v2, LWW + Tombstone merge!) ---
-    let fbApi = null, fbRef = null, fbUser = null, syncPushTimer = null, syncBusy = false;
+    // --- Firebase v2 Cloud Sync (doc rs-sync-v2, LWW + Tombstone; one-way V1 migration) ---
+    // V1 doc `rs-sync` is READ ONLY here: flash/read/removals migrate into
+    // rs-sync-v2 (fill-missing, V1-timestamped, tombstone-safe) and local V1
+    // settings seed the synced settingsEntry only when V2 has none. The V1 doc
+    // and v1 legacy page keep working untouched for rollback.
+    let fbApi = null, fbRef = null, fbRefV1 = null, fbUser = null, syncPushTimer = null, syncBusy = false;
+    let fbInitialSyncPromise = null, fbUnsub = null;
     function getSyncBase() { try { return Number(localStorage.getItem(STORAGE_V2_SYNC_BASE_KEY) || 0) || 0; } catch (e) { return 0; } }
     function setSyncBase(v) { try { localStorage.setItem(STORAGE_V2_SYNC_BASE_KEY, String(v)); } catch (e) {} }
+
+    function applySyncedSettings() {
+      const entry = state.v2UserState && state.v2UserState.settingsEntry;
+      if (!entry || entry.deleted || !entry.value || typeof entry.value !== 'object') return false;
+      if (Number(entry.updatedAt || 0) <= Number(state._settingsAppliedAt || 0)) return false;
+      state._settingsAppliedAt = Number(entry.updatedAt || 0);
+      state.settings = { ...state.settings, ...entry.value };
+      if (!Array.isArray(state.settings.activeTimeframes) || state.settings.activeTimeframes.length === 0) {
+        state.settings.activeTimeframes = ['1d', '4h', '30m'];
+      }
+      try { localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(state.settings)); } catch (e) {}
+      if (document.getElementById('settingsPillText')) {
+        syncSettingsUI();
+        applyCardsContainerLayout();
+        renderAllCardsView();
+      }
+      return true;
+    }
+
+    function refreshAfterSyncMerge() {
+      applySyncedSettings();
+      refreshFlashListInState();
+      renderWatchlistSelect();
+      rebuildRadar();
+      renderAllCardsView();
+    }
 
     async function ensureFirebase() {
       if (fbApi) return fbApi;
@@ -2323,32 +2665,32 @@
         measurementId: "G-ZQ3CD1TYNB"
       }, 'rs-sync-v2');
       const auth = authMod.getAuth(app), db = fsMod.getFirestore(app);
+      fbApi = { auth, db, fsMod, authMod };
       authMod.onAuthStateChanged(auth, user => {
         fbUser = user;
         const btn = document.getElementById('deviceSyncBtn');
+        if (fbUnsub) { fbUnsub(); fbUnsub = null; }
         if (user) {
           fbRef = fsMod.doc(db, 'duelAccounts', user.uid, 'state', 'rs-sync-v2');
+          fbRefV1 = fsMod.doc(db, 'duelAccounts', user.uid, 'state', 'rs-sync');
           btn.textContent = '☁️✓';
-          btn.title = `v2 雲端同步：${user.email || ''} (rs-sync-v2，防復活 LWW)`;
-          fsMod.onSnapshot(fbRef, snap => {
+          btn.title = `v2 雲端同步：${user.email || ''} (rs-sync-v2，含 v1 遷移，防復活 LWW)`;
+          fbUnsub = fsMod.onSnapshot(fbRef, snap => {
             const d = snap.data();
             if (d && d.state && d.state.schemaVersion === V2.V2_SCHEMA_VERSION && (d.updatedAt || 0) !== getSyncBase()) {
               state.v2UserState = V2.mergeV2SyncStates(state.v2UserState, d.state);
               saveV2UserState(false);
               setSyncBase(d.updatedAt);
-              refreshFlashListInState();
-              renderWatchlistSelect();
-              rebuildRadar();
-              renderAllCardsView();
+              refreshAfterSyncMerge();
             }
           }, e => console.warn('rs-sync-v2 snapshot error', e));
+          fbInitialSyncPromise = syncPull();
         } else {
-          fbRef = null;
+          fbRef = null; fbRefV1 = null; fbInitialSyncPromise = null;
           btn.textContent = '☁️';
           btn.title = 'Firebase v2 雲端同步登入';
         }
       });
-      fbApi = { auth, db, fsMod, authMod };
       return fbApi;
     }
 
@@ -2356,6 +2698,12 @@
       if (syncBusy) return;
       try { await ensureFirebase(); } catch (e) { return; }
       if (!fbRef) return;
+      // Never push before the initial pull+migration finishes, or a fresh
+      // device could overwrite rs-sync-v2 with its empty local state.
+      if (fbInitialSyncPromise && !state._fbInitialSyncDone) {
+        try { await fbInitialSyncPromise; } catch (e) {}
+        if (syncBusy) return;
+      }
       syncBusy = true;
       try {
         const updatedAt = Date.now();
@@ -2365,19 +2713,62 @@
       syncBusy = false;
     }
     function scheduleSyncPush() { clearTimeout(syncPushTimer); syncPushTimer = setTimeout(syncPushNow, 800); }
+
     async function syncPull() {
       try { await ensureFirebase(); } catch (e) { return; }
       if (!fbRef) return;
+      const getDoc = fbApi.fsMod.getDocFromServer || fbApi.fsMod.getDoc;
       try {
-        const snap = await (fbApi.fsMod.getDocFromServer ? fbApi.fsMod.getDocFromServer(fbRef) : fbApi.fsMod.getDoc(fbRef));
+        // 1) Merge remote rs-sync-v2 first (tombstones/settings win).
+        const snap = await getDoc(fbRef);
         const d = snap.data();
         if (d && d.state && d.state.schemaVersion === V2.V2_SCHEMA_VERSION) {
           state.v2UserState = V2.mergeV2SyncStates(state.v2UserState, d.state);
-          saveV2UserState(false);
-          refreshFlashListInState();
-          rebuildRadar();
-          renderAllCardsView();
+          setSyncBase(d.updatedAt || getSyncBase());
         }
+        // 2) One-way V1 migration: read rs-sync, fill only what V2 lacks.
+        let v1State = null, v1UpdatedAt = 0;
+        if (fbRefV1) {
+          try {
+            const v1Snap = await getDoc(fbRefV1);
+            const v1d = v1Snap.data();
+            if (v1d && v1d.state && typeof v1d.state === 'object') {
+              v1State = v1d.state;
+              v1UpdatedAt = Number(v1d.updatedAt || 0);
+            }
+          } catch (e) { console.warn('v1 rs-sync read error', e); }
+        }
+        const legacy = readLegacyV3Storage();
+        const unionLegacyMaps = (a, b) => {
+          const out = {};
+          [...Object.keys(a || {}), ...Object.keys(b || {})].forEach(k => {
+            const seen = new Set();
+            out[k] = [...((a && a[k]) || []), ...((b && b[k]) || [])].filter(e => {
+              const key = typeof e === 'string' ? e : JSON.stringify(e);
+              if (seen.has(key)) return false; seen.add(key); return true;
+            });
+          });
+          return out;
+        };
+        const needMigration = (v1State && v1UpdatedAt > Number(state.v2UserState.migratedV1UpdatedAt || 0))
+          || !state.v2UserState.settingsEntry;
+        if (needMigration) {
+          const mergedV1 = {
+            flash: [...((v1State && v1State.flash) || []), ...(legacy.flash || [])],
+            readMap: { ...(legacy.readMap || {}), ...((v1State && v1State.readMap) || {}) },
+            watchRemoved: unionLegacyMaps(legacy.watchRemoved, v1State && v1State.watchRemoved),
+            watchRemovedGroups: unionLegacyMaps(legacy.watchRemovedGroups, v1State && v1State.watchRemovedGroups),
+          };
+          const { state: migrated } = V2.migrateV1SyncStateToV2(state.v2UserState, mergedV1, {
+            deviceId: state.v2UserState.deviceId,
+            v1UpdatedAt,
+            settings: state.settings,
+          });
+          state.v2UserState = migrated;
+        }
+        saveV2UserState(false);
+        refreshAfterSyncMerge();
+        state._fbInitialSyncDone = true;
         await syncPushNow();
       } catch (e) { console.warn('v2 sync pull error', e); }
     }
@@ -2419,7 +2810,21 @@
       state.lists = [buildFlashList(), ...mergedPresets, ...customLists];
     }
 
-    function saveSettings() { try { localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(state.settings)); } catch (e) {} }
+    function saveSettings() {
+      try { localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(state.settings)); } catch (e) {}
+      // Settings are part of rs-sync-v2 state (LWW), migrated from V1 local settings.
+      if (state.v2UserState) {
+        const ts = Date.now();
+        state.v2UserState.settingsEntry = {
+          value: JSON.parse(JSON.stringify(state.settings)),
+          updatedAt: Math.max(ts, Number((state.v2UserState.settingsEntry || {}).updatedAt || 0) + 1),
+          deleted: false,
+          deviceId: state.v2UserState.deviceId,
+        };
+        state._settingsAppliedAt = state.v2UserState.settingsEntry.updatedAt;
+        saveV2UserState(true);
+      }
+    }
     function saveCustomLists() { try { localStorage.setItem(STORAGE_SNAPSHOTS_KEY, JSON.stringify(state.lists.filter(l => l.isCustom))); } catch (e) {} }
     function savePresetOverride(listId, categories) {
       try {
@@ -3531,10 +3936,11 @@
       if (healthEl) {
         const obsAt = health.sourceObservationUpdatedAt || (state.scannerEvents && state.scannerEvents.generatedAt) || '';
         const gaps = (health.scheduleGaps && health.scheduleGaps.CRYPTO && health.scheduleGaps.CRYPTO.length) || 0;
-        healthEl.textContent = `最新掃描 ${formatShortDateTime(obsAt)}${gaps ? ` · 偵測 ${gaps} 段夜間空窗` : ''}`;
+        const staleCnt = cards.filter(c => c.stale).length;
+        healthEl.textContent = `最新掃描 ${formatShortDateTime(obsAt)}${staleCnt ? ` · STALE ${staleCnt} 檔` : ''}${gaps ? ` · 偵測 ${gaps} 段夜間空窗` : ''}`;
       }
       if (dedupEl) {
-        dedupEl.textContent = `${totalRaw} 筆合併為 ${totalUnique} 檔`;
+        dedupEl.textContent = `${totalRaw} 筆合併為 ${cards.length} 檔（每檔一卡 · 最新事件優先）`;
       }
 
       const dismissedCnt = Object.values((state.v2UserState && state.v2UserState.eventStates) || {})
@@ -3599,7 +4005,7 @@
         const timelineOpen = state.expandedTimelines.has(card.instrument_id);
 
         const el = document.createElement('div');
-        el.className = `radar-card p-3 flex flex-col gap-2 ${isUpgrade ? 'radar-upgrade' : ''} ${card.acknowledged ? 'radar-acked' : ''}`;
+        el.className = `radar-card p-3 flex flex-col gap-2 ${isUpgrade && !card.stale ? 'radar-upgrade' : ''} ${card.acknowledged ? 'radar-acked' : ''} ${card.stale ? 'opacity-60 rs-stale-card' : ''}`;
         el.dataset.eventType = ev.event_type;
         el.dataset.radarEventId = ev.event_id;
         el.dataset.radarSymbol = card.instrument_id;
@@ -3628,19 +4034,19 @@
               <span class="rs-grade rounded-full font-mono-num border ${gradeCls}">${gradeDelta}</span>
               <a href="${escapeAttr(card.tv_link)}" target="_blank" rel="noopener" class="rs-symbol font-mono-num hover:underline" title="在 TradingView 開啟 ${card.instrument_id}">${card.display_symbol}</a>
               ${twName ? `<span class="rs-twname">${escapeHtml(twName)}</span>` : ''}
-              <span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium border ${valMeta.cls}">${valMeta.label}</span>
+              <span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium border ${valMeta.cls}"${card.stale ? ` title="最後掃描 ${formatShortDateTime(card.last_scan_time)}，已 ${V2.formatDurationSince(card.last_scan_time)} 未更新，訊號可能已失效"` : ''}>${card.stale ? `STALE · ${V2.formatDurationSince(card.last_scan_time)}未更新` : valMeta.label}</span>
               ${ev.backfilled ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] bg-violet-500/20 text-violet-200 border border-violet-400/40">補掃</span>' : ''}
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <button type="button" data-r-chart class="px-2 py-1 rounded-lg text-[11px] bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-500/35 transition" title="放大檢視多週期 K 線">📊 看圖</button>
               <button type="button" data-r-flash class="px-1.5 py-1 rounded-lg text-xs border transition ${card.inFlash ? FLASH_KIND_META.activeClass : 'bg-[#222734] hover:bg-[#2c3242] text-[#e6edf3] border-[#3a4358]'}" title="${card.inFlash ? '從快閃清單移除' : '加入快閃清單'}">⚡</button>
-              <button type="button" data-r-ack class="px-2 py-1 rounded-lg text-[11px] border transition ${card.acknowledged ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/45' : 'bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border-[#2c3344]'}" title="主動確認（ACKNOWLEDGED）">${card.acknowledged ? '✓' : '○'}</button>
+              <button type="button" data-r-ack class="px-2 py-1 rounded-lg text-[11px] border transition ${card.acknowledged ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/45' : 'bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border-[#2c3344]'}" title="主動確認（ACKNOWLEDGED，與 VIEWED 不同）">${card.acknowledged ? '✓ 已確認' : '○ 確認'}</button>
               <button type="button" data-r-dismiss class="px-1.5 py-1 rounded-lg text-[11px] bg-[#222734] hover:bg-rose-500/20 text-[#94a3b8] hover:text-rose-300 border border-[#2c3344] transition" title="忽略本次事件（DISMISSED，不阻擋未來新事件）">✕</button>
             </div>
           </div>
 
           <div class="flex items-start gap-2 min-w-0">
-            <span class="rs-event shrink-0 ${'ev-' + ev.event_type}">${evLabel}</span>
+            <span class="rs-event shrink-0 ${card.stale ? 'ev-stale' : 'ev-' + ev.event_type}">${evLabel}</span>
             <span class="rs-reason" data-r-reason title="${escapeAttr(card.reason || '')}（點擊展開／收合）">${escapeHtml(card.reason || '無補充說明')}</span>
           </div>
 
@@ -3652,9 +4058,12 @@
             </div>
             <div class="flex items-center gap-1.5">
               ${card.inFlash ? '<span class="px-1.5 py-0.5 rounded text-[10px] bg-amber-500/20 text-amber-200 border border-amber-400/40">⚡快閃</span>' : ''}
-              ${card.exportedAt ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/35" title="已產生 TradingView TXT 匯出檔（${formatShortDateTime(card.exportedAt)}），請手動匯入 TV">📄已匯出TXT</span>` : ''}
-              <span data-viewed-badge="${ev.event_id}" class="px-1.5 py-0.5 rounded text-[10px] ${card.viewed ? 'bg-slate-700/60 text-slate-300 border border-slate-600/50' : 'bg-sky-500/15 text-sky-300 border border-sky-500/35'}">${card.viewed ? '👁 已看過' : '● 未看'}</span>
+              ${card.lifecycle.dismissed ? '<span class="px-1.5 py-0.5 rounded text-[10px] bg-rose-500/15 text-rose-300 border border-rose-500/35">✕ DISMISSED 已忽略</span>' : ''}
+              ${card.acknowledged ? '<span class="px-1.5 py-0.5 rounded text-[10px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">✓ ACKNOWLEDGED 已確認</span>' : ''}
+              ${card.exportedAt ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-teal-500/15 text-teal-300 border border-teal-500/35" title="已產生 TradingView TXT 匯出檔（${formatShortDateTime(card.exportedAt)}），請手動匯入 TV">📄 EXPORTED 已匯出TXT</span>` : ''}
+              <span data-viewed-badge="${ev.event_id}" class="px-1.5 py-0.5 rounded text-[10px] ${card.viewed ? 'bg-slate-700/60 text-slate-300 border border-slate-600/50' : 'bg-sky-500/15 text-sky-300 border border-sky-500/35'}">${card.viewed ? '👁 VIEWED 已看過' : '● UNSEEN 未看'}</span>
               <button type="button" data-r-timeline class="px-1.5 py-0.5 rounded text-[10px] bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344]" title="展開多次掃描歷史時間軸">📜 ${card.seen_count}次</button>
+              <button type="button" data-r-bookmark class="px-1.5 py-0.5 rounded text-[10px] ${V2.isPatternBookmarked(state.v2UserState, { market: card.market, instrument_id: card.instrument_id, setup_id: ev.setup_id }) ? 'bg-[#F472B6]/20 text-[#F472B6] border-[#F472B6]/55' : 'bg-[#222734] hover:bg-[#F472B6]/15 text-[#94a3b8] hover:text-[#F472B6] border-[#2c3344]'} border transition" title="收藏為走勢圖鑑研究案例（清空版面仍保留；不代表確定成功）">📚</button>
               <button type="button" data-r-feedback class="px-1.5 py-0.5 rounded text-[10px] bg-[#222734] text-[#8b949e] hover:text-cyan-200 border border-[#2c3344]" title="回饋此判讀（/rs：優質/太晚/漏判/誤判/差異；引導研究，不改評級）">💬</button>
               <button type="button" data-r-notsop class=""px-1.5 py-0.5 rounded text-[10px] ${card.notSopReason ? 'bg-rose-500/20 text-rose-200 border border-rose-400/40' : 'bg-[#222734] text-[#8b949e] hover:text-rose-300 border border-[#2c3344]'}" title="復盤標記：不符合 SOP / 條件未成立">🚫</button>
             </div>
@@ -3674,6 +4083,16 @@
           renderRadarGrid();
         });
         el.querySelector('[data-r-notsop]').addEventListener('click', () => markEventNotSop(ev));
+        el.querySelector('[data-r-bookmark]').addEventListener('click', () => {
+          const res = V2.togglePatternBookmark(state.v2UserState, {
+            instrument_id: card.instrument_id, display_symbol: card.display_symbol, market: card.market,
+            setup_id: ev.setup_id, event_id: ev.event_id, high_tf: card.high_tf, low_tf: card.low_tf,
+            as_of_time: ev.event_time || card.last_event_time, original_grade: card.current_grade,
+            key_levels: (card.meta && card.meta.keyLevel) || {}, data_ref: { source: 'radar_card', scanTime: card.last_scan_time }
+          });
+          saveV2UserState(true); rebuildRadar();
+          showToast(res.bookmarked ? `📚 已收藏至走勢圖鑑：${card.display_symbol}（清空版面不影響收藏）` : `已取消圖鑑收藏：${card.display_symbol}`);
+        });
         el.querySelector('[data-r-feedback]').addEventListener('click', () => openFeedbackDialog({
           instrument_id: card.instrument_id, display_symbol: card.display_symbol,
           market: card.market, setup_id: ev.setup_id || null, event_id: ev.event_id || null,
@@ -3818,7 +4237,8 @@
       const isWatch = isWatchList(activeList);
       const isFlash = isFlashList(activeList);
       const inFlash = flashHas(item.displaySymbol);
-      const exportedAt = V2.getSymbolExportedAt(state.v2UserState, item.raw, item.displaySymbol);
+      const lifecycle = item.linkedEvent ? V2.getEventLifecycle(state.v2UserState, item.linkedEvent, item.raw, item.displaySymbol) : null;
+      const exportedAt = lifecycle ? lifecycle.exportedAt : V2.getSymbolExportedAt(state.v2UserState, item.raw, item.displaySymbol);
 
       const article = document.createElement('article');
       // P0-4 FIX: Strictly unique DOM ID per (list, category, symbol) instance!
@@ -3837,7 +4257,9 @@
 
       const st = item.symState;
       const boText = (st && st.first_breakout_at) ? `突破後 ${V2.formatDurationSince(st.first_breakout_at)}` : '';
-      const valBadge = st ? (V2.VALIDITY_META[st.validity_status] || null) : null;
+      const staleInfo = st ? V2.getSignalStaleness(st, item.linkedEvent) : null;
+      const isStale = !!(staleInfo && staleInfo.stale && !['INVALIDATED', 'EXPIRED_BACKFILL'].includes(st.validity_status));
+      const valBadge = st ? (V2.VALIDITY_META[isStale ? 'STALE' : st.validity_status] || null) : null;
 
       article.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
@@ -3848,9 +4270,11 @@
             <button type="button" data-flash-btn="${item.displaySymbol}" class="px-2 py-0.5 rounded-lg text-base leading-none border transition ${inFlash ? FLASH_KIND_META.activeClass : 'bg-[#222734] hover:bg-[#2c3242] text-[#e6edf3] border-[#3a4358]'}" title="${inFlash ? '從快閃清單移除' : '加入快閃清單'}">⚡</button>
             ${item.assetType === 'tw_stock' ? `<span class="rs-twname" data-name-label data-name-code="${item.displaySymbol}">${escapeHtml(getTwName(item))}</span>` : ''}
             <span class="text-xs text-[#8b949e] font-mono-num" data-market-label>(${item.defaultMarket})</span>
-            ${valBadge ? `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full border ${valBadge.cls}">${valBadge.label}</span>` : ''}
+            ${valBadge ? `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full border ${valBadge.cls}"${isStale ? ` title="最後掃描 ${formatShortDateTime(st.last_scan_time)} 未再更新"` : ''}>${isStale ? `STALE · ${V2.formatDurationSince(st.last_scan_time)}未更新` : valBadge.label}</span>` : ''}
+            ${lifecycle && lifecycle.viewed && !lifecycle.acknowledged ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-slate-600/50">👁 VIEWED</span>' : ''}
+            ${lifecycle && lifecycle.dismissed ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/35">✕ DISMISSED</span>' : ''}
             ${boText ? `<span class="text-[10px] font-mono-num text-[#94a3b8]">${boText}</span>` : ''}
-            ${exportedAt ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35" title="已產生 TV TXT 匯出檔（未自動匯入 TV）">📄已匯出TXT</span>` : ''}
+            ${exportedAt ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300 border border-teal-500/35" title="已產生 TV TXT 匯出檔（未自動匯入 TV）">📄 EXPORTED 已匯出TXT</span>` : ''}
             <span class="text-xs font-mono-num hidden" data-price-badge></span>
             <span class="text-xs font-bold font-mono-num hidden px-2 py-0.5 rounded bg-amber-500/25 text-amber-100 border border-amber-400/60" data-vol-badge></span>
             <span class="text-[11px] font-mono-num hidden px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35" data-sudden-badge></span>
@@ -3859,7 +4283,8 @@
           </div>
           <div class="flex items-center gap-1.5">
             <button type="button" data-retry-btn class="hidden px-2 py-1 rounded-lg text-xs bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/45 transition">↻ 重試</button>
-            <button type="button" data-read-btn class="px-2 py-1 rounded-lg text-xs border transition ${acked ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' : 'bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border-[#2c3344]'}">${acked ? '✓ 已確認' : '○ 確認'}</button>
+            <button type="button" data-read-btn class="px-2 py-1 rounded-lg text-xs border transition ${acked ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' : 'bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border-[#2c3344]'}">${acked ? '✓ ACKNOWLEDGED 已確認' : '○ 確認'}</button>
+            <button type="button" data-bookmark-btn class="px-2 py-1 rounded-lg text-xs ${V2.isPatternBookmarked(state.v2UserState, { market: item.marketCode, instrument_id: item.raw, setup_id: (item.linkedEvent && item.linkedEvent.setup_id) || item.instanceKey }) ? 'bg-[#F472B6]/20 text-[#F472B6] border-[#F472B6]/55' : 'bg-[#222734] hover:bg-[#F472B6]/15 text-[#cbd5e1] hover:text-[#F472B6] border-[#2c3344]'} border transition" title="收藏為研究案例（清空版面不影響圖鑑收藏）">📚</button>
             <button type="button" data-feedback-btn class="px-2 py-1 rounded-lg text-xs bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition" title="回饋此判讀（/rs：優質/太晚/漏判/誤判/差異；引導研究，不改評級）">💬</button>
             <button type="button" data-zoom-btn class="px-2 py-1 rounded-lg text-xs bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition" title="放大檢視">🔍</button>
             ${(isWatch || isFlash) ? `<button type="button" data-remove-btn class="px-2 py-1 rounded-lg text-xs bg-[#222734] hover:bg-rose-500/20 text-[#cbd5e1] hover:text-rose-300 border border-[#2c3344] transition" title="從${activeList.name}移除此卡">✕</button>` : ''}
@@ -3869,6 +4294,20 @@
       `;
 
       article.querySelector('[data-read-btn]').addEventListener('click', () => toggleEventAcknowledged(item.linkedEvent, item.readKey));
+      article.querySelector('[data-bookmark-btn]').addEventListener('click', e => {
+        e.stopPropagation();
+        const res = V2.togglePatternBookmark(state.v2UserState, {
+          instrument_id: item.raw, display_symbol: item.displaySymbol, market: item.marketCode,
+          setup_id: (item.linkedEvent && item.linkedEvent.setup_id) || item.instanceKey,
+          event_id: (item.linkedEvent && item.linkedEvent.event_id) || null,
+          high_tf: item.marketCode === 'CRYPTO' ? '4H' : '1D', low_tf: item.marketCode === 'CRYPTO' ? '30M' : '1H',
+          as_of_time: (item.meta && (item.meta.dataTime || item.meta.scanTime)) || new Date().toISOString(),
+          original_grade: (item.meta && item.meta.grade) || null,
+          key_levels: (item.meta && item.meta.keyLevel) || {}, data_ref: { source: 'chart_wall', category: item.category }
+        });
+        saveV2UserState(true); renderAllCardsView();
+        showToast(res.bookmarked ? `📚 已收藏至走勢圖鑑：${item.displaySymbol}（清空版面不影響收藏）` : `已取消圖鑑收藏：${item.displaySymbol}`);
+      });
       article.querySelector('[data-feedback-btn]').addEventListener('click', e => {
         e.stopPropagation();
         const ev = item.linkedEvent || {};
@@ -4019,7 +4458,7 @@
         const btn = card.querySelector('[data-read-btn]');
         if (btn) {
           btn.className = `px-2 py-1 rounded-lg text-xs border transition ${acked ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' : 'bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border-[#2c3344]'}`;
-          btn.textContent = acked ? '✓ 已確認' : '○ 確認';
+          btn.textContent = acked ? '✓ ACKNOWLEDGED 已確認' : '○ 確認';
         }
         if (state.unreadOnly && acked) card.classList.add('hidden');
       });

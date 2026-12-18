@@ -21,6 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from market_calendar import TZ_UTC, to_utc_iso
 
 SCHEMA_PATH = Path(__file__).resolve().parent / "sql" / "schema_sqlite.sql"
+MIGRATIONS_DIR = Path(__file__).resolve().parent / "sql" / "migrations"
 CURRENT_MIGRATION_VERSION = "20261217_001_init_v2"
 
 
@@ -42,6 +43,25 @@ class ScannerDB:
     def __exit__(self, exc_type, exc, tb) -> None:
         self.close()
 
+    def _ensure_human_feedback_v22_columns(self) -> None:
+        """If Muse already created V2.1 human_feedback without V2.2 columns, add them safely."""
+        cols = {
+            r["name"]
+            for r in self.conn.execute("PRAGMA table_info(human_feedback)").fetchall()
+        }
+        if not cols:
+            return
+        additions = [
+            ("case_id", "TEXT REFERENCES pattern_cases(case_id) ON DELETE SET NULL"),
+            ("is_bookmark", "INTEGER NOT NULL DEFAULT 0"),
+            ("research_priority", "INTEGER NOT NULL DEFAULT 0"),
+            ("snapshot_ref_json", "TEXT"),
+            ("updated_at", "TEXT NOT NULL DEFAULT ''"),
+        ]
+        for col_name, col_def in additions:
+            if col_name not in cols:
+                self.conn.execute(f"ALTER TABLE human_feedback ADD COLUMN {col_name} {col_def}")
+
     def migrate(self) -> None:
         schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
         self.conn.executescript(schema_sql)
@@ -53,6 +73,27 @@ class ScannerDB:
             """,
             (CURRENT_MIGRATION_VERSION, now_iso, "Initial RS Scanner v2.0 schema"),
         )
+        applied = {
+            r["version"]
+            for r in self.conn.execute("SELECT version FROM schema_migrations").fetchall()
+        }
+        if MIGRATIONS_DIR.exists():
+            # Pre-upgrade existing V2.1 human_feedback columns before migration creates indexes on them
+            self._ensure_human_feedback_v22_columns()
+            for mig_file in sorted(MIGRATIONS_DIR.glob("*_sqlite.sql")):
+                ver = mig_file.stem.replace("_sqlite", "")
+                if ver in applied:
+                    continue
+                self.conn.executescript(mig_file.read_text(encoding="utf-8"))
+                self._ensure_human_feedback_v22_columns()
+                self.conn.execute(
+                    """
+                    INSERT OR IGNORE INTO schema_migrations (version, applied_at, description)
+                    VALUES (?, ?, ?)
+                    """,
+                    (ver, now_iso, f"Incremental migration {mig_file.name}"),
+                )
+        self._ensure_human_feedback_v22_columns()
         self.conn.commit()
 
     def backup_to(self, dest_path: str | Path) -> Path:

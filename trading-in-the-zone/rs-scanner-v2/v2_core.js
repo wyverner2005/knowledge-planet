@@ -572,6 +572,8 @@
       dismissedGroups: {},  // listId::groupName -> { dismissedAt }
       legacyReadMap: {},    // readKey -> { read: boolean }
       humanFeedback: {},    // feedback_id -> human feedback (/rs, research only, not a label)
+      patternBookmarks: {}, // case_id -> { case_id, event_id, setup_id, instrument_id, ... } (survives wall clear!)
+      patternManualLevels: {}, // case_id -> { consolidation_high, breakout_level, retest_support, ltf_confirm_price, invalidation_level }
       updatedAt: 0,
     };
   }
@@ -625,6 +627,8 @@
       dismissedGroups: mergeLwwMap(localState.dismissedGroups, remoteState.dismissedGroups),
       legacyReadMap: mergeLwwMap(localState.legacyReadMap, remoteState.legacyReadMap),
       humanFeedback: mergeLwwMap(localState.humanFeedback, remoteState.humanFeedback),
+      patternBookmarks: mergeLwwMap(localState.patternBookmarks, remoteState.patternBookmarks),
+      patternManualLevels: mergeLwwMap(localState.patternManualLevels, remoteState.patternManualLevels),
       updatedAt: Math.max(Number(localState.updatedAt || 0), Number(remoteState.updatedAt || 0)),
     };
   }
@@ -646,15 +650,17 @@
     return entry.value;
   }
 
-  // --- Human Feedback (/rs): research guidance only, NEVER a training label ---
+  // --- Human Feedback (/rs) + V2.2 Pattern Bookmark linkage: research guidance only, NEVER a training label ---
   // Stored in rs-sync-v2 state.humanFeedback (LWW map keyed by feedback_id);
-  // Muse syncs it into SQLite human_feedback with feedback_id dedupe.
+  // Muse syncs it into SQLite human_feedback with feedback_id dedupe and case_id FK.
   const HUMAN_FEEDBACK_TYPES = [
     { id: 'POSITIVE_CASE', label: '優質判讀' },
     { id: 'LATE_DETECTION', label: '偵測太晚' },
     { id: 'SUSPECTED_MISS', label: '疑似漏判' },
     { id: 'SUSPECTED_FALSE_POSITIVE', label: '疑似誤判' },
     { id: 'ANALYSIS_DIFFERENCE', label: '判讀差異' },
+    { id: 'PATTERN_BOOKMARK', label: '收藏研究案例' },
+    { id: 'KEY_LEVEL_NOTE', label: '關鍵價位註記' },
   ];
   function createHumanFeedbackId() {
     if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
@@ -674,6 +680,7 @@
       market: input.market || null,
       setup_id: input.setup_id || null,
       event_id: input.event_id || null,
+      case_id: input.case_id || null,
       feedback_at: input.feedback_at || new Date().toISOString(),
       feedback_type: input.feedback_type,
       user_text: String(input.user_text || '').slice(0, 500),
@@ -681,6 +688,9 @@
       ai_judgment: input.ai_judgment || null,
       rule_version: input.rule_version || null,
       market_context: input.market_context || null,
+      is_bookmark: !!input.is_bookmark,
+      research_priority: Number(input.research_priority || 0),
+      snapshot_ref: input.snapshot_ref || null,
       research_status: 'PENDING',
     };
     setLwwEntry(v2UserState.humanFeedback, feedbackId, value, false, v2UserState.deviceId);
@@ -691,6 +701,89 @@
       .filter(e => e && !e.deleted && e.value)
       .map(e => e.value)
       .sort((a, b) => String(b.feedback_at || '').localeCompare(String(a.feedback_at || '')));
+  }
+
+  // --- V2.2 Precursor Pattern Library Bookmarks & Private Manual Key Levels ---
+  // Survives clearing the RS Scanner wall; synced privately via Firebase rs-sync-v2 (never pushed to public GitHub).
+  function makeBookmarkKey(input) {
+    if (input && input.case_id) return String(input.case_id);
+    const mkt = String((input && input.market) || inferMarket(input && input.instrument_id)).toUpperCase();
+    const inst = String((input && input.instrument_id) || (input && input.display_symbol) || '').trim().toUpperCase();
+    const stp = String((input && input.setup_id) || (input && input.event_id) || 'manual');
+    return 'bm_' + fnv1aHex(`${mkt}|${inst}|${stp}`);
+  }
+  function isPatternBookmarked(v2UserState, keyOrObj) {
+    if (!v2UserState || !v2UserState.patternBookmarks) return false;
+    const key = typeof keyOrObj === 'string' ? keyOrObj : makeBookmarkKey(keyOrObj);
+    return !!getLwwValue(v2UserState.patternBookmarks, key);
+  }
+  function togglePatternBookmark(v2UserState, input, nowMs) {
+    if (!v2UserState || !input) return { bookmarked: false, key: null };
+    v2UserState.patternBookmarks = v2UserState.patternBookmarks || {};
+    const key = makeBookmarkKey(input);
+    const exists = !!getLwwValue(v2UserState.patternBookmarks, key);
+    if (exists) {
+      setLwwEntry(v2UserState.patternBookmarks, key, null, true, v2UserState.deviceId, nowMs);
+      return { bookmarked: false, key };
+    }
+    const tsIso = new Date(Number.isFinite(nowMs) ? nowMs : Date.now()).toISOString();
+    const mkt = String(input.market || inferMarket(input.instrument_id)).toUpperCase();
+    const record = {
+      case_id: key,
+      instrument_id: String(input.instrument_id || '').trim().toUpperCase(),
+      display_symbol: input.display_symbol || displaySymbolOf(input.instrument_id),
+      market: mkt,
+      setup_id: input.setup_id || null,
+      event_id: input.event_id || null,
+      high_tf: input.high_tf || (mkt === 'CRYPTO' ? '4H' : '1D'),
+      low_tf: input.low_tf || (mkt === 'CRYPTO' ? '30M' : '1H'),
+      as_of_time: input.as_of_time || tsIso,
+      original_grade: input.original_grade || null,
+      key_levels: input.key_levels || {},
+      data_ref: input.data_ref || null,
+      note: String(input.note || '').slice(0, 500),
+      research_priority: Number(input.research_priority || 1),
+      bookmarkedAt: tsIso,
+    };
+    setLwwEntry(v2UserState.patternBookmarks, key, record, false, v2UserState.deviceId, nowMs);
+    // Also link into V2.1 humanFeedback with deterministic feedback_id dedupe (reuses human_feedback!)
+    addHumanFeedback(v2UserState, {
+      feedback_id: `fb_bm_${key}`,
+      case_id: key,
+      instrument_id: record.instrument_id,
+      display_symbol: record.display_symbol,
+      market: record.market,
+      setup_id: record.setup_id,
+      event_id: record.event_id,
+      feedback_type: 'PATTERN_BOOKMARK',
+      user_text: record.note || '從掃圖卡片收藏為研究案例（代表值得研究，不代表確定成功）',
+      source: input.source || 'web_pattern_bookmark',
+      is_bookmark: true,
+      research_priority: record.research_priority,
+      snapshot_ref: { high_tf: record.high_tf, low_tf: record.low_tf, as_of_time: record.as_of_time, key_levels: record.key_levels },
+      rule_version: V2_RULE_VERSION,
+    });
+    return { bookmarked: true, key, record };
+  }
+  function listPatternBookmarks(v2UserState) {
+    return Object.values((v2UserState && v2UserState.patternBookmarks) || {})
+      .filter(e => e && !e.deleted && e.value)
+      .map(e => e.value)
+      .sort((a, b) => String(b.bookmarkedAt || '').localeCompare(String(a.bookmarkedAt || '')));
+  }
+  function setManualKeyLevel(v2UserState, caseId, levelsObj, nowMs) {
+    if (!v2UserState || !caseId) return null;
+    v2UserState.patternManualLevels = v2UserState.patternManualLevels || {};
+    const clean = {};
+    ['consolidation_high', 'breakout_level', 'retest_support', 'ltf_confirm_price', 'invalidation_level'].forEach(k => {
+      const v = levelsObj && levelsObj[k];
+      if (v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v))) clean[k] = Number(v);
+    });
+    setLwwEntry(v2UserState.patternManualLevels, String(caseId), clean, Object.keys(clean).length === 0, v2UserState.deviceId, nowMs);
+    return clean;
+  }
+  function getManualKeyLevel(v2UserState, caseId) {
+    return getLwwValue(v2UserState && v2UserState.patternManualLevels, String(caseId)) || null;
   }
 
 
@@ -1222,6 +1315,12 @@
     createHumanFeedbackId,
     addHumanFeedback,
     listHumanFeedback,
+    makeBookmarkKey,
+    isPatternBookmarked,
+    togglePatternBookmark,
+    listPatternBookmarks,
+    setManualKeyLevel,
+    getManualKeyLevel,
     getEventLifecycle,
     isEventDismissed,
     isEventAcknowledged,
