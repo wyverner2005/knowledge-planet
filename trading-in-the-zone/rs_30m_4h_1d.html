@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RS Scanner v2.0 正式版 · 行情雷達與事件追蹤</title>
+  <title>RS Scanner v2.1 正式版 · 行情雷達與事件追蹤</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-page: #14171f;
@@ -118,6 +118,107 @@
       .chart-grid-1 .chart-box { height: 340px; }
     }
     #categorySection.categories-collapsed #categoryBar .cat-pill:not(.cat-pill-active) { display: none !important; }
+
+    /* ===== V2.1 typography & visual hierarchy (UI only) ===== */
+    :root {
+      --bg-page: #10151D;
+      --bg-card: #19222D;
+      --bg-sub: #222D3A;
+      --border-subtle: #303D4C;
+      --text-main: #E5EAF0;
+      --text-sub: #A0ADBC;
+      --text-muted: #8995A5;
+      --ev-emerging: #A394CE;
+      --ev-breakout: #D9AD58;
+      --ev-upgrade: #48B896;
+      --ev-retest: #659BCE;
+      --ev-stale: #8B929C;
+      --ev-invalid: #D16B6B;
+      --fs-symbol: 22px; --fs-grade: 18px; --fs-event: 16px;
+      --fs-radar-title: 16px; --fs-radar-stat: 28px; --fs-btn: 15px;
+      --fs-reason: 14px; --fs-meta: 12px;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.55;
+    }
+    body [class~="text-[#e6edf3]"] { color: var(--text-main); }
+    body [class~="text-[#cbd5e1]"] { color: var(--text-sub); }
+    body [class~="text-[#94a3b8]"] { color: var(--text-sub); }
+    body [class~="text-[#8b949e]"] { color: var(--text-muted); }
+    .font-mono-num, [data-tab-cnt], #statusCounts, #statusTimestamp { font-variant-numeric: tabular-nums; }
+
+    /* Layer 1: symbol + grade */
+    .rs-symbol { font-size: var(--fs-symbol); font-weight: 700; line-height: 1.25; letter-spacing: .01em; color: var(--text-main); overflow-wrap: anywhere; }
+    .rs-twname { font-size: 15px; font-weight: 600; color: var(--text-sub); }
+    .rs-grade { font-size: var(--fs-grade); font-weight: 700; line-height: 1.3; padding: 1px 10px; }
+    /* Layer 2: important event */
+    .rs-event { font-size: var(--fs-event); font-weight: 600; line-height: 1.4; padding: 2px 8px; border: 1px solid currentColor; border-radius: 6px; background: rgba(255,255,255,.03); }
+    .ev-EARLY_SETUP, .ev-FIRST_SEEN { color: var(--ev-emerging); }
+    .ev-HTF_BREAKOUT, .ev-NEW_SETUP { color: var(--ev-breakout); }
+    .ev-GRADE_UPGRADE, .ev-LTF_CONFIRMATION { color: var(--ev-upgrade); }
+    .ev-HTF_RETEST, .ev-LTF_STRUCTURE { color: var(--ev-retest); }
+    .ev-INVALIDATED, .ev-GRADE_DOWNGRADE { color: var(--ev-invalid); }
+    .ev-stale, .ev-backfill { color: var(--ev-stale); }
+    /* Layer 3: reasoning (2 lines, click to expand) */
+    .rs-reason { font-size: var(--fs-reason); line-height: 1.55; color: var(--text-sub);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      cursor: pointer; min-width: 0; flex: 1 1 auto; }
+    .rs-reason.rs-reason-open { -webkit-line-clamp: unset; overflow: visible; }
+    /* Layer 4: auxiliary meta */
+    .rs-meta, .rs-meta-row, #statusTimestamp { font-size: var(--fs-meta); color: var(--text-muted); }
+    .rs-meta-row { line-height: 1.5; }
+    .rs-cat { font-size: var(--fs-meta); color: var(--text-sub); }
+
+    /* Radar title / stats / tabs */
+    #radarToggleBtn { font-size: var(--fs-radar-title); font-weight: 700; color: var(--text-main); }
+    #radarTabs .radar-tab-btn { font-size: var(--fs-radar-title); font-weight: 600; line-height: 1.3;
+      display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 14px; }
+    #radarTabs [data-tab-cnt] { font-size: var(--fs-radar-stat); font-weight: 700; line-height: 1; }
+    #radarTabs .radar-tab-btn[data-radar-tab="upgrade"] { color: var(--ev-upgrade); border-color: rgba(72,184,150,.55); }
+    #radarTabs .radar-tab-btn[data-radar-tab="breakout"] { color: var(--ev-breakout); border-color: rgba(217,173,88,.55); }
+    #radarTabs .radar-tab-btn[data-radar-tab="emerging"] { color: var(--ev-emerging); border-color: rgba(163,148,206,.55); }
+    #radarTabs .radar-tab-btn[data-radar-tab="unseen"] { color: var(--text-sub); border-color: var(--border-subtle); }
+    #radarTabs .radar-tab-btn[data-radar-tab="backfill"] { color: var(--ev-stale); border-color: rgba(139,146,156,.5); }
+    #radarTabs .radar-tab-btn[class*="bg-cyan"] { background: var(--bg-sub); box-shadow: inset 0 0 0 1px currentColor; }
+
+    /* Buttons */
+    #radarSection button, #categorySection button, #zoomRow button,
+    #cardsContainer article button { font-size: var(--fs-btn); line-height: 1.4; }
+    #radarTabs .radar-tab-btn { font-size: var(--fs-radar-title); }
+    #radarSection #radarToggleBtn { font-size: var(--fs-radar-title); }
+    .radar-card button { white-space: nowrap; flex-shrink: 0; }
+    header button, header select { font-size: 14px; }
+
+    /* Dark workstation surfaces (chart-box / canvas untouched) */
+    body header { background: rgba(25,34,45,.96); border-bottom-color: var(--border-subtle); box-shadow: none; }
+    #radarSection { background: var(--bg-card); border-color: var(--border-subtle); box-shadow: none; }
+    #radarSection > div:first-child { background: #151D28; border-bottom-color: var(--border-subtle); }
+    .radar-card { background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--ev-bar, var(--border-subtle)); border-radius: 12px; box-shadow: none; }
+    .radar-card:hover { border-color: #3D4C61; border-left-color: var(--ev-bar, #3D4C61); }
+    .radar-card.radar-upgrade { background: var(--bg-card); border-color: rgba(72,184,150,.5); border-left-color: var(--ev-upgrade); }
+    .radar-card[data-event-type="EARLY_SETUP"], .radar-card[data-event-type="FIRST_SEEN"] { --ev-bar: var(--ev-emerging); }
+    .radar-card[data-event-type="HTF_BREAKOUT"], .radar-card[data-event-type="NEW_SETUP"] { --ev-bar: var(--ev-breakout); }
+    .radar-card[data-event-type="GRADE_UPGRADE"], .radar-card[data-event-type="LTF_CONFIRMATION"] { --ev-bar: var(--ev-upgrade); }
+    .radar-card[data-event-type="HTF_RETEST"], .radar-card[data-event-type="LTF_STRUCTURE"] { --ev-bar: var(--ev-retest); }
+    .radar-card[data-event-type="INVALIDATED"], .radar-card[data-event-type="GRADE_DOWNGRADE"] { --ev-bar: var(--ev-invalid); }
+    .radar-card.rs-stale-card { --ev-bar: var(--ev-stale); }
+    #cardsContainer article { background: var(--bg-card); border-color: var(--border-subtle); box-shadow: none; }
+    #statusCounts { font-size: 14px; color: var(--text-sub); }
+
+    @media (max-width: 768px) {
+      :root {
+        --fs-symbol: 20px; --fs-grade: 16px; --fs-event: 15px;
+        --fs-radar-title: 15px; --fs-radar-stat: 24px; --fs-btn: 14px;
+        --fs-reason: 14px; --fs-meta: 12px;
+      }
+      .rs-twname { font-size: 14px; }
+      /* keep the compact mobile topbar row fitting on one line */
+      header .topbar-row2 .header-keep, header .topbar-row2 .tf-toggle-btn { font-size: 11px !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -133,7 +234,7 @@
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
           <h1 class="text-sm sm:text-base font-bold tracking-tight text-[#e6edf3]">RS Scanner</h1>
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-num font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40" title="v2 正式版（舊版保留於 rs_scanner_v1_legacy.html）">v2.0</span>
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-num font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40" title="v2 正式版（舊版保留於 rs_scanner_v1_legacy.html）">v2.1</span>
         </div>
 
         <button id="headerCollapseBtn" type="button"
@@ -460,7 +561,7 @@
       <div class="px-4 sm:px-5 py-3 border-b border-[#262b38] flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 flex-wrap">
           <span id="lbCategory" class="px-2 py-0.5 rounded text-xs font-medium border"></span>
-          <a id="lbSymbol" class="text-base sm:text-lg font-bold text-[#e6edf3] hover:underline decoration-cyan-400/60 underline-offset-2" target="_blank" rel="noopener"></a>
+          <a id="lbSymbol" class="rs-symbol hover:underline decoration-cyan-400/60 underline-offset-2" target="_blank" rel="noopener"></a>
           <span id="lbName" class="text-xs text-[#cbd5e1]"></span>
           <span id="lbMarket" class="text-xs text-[#8b949e] font-mono-num"></span>
           <span id="lbPriceInfo" class="text-xs font-mono-num"></span>
@@ -479,6 +580,27 @@
       </div>
       <div class="p-3.5 sm:p-4 overflow-y-auto flex-1">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-3" id="lbChartGrid"></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Human Feedback (/rs) dialog: guides research, never a training label -->
+  <div id="feedbackDialog" class="hidden fixed inset-0 z-[60] bg-black/60 items-end sm:items-center justify-center p-3">
+    <div class="w-full max-w-md rounded-2xl bg-[#19222D] border border-[#303D4C] p-4 shadow-2xl">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="text-sm font-semibold text-[#E5EAF0]">💬 回饋 <span id="feedbackSymbol" class="font-mono-num"></span></div>
+          <div class="text-[11px] text-[#8995A5] mt-0.5">人工回饋引導研究方向，市場實證決定技能演化。不直接改評級或規則。</div>
+        </div>
+        <button type="button" id="feedbackCancelBtn" class="px-2 py-1 rounded-lg text-xs bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344]">✕</button>
+      </div>
+      <div id="feedbackTypeChips" class="flex flex-wrap gap-1.5 mt-3"></div>
+      <textarea id="feedbackText" rows="3" maxlength="500" placeholder="選填說明（例：B→S 判讀很好／偵測太晚／關鍵價看法不同）"
+        class="mt-3 w-full rounded-xl bg-[#10151D] border border-[#303D4C] text-sm text-[#E5EAF0] placeholder:text-[#8995A5] p-2.5 outline-none focus:border-cyan-500/50"></textarea>
+      <div class="flex items-center justify-between mt-3">
+        <span id="feedbackCount" class="text-[11px] text-[#8995A5]"></span>
+        <button type="button" id="feedbackSubmitBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-100 border border-cyan-500/45">送出回饋</button>
       </div>
     </div>
   </div>
@@ -1066,6 +1188,7 @@
       flashItems: {},       // displaySymbol -> { raw, date, addedAt }
       dismissedGroups: {},  // listId::groupName -> { dismissedAt }
       legacyReadMap: {},    // readKey -> { read: boolean }
+      humanFeedback: {},    // feedback_id -> human feedback (/rs, research only, not a label)
       updatedAt: 0,
     };
   }
@@ -1118,6 +1241,7 @@
       flashItems: mergeLwwMap(localState.flashItems, remoteState.flashItems),
       dismissedGroups: mergeLwwMap(localState.dismissedGroups, remoteState.dismissedGroups),
       legacyReadMap: mergeLwwMap(localState.legacyReadMap, remoteState.legacyReadMap),
+      humanFeedback: mergeLwwMap(localState.humanFeedback, remoteState.humanFeedback),
       updatedAt: Math.max(Number(localState.updatedAt || 0), Number(remoteState.updatedAt || 0)),
     };
   }
@@ -1138,6 +1262,54 @@
     if (!entry || entry.deleted) return null;
     return entry.value;
   }
+
+  // --- Human Feedback (/rs): research guidance only, NEVER a training label ---
+  // Stored in rs-sync-v2 state.humanFeedback (LWW map keyed by feedback_id);
+  // Muse syncs it into SQLite human_feedback with feedback_id dedupe.
+  const HUMAN_FEEDBACK_TYPES = [
+    { id: 'POSITIVE_CASE', label: '優質判讀' },
+    { id: 'LATE_DETECTION', label: '偵測太晚' },
+    { id: 'SUSPECTED_MISS', label: '疑似漏判' },
+    { id: 'SUSPECTED_FALSE_POSITIVE', label: '疑似誤判' },
+    { id: 'ANALYSIS_DIFFERENCE', label: '判讀差異' },
+  ];
+  function createHumanFeedbackId() {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+    return 'fb_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
+  }
+  function addHumanFeedback(v2UserState, input) {
+    if (!v2UserState || !input) return null;
+    if (!HUMAN_FEEDBACK_TYPES.some(t => t.id === input.feedback_type)) return null;
+    v2UserState.humanFeedback = v2UserState.humanFeedback || {};
+    const feedbackId = input.feedback_id || createHumanFeedbackId();
+    const existing = getLwwValue(v2UserState.humanFeedback, feedbackId);
+    if (existing) return existing; // feedback_id dedupe: never double-write
+    const value = {
+      feedback_id: feedbackId,
+      instrument_id: input.instrument_id || null,
+      display_symbol: input.display_symbol || null,
+      market: input.market || null,
+      setup_id: input.setup_id || null,
+      event_id: input.event_id || null,
+      feedback_at: input.feedback_at || new Date().toISOString(),
+      feedback_type: input.feedback_type,
+      user_text: String(input.user_text || '').slice(0, 500),
+      source: input.source || 'web_card',
+      ai_judgment: input.ai_judgment || null,
+      rule_version: input.rule_version || null,
+      market_context: input.market_context || null,
+      research_status: 'PENDING',
+    };
+    setLwwEntry(v2UserState.humanFeedback, feedbackId, value, false, v2UserState.deviceId);
+    return value;
+  }
+  function listHumanFeedback(v2UserState) {
+    return Object.values((v2UserState && v2UserState.humanFeedback) || {})
+      .filter(e => e && !e.deleted && e.value)
+      .map(e => e.value)
+      .sort((a, b) => String(b.feedback_at || '').localeCompare(String(a.feedback_at || '')));
+  }
+
 
   // --- P0-5 / Sec 14 #11: Non-destructive v3 -> v2 Migration (Rollback-safe) ---
   function migrateV3StorageToV2(v3Data, deviceId, nowMs) {
@@ -1663,6 +1835,10 @@
     migrateV3StorageToV2,
     migrateV1SyncStateToV2,
     mergeLwwEntry,
+    HUMAN_FEEDBACK_TYPES,
+    createHumanFeedbackId,
+    addHumanFeedback,
+    listHumanFeedback,
     getEventLifecycle,
     isEventDismissed,
     isEventAcknowledged,
@@ -1945,6 +2121,7 @@
           saved.settingsEntry = saved.settingsEntry || null;
           saved.migratedFromV1At = saved.migratedFromV1At || null;
           saved.migratedV1UpdatedAt = Number(saved.migratedV1UpdatedAt || 0);
+          saved.humanFeedback = saved.humanFeedback || {};
           state.v2UserState = saved;
           return;
         }
@@ -3726,7 +3903,8 @@
         const timelineOpen = state.expandedTimelines.has(card.instrument_id);
 
         const el = document.createElement('div');
-        el.className = `radar-card p-3 flex flex-col gap-2 ${isUpgrade && !card.stale ? 'radar-upgrade' : ''} ${card.acknowledged ? 'radar-acked' : ''} ${card.stale ? 'opacity-60' : ''}`;
+        el.className = `radar-card p-3 flex flex-col gap-2 ${isUpgrade && !card.stale ? 'radar-upgrade' : ''} ${card.acknowledged ? 'radar-acked' : ''} ${card.stale ? 'opacity-60 rs-stale-card' : ''}`;
+        el.dataset.eventType = ev.event_type;
         el.dataset.radarEventId = ev.event_id;
         el.dataset.radarSymbol = card.instrument_id;
 
@@ -3739,7 +3917,7 @@
             ${card.timeline.map(t => `
               <div class="flex items-center justify-between gap-2 bg-[#121620] px-2 py-1 rounded border border-[#222838]">
                 <span class="font-mono-num text-[#94a3b8] shrink-0">${formatShortDateTime(t.event_time)}</span>
-                <span class="text-cyan-300 shrink-0">${V2.EVENT_LABELS_ZH[t.event_type] || t.event_type}${t.backfilled ? '·補' : ''}</span>
+                <span class="shrink-0 ev-${t.event_type} ${t.backfilled ? 'ev-backfill' : ''}" style="font-weight:600">${V2.EVENT_LABELS_ZH[t.event_type] || t.event_type}${t.backfilled ? '·補' : ''}</span>
                 <span class="text-[#cbd5e1] truncate flex-1" title="${escapeAttr(t.reason || '')}">${escapeHtml(t.reason || '')}</span>
                 ${t.curr_grade ? `<span class="font-mono-num text-amber-300 shrink-0">${t.prev_grade ? t.prev_grade + '→' : ''}${t.curr_grade}</span>` : ''}
               </div>
@@ -3751,9 +3929,9 @@
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-1.5 flex-wrap min-w-0">
               <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-num bg-[#23293a] text-[#94a3b8] border border-[#323a4f]">${mktBadge}</span>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold font-mono-num border ${gradeCls}">${gradeDelta}</span>
-              <a href="${escapeAttr(card.tv_link)}" target="_blank" rel="noopener" class="font-bold text-sm font-mono-num text-[#e6edf3] hover:text-cyan-300 hover:underline truncate" title="在 TradingView 開啟 ${card.instrument_id}">${card.display_symbol}</a>
-              ${twName ? `<span class="text-xs text-[#cbd5e1]">${escapeHtml(twName)}</span>` : ''}
+              <span class="rs-grade rounded-full font-mono-num border ${gradeCls}">${gradeDelta}</span>
+              <a href="${escapeAttr(card.tv_link)}" target="_blank" rel="noopener" class="rs-symbol font-mono-num hover:underline" title="在 TradingView 開啟 ${card.instrument_id}">${card.display_symbol}</a>
+              ${twName ? `<span class="rs-twname">${escapeHtml(twName)}</span>` : ''}
               <span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium border ${valMeta.cls}"${card.stale ? ` title="最後掃描 ${formatShortDateTime(card.last_scan_time)}，已 ${V2.formatDurationSince(card.last_scan_time)} 未更新，訊號可能已失效"` : ''}>${card.stale ? `STALE · ${V2.formatDurationSince(card.last_scan_time)}未更新` : valMeta.label}</span>
               ${ev.backfilled ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] bg-violet-500/20 text-violet-200 border border-violet-400/40">補掃</span>' : ''}
             </div>
@@ -3765,12 +3943,12 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-1.5 text-xs text-[#cbd5e1] min-w-0">
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#22293b] text-cyan-300 shrink-0">${evLabel}</span>
-            <span class="truncate" title="${escapeAttr(card.reason)}">${escapeHtml(card.reason || '無補充說明')}</span>
+          <div class="flex items-start gap-2 min-w-0">
+            <span class="rs-event shrink-0 ${card.stale ? 'ev-stale' : 'ev-' + ev.event_type}">${evLabel}</span>
+            <span class="rs-reason" data-r-reason title="${escapeAttr(card.reason || '')}（點擊展開／收合）">${escapeHtml(card.reason || '無補充說明')}</span>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-mono-num text-[#8b949e]">
+          <div class="rs-meta-row flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono-num">
             <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
               <span title="首次偵測訊號時間">首見 ${formatShortDateTime(card.first_seen_at)}</span>
               <span title="最近重要事件時間">事件 ${formatShortDateTime(card.last_event_time)}</span>
@@ -3783,7 +3961,8 @@
               ${card.exportedAt ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-teal-500/15 text-teal-300 border border-teal-500/35" title="已產生 TradingView TXT 匯出檔（${formatShortDateTime(card.exportedAt)}），請手動匯入 TV">📄 EXPORTED 已匯出TXT</span>` : ''}
               <span data-viewed-badge="${ev.event_id}" class="px-1.5 py-0.5 rounded text-[10px] ${card.viewed ? 'bg-slate-700/60 text-slate-300 border border-slate-600/50' : 'bg-sky-500/15 text-sky-300 border border-sky-500/35'}">${card.viewed ? '👁 VIEWED 已看過' : '● UNSEEN 未看'}</span>
               <button type="button" data-r-timeline class="px-1.5 py-0.5 rounded text-[10px] bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344]" title="展開多次掃描歷史時間軸">📜 ${card.seen_count}次</button>
-              <button type="button" data-r-notsop class="px-1.5 py-0.5 rounded text-[10px] ${card.notSopReason ? 'bg-rose-500/20 text-rose-200 border border-rose-400/40' : 'bg-[#222734] text-[#8b949e] hover:text-rose-300 border border-[#2c3344]'}" title="復盤標記：不符合 SOP / 條件未成立">🚫</button>
+              <button type="button" data-r-feedback class="px-1.5 py-0.5 rounded text-[10px] bg-[#222734] text-[#8b949e] hover:text-cyan-200 border border-[#2c3344]" title="回饋此判讀（/rs：優質/太晚/漏判/誤判/差異；引導研究，不改評級）">💬</button>
+              <button type="button" data-r-notsop class=""px-1.5 py-0.5 rounded text-[10px] ${card.notSopReason ? 'bg-rose-500/20 text-rose-200 border border-rose-400/40' : 'bg-[#222734] text-[#8b949e] hover:text-rose-300 border border-[#2c3344]'}" title="復盤標記：不符合 SOP / 條件未成立">🚫</button>
             </div>
           </div>
           ${timelineHtml}
@@ -3793,12 +3972,22 @@
         el.querySelector('[data-r-flash]').addEventListener('click', () => toggleFlashItem(card));
         el.querySelector('[data-r-ack]').addEventListener('click', () => toggleEventAcknowledged(ev));
         el.querySelector('[data-r-dismiss]').addEventListener('click', () => dismissRadarEvent(ev));
+        const reasonEl = el.querySelector('[data-r-reason]');
+        if (reasonEl) reasonEl.addEventListener('click', () => reasonEl.classList.toggle('rs-reason-open'));
         el.querySelector('[data-r-timeline]').addEventListener('click', () => {
           if (state.expandedTimelines.has(card.instrument_id)) state.expandedTimelines.delete(card.instrument_id);
           else state.expandedTimelines.add(card.instrument_id);
           renderRadarGrid();
         });
         el.querySelector('[data-r-notsop]').addEventListener('click', () => markEventNotSop(ev));
+        el.querySelector('[data-r-feedback]').addEventListener('click', () => openFeedbackDialog({
+          instrument_id: card.instrument_id, display_symbol: card.display_symbol,
+          market: card.market, setup_id: ev.setup_id || null, event_id: ev.event_id || null,
+          ai_judgment: { grade: card.current_grade, previous_grade: card.previous_grade,
+            event_type: ev.event_type, event_time: ev.event_time, reason: card.reason || ev.reason || null },
+          market_context: { validity_status: card.validity_status, stale: !!card.stale,
+            first_seen_at: card.first_seen_at, last_scan_time: card.last_scan_time },
+        }));
 
         grid.appendChild(el);
         observeCardDwell(el, ev.event_id);
@@ -3925,7 +4114,7 @@
       const delta = (m.previousGrade && m.previousGrade !== m.grade) ? `${m.previousGrade}→${m.grade}` : `${m.grade}級`;
       const parts = [`${delta}`, m.lowPattern, ...(m.confirmation || []), ...(m.sources || [])].filter(Boolean);
       const title = parts.join('｜') + (m.waiting && m.waiting.length ? `；等待：${m.waiting.join('、')}` : '');
-      return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold font-mono-num border ${colors[m.grade] || colors.C}" title="${escapeAttr(title)}">${delta}</span>`;
+      return `<span class="rs-grade rounded-full font-mono-num border ${colors[m.grade] || colors.C}" title="${escapeAttr(title)}">${delta}</span>`;
     }
 
     function createCardElement(item, index) {
@@ -3962,11 +4151,11 @@
       article.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
           <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="px-2 py-0.5 rounded text-[11px] font-medium border ${item.badgeClass}">${escapeHtml(item.category)}</span>
+            <span class="rs-cat px-2 py-0.5 rounded font-medium border ${item.badgeClass}">${escapeHtml(item.category)}</span>
             ${gradeBadgeHtml(item)}
-            <a href="${getTVLink(item)}" target="_blank" rel="noopener" title="在 TradingView 開啟 ${item.displaySymbol}" class="hover:underline decoration-cyan-400/60 underline-offset-2"><h2 class="text-sm sm:text-base font-bold text-[#e6edf3] font-mono-num">${item.displaySymbol}</h2></a>
+            <a href="${getTVLink(item)}" target="_blank" rel="noopener" title="在 TradingView 開啟 ${item.displaySymbol}" class="hover:underline decoration-cyan-400/60 underline-offset-2"><h2 class="rs-symbol font-mono-num">${item.displaySymbol}</h2></a>
             <button type="button" data-flash-btn="${item.displaySymbol}" class="px-2 py-0.5 rounded-lg text-base leading-none border transition ${inFlash ? FLASH_KIND_META.activeClass : 'bg-[#222734] hover:bg-[#2c3242] text-[#e6edf3] border-[#3a4358]'}" title="${inFlash ? '從快閃清單移除' : '加入快閃清單'}">⚡</button>
-            ${item.assetType === 'tw_stock' ? `<span class="text-xs text-[#cbd5e1]" data-name-label data-name-code="${item.displaySymbol}">${escapeHtml(getTwName(item))}</span>` : ''}
+            ${item.assetType === 'tw_stock' ? `<span class="rs-twname" data-name-label data-name-code="${item.displaySymbol}">${escapeHtml(getTwName(item))}</span>` : ''}
             <span class="text-xs text-[#8b949e] font-mono-num" data-market-label>(${item.defaultMarket})</span>
             ${valBadge ? `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full border ${valBadge.cls}"${isStale ? ` title="最後掃描 ${formatShortDateTime(st.last_scan_time)} 未再更新"` : ''}>${isStale ? `STALE · ${V2.formatDurationSince(st.last_scan_time)}未更新` : valBadge.label}</span>` : ''}
             ${lifecycle && lifecycle.viewed && !lifecycle.acknowledged ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-slate-600/50">👁 VIEWED</span>' : ''}
@@ -3982,6 +4171,7 @@
           <div class="flex items-center gap-1.5">
             <button type="button" data-retry-btn class="hidden px-2 py-1 rounded-lg text-xs bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/45 transition">↻ 重試</button>
             <button type="button" data-read-btn class="px-2 py-1 rounded-lg text-xs border transition ${acked ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' : 'bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border-[#2c3344]'}">${acked ? '✓ ACKNOWLEDGED 已確認' : '○ 確認'}</button>
+            <button type="button" data-feedback-btn class="px-2 py-1 rounded-lg text-xs bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition" title="回饋此判讀（/rs：優質/太晚/漏判/誤判/差異；引導研究，不改評級）">💬</button>
             <button type="button" data-zoom-btn class="px-2 py-1 rounded-lg text-xs bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border border-[#2c3344] transition" title="放大檢視">🔍</button>
             ${(isWatch || isFlash) ? `<button type="button" data-remove-btn class="px-2 py-1 rounded-lg text-xs bg-[#222734] hover:bg-rose-500/20 text-[#cbd5e1] hover:text-rose-300 border border-[#2c3344] transition" title="從${activeList.name}移除此卡">✕</button>` : ''}
           </div>
@@ -3990,6 +4180,20 @@
       `;
 
       article.querySelector('[data-read-btn]').addEventListener('click', () => toggleEventAcknowledged(item.linkedEvent, item.readKey));
+      article.querySelector('[data-feedback-btn]').addEventListener('click', e => {
+        e.stopPropagation();
+        const ev = item.linkedEvent || {};
+        openFeedbackDialog({
+          instrument_id: item.raw || null, display_symbol: item.displaySymbol,
+          market: (item.symState && item.symState.market) || ev.market || null,
+          setup_id: ev.setup_id || (item.symState && item.symState.current_setup_id) || null,
+          event_id: ev.event_id || null,
+          ai_judgment: { grade: (item.meta && item.meta.grade) || (item.symState && item.symState.current_grade) || null,
+            previous_grade: (item.meta && item.meta.previousGrade) || null,
+            event_type: ev.event_type || null, event_time: ev.event_time || null },
+          market_context: { category: item.category || null },
+        });
+      });
       article.querySelector('[data-zoom-btn]').addEventListener('click', () => { state.lightboxItems = state.visibleItems; openLightbox(index, 'all'); });
       article.querySelectorAll('.chart-box').forEach(box => {
         box.addEventListener('dblclick', () => { state.lightboxItems = state.visibleItems; openLightbox(index, box.dataset.tf); });
@@ -4518,6 +4722,73 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
     }
+
+    // --- Human Feedback (/rs) card entry: small 💬, shared dialog ---
+    // Feedback syncs via Firebase rs-sync-v2 (humanFeedback LWW map) and is
+    // imported into SQLite by Muse (feedback_id dedupe). It never changes
+    // grades, weights, flash list, chart wall, or scan flow.
+    let feedbackContext = null;
+    let feedbackSelectedType = 'POSITIVE_CASE';
+    function openFeedbackDialog(ctx) {
+      feedbackContext = ctx || {};
+      feedbackSelectedType = 'POSITIVE_CASE';
+      const dlg = document.getElementById('feedbackDialog');
+      document.getElementById('feedbackSymbol').textContent =
+        feedbackContext.display_symbol || '';
+      document.getElementById('feedbackText').value = '';
+      const chips = document.getElementById('feedbackTypeChips');
+      chips.innerHTML = '';
+      V2.HUMAN_FEEDBACK_TYPES.forEach(t => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = t.label;
+        b.dataset.feedbackType = t.id;
+        b.className = 'px-2 py-1 rounded-lg text-[11px] border transition ' +
+          (t.id === feedbackSelectedType
+            ? 'bg-cyan-500/20 text-cyan-100 border-cyan-500/50'
+            : 'bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border-[#2c3344]');
+        b.addEventListener('click', () => {
+          feedbackSelectedType = t.id;
+          chips.querySelectorAll('button').forEach(x => {
+            x.className = 'px-2 py-1 rounded-lg text-[11px] border transition ' +
+              (x.dataset.feedbackType === feedbackSelectedType
+                ? 'bg-cyan-500/20 text-cyan-100 border-cyan-500/50'
+                : 'bg-[#222734] hover:bg-[#2c3242] text-[#cbd5e1] border-[#2c3344]');
+          });
+        });
+        chips.appendChild(b);
+      });
+      const n = V2.listHumanFeedback(state.v2UserState).length;
+      document.getElementById('feedbackCount').textContent =
+        n ? `已保存 ${n} 筆回饋（同步中）` : '';
+      dlg.classList.remove('hidden');
+      dlg.classList.add('flex');
+    }
+    function closeFeedbackDialog() {
+      const dlg = document.getElementById('feedbackDialog');
+      dlg.classList.add('hidden');
+      dlg.classList.remove('flex');
+      feedbackContext = null;
+    }
+    function submitFeedback() {
+      if (!feedbackContext || !state.v2UserState) return;
+      const saved = V2.addHumanFeedback(state.v2UserState, {
+        ...feedbackContext,
+        feedback_type: feedbackSelectedType,
+        user_text: document.getElementById('feedbackText').value.trim(),
+        source: 'web_card',
+      });
+      if (!saved) { showToast('回饋類型無效，未保存'); return; }
+      saveV2UserState(true); // local + Firebase rs-sync-v2 push
+      closeFeedbackDialog();
+      showToast(`💬 已保存回饋：${saved.display_symbol || ''}（研究佇列，不改評級）`);
+    }
+    document.getElementById('feedbackCancelBtn').addEventListener('click', closeFeedbackDialog);
+    document.getElementById('feedbackSubmitBtn').addEventListener('click', submitFeedback);
+    document.getElementById('feedbackDialog').addEventListener('click', e => {
+      if (e.target.id === 'feedbackDialog') closeFeedbackDialog();
+    });
+
 
     async function loadTwNames() {
       try {
