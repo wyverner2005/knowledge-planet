@@ -95,7 +95,12 @@
     #radarGrid .radar-chart-status { font-size: 12px; color: var(--text-muted); }
     #radarGrid .radar-card.opacity-60 { opacity: 1; }
     #radarGrid .radar-card.radar-acked { opacity: 1; }
-    #radarStrongListBtn { font-size: var(--fs-radar-title); }
+    #radarSection { overflow: visible; }
+    #watchlistDropdownBtn { font-size: var(--fs-radar-title); min-height: 36px; }
+    #watchlistDropdownBtn[aria-pressed="true"] { border-color: #a78bfa; background: rgba(139,92,246,.13); }
+    #watchlistDropdownPanel { width: min(300px, calc(100vw - 28px)); min-width: 0; z-index: 45; }
+    #radarSection[data-view="watchlist"] #radarMarketBar,
+    #radarSection[data-view="watchlist"] #radarClearBtn { display: none; }
 
     @media (max-width: 768px) {
       html { font-size: 16px; }
@@ -109,7 +114,7 @@
       header .topbar-row1 .topbar-back-link { display: none; }
       header #headerCollapseBtn { margin-left: auto; }
       header .topbar-row2 { flex: 1 1 100%; flex-wrap: nowrap !important; justify-content: space-between; gap: 4px; }
-      header #watchlistDropdownBtn { max-width: 112px; padding-left: 6px; padding-right: 6px; }
+      #watchlistDropdownBtn { max-width: min(220px, 75vw); min-height: 38px; }
       header .topbar-row2 .header-keep { padding: 6px 7px !important; font-size: 11px !important; white-space: nowrap; }
       header #tfToggleGroup { padding-left: 4px; padding-right: 4px; gap: 2px; }
       header .topbar-row2 .tf-toggle-btn { padding-left: 4px; padding-right: 4px; font-size: 11px; }
@@ -343,14 +348,6 @@
 
       <!-- Right Controls -->
       <div class="topbar-row2 flex items-center gap-2 flex-wrap">
-        <div id="watchlistDropdown" class="relative">
-          <button id="watchlistDropdownBtn" type="button" title="切換觀察清單"
-            class="bg-[#14171f] text-xs sm:text-sm font-semibold border border-[#2c3344] rounded-lg px-2 py-1 max-w-[210px] sm:max-w-[280px] flex items-center gap-1.5">
-            <span id="watchlistDropdownLabel" class="truncate"></span>
-            <span class="text-[10px] opacity-80 shrink-0">▾</span>
-          </button>
-          <div id="watchlistDropdownPanel" class="hidden absolute left-0 top-[calc(100%+4px)] z-40 min-w-[240px] max-w-[300px] bg-[#1b1f29] border border-[#2f3646] rounded-xl shadow-2xl py-1 max-h-[60vh] overflow-y-auto"></div>
-        </div>
 
         <a id="tvOpenListBtn" href="#" target="_blank" rel="noopener"
           class="hidden px-2 py-1 rounded-lg text-xs font-medium bg-[#14171f] hover:bg-[#1d2230] text-[#7dd3fc] border border-[#2c3344] transition whitespace-nowrap">📺 TV 開啟</a>
@@ -431,22 +428,31 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div id="radarTabs" class="flex flex-wrap items-center gap-1.5">
             <button type="button" data-radar-tab="upgrade" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">⭐ 結構升級 / S <span data-tab-cnt="upgrade" class="font-mono-num ml-0.5">0</span></button>
-            <button id="radarStrongListBtn" type="button" class="px-3 py-1 rounded-full text-xs font-semibold border border-violet-400/50 text-violet-200 bg-violet-500/10 hover:bg-violet-500/20 transition" title="跳至最新強勢標的觀察清單">☁ 強勢標的 <span id="radarStrongCount" class="font-mono-num">0</span></button>
+            <div id="watchlistDropdown" class="relative">
+          <button id="watchlistDropdownBtn" type="button" title="切換觀察清單" aria-expanded="false" aria-controls="watchlistDropdownPanel"
+            class="bg-[#14171f] text-xs sm:text-sm font-semibold border border-[#2c3344] rounded-lg px-2 py-1 max-w-[220px] sm:max-w-[280px] flex items-center gap-1.5">
+            <span id="watchlistDropdownLabel" class="truncate"></span>
+            <span class="text-[10px] opacity-80 shrink-0">▾</span>
+          </button>
+          <div id="watchlistDropdownPanel" class="hidden absolute left-0 top-[calc(100%+4px)] z-40 min-w-[240px] max-w-[300px] bg-[#1b1f29] border border-[#2f3646] rounded-xl shadow-2xl py-1 max-h-[60vh] overflow-y-auto"></div>
+        </div>
             <button type="button" data-radar-tab="breakout" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">🚀 新突破 <span data-tab-cnt="breakout" class="font-mono-num ml-0.5">0</span></button>
             <button type="button" data-radar-tab="emerging" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">🌱 行情萌芽 <span data-tab-cnt="emerging" class="font-mono-num ml-0.5">0</span></button>
             <button type="button" data-radar-tab="unseen" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">👀 尚未查看 <span data-tab-cnt="unseen" class="font-mono-num ml-0.5">0</span></button>
             <button type="button" data-radar-tab="backfill" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">🕰 歷史補掃 <span data-tab-cnt="backfill" class="font-mono-num ml-0.5">0</span></button>
           </div>
-          <div class="flex items-center gap-2 text-[11px] text-[#8b949e]">
+          <div id="radarViewHint" class="flex items-center gap-2 text-[11px] text-[#8b949e]">
             <span id="radarTabHint">直接顯示 K 線 · 停留 2 秒僅記 VIEWED，主動按 ✓ 才算確認</span>
             <button id="radarExpandAllBtn" type="button" class="text-cyan-300 hover:underline hidden">展開全部</button>
           </div>
         </div>
 
         <!-- Radar Cards Grid -->
+        <div id="radarResults" class="space-y-2">
         <div id="radarGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
         <div id="radarEmpty" class="hidden text-center py-6 text-xs text-[#8b949e] bg-[#14171f]/60 rounded-xl border border-[#242a38]">
           此雷達分頁目前沒有未處理事件。歷史紀錄與背景追蹤持續運作中。
+        </div>
         </div>
       </div>
     </section>
@@ -454,6 +460,7 @@
     <!-- =================================================================== -->
     <!-- Original Chart Wall Summary Banner (100% Preserved + v2 Health)     -->
     <!-- =================================================================== -->
+    <div id="watchlistWall" class="hidden">
     <section class="bg-[#1b1f29] border border-[#262b38] rounded-xl px-4 py-2.5 mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
       <div class="flex items-center gap-2.5 flex-wrap">
         <span id="statusCounts" class="text-[#cbd5e1] font-mono-num">總計 0 檔 · 已載入 0 檔</span>
@@ -515,6 +522,7 @@
       <button id="emptyPasteBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 transition">
         <span>📋</span><span>貼上 TradingView 標的到此清單</span>
       </button>
+    </div>
     </div>
   </main>
 
@@ -2037,6 +2045,7 @@
       scannerEvents: null,          // Loaded from scanner-events.json OR synthesized from observation.json
       radarCards: [],
       radarTab: 'upgrade',
+      scannerView: 'events',
       radarMarket: 'ALL',
       radarCollapsed: false,
       radarShowAll: true,
@@ -2894,7 +2903,8 @@
         const aliases = { 'rs-filter': 'watch_observation', 'watch_observation': 'watch_observation', 'RS篩選': 'watch_observation', 's-focus': 's_focus' };
         const target = state.lists.find(l => l.id === (aliases[wanted] || wanted) || l.name === wanted);
         if (target) {
-          state.activeListId = target.id;
+          if (target.isSFocus || target.id === 's_focus') { state.scannerView = 'events'; state.radarTab = 'upgrade'; state._radarTabInitialized = true; }
+          else { state.activeListId = target.id; state.scannerView = 'watchlist'; }
           const group = params.get('group');
           state.activeCategory = group && (target.categories || []).some(c => c.name === group) ? group : 'ALL';
         } else {
@@ -3816,7 +3826,6 @@
       // Update counts for all 5 tabs
       const counts = { upgrade: 0, breakout: 0, emerging: 0, unseen: 0, backfill: 0 };
       cards.forEach(c => Object.keys(counts).forEach(b => { if (radarMatchesTab(c, b)) counts[b]++; }));
-      syncRadarStrongButton();
       Object.keys(counts).forEach(k => {
         const el = document.querySelector(`[data-tab-cnt="${k}"]`);
         if (el) el.textContent = String(counts[k]);
@@ -3824,7 +3833,7 @@
 
       // Style active tab & market buttons
       document.querySelectorAll('.radar-tab-btn').forEach(btn => {
-        const active = btn.dataset.radarTab === state.radarTab;
+        const active = !isWatchlistView() && btn.dataset.radarTab === state.radarTab;
         btn.className = active
           ? 'radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border bg-cyan-500/20 text-cyan-200 border-cyan-400/60 transition'
           : 'radar-tab-btn px-3 py-1 rounded-full text-xs font-medium border bg-[#14171f] text-[#94a3b8] border-[#262b38] hover:text-white transition';
@@ -3860,6 +3869,7 @@
         if (dismissedCnt > 0) restoreBtn.textContent = `↩ 恢復已忽略 (${dismissedCnt})`;
       }
 
+      syncScannerView();
       renderRadarGrid();
     }
 
@@ -3873,35 +3883,36 @@
       return state.radarCards.filter(c => radarMatchesTab(c, state.radarTab));
     }
 
-    function getStrongRadarList() {
-      return state.lists.find(l => l.name && l.name.startsWith('強勢標的')) || null;
+    function isWatchlistView() {
+      return state.scannerView === 'watchlist' || state.radarCollapsed;
     }
 
-    function syncRadarStrongButton() {
-      const btn = document.getElementById('radarStrongListBtn');
-      const count = document.getElementById('radarStrongCount');
-      const list = getStrongRadarList();
-      if (!btn || !count) return;
-      btn.disabled = !list;
-      btn.style.opacity = list ? '1' : '.5';
-      btn.title = list ? '跳至 ' + list.name + ' 圖牆' : '尚無強勢標的清單';
-      count.textContent = list ? String(getFlattenedItems(list).length) : '0';
+    function syncScannerView() {
+      const watch = isWatchlistView();
+      document.getElementById('watchlistWall').classList.toggle('hidden', !watch);
+      if (!watch && cardObserver) cardObserver.disconnect();
+      document.getElementById('radarResults').classList.toggle('hidden', watch);
+      document.getElementById('radarViewHint').classList.toggle('hidden', watch);
+      document.getElementById('radarSection').dataset.view = watch ? 'watchlist' : 'events';
+      document.getElementById('watchlistDropdownBtn').setAttribute('aria-pressed', String(watch));
+      syncWatchlistSelectColor();
     }
 
-    function openStrongRadarList() {
-      const list = getStrongRadarList();
+    function closeWatchlistDropdown() {
+      document.getElementById('watchlistDropdownPanel').classList.add('hidden');
+      document.getElementById('watchlistDropdownBtn').setAttribute('aria-expanded', 'false');
+    }
+
+    function selectWatchlistView(list) {
       if (!list) return;
+      if (list.id !== state.activeListId) state.activeCategory = 'ALL';
       state.activeListId = list.id;
-      state.activeCategory = 'ALL';
-      state.loadedCards.clear();
+      state.scannerView = 'watchlist';
+      closeWatchlistDropdown();
+      syncScannerView();
+      rebuildRadar();
       renderWatchlistSelect();
       renderAllCardsView();
-      const summary = document.getElementById('statusCounts').closest('section');
-      const header = document.querySelector('header');
-      if (summary) {
-        summary.style.scrollMarginTop = ((header && header.getBoundingClientRect().height) || 0) + 12 + 'px';
-        summary.scrollIntoView({ block: 'start', behavior: 'instant' });
-      }
     }
 
     function radarChartFetch(item, tf, force = false) {
@@ -3960,7 +3971,7 @@
       const expandBtn = document.getElementById('radarExpandAllBtn');
       if (!grid || !empty) return;
 
-      const list = getFilteredRadarCards();
+      const list = isWatchlistView() ? [] : getFilteredRadarCards();
       const maxInitial = state.radarShowAll ? list.length : 9;
       const shown = list.slice(0, maxInitial);
 
@@ -4464,7 +4475,7 @@
     function updateSummaryBanner() {
       const list = getActiveList();
       syncWatchlistSelectColor();
-      document.getElementById('statusCounts').textContent = `${list.name.startsWith('強勢標的') ? list.name + ' · ' : ''}總計 ${state.visibleItems.length} 檔 · 已載入 ${state.loadedCards.size} 檔`;
+      document.getElementById('statusCounts').textContent = `${list.name} · 總計 ${state.visibleItems.length} 檔 · 已載入 ${state.loadedCards.size} 檔`;
 
       const suddenEl = document.getElementById('statusSuddenCount');
       if (state.suddenCardsMap.size > 0) {
@@ -4509,8 +4520,7 @@
       if (!label) return;
       const list = getActiveList();
       const prefix = list.isFlash ? '⚡ ' : (list.isRs80 ? '📈 ' : (list.isSFocus ? '' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : '')))));
-      const strong = getStrongRadarList();
-      label.textContent = strong && list.id === strong.id ? '其他觀察清單' : `${prefix}${list.name}${list.isFlash ? ` (${loadFlashItems().length})` : ''}`;
+      label.textContent = `${prefix}${list.name}${list.isFlash ? ` (${loadFlashItems().length})` : ''}`;
       label.style.color = getListColorHex(list);
       const tvBtn = document.getElementById('tvOpenListBtn');
       const url = TV_SHARE_URLS[list.name] || '';
@@ -4521,8 +4531,7 @@
       const panel = document.getElementById('watchlistDropdownPanel');
       if (!panel) return;
       panel.innerHTML = '';
-      const strong = getStrongRadarList();
-      state.lists.filter(list => !list.isSFocus && (!strong || list.id !== strong.id)).forEach(list => {
+      state.lists.filter(list => !list.isSFocus && list.id !== 's_focus').forEach(list => {
         const prefix = list.isFlash ? '⚡ ' : (list.isRs80 ? '📈 ' : (list.isSFocus ? '' : (list.isObservation ? '👁 ' : (list.isRemote ? '☁️ ' : (list.isCustom ? '★ ' : '')))));
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -4530,18 +4539,11 @@
         btn.style.color = getListColorHex(list);
         btn.innerHTML = `<span class="truncate">${escapeHtml(prefix + list.name)}${list.isFlash ? ` (${loadFlashItems().length})` : ''}</span>${list.id === state.activeListId ? '<span class="ml-auto shrink-0">✓</span>' : ''}`;
         btn.addEventListener('click', () => {
-          document.getElementById('watchlistDropdownPanel').classList.add('hidden');
-          if (list.id !== state.activeListId) {
-            state.activeListId = list.id;
-            state.activeCategory = 'ALL';
-            state.loadedCards.clear();
-            renderAllCardsView();
-          }
+          selectWatchlistView(list);
         });
         panel.appendChild(btn);
       });
       syncWatchlistSelectColor();
-      syncRadarStrongButton();
     }
 
     let categoriesCollapsed = false, categoryCount = 0;
@@ -4593,6 +4595,8 @@
     }
 
     function renderAllCardsView() {
+      syncScannerView();
+      if (!isWatchlistView()) { if (cardObserver) cardObserver.disconnect(); return; }
       const list = getActiveList();
       let allItems = getFlattenedItems(list);
       if (isWatchList(list)) {
@@ -4957,15 +4961,17 @@
         state.radarCollapsed = !state.radarCollapsed;
         document.getElementById('radarBody').classList.toggle('hidden', state.radarCollapsed);
         document.getElementById('radarChevron').textContent = state.radarCollapsed ? '▸' : '▾';
+        closeWatchlistDropdown();
+        rebuildRadar();
+        if (isWatchlistView()) renderAllCardsView();
         if (!state.radarCollapsed) requestAnimationFrame(redrawAllVisibleCanvases);
       });
       document.querySelectorAll('.radar-tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => { state.radarTab = btn.dataset.radarTab; state.radarShowAll = true; rebuildRadar(); });
+        btn.addEventListener('click', () => { state.scannerView = 'events'; state.radarTab = btn.dataset.radarTab; state.radarShowAll = true; closeWatchlistDropdown(); rebuildRadar(); });
       });
       document.querySelectorAll('.radar-mkt-btn').forEach(btn => {
         btn.addEventListener('click', () => { state.radarMarket = btn.dataset.radarMkt; state.radarShowAll = true; rebuildRadar(); });
       });
-      document.getElementById('radarStrongListBtn').addEventListener('click', openStrongRadarList);
       document.getElementById('radarExpandAllBtn').addEventListener('click', () => { state.radarShowAll = !state.radarShowAll; renderRadarGrid(); });
       document.getElementById('radarExportFlashBtn').addEventListener('click', downloadFlashList);
       document.getElementById('radarClearBtn').addEventListener('click', clearCurrentRadarTab);
@@ -5056,8 +5062,23 @@
       });
 
       // Dropdown
-      document.getElementById('watchlistDropdownBtn').addEventListener('click', e => { e.stopPropagation(); document.getElementById('watchlistDropdownPanel').classList.toggle('hidden'); });
-      document.addEventListener('click', e => { const dd = document.getElementById('watchlistDropdown'); if (dd && !dd.contains(e.target)) document.getElementById('watchlistDropdownPanel').classList.add('hidden'); });
+      document.getElementById('watchlistDropdownBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        const panel = document.getElementById('watchlistDropdownPanel');
+        if (!panel.classList.contains('hidden')) { closeWatchlistDropdown(); return; }
+        renderWatchlistSelect();
+        panel.style.left = '0px';
+        panel.classList.remove('hidden');
+        const r = panel.getBoundingClientRect();
+        const adjust = Math.min(0, window.innerWidth - 12 - r.right) + Math.max(0, 12 - r.left);
+        panel.style.left = adjust + 'px';
+        e.currentTarget.setAttribute('aria-expanded', 'true');
+      });
+      document.addEventListener('click', e => {
+        const dd = document.getElementById('watchlistDropdown');
+        if (dd && !dd.contains(e.target)) closeWatchlistDropdown();
+      });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') closeWatchlistDropdown(); });
 
       // Cloud Sync Button
       document.getElementById('deviceSyncBtn').addEventListener('click', async () => {
@@ -5128,7 +5149,7 @@
         if (!list.isCustom) return;
         state.lists = state.lists.filter(l => l.id !== list.id);
         saveCustomLists();
-        state.activeListId = state.lists[0].id;
+        state.activeListId = (state.lists.find(l => !l.isSFocus && l.id !== 's_focus') || state.lists[0]).id;
         renderWatchlistSelect();
         renderAllCardsView();
       });
@@ -5169,7 +5190,9 @@
           state.activeListId = nl.id;
         }
         state.activeCategory = 'ALL';
+        state.scannerView = 'watchlist';
         pasteModal.classList.add('hidden');
+        rebuildRadar();
         renderWatchlistSelect();
         renderAllCardsView();
       });
