@@ -3896,7 +3896,12 @@
       state.loadedCards.clear();
       renderWatchlistSelect();
       renderAllCardsView();
-      document.getElementById('statusCounts').scrollIntoView({ block: 'center', behavior: 'smooth' });
+      const summary = document.getElementById('statusCounts').closest('section');
+      const header = document.querySelector('header');
+      if (summary) {
+        summary.style.scrollMarginTop = ((header && header.getBoundingClientRect().height) || 0) + 12 + 'px';
+        summary.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
     }
 
     function radarChartFetch(item, tf, force = false) {
