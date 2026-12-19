@@ -5302,7 +5302,7 @@
 
 <script>
 (function(){
-  var data=null,steadyActive=false;
+  var data=null,steadyActive=false;var SE_KEY='rs_steady_dismissed_v1';function seDismissed(){try{return JSON.parse(localStorage.getItem(SE_KEY)||'{}')}catch(e){return{}}}function seVisible(){if(!data)return[];var d=seDismissed();return data.items.filter(function(it){return !d[it.setup_id+'|'+it.discovered_at]})}function seCount(){var el=document.querySelector('[data-tab-cnt="steady"]');if(el)el.textContent=seVisible().length;var rb=document.getElementById('radarRestoreBtn');if(rb&&steadyActive)rb.classList.toggle('hidden',!Object.keys(seDismissed()).length)}
   function fmt(t){try{return new Date(t).toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}catch(e){return t}}
   function draw(cv,it,tf){
     var api=window.__RS_V2__; if(!cv||!api||!api.drawKlineChart)return;
@@ -5325,11 +5325,11 @@
     var grid=document.getElementById('radarGrid'),empty=document.getElementById('radarEmpty');
     document.getElementById('radarResults').classList.remove('hidden');
     document.getElementById('watchlistWall').classList.add('hidden');
-    if(!data||!data.items.length){grid.innerHTML='';empty.classList.remove('hidden');empty.textContent='🌿 緩步擴張目前無符合標的';return}
+    var items=seVisible();seCount();if(!items.length){grid.innerHTML='';empty.classList.remove('hidden');empty.textContent='🌿 緩步擴張目前無符合標的';return}
     empty.classList.add('hidden');
     var api=window.__RS_V2__,tfs=activeTfs();
     var gridCls=api&&api.getCardGridClass?api.getCardGridClass():'chart-grid-2';
-    grid.innerHTML=data.items.map(function(it){
+    grid.innerHTML=items.map(function(it){
       var sym=it.symbol.replace('BINANCE:','');
       return '<div class="radar-card p-3 flex flex-col gap-2"><div class="flex justify-between flex-wrap gap-1"><b>'+sym+'</b><span class="text-xs font-bold font-mono-num hidden px-2 py-0.5 rounded bg-amber-500/25 text-amber-100 border border-amber-400/60" data-se-vol-badge></span><span>'+it.stage+' · '+it.score+'分</span></div>'
       +'<div class="'+gridCls+'" data-chart-grid>'+tfs.map(function(tf){return '<div class="chart-box" data-tf="'+tf+'"><canvas class="kline-canvas se-chart" data-se-tf="'+tf+'"></canvas></div>'}).join('')+'</div>'
@@ -5337,8 +5337,8 @@
       +'<div class="text-xs">'+(it.reason||'')+(it.context_4h&&it.context_4h.resonance?' · 4H/30M共振':'')+'</div>'
       +'<div class="flex gap-2"><a target="_blank" href="'+it.tv_link+'">TradingView</a>'
       +'<button class="se-flash" data-sym="'+it.symbol+'">⚡加入快閃</button></div></div>'}).join('');
-    grid.querySelectorAll('.radar-card').forEach(function(card,i){card.querySelectorAll('.se-chart').forEach(function(cv){draw(cv,data.items[i],cv.dataset.seTf)});
-      if(api&&api.fetchKlinesForItem&&api.calc24hQuoteVolume){var item2=api.normalizeSymbol(data.items[i].symbol);
+    grid.querySelectorAll('.radar-card').forEach(function(card,i){card.querySelectorAll('.se-chart').forEach(function(cv){draw(cv,items[i],cv.dataset.seTf)});
+      if(api&&api.fetchKlinesForItem&&api.calc24hQuoteVolume){var item2=api.normalizeSymbol(items[i].symbol);
       api.fetchKlinesForItem(item2,'30m').then(function(res){var v=api.calc24hQuoteVolume([res],['30m'],item2.assetType);
       var el2=card.querySelector('[data-se-vol-badge]');if(el2&&v!==null&&v>0&&card.isConnected){el2.classList.remove('hidden');
       el2.textContent='📊 '+(item2.assetType==='crypto'?'24H量':'日成交額')+' '+api.formatVolume(v)+' '+((res&&res.currency)||item2.currency||'USDT')}}).catch(function(){})}});
@@ -5348,9 +5348,17 @@
       localStorage.setItem(k,JSON.stringify(cur));b.textContent='⚡已加入'}catch(e){b.textContent='加入失敗'}}});
   }
   fetch('steady-expansion.json?v='+Date.now()).then(function(r){return r.json()}).then(function(d){
-    data=d;var el=document.querySelector('[data-tab-cnt="steady"]');if(el)el.textContent=d.items.length;
+    data=d;seCount();
   }).catch(function(){});
   document.addEventListener('click',function(e){
+    if(steadyActive&&e.target.closest('#radarClearBtn')){e.stopPropagation();e.preventDefault();
+      var items=seVisible();if(!items.length)return;
+      if(!confirm('確定清空緩步擴張目前顯示的 '+items.length+' 檔嗎？\n（只影響目前畫面，不刪除紀錄；新掃描的新標的仍會出現）'))return;
+      var d=seDismissed();items.forEach(function(it){d[it.setup_id+'|'+it.discovered_at]=new Date().toISOString()});
+      try{localStorage.setItem(SE_KEY,JSON.stringify(d))}catch(err){}
+      render();return}
+    if(steadyActive&&e.target.closest('#radarRestoreBtn')){e.stopPropagation();e.preventDefault();
+      try{localStorage.removeItem(SE_KEY)}catch(err){} render();return}
     var tfBtn=e.target.closest('.tf-toggle-btn');
     if(tfBtn&&steadyActive){setTimeout(render,0);return}
     var b=e.target.closest('[data-radar-tab]');if(!b)return;
