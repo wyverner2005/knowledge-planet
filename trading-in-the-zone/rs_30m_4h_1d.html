@@ -3962,6 +3962,13 @@
         return res;
       }));
       if (!el.isConnected || el._radarGeneration !== generation) return;
+      const volEl = el.querySelector('[data-r-vol-badge]');
+      const vol24h = calc24hQuoteVolume(results, canvases.map(c => c.dataset.radarTf), item.assetType);
+      if (volEl && vol24h !== null && vol24h > 0) {
+        const validRes = results.find(r => r && !r.error && r.candles.length > 0);
+        volEl.classList.remove('hidden');
+        volEl.textContent = `📊 ${item.assetType === 'crypto' ? '24H量' : '日成交額'} ${formatVolume(vol24h)} ${(validRes && validRes.currency) || item.currency || 'USDT'}`;
+      }
       const failures = results.filter(r => !r || r.error).length;
       status.textContent = failures ? '⚠ ' + failures + ' 個週期行情取得失敗（事件保留）' : '';
       retry.classList.toggle('hidden', !failures);
@@ -4074,6 +4081,7 @@
               <span class="rs-grade rounded-full font-mono-num border ${gradeCls}">${gradeDelta}</span>
               <a href="${escapeAttr(card.tv_link)}" target="_blank" rel="noopener" class="rs-symbol font-mono-num hover:underline" title="在 TradingView 開啟 ${card.instrument_id}">${card.display_symbol}</a>
               ${twName ? `<span class="rs-twname">${escapeHtml(twName)}</span>` : ''}
+              <span class="text-xs font-bold font-mono-num hidden px-2 py-0.5 rounded bg-amber-500/25 text-amber-100 border border-amber-400/60" data-r-vol-badge></span>
               <span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium border ${valMeta.cls}"${card.stale ? ` title="最後掃描 ${formatShortDateTime(card.last_scan_time)}，已 ${V2.formatDurationSince(card.last_scan_time)} 未更新，訊號可能已失效"` : ''}>${card.stale ? `STALE · ${V2.formatDurationSince(card.last_scan_time)}未更新` : valMeta.label}</span>
               ${ev.backfilled ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] bg-violet-500/20 text-violet-200 border border-violet-400/40">補掃</span>' : ''}
             </div>
@@ -5255,6 +5263,8 @@
       normalizeSymbol,
       getActiveTimeframes,
       getCardGridClass,
+      calc24hQuoteVolume,
+      formatVolume,
     };
 
     // =========================================================================
@@ -5311,13 +5321,17 @@
     var gridCls=api&&api.getCardGridClass?api.getCardGridClass():'chart-grid-2';
     grid.innerHTML=data.items.map(function(it){
       var sym=it.symbol.replace('BINANCE:','');
-      return '<div class="radar-card p-3 flex flex-col gap-2"><div class="flex justify-between"><b>'+sym+'</b><span>'+it.stage+' · '+it.score+'分</span></div>'
+      return '<div class="radar-card p-3 flex flex-col gap-2"><div class="flex justify-between flex-wrap gap-1"><b>'+sym+'</b><span class="text-xs font-bold font-mono-num hidden px-2 py-0.5 rounded bg-amber-500/25 text-amber-100 border border-amber-400/60" data-se-vol-badge></span><span>'+it.stage+' · '+it.score+'分</span></div>'
       +'<div class="'+gridCls+'" data-chart-grid>'+tfs.map(function(tf){return '<div class="chart-box" data-tf="'+tf+'"><canvas class="kline-canvas se-chart" data-se-tf="'+tf+'"></canvas></div>'}).join('')+'</div>'
       +'<div class="text-xs">首次符合 '+fmt(it.first_detected_at)+'｜發現 '+fmt(it.discovered_at)+'</div>'
       +'<div class="text-xs">'+(it.reason||'')+(it.context_4h&&it.context_4h.resonance?' · 4H/30M共振':'')+'</div>'
       +'<div class="flex gap-2"><a target="_blank" href="'+it.tv_link+'">TradingView</a>'
       +'<button class="se-flash" data-sym="'+it.symbol+'">⚡加入快閃</button></div></div>'}).join('');
-    grid.querySelectorAll('.radar-card').forEach(function(card,i){card.querySelectorAll('.se-chart').forEach(function(cv){draw(cv,data.items[i],cv.dataset.seTf)})});
+    grid.querySelectorAll('.radar-card').forEach(function(card,i){card.querySelectorAll('.se-chart').forEach(function(cv){draw(cv,data.items[i],cv.dataset.seTf)});
+      if(api&&api.fetchKlinesForItem&&api.calc24hQuoteVolume){var item2=api.normalizeSymbol(data.items[i].symbol);
+      api.fetchKlinesForItem(item2,'30m').then(function(res){var v=api.calc24hQuoteVolume([res],['30m'],item2.assetType);
+      var el2=card.querySelector('[data-se-vol-badge]');if(el2&&v!==null&&v>0&&card.isConnected){el2.classList.remove('hidden');
+      el2.textContent='📊 '+(item2.assetType==='crypto'?'24H量':'日成交額')+' '+api.formatVolume(v)+' '+((res&&res.currency)||item2.currency||'USDT')}}).catch(function(){})}});
     grid.querySelectorAll('.se-flash').forEach(function(b){b.onclick=function(){
       try{var k='rs_tv_scanner_flash_v3';var cur=JSON.parse(localStorage.getItem(k)||'[]');
       if(!cur.some(function(x){return (x.symbol||x)===b.dataset.sym}))cur.push({symbol:b.dataset.sym,addedAt:new Date().toISOString()});
