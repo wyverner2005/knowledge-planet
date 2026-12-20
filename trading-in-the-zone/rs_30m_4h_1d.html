@@ -1204,7 +1204,7 @@
       dismissedGroups: {},  // listId::groupName -> { dismissedAt }
       legacyReadMap: {},    // readKey -> { read: boolean }
       humanFeedback: {},    // feedback_id -> human feedback (/rs, research only, not a label)
-      steadyDismissed: {},  // setup_id|discovered_at -> {dismissedAt,symbol} (🌿 緩步擴張清空, cross-device)
+      steadyDismissed: {},  // setup_id -> {dismissedAt,symbol} (🌿 緩步擴張清空, cross-device; legacy setup_id|discovered_at keys read-normalized/migrated, discovered_at changes every scan so it must not be part of the key)
       patternBookmarks: {}, // preserved on merge so formal never drops preview bookmarks
       updatedAt: 0,
     };
@@ -5303,18 +5303,34 @@
   var data=null,steadyActive=false;var SE_KEY='rs_steady_dismissed_v1';
   function seLocal(){try{return JSON.parse(localStorage.getItem(SE_KEY)||'{}')}catch(e){return{}}}
   function seSyncedMap(){var api=window.__RS_V2__;var st=api&&api.state&&api.state.v2UserState;if(!st)return null;st.steadyDismissed=st.steadyDismissed||{};return st.steadyDismissed}
-  function seDismissed(){var out={},local=seLocal(),synced=seSyncedMap()||{};
-    Object.keys(synced).forEach(function(k){var e=synced[k];if(e&&!e.deleted)out[k]=(e.value&&e.value.dismissedAt)||new Date(e.updatedAt||Date.now()).toISOString()});
-    Object.keys(local).forEach(function(k){if(!(k in synced))out[k]=local[k]});
+  function seSid(k){return String(k||'').split('|')[0]}
+  function seDismissed(){var best={},local=seLocal(),synced=seSyncedMap()||{};
+    function consider(sid,ts,dismissed,at){if(!sid)return;var cur=best[sid];
+      if(!cur||ts>cur.ts||(ts===cur.ts&&!dismissed&&cur.dismissed))best[sid]={ts:ts,dismissed:dismissed,at:at}}
+    Object.keys(synced).forEach(function(k){var e=synced[k];if(!e)return;var ts=Number(e.updatedAt||0);
+      consider(seSid(k),ts,!e.deleted,(e.value&&e.value.dismissedAt)||new Date(ts||Date.now()).toISOString())});
+    Object.keys(local).forEach(function(k){var ts=Date.parse(local[k]);if(!isFinite(ts))ts=0;
+      consider(seSid(k),ts,true,local[k])});
+    var out={};Object.keys(best).forEach(function(sid){if(best[sid].dismissed)out[sid]=best[sid].at});
     return out}
   function seMigrateLocal(){var api=window.__RS_V2__,synced=seSyncedMap();if(!api||!synced||!api.core)return;
-    var local=seLocal(),changed=false;
-    Object.keys(local).forEach(function(k){if(k in synced)return;
-      var ts=Date.parse(local[k]);if(!isFinite(ts))ts=Date.now();
-      var parts=k.split('|');
-      api.core.setLwwEntry(synced,k,{dismissedAt:local[k],setup_id:parts[0]||null,discovered_at:parts.slice(1).join('|')||null},false,api.state.v2UserState.deviceId,ts);
+    var changed=false;
+    Object.keys(synced).forEach(function(k){var sid=seSid(k);if(sid===k)return;var e=synced[k];if(!e)return;
+      var ts=Number(e.updatedAt||0),cur=synced[sid];
+      if(cur&&Number(cur.updatedAt||0)>=ts)return;
+      api.core.setLwwEntry(synced,sid,e.value||null,!!e.deleted,e.deviceId||api.state.v2UserState.deviceId,ts);
       changed=true});
-    if(changed&&api.saveV2UserState)api.saveV2UserState(true)}function seVisible(){if(!data)return[];var d=seDismissed();return data.items.filter(function(it){return !d[it.setup_id+'|'+it.discovered_at]})}function seCount(){var el=document.querySelector('[data-tab-cnt="steady"]');if(el)el.textContent=seVisible().length;var rb=document.getElementById('radarRestoreBtn');if(rb&&steadyActive)rb.classList.toggle('hidden',!Object.keys(seDismissed()).length)}
+    var local=seLocal();
+    Object.keys(local).forEach(function(k){var sid=seSid(k);if(!sid)return;
+      var ts=Date.parse(local[k]);if(!isFinite(ts))return;
+      var bestTs=-1;Object.keys(synced).forEach(function(sk){if(seSid(sk)===sid)bestTs=Math.max(bestTs,Number((synced[sk]||{}).updatedAt||0))});
+      if(bestTs>=ts)return;
+      var parts=k.split('|');
+      api.core.setLwwEntry(synced,sid,{dismissedAt:local[k],setup_id:sid,discovered_at:parts.slice(1).join('|')||null},false,api.state.v2UserState.deviceId,ts);
+      changed=true});
+    if(changed&&api.saveV2UserState)api.saveV2UserState(true)}
+  function seVisible(){if(!data)return[];var d=seDismissed();return data.items.filter(function(it){return !d[it.setup_id]})}
+  function seCount(){var el=document.querySelector('[data-tab-cnt="steady"]');if(el)el.textContent=seVisible().length;var rb=document.getElementById('radarRestoreBtn');if(rb&&steadyActive)rb.classList.toggle('hidden',!Object.keys(seDismissed()).length)}
   function fmt(t){try{return new Date(t).toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}catch(e){return t}}
   function draw(cv,it,tf){
     var api=window.__RS_V2__; if(!cv||!api||!api.drawKlineChart)return;
@@ -5367,15 +5383,19 @@
       var items=seVisible();if(!items.length)return;
       if(!confirm('確定清空緩步擴張目前顯示的 '+items.length+' 檔嗎？\n（跨裝置同步清空，不刪除紀錄；新掃描的新標的仍會出現）'))return;
       var nowIso=new Date().toISOString(),d=seLocal(),api=window.__RS_V2__,synced=seSyncedMap();
-      items.forEach(function(it){var k=it.setup_id+'|'+it.discovered_at;d[k]=nowIso;
+      items.forEach(function(it){var k=it.setup_id;
+        Object.keys(d).forEach(function(lk){if(lk!==k&&seSid(lk)===k)delete d[lk]});
+        d[k]=nowIso;
         if(synced&&api&&api.core)api.core.setLwwEntry(synced,k,{dismissedAt:nowIso,symbol:it.symbol,setup_id:it.setup_id,discovered_at:it.discovered_at},false,api.state.v2UserState.deviceId)});
       try{localStorage.setItem(SE_KEY,JSON.stringify(d))}catch(err){}
       if(synced&&api&&api.saveV2UserState)api.saveV2UserState(true);
       render();return}
     if(steadyActive&&e.target.closest('#radarRestoreBtn')){e.stopPropagation();e.preventDefault();
       var api2=window.__RS_V2__,synced2=seSyncedMap();
-      if(synced2&&api2&&api2.core){Object.keys(seDismissed()).forEach(function(k){
-        api2.core.setLwwEntry(synced2,k,null,true,api2.state.v2UserState.deviceId)});
+      if(synced2&&api2&&api2.core){Object.keys(seDismissed()).forEach(function(sid){
+        api2.core.setLwwEntry(synced2,sid,null,true,api2.state.v2UserState.deviceId);
+        Object.keys(synced2).forEach(function(k){if(k!==sid&&seSid(k)===sid)
+          api2.core.setLwwEntry(synced2,k,null,true,api2.state.v2UserState.deviceId)})});
         if(api2.saveV2UserState)api2.saveV2UserState(true)}
       try{localStorage.removeItem(SE_KEY)}catch(err){} render();return}
     var tfBtn=e.target.closest('.tf-toggle-btn');
