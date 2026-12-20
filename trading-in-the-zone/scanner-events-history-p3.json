@@ -1,9 +1,760 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-20T02:21:58Z",
+  "generatedAt": "2026-12-20T08:23:46Z",
   "page": 3,
   "totalPages": 4,
   "events": [
+    {
+      "event_id": "evt_370457d729b1704a",
+      "setup_id": "stp_bb3eafa93e18",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:SHELLUSDT.P",
+      "display_symbol": "SHELLUSDT.P",
+      "event_type": "HTF_RETEST",
+      "timeframe": "4H",
+      "event_time": "2026-12-10T21:00:00+08:00",
+      "detected_at": "2026-12-10T22:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "S",
+      "curr_grade": "S",
+      "reason": "4H 回測突破區守穩（上漲後縮量回檔再上漲）",
+      "radar_bucket": "breakout",
+      "priority_score": 95,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-10T22:00:00+08:00",
+      "payload": {
+        "category": "2026-12-10 2200｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [],
+        "spreadPct": 3.53,
+        "distMa60Pct": 15.97,
+        "breakoutTime": "2026-12-10T12:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.02483,
+          "breakout_high": 0.02648,
+          "breakout_low": 0.0244
+        }
+      }
+    },
+    {
+      "event_id": "evt_f5359da074b2caaa",
+      "setup_id": "stp_cd943017fccc",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:ACUUSDT.P",
+      "display_symbol": "ACUUSDT.P",
+      "event_type": "LTF_CONFIRMATION",
+      "timeframe": "30M",
+      "event_time": "2026-12-10T21:00:00+08:00",
+      "detected_at": "2026-12-10T22:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "B",
+      "reason": "30M 回踩後轉強",
+      "radar_bucket": "breakout",
+      "priority_score": 85,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-10T22:00:00+08:00",
+      "payload": {
+        "category": "2026-12-10 2200｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [
+          "MA30>MA45>MA60",
+          "三均線向上",
+          "價格在MA30上方",
+          "低點墊高"
+        ],
+        "spreadPct": 1.65,
+        "distMa60Pct": -0.65,
+        "breakoutTime": "2026-12-09T20:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.09672,
+          "breakout_high": 0.10431,
+          "breakout_low": 0.09159
+        }
+      }
+    },
+    {
+      "event_id": "evt_5a64883e5c930adc",
+      "setup_id": "stp_26f71106cf37",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:JOEUSDT.P",
+      "display_symbol": "JOEUSDT.P",
+      "event_type": "LTF_STRUCTURE",
+      "timeframe": "30M",
+      "event_time": "2026-12-10T21:00:00+08:00",
+      "detected_at": "2026-12-10T22:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "B",
+      "reason": "30M 有序緩步上行（3 項特徵符合）",
+      "radar_bucket": "emerging",
+      "priority_score": 70,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-10T22:00:00+08:00",
+      "payload": {
+        "category": "2026-12-10 2200｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [
+          "MA30>MA45>MA60",
+          "三均線向上",
+          "價格在MA30上方",
+          "低點墊高",
+          "上漲量大於回檔量"
+        ],
+        "spreadPct": -0.32,
+        "distMa60Pct": -2.42,
+        "breakoutTime": "2026-12-09T12:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.01645,
+          "breakout_high": 0.01868,
+          "breakout_low": 0.01586
+        }
+      }
+    },
+    {
+      "event_id": "evt_6b75b5bef01b9cc1",
+      "setup_id": "stp_c74452a0d16c",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:EDENUSDT.P",
+      "display_symbol": "EDENUSDT.P",
+      "event_type": "LTF_STRUCTURE",
+      "timeframe": "30M",
+      "event_time": "2026-12-10T21:00:00+08:00",
+      "detected_at": "2026-12-10T22:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "B",
+      "reason": "30M 有序緩步上行（7 項特徵符合）",
+      "radar_bucket": "emerging",
+      "priority_score": 70,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-10T22:00:00+08:00",
+      "payload": {
+        "category": "2026-12-10 2200｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [
+          "上漲量大於回檔量"
+        ],
+        "spreadPct": 6.53,
+        "distMa60Pct": 14.38,
+        "breakoutTime": "2026-12-08T08:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.04185,
+          "breakout_high": 0.04755,
+          "breakout_low": 0.0389
+        }
+      }
+    },
+    {
+      "event_id": "evt_fd41bad009b44169",
+      "setup_id": "stp_733fa485bff8",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:LPTUSDT.P",
+      "display_symbol": "LPTUSDT.P",
+      "event_type": "LTF_STRUCTURE",
+      "timeframe": "30M",
+      "event_time": "2026-12-10T21:00:00+08:00",
+      "detected_at": "2026-12-10T22:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "B",
+      "reason": "30M 有序緩步上行（4 項特徵符合）",
+      "radar_bucket": "emerging",
+      "priority_score": 70,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-10T22:00:00+08:00",
+      "payload": {
+        "category": "2026-12-10 2200｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [
+          "三均線向上",
+          "價格在MA30上方",
+          "低點墊高",
+          "上漲量大於回檔量"
+        ],
+        "spreadPct": 0.27,
+        "distMa60Pct": -0.48,
+        "breakoutTime": "2026-12-08T16:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.93,
+          "breakout_high": 1.108,
+          "breakout_low": 0.893
+        }
+      }
+    },
+    {
+      "event_id": "evt_9d45378033482f1c",
+      "setup_id": "stp_6ece8cccb784",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:SAGAUSDT.P",
+      "display_symbol": "SAGAUSDT.P",
+      "event_type": "LTF_STRUCTURE",
+      "timeframe": "30M",
+      "event_time": "2026-12-10T21:00:00+08:00",
+      "detected_at": "2026-12-10T22:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "B",
+      "reason": "30M 有序緩步上行（4 項特徵符合）",
+      "radar_bucket": "emerging",
+      "priority_score": 70,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-10T22:00:00+08:00",
+      "payload": {
+        "category": "2026-12-10 2200｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [
+          "MA30>MA45>MA60",
+          "三均線向上",
+          "價格在MA30上方",
+          "低點墊高"
+        ],
+        "spreadPct": -0.16,
+        "distMa60Pct": -1.61,
+        "breakoutTime": "2026-12-08T20:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.012,
+          "breakout_high": 0.01299,
+          "breakout_low": 0.01172
+        }
+      }
+    },
+    {
+      "event_id": "evt_34842a74a9585c82",
+      "setup_id": "stp_6b3008fbbb58",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:ROBOUSDT.P",
+      "display_symbol": "ROBOUSDT.P",
+      "event_type": "LTF_STRUCTURE",
+      "timeframe": "30M",
+      "event_time": "2026-12-10T21:00:00+08:00",
+      "detected_at": "2026-12-10T22:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "S",
+      "curr_grade": "B",
+      "reason": "30M 有序緩步上行（6 項特徵符合）",
+      "radar_bucket": "emerging",
+      "priority_score": 70,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-10T22:00:00+08:00",
+      "payload": {
+        "category": "2026-12-10 2200｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [
+          "價格在MA30上方",
+          "低點墊高"
+        ],
+        "spreadPct": 2.53,
+        "distMa60Pct": 1.87,
+        "breakoutTime": "2026-12-10T04:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.002365,
+          "breakout_high": 0.002557,
+          "breakout_low": 0.002312
+        }
+      }
+    },
+    {
+      "event_id": "evt_1ad8c52aff5649d4",
+      "setup_id": "stp_bf284eef987f",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:NOMUSDT.P",
+      "display_symbol": "NOMUSDT.P",
+      "event_type": "LTF_STRUCTURE",
+      "timeframe": "30M",
+      "event_time": "2026-12-10T21:00:00+08:00",
+      "detected_at": "2026-12-10T22:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "B",
+      "reason": "30M 有序緩步上行（4 項特徵符合）",
+      "radar_bucket": "emerging",
+      "priority_score": 70,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-10T22:00:00+08:00",
+      "payload": {
+        "category": "2026-12-10 2200｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [],
+        "waiting": [
+          "MA30>MA45>MA60",
+          "三均線向上",
+          "價格在MA30上方",
+          "低點墊高"
+        ],
+        "spreadPct": -0.01,
+        "distMa60Pct": -4.63,
+        "breakoutTime": "2026-12-10T12:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.001055,
+          "breakout_high": 0.001275,
+          "breakout_low": 0.000955
+        }
+      }
+    },
+    {
+      "event_id": "evt_ee2dbc8e017f0995",
+      "setup_id": "stp_4c297b80b111",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:XNYUSDT.P",
+      "display_symbol": "XNYUSDT.P",
+      "event_type": "LTF_STRUCTURE",
+      "timeframe": "30M",
+      "event_time": "2026-12-10T21:00:00+08:00",
+      "detected_at": "2026-12-10T22:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "B",
+      "reason": "30M 有序緩步上行（3 項特徵符合）",
+      "radar_bucket": "emerging",
+      "priority_score": 70,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-10T22:00:00+08:00",
+      "payload": {
+        "category": "2026-12-10 2200｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [
+          "MA30>MA45>MA60",
+          "三均線向上",
+          "價格在MA30上方",
+          "低點墊高",
+          "上漲量大於回檔量"
+        ],
+        "spreadPct": -0.8,
+        "distMa60Pct": -2.21,
+        "breakoutTime": "2026-12-08T12:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.003969,
+          "breakout_high": 0.004561,
+          "breakout_low": 0.003905
+        }
+      }
+    },
+    {
+      "event_id": "evt_634b8c42712be7b0",
+      "setup_id": "stp_6b3008fbbb58",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:ROBOUSDT.P",
+      "display_symbol": "ROBOUSDT.P",
+      "event_type": "GRADE_DOWNGRADE",
+      "timeframe": "30M",
+      "event_time": "2026-12-10T21:00:00+08:00",
+      "detected_at": "2026-12-10T22:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "S",
+      "curr_grade": "B",
+      "reason": "評級調整 S → B；等待：價格在MA30上方、低點墊高",
+      "radar_bucket": "archive",
+      "priority_score": 35,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-10T22:00:00+08:00",
+      "payload": {
+        "category": "2026-12-10 2200｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [
+          "價格在MA30上方",
+          "低點墊高"
+        ],
+        "spreadPct": 2.53,
+        "distMa60Pct": 1.87,
+        "breakoutTime": "2026-12-10T04:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.002365,
+          "breakout_high": 0.002557,
+          "breakout_low": 0.002312
+        }
+      }
+    },
+    {
+      "event_id": "evt_470e77952a0e0b96",
+      "setup_id": "stp_2bd0a42749e0",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:COAIUSDT.P",
+      "display_symbol": "COAIUSDT.P",
+      "event_type": "HTF_BREAKOUT",
+      "timeframe": "4H",
+      "event_time": "2026-12-10T20:00:00+08:00",
+      "detected_at": "2026-12-11T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "D",
+      "curr_grade": "B",
+      "reason": "4H 突破前高 0.1673 · 均量 3.54x",
+      "radar_bucket": "breakout",
+      "priority_score": 92,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 12,
+      "last_seen_at": "2026-12-14T22:00:00+08:00",
+      "payload": {
+        "category": "2026-12-14 2200｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [
+          "MA30>MA45>MA60",
+          "三均線向上",
+          "價格在MA30上方",
+          "低點墊高"
+        ],
+        "spreadPct": -0.89,
+        "distMa60Pct": -1.47,
+        "breakoutTime": "2026-12-10T20:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.1673,
+          "breakout_high": 0.175,
+          "breakout_low": 0.1665
+        }
+      }
+    },
+    {
+      "event_id": "evt_618527dbb50a4f61",
+      "setup_id": "stp_bb3eafa93e18",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:SHELLUSDT.P",
+      "display_symbol": "SHELLUSDT.P",
+      "event_type": "GRADE_UPGRADE",
+      "timeframe": "30M",
+      "event_time": "2026-12-10T15:30:00+08:00",
+      "detected_at": "2026-12-10T16:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "C",
+      "curr_grade": "S",
+      "reason": "評級升級 C → S（回踩收針）",
+      "radar_bucket": "upgrade",
+      "priority_score": 115,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-10T16:00:00+08:00",
+      "payload": {
+        "category": "2026-12-10 1600｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩收針"
+        ],
+        "waiting": [],
+        "spreadPct": 2.16,
+        "distMa60Pct": 8.17,
+        "breakoutTime": "2026-12-10T12:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.02483,
+          "breakout_high": 0.02648,
+          "breakout_low": 0.0244
+        }
+      }
+    },
+    {
+      "event_id": "evt_3af717bc5d1899a0",
+      "setup_id": "stp_bb3eafa93e18",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:SHELLUSDT.P",
+      "display_symbol": "SHELLUSDT.P",
+      "event_type": "LTF_CONFIRMATION",
+      "timeframe": "30M",
+      "event_time": "2026-12-10T15:30:00+08:00",
+      "detected_at": "2026-12-10T16:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "C",
+      "curr_grade": "S",
+      "reason": "30M 回踩收針",
+      "radar_bucket": "breakout",
+      "priority_score": 100,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-10T16:00:00+08:00",
+      "payload": {
+        "category": "2026-12-10 1600｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩收針"
+        ],
+        "waiting": [],
+        "spreadPct": 2.16,
+        "distMa60Pct": 8.17,
+        "breakoutTime": "2026-12-10T12:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.02483,
+          "breakout_high": 0.02648,
+          "breakout_low": 0.0244
+        }
+      }
+    },
+    {
+      "event_id": "evt_4346b2023e3073b2",
+      "setup_id": "stp_bf284eef987f",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:NOMUSDT.P",
+      "display_symbol": "NOMUSDT.P",
+      "event_type": "GRADE_UPGRADE",
+      "timeframe": "30M",
+      "event_time": "2026-12-10T15:30:00+08:00",
+      "detected_at": "2026-12-10T16:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "D",
+      "curr_grade": "B",
+      "reason": "評級升級 D → B（回踩後轉強）",
+      "radar_bucket": "upgrade",
+      "priority_score": 100,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-10T16:00:00+08:00",
+      "payload": {
+        "category": "2026-12-10 1600｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩後轉強"
+        ],
+        "waiting": [
+          "低點墊高",
+          "非垂直急拉"
+        ],
+        "spreadPct": 0.47,
+        "distMa60Pct": 12.79,
+        "breakoutTime": "2026-12-10T12:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.001055,
+          "breakout_high": 0.001275,
+          "breakout_low": 0.000955
+        }
+      }
+    },
+    {
+      "event_id": "evt_74c6229f29408cb2",
+      "setup_id": "stp_6b3008fbbb58",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:ROBOUSDT.P",
+      "display_symbol": "ROBOUSDT.P",
+      "event_type": "HTF_RETEST",
+      "timeframe": "4H",
+      "event_time": "2026-12-10T15:30:00+08:00",
+      "detected_at": "2026-12-10T16:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "S",
+      "curr_grade": "S",
+      "reason": "4H 回測突破區守穩（上漲後縮量回檔再上漲）",
+      "radar_bucket": "breakout",
+      "priority_score": 95,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-10T16:00:00+08:00",
+      "payload": {
+        "category": "2026-12-10 1600｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [],
+        "spreadPct": 2.37,
+        "distMa60Pct": 4.95,
+        "breakoutTime": "2026-12-10T04:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.002365,
+          "breakout_high": 0.002557,
+          "breakout_low": 0.002312
+        }
+      }
+    },
+    {
+      "event_id": "evt_d217d994cf5bb706",
+      "setup_id": "stp_aba7e28fd634",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:BANUSDT.P",
+      "display_symbol": "BANUSDT.P",
+      "event_type": "LTF_CONFIRMATION",
+      "timeframe": "30M",
+      "event_time": "2026-12-10T15:30:00+08:00",
+      "detected_at": "2026-12-10T16:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "B",
+      "reason": "30M 回踩收針",
+      "radar_bucket": "breakout",
+      "priority_score": 85,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-10T16:00:00+08:00",
+      "payload": {
+        "category": "2026-12-10 1600｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [
+          "回踩收針",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [
+          "價格在MA30上方",
+          "低點墊高",
+          "上漲量大於回檔量"
+        ],
+        "spreadPct": 5.47,
+        "distMa60Pct": 3.8,
+        "breakoutTime": "2026-12-08T20:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.04293,
+          "breakout_high": 0.04868,
+          "breakout_low": 0.03869
+        }
+      }
+    },
+    {
+      "event_id": "evt_ee1249525455d20c",
+      "setup_id": "stp_733fa485bff8",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:LPTUSDT.P",
+      "display_symbol": "LPTUSDT.P",
+      "event_type": "LTF_CONFIRMATION",
+      "timeframe": "30M",
+      "event_time": "2026-12-10T15:30:00+08:00",
+      "detected_at": "2026-12-10T16:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "B",
+      "reason": "30M 回踩收針",
+      "radar_bucket": "breakout",
+      "priority_score": 85,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-10T16:00:00+08:00",
+      "payload": {
+        "category": "2026-12-10 1600｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩收針",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [
+          "MA30>MA45>MA60",
+          "三均線向上",
+          "上漲量大於回檔量"
+        ],
+        "spreadPct": -0.13,
+        "distMa60Pct": 0.76,
+        "breakoutTime": "2026-12-08T16:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.93,
+          "breakout_high": 1.108,
+          "breakout_low": 0.893
+        }
+      }
+    },
+    {
+      "event_id": "evt_091d1bb6feadd4be",
+      "setup_id": "stp_aa5edaf2adda",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:OPENUSDT.P",
+      "display_symbol": "OPENUSDT.P",
+      "event_type": "LTF_CONFIRMATION",
+      "timeframe": "30M",
+      "event_time": "2026-12-10T15:30:00+08:00",
+      "detected_at": "2026-12-10T16:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "B",
+      "reason": "30M 回踩後轉強",
+      "radar_bucket": "breakout",
+      "priority_score": 85,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-10T16:00:00+08:00",
+      "payload": {
+        "category": "2026-12-10 1600｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [
+          "上漲量大於回檔量"
+        ],
+        "spreadPct": 0.47,
+        "distMa60Pct": 1.12,
+        "breakoutTime": "2026-12-09T08:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.06428,
+          "breakout_high": 0.06567,
+          "breakout_low": 0.06292
+        }
+      }
+    },
     {
       "event_id": "evt_63b8af7ef4948be6",
       "setup_id": "stp_bf284eef987f",
@@ -8879,538 +9630,6 @@
       "last_seen_at": "2026-12-17T14:01:56Z",
       "payload": {
         "category": "12-06 2000",
-        "legacy": true
-      }
-    },
-    {
-      "event_id": "evt_1016a9412f82ee1e",
-      "setup_id": "stp_5ab0e7696a10",
-      "market": "CRYPTO",
-      "instrument_id": "BINANCE:JELLYJELLYUSDT.P",
-      "display_symbol": "JELLYJELLYUSDT.P",
-      "event_type": "FIRST_SEEN",
-      "timeframe": "4H",
-      "event_time": "2026-12-06T20:00:00+08:00",
-      "detected_at": "2026-12-17T14:01:56Z",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": null,
-      "reason": "舊版觀察紀錄出現（分組 12-06 2000，無 symbolMeta，不補造評級）",
-      "radar_bucket": "archive",
-      "priority_score": 30,
-      "validity_status": "INSUFFICIENT_DATA",
-      "data_quality": "LEGACY_NO_META_APPEARANCE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-17T14:01:56Z",
-      "payload": {
-        "category": "12-06 2000",
-        "legacy": true
-      }
-    },
-    {
-      "event_id": "evt_eee4273c2a34c8d4",
-      "setup_id": "stp_ce9fa35573a5",
-      "market": "CRYPTO",
-      "instrument_id": "BINANCE:POWERUSDT.P",
-      "display_symbol": "POWERUSDT.P",
-      "event_type": "FIRST_SEEN",
-      "timeframe": "4H",
-      "event_time": "2026-12-06T08:01:00+08:00",
-      "detected_at": "2026-12-17T14:01:56Z",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": null,
-      "reason": "舊版觀察紀錄出現（分組 12-06 0801，無 symbolMeta，不補造評級）",
-      "radar_bucket": "archive",
-      "priority_score": 30,
-      "validity_status": "INSUFFICIENT_DATA",
-      "data_quality": "LEGACY_NO_META_APPEARANCE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-17T14:01:56Z",
-      "payload": {
-        "category": "12-06 0801",
-        "legacy": true
-      }
-    },
-    {
-      "event_id": "evt_a52193fab8697da3",
-      "setup_id": "stp_2cdfa6b83ce3",
-      "market": "CRYPTO",
-      "instrument_id": "BINANCE:OUSDT.P",
-      "display_symbol": "OUSDT.P",
-      "event_type": "FIRST_SEEN",
-      "timeframe": "4H",
-      "event_time": "2026-12-05T20:00:00+08:00",
-      "detected_at": "2026-12-17T14:01:56Z",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": null,
-      "reason": "舊版觀察紀錄出現（分組 12-05，無 symbolMeta，不補造評級）",
-      "radar_bucket": "archive",
-      "priority_score": 30,
-      "validity_status": "INSUFFICIENT_DATA",
-      "data_quality": "LEGACY_NO_META_APPEARANCE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-17T14:01:56Z",
-      "payload": {
-        "category": "12-05",
-        "legacy": true
-      }
-    },
-    {
-      "event_id": "evt_853f41c009d9efb9",
-      "setup_id": "stp_aa8dcec82d88",
-      "market": "CRYPTO",
-      "instrument_id": "BINANCE:ACTUSDT.P",
-      "display_symbol": "ACTUSDT.P",
-      "event_type": "FIRST_SEEN",
-      "timeframe": "4H",
-      "event_time": "2026-12-04T20:00:00+08:00",
-      "detected_at": "2026-12-17T14:01:56Z",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": null,
-      "reason": "舊版觀察紀錄出現（分組 12-04，無 symbolMeta，不補造評級）",
-      "radar_bucket": "archive",
-      "priority_score": 30,
-      "validity_status": "INSUFFICIENT_DATA",
-      "data_quality": "LEGACY_NO_META_APPEARANCE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-17T14:01:56Z",
-      "payload": {
-        "category": "12-04",
-        "legacy": true
-      }
-    },
-    {
-      "event_id": "evt_b1abb813f85ae77e",
-      "setup_id": "stp_8943d6cff0fd",
-      "market": "CRYPTO",
-      "instrument_id": "BINANCE:BIGTIMEUSDT.P",
-      "display_symbol": "BIGTIMEUSDT.P",
-      "event_type": "FIRST_SEEN",
-      "timeframe": "4H",
-      "event_time": "2026-12-04T20:00:00+08:00",
-      "detected_at": "2026-12-17T14:01:56Z",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": null,
-      "reason": "舊版觀察紀錄出現（分組 12-04，無 symbolMeta，不補造評級）",
-      "radar_bucket": "archive",
-      "priority_score": 30,
-      "validity_status": "INSUFFICIENT_DATA",
-      "data_quality": "LEGACY_NO_META_APPEARANCE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-17T14:01:56Z",
-      "payload": {
-        "category": "12-04",
-        "legacy": true
-      }
-    },
-    {
-      "event_id": "evt_92d4278e59b7258b",
-      "setup_id": "stp_aaf0d5c7755c",
-      "market": "CRYPTO",
-      "instrument_id": "BINANCE:PREDICTUSDT.P",
-      "display_symbol": "PREDICTUSDT.P",
-      "event_type": "FIRST_SEEN",
-      "timeframe": "4H",
-      "event_time": "2026-12-04T20:00:00+08:00",
-      "detected_at": "2026-12-17T14:01:56Z",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": null,
-      "reason": "舊版觀察紀錄出現（分組 12-04，無 symbolMeta，不補造評級）",
-      "radar_bucket": "archive",
-      "priority_score": 30,
-      "validity_status": "INSUFFICIENT_DATA",
-      "data_quality": "LEGACY_NO_META_APPEARANCE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-17T14:01:56Z",
-      "payload": {
-        "category": "12-04",
-        "legacy": true
-      }
-    },
-    {
-      "event_id": "evt_158e93083beba2c4",
-      "setup_id": "stp_cbb2eca9c5d2",
-      "market": "CRYPTO",
-      "instrument_id": "BINANCE:FFUSDT.P",
-      "display_symbol": "FFUSDT.P",
-      "event_type": "FIRST_SEEN",
-      "timeframe": "4H",
-      "event_time": "2026-12-04T20:00:00+08:00",
-      "detected_at": "2026-12-17T14:01:56Z",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": null,
-      "reason": "舊版觀察紀錄出現（分組 12-04，無 symbolMeta，不補造評級）",
-      "radar_bucket": "archive",
-      "priority_score": 30,
-      "validity_status": "INSUFFICIENT_DATA",
-      "data_quality": "LEGACY_NO_META_APPEARANCE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-17T14:01:56Z",
-      "payload": {
-        "category": "12-04",
-        "legacy": true
-      }
-    },
-    {
-      "event_id": "evt_3cf45afff1830149",
-      "setup_id": "stp_2066ed10e098",
-      "market": "CRYPTO",
-      "instrument_id": "BINANCE:INITUSDT.P",
-      "display_symbol": "INITUSDT.P",
-      "event_type": "FIRST_SEEN",
-      "timeframe": "4H",
-      "event_time": "2026-12-04T20:00:00+08:00",
-      "detected_at": "2026-12-17T14:01:56Z",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": null,
-      "reason": "舊版觀察紀錄出現（分組 12-04，無 symbolMeta，不補造評級）",
-      "radar_bucket": "archive",
-      "priority_score": 30,
-      "validity_status": "INSUFFICIENT_DATA",
-      "data_quality": "LEGACY_NO_META_APPEARANCE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-17T14:01:56Z",
-      "payload": {
-        "category": "12-04",
-        "legacy": true
-      }
-    },
-    {
-      "event_id": "evt_1d517b5be3f435d9",
-      "setup_id": "stp_1295e2f21626",
-      "market": "CRYPTO",
-      "instrument_id": "BINANCE:ACTUSDT.P",
-      "display_symbol": "ACTUSDT.P",
-      "event_type": "HTF_BREAKOUT",
-      "timeframe": "4H",
-      "event_time": "2026-12-04T12:00:00+08:00",
-      "detected_at": "2026-12-09T16:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": "B",
-      "reason": "4H 突破前高 0.007323 · 均量 6.95x",
-      "radar_bucket": "breakout",
-      "priority_score": 92,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 8,
-      "last_seen_at": "2026-12-11T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-11 2200｜Crypto",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強",
-          "高週期回測突破區守穩"
-        ],
-        "waiting": [
-          "低點墊高"
-        ],
-        "spreadPct": 1.46,
-        "distMa60Pct": 4.08,
-        "breakoutTime": "2026-12-04T12:00:00+08:00",
-        "keyLevel": {
-          "prior_high": 0.007323,
-          "breakout_high": 0.007956,
-          "breakout_low": 0.006451
-        }
-      }
-    },
-    {
-      "event_id": "evt_65765c2fd4d84b62",
-      "setup_id": "stp_5776aefa41d1",
-      "market": "US",
-      "instrument_id": "TENB",
-      "display_symbol": "TENB",
-      "event_type": "HTF_BREAKOUT",
-      "timeframe": "1D",
-      "event_time": "2026-12-03T22:30:00+08:00",
-      "detected_at": "2026-12-09T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": "B",
-      "reason": "1D 突破前高 50.099998474121094 · 均量 2.71x",
-      "radar_bucket": "breakout",
-      "priority_score": 92,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 10,
-      "last_seen_at": "2026-12-19T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-19 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強",
-          "高週期回測突破區守穩"
-        ],
-        "waiting": [
-          "MA30>MA45>MA60"
-        ],
-        "spreadPct": -0.54,
-        "distMa60Pct": 5.59,
-        "breakoutTime": "2026-12-03T22:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 50.099998474121094,
-          "breakout_high": 56.790000915527344,
-          "breakout_low": 51
-        }
-      }
-    },
-    {
-      "event_id": "evt_38515881d6e54e22",
-      "setup_id": "stp_f129b84f66b4",
-      "market": "US",
-      "instrument_id": "CVLT",
-      "display_symbol": "CVLT",
-      "event_type": "HTF_BREAKOUT",
-      "timeframe": "1D",
-      "event_time": "2026-12-03T22:30:00+08:00",
-      "detected_at": "2026-12-09T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": "B",
-      "reason": "1D 突破前高 171.97999572753906 · 均量 2.03x",
-      "radar_bucket": "breakout",
-      "priority_score": 92,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 5,
-      "last_seen_at": "2026-12-14T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-14 2200｜US",
-        "lowPattern": "緩步向上",
-        "confirmation": [
-          "回踩收針",
-          "高週期回測突破區守穩"
-        ],
-        "waiting": [
-          "MA30>MA45>MA60",
-          "三均線向上",
-          "價格在MA30上方",
-          "低點墊高"
-        ],
-        "spreadPct": 0.64,
-        "distMa60Pct": -2.0,
-        "breakoutTime": "2026-12-03T22:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 171.97999572753906,
-          "breakout_high": 178.27000427246094,
-          "breakout_low": 165.00999450683594
-        }
-      }
-    },
-    {
-      "event_id": "evt_74a7ea17138399f6",
-      "setup_id": "stp_d96fcecda7d7",
-      "market": "US",
-      "instrument_id": "BAH",
-      "display_symbol": "BAH",
-      "event_type": "HTF_BREAKOUT",
-      "timeframe": "1D",
-      "event_time": "2026-12-03T22:30:00+08:00",
-      "detected_at": "2026-12-09T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": "B",
-      "reason": "1D 突破前高 91.33999633789062 · 均量 2.16x",
-      "radar_bucket": "breakout",
-      "priority_score": 92,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 10,
-      "last_seen_at": "2026-12-19T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-19 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩收針",
-          "高週期回測突破區守穩"
-        ],
-        "waiting": [
-          "MA30>MA45>MA60",
-          "三均線向上"
-        ],
-        "spreadPct": -2.17,
-        "distMa60Pct": 0.49,
-        "breakoutTime": "2026-12-03T22:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 91.33999633789062,
-          "breakout_high": 99.12000274658203,
-          "breakout_low": 89.83000183105469
-        }
-      }
-    },
-    {
-      "event_id": "evt_86b70fe15e5dca54",
-      "setup_id": "stp_b07604fded48",
-      "market": "CRYPTO",
-      "instrument_id": "BINANCE:FHEUSDT.P",
-      "display_symbol": "FHEUSDT.P",
-      "event_type": "FIRST_SEEN",
-      "timeframe": "4H",
-      "event_time": "2026-12-03T20:00:00+08:00",
-      "detected_at": "2026-12-17T14:01:56Z",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": null,
-      "reason": "舊版觀察紀錄出現（分組 12-03，無 symbolMeta，不補造評級）",
-      "radar_bucket": "archive",
-      "priority_score": 30,
-      "validity_status": "INSUFFICIENT_DATA",
-      "data_quality": "LEGACY_NO_META_APPEARANCE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-17T14:01:56Z",
-      "payload": {
-        "category": "12-03",
-        "legacy": true
-      }
-    },
-    {
-      "event_id": "evt_93cf50bf319618e2",
-      "setup_id": "stp_70e7de092547",
-      "market": "CRYPTO",
-      "instrument_id": "BINANCE:MAGMAUSDT.P",
-      "display_symbol": "MAGMAUSDT.P",
-      "event_type": "FIRST_SEEN",
-      "timeframe": "4H",
-      "event_time": "2026-12-03T20:00:00+08:00",
-      "detected_at": "2026-12-17T14:01:56Z",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": null,
-      "reason": "舊版觀察紀錄出現（分組 12-03，無 symbolMeta，不補造評級）",
-      "radar_bucket": "archive",
-      "priority_score": 30,
-      "validity_status": "INSUFFICIENT_DATA",
-      "data_quality": "LEGACY_NO_META_APPEARANCE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-17T14:01:56Z",
-      "payload": {
-        "category": "12-03",
-        "legacy": true
-      }
-    },
-    {
-      "event_id": "evt_6833ef688454b5f5",
-      "setup_id": "stp_4bd9e8f21e9d",
-      "market": "CRYPTO",
-      "instrument_id": "BINANCE:ALGOUSDT.P",
-      "display_symbol": "ALGOUSDT.P",
-      "event_type": "FIRST_SEEN",
-      "timeframe": "4H",
-      "event_time": "2026-12-03T20:00:00+08:00",
-      "detected_at": "2026-12-17T14:01:56Z",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": null,
-      "reason": "舊版觀察紀錄出現（分組 12-03，無 symbolMeta，不補造評級）",
-      "radar_bucket": "archive",
-      "priority_score": 30,
-      "validity_status": "INSUFFICIENT_DATA",
-      "data_quality": "LEGACY_NO_META_APPEARANCE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-17T14:01:56Z",
-      "payload": {
-        "category": "12-03",
-        "legacy": true
-      }
-    },
-    {
-      "event_id": "evt_79cad4affbcc3aff",
-      "setup_id": "stp_7c1e7eeafe6a",
-      "market": "CRYPTO",
-      "instrument_id": "BINANCE:NAORISUSDT.P",
-      "display_symbol": "NAORISUSDT.P",
-      "event_type": "FIRST_SEEN",
-      "timeframe": "4H",
-      "event_time": "2026-12-03T20:00:00+08:00",
-      "detected_at": "2026-12-17T14:01:56Z",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": null,
-      "reason": "舊版觀察紀錄出現（分組 12-03，無 symbolMeta，不補造評級）",
-      "radar_bucket": "archive",
-      "priority_score": 30,
-      "validity_status": "INSUFFICIENT_DATA",
-      "data_quality": "LEGACY_NO_META_APPEARANCE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-17T14:01:56Z",
-      "payload": {
-        "category": "12-03",
-        "legacy": true
-      }
-    },
-    {
-      "event_id": "evt_e0116e08ced224ce",
-      "setup_id": "stp_2bc2472f64a4",
-      "market": "CRYPTO",
-      "instrument_id": "BINANCE:AGTUSDT.P",
-      "display_symbol": "AGTUSDT.P",
-      "event_type": "FIRST_SEEN",
-      "timeframe": "4H",
-      "event_time": "2026-12-03T20:00:00+08:00",
-      "detected_at": "2026-12-17T14:01:56Z",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": null,
-      "reason": "舊版觀察紀錄出現（分組 12-03，無 symbolMeta，不補造評級）",
-      "radar_bucket": "archive",
-      "priority_score": 30,
-      "validity_status": "INSUFFICIENT_DATA",
-      "data_quality": "LEGACY_NO_META_APPEARANCE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-17T14:01:56Z",
-      "payload": {
-        "category": "12-03",
-        "legacy": true
-      }
-    },
-    {
-      "event_id": "evt_92ee6fc617a4dcef",
-      "setup_id": "stp_98499e08a2f8",
-      "market": "CRYPTO",
-      "instrument_id": "BINANCE:SAFEUSDT.P",
-      "display_symbol": "SAFEUSDT.P",
-      "event_type": "FIRST_SEEN",
-      "timeframe": "4H",
-      "event_time": "2026-12-03T20:00:00+08:00",
-      "detected_at": "2026-12-17T14:01:56Z",
-      "backfilled": false,
-      "prev_grade": null,
-      "curr_grade": null,
-      "reason": "舊版觀察紀錄出現（分組 12-03，無 symbolMeta，不補造評級）",
-      "radar_bucket": "archive",
-      "priority_score": 30,
-      "validity_status": "INSUFFICIENT_DATA",
-      "data_quality": "LEGACY_NO_META_APPEARANCE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-17T14:01:56Z",
-      "payload": {
-        "category": "12-03",
         "legacy": true
       }
     }
