@@ -435,7 +435,6 @@
           </button>
           <div id="watchlistDropdownPanel" class="hidden absolute left-0 top-[calc(100%+4px)] z-40 min-w-[240px] max-w-[300px] bg-[#1b1f29] border border-[#2f3646] rounded-xl shadow-2xl py-1 max-h-[60vh] overflow-y-auto"></div>
         </div>
-            <button type="button" data-radar-tab="steady" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">🌿 緩步擴張 <span data-tab-cnt="steady" class="font-mono-num ml-0.5">0</span></button>
             <button type="button" data-radar-tab="upgrade" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">⭐ 結構升級 / S <span data-tab-cnt="upgrade" class="font-mono-num ml-0.5">0</span></button>
             <button type="button" data-radar-tab="breakout" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">🚀 新突破 <span data-tab-cnt="breakout" class="font-mono-num ml-0.5">0</span></button>
             <button type="button" data-radar-tab="emerging" class="radar-tab-btn px-3 py-1 rounded-full text-xs font-semibold border transition">🌱 行情萌芽 <span data-tab-cnt="emerging" class="font-mono-num ml-0.5">0</span></button>
@@ -1204,7 +1203,7 @@
       dismissedGroups: {},  // listId::groupName -> { dismissedAt }
       legacyReadMap: {},    // readKey -> { read: boolean }
       humanFeedback: {},    // feedback_id -> human feedback (/rs, research only, not a label)
-      steadyDismissed: {},  // setup_id -> {dismissedAt,symbol} (🌿 緩步擴張清空, cross-device; legacy setup_id|discovered_at keys read-normalized/migrated, discovered_at changes every scan so it must not be part of the key)
+      steadyDismissed: {},  // setup_id -> {dismissedAt,symbol} (legacy, retained for sync compatibility)
       patternBookmarks: {}, // preserved on merge so formal never drops preview bookmarks
       updatedAt: 0,
     };
@@ -3765,7 +3764,7 @@
       const spikeText = state.settings.showSuddenVol && aSpike && aSpike.level > 0 ? ` ⚡${aSpike.ratio.toFixed(1)}x` : '';
       const headerPrefix = `${tf.toUpperCase()}  O:${formatPrice(ac.open)} H:${formatPrice(ac.high)} L:${formatPrice(ac.low)} C:${formatPrice(ac.close)}  `;
       ctx.fillText(headerPrefix, padLeft + 2, 13);
-      // 成交量標示：全卡共用同一格式，以醒目膠囊凸顯（緩步擴張與其他卡一致）
+      // 成交量標示：全卡共用同一格式，以醒目膠囊凸顯
       const volLabel = `${volText}${volMaText}${spikeText}`;
       ctx.font = '700 11px "JetBrains Mono", monospace';
       const volX = padLeft + 2 + ctx.measureText(headerPrefix).width;
@@ -5297,118 +5296,5 @@
       });
     });
   </script>
-
-<script>
-(function(){
-  var data=null,steadyActive=false;var SE_KEY='rs_steady_dismissed_v1';
-  function seLocal(){try{return JSON.parse(localStorage.getItem(SE_KEY)||'{}')}catch(e){return{}}}
-  function seSyncedMap(){var api=window.__RS_V2__;var st=api&&api.state&&api.state.v2UserState;if(!st)return null;st.steadyDismissed=st.steadyDismissed||{};return st.steadyDismissed}
-  function seSid(k){return String(k||'').split('|')[0]}
-  function seDismissed(){var best={},local=seLocal(),synced=seSyncedMap()||{};
-    function consider(sid,ts,dismissed,at){if(!sid)return;var cur=best[sid];
-      if(!cur||ts>cur.ts||(ts===cur.ts&&!dismissed&&cur.dismissed))best[sid]={ts:ts,dismissed:dismissed,at:at}}
-    Object.keys(synced).forEach(function(k){var e=synced[k];if(!e)return;var ts=Number(e.updatedAt||0);
-      consider(seSid(k),ts,!e.deleted,(e.value&&e.value.dismissedAt)||new Date(ts||Date.now()).toISOString())});
-    Object.keys(local).forEach(function(k){var ts=Date.parse(local[k]);if(!isFinite(ts))ts=0;
-      consider(seSid(k),ts,true,local[k])});
-    var out={};Object.keys(best).forEach(function(sid){if(best[sid].dismissed)out[sid]=best[sid].at});
-    return out}
-  function seMigrateLocal(){var api=window.__RS_V2__,synced=seSyncedMap();if(!api||!synced||!api.core)return;
-    var changed=false;
-    Object.keys(synced).forEach(function(k){var sid=seSid(k);if(sid===k)return;var e=synced[k];if(!e)return;
-      var ts=Number(e.updatedAt||0),cur=synced[sid];
-      if(cur&&Number(cur.updatedAt||0)>=ts)return;
-      api.core.setLwwEntry(synced,sid,e.value||null,!!e.deleted,e.deviceId||api.state.v2UserState.deviceId,ts);
-      changed=true});
-    var local=seLocal();
-    Object.keys(local).forEach(function(k){var sid=seSid(k);if(!sid)return;
-      var ts=Date.parse(local[k]);if(!isFinite(ts))return;
-      var bestTs=-1;Object.keys(synced).forEach(function(sk){if(seSid(sk)===sid)bestTs=Math.max(bestTs,Number((synced[sk]||{}).updatedAt||0))});
-      if(bestTs>=ts)return;
-      var parts=k.split('|');
-      api.core.setLwwEntry(synced,sid,{dismissedAt:local[k],setup_id:sid,discovered_at:parts.slice(1).join('|')||null},false,api.state.v2UserState.deviceId,ts);
-      changed=true});
-    if(changed&&api.saveV2UserState)api.saveV2UserState(true)}
-  function seVisible(){if(!data)return[];var d=seDismissed();return data.items.filter(function(it){return !d[it.setup_id]})}
-  function seCount(){var el=document.querySelector('[data-tab-cnt="steady"]');if(el)el.textContent=seVisible().length;var rb=document.getElementById('radarRestoreBtn');if(rb&&steadyActive)rb.classList.toggle('hidden',!Object.keys(seDismissed()).length)}
-  function fmt(t){try{return new Date(t).toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}catch(e){return t}}
-  function draw(cv,it,tf){
-    var api=window.__RS_V2__; if(!cv||!api||!api.drawKlineChart)return;
-    var item=api.normalizeSymbol(it.symbol);
-    api.bindCanvasHover(cv);
-    var opts={forceVolume:true};
-    api.drawKlineChart(cv,null,item,tf,-1,opts);
-    api.fetchKlinesForItem(item,tf).then(function(res){
-      if(cv.isConnected)api.drawKlineChart(cv,res,item,tf,-1,opts);
-    }).catch(function(e){
-      if(cv.isConnected)api.drawKlineChart(cv,{error:String(e&&e.message||e),candles:[]},item,tf,-1,opts);
-    });
-  }
-  function activeTfs(){
-    var api=window.__RS_V2__;
-    var tfs=api&&api.getActiveTimeframes?api.getActiveTimeframes():null;
-    return (tfs&&tfs.length)?tfs:['4h','30m'];
-  }
-  function render(){
-    var grid=document.getElementById('radarGrid'),empty=document.getElementById('radarEmpty');
-    document.getElementById('radarResults').classList.remove('hidden');
-    document.getElementById('watchlistWall').classList.add('hidden');var _rs=document.getElementById('radarSection');if(_rs)_rs.dataset.view='events';var _cb=document.getElementById('radarClearBtn');if(_cb)_cb.style.display='';
-    var items=seVisible();seCount();if(!items.length){grid.innerHTML='';empty.classList.remove('hidden');empty.textContent='🌿 緩步擴張目前無符合標的';return}
-    empty.classList.add('hidden');
-    var api=window.__RS_V2__,tfs=activeTfs();
-    var gridCls=api&&api.getCardGridClass?api.getCardGridClass():'chart-grid-2';
-    grid.innerHTML='<div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px"><button type="button" id="seClearBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-400/40">🗑 清空此頁</button>'+(Object.keys(seDismissed()).length?'<button type="button" id="seRestoreBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/15 text-cyan-200 border border-cyan-400/40">↩ 恢復已忽略</button>':'')+'</div>'+items.map(function(it){
-      var sym=it.symbol.replace('BINANCE:','');
-      return '<div class="radar-card p-3 flex flex-col gap-2"><div class="flex justify-between flex-wrap gap-1"><a target="_blank" rel="noopener" href="'+it.tv_link+'" style="font-weight:700;text-decoration:none;color:inherit">'+sym+'</a><span class="text-xs font-bold font-mono-num hidden px-2 py-0.5 rounded bg-amber-500/25 text-amber-100 border border-amber-400/60" data-se-vol-badge></span><span>'+it.stage+' · '+it.score+'分</span></div>'
-      +'<div class="'+gridCls+'" data-chart-grid>'+tfs.map(function(tf){return '<div class="chart-box" data-tf="'+tf+'"><canvas class="kline-canvas se-chart" data-se-tf="'+tf+'"></canvas></div>'}).join('')+'</div>'
-      +'<div class="text-xs">首次符合 '+fmt(it.first_detected_at)+'｜發現 '+fmt(it.discovered_at)+'</div>'
-      +'<div class="text-xs">'+(it.reason||'')+(it.context_4h&&it.context_4h.resonance?' · 4H/30M共振':'')+'</div>'
-      +'<div class="flex gap-2"><a target="_blank" href="'+it.tv_link+'">TradingView</a>'
-      +'<button class="se-flash" data-sym="'+it.symbol+'">⚡加入快閃</button></div></div>'}).join('');
-    grid.querySelectorAll('.radar-card').forEach(function(card,i){card.querySelectorAll('.se-chart').forEach(function(cv){draw(cv,items[i],cv.dataset.seTf)});
-      if(api&&api.fetchKlinesForItem&&api.calc24hQuoteVolume){var item2=api.normalizeSymbol(items[i].symbol);
-      api.fetchKlinesForItem(item2,'30m').then(function(res){var v=api.calc24hQuoteVolume([res],['30m'],item2.assetType);
-      var el2=card.querySelector('[data-se-vol-badge]');if(el2&&v!==null&&v>0&&card.isConnected){el2.classList.remove('hidden');
-      el2.textContent='📊 '+(item2.assetType==='crypto'?'24H量':'日成交額')+' '+api.formatVolume(v)+' '+((res&&res.currency)||item2.currency||'USDT')}}).catch(function(){})}});
-    grid.querySelectorAll('.se-flash').forEach(function(b){b.onclick=function(){
-      try{var k='rs_tv_scanner_flash_v3';var cur=JSON.parse(localStorage.getItem(k)||'[]');
-      if(!cur.some(function(x){return (x.symbol||x)===b.dataset.sym}))cur.push({symbol:b.dataset.sym,addedAt:new Date().toISOString()});
-      localStorage.setItem(k,JSON.stringify(cur));b.textContent='⚡已加入'}catch(e){b.textContent='加入失敗'}}});
-  }
-  fetch('steady-expansion.json?v='+Date.now()).then(function(r){return r.json()}).then(function(d){
-    data=d;seMigrateLocal();seCount();
-  }).catch(function(){});
-  document.addEventListener('click',function(e){
-    if(steadyActive&&e.target.closest('#radarClearBtn,#seClearBtn')){e.stopPropagation();e.preventDefault();
-      var items=seVisible();if(!items.length)return;
-      if(!confirm('確定清空緩步擴張目前顯示的 '+items.length+' 檔嗎？\n（跨裝置同步清空，不刪除紀錄；新掃描的新標的仍會出現）'))return;
-      var nowIso=new Date().toISOString(),d=seLocal(),api=window.__RS_V2__,synced=seSyncedMap();
-      items.forEach(function(it){var k=it.setup_id;
-        Object.keys(d).forEach(function(lk){if(lk!==k&&seSid(lk)===k)delete d[lk]});
-        d[k]=nowIso;
-        if(synced&&api&&api.core)api.core.setLwwEntry(synced,k,{dismissedAt:nowIso,symbol:it.symbol,setup_id:it.setup_id,discovered_at:it.discovered_at},false,api.state.v2UserState.deviceId)});
-      try{localStorage.setItem(SE_KEY,JSON.stringify(d))}catch(err){}
-      if(synced&&api&&api.saveV2UserState)api.saveV2UserState(true);
-      render();return}
-    if(steadyActive&&e.target.closest('#radarRestoreBtn,#seRestoreBtn')){e.stopPropagation();e.preventDefault();
-      var api2=window.__RS_V2__,synced2=seSyncedMap();
-      if(synced2&&api2&&api2.core){Object.keys(seDismissed()).forEach(function(sid){
-        api2.core.setLwwEntry(synced2,sid,null,true,api2.state.v2UserState.deviceId);
-        Object.keys(synced2).forEach(function(k){if(k!==sid&&seSid(k)===sid)
-          api2.core.setLwwEntry(synced2,k,null,true,api2.state.v2UserState.deviceId)})});
-        if(api2.saveV2UserState)api2.saveV2UserState(true)}
-      try{localStorage.removeItem(SE_KEY)}catch(err){} render();return}
-    var tfBtn=e.target.closest('.tf-toggle-btn');
-    if(tfBtn&&steadyActive){setTimeout(render,0);return}
-    var b=e.target.closest('[data-radar-tab]');if(!b)return;
-    if(b.dataset.radarTab!=='steady'){steadyActive=false;return}
-    e.stopPropagation();e.preventDefault();steadyActive=true;
-    document.querySelectorAll('.radar-tab-btn').forEach(function(x){x.classList.toggle('bg-cyan-500/20',x===b)});
-    render();
-  },true);
-  window.addEventListener('rs-sync-merged',function(){seMigrateLocal();seCount();if(steadyActive)render()});
-  document.addEventListener('DOMContentLoaded',function(){seMigrateLocal();seCount()});
-})();
-</script>
 </body>
 </html>
