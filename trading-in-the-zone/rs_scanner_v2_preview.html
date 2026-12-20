@@ -5359,12 +5359,12 @@
   function render(){
     var grid=document.getElementById('radarGrid'),empty=document.getElementById('radarEmpty');
     document.getElementById('radarResults').classList.remove('hidden');
-    document.getElementById('watchlistWall').classList.add('hidden');
+    document.getElementById('watchlistWall').classList.add('hidden');var _rs=document.getElementById('radarSection');if(_rs)_rs.dataset.view='events';var _cb=document.getElementById('radarClearBtn');if(_cb)_cb.style.display='';
     var items=seVisible();seCount();if(!items.length){grid.innerHTML='';empty.classList.remove('hidden');empty.textContent='🌿 緩步擴張目前無符合標的';return}
     empty.classList.add('hidden');
     var api=window.__RS_V2__,tfs=activeTfs();
     var gridCls=api&&api.getCardGridClass?api.getCardGridClass():'chart-grid-2';
-    grid.innerHTML=items.map(function(it){
+    grid.innerHTML='<div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px"><button type="button" id="seClearBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-400/40">🗑 清空此頁</button>'+(Object.keys(seDismissed()).length?'<button type="button" id="seRestoreBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/15 text-cyan-200 border border-cyan-400/40">↩ 恢復已忽略</button>':'')+'</div>'+items.map(function(it){
       var sym=it.symbol.replace('BINANCE:','');
       return '<div class="radar-card p-3 flex flex-col gap-2"><div class="flex justify-between flex-wrap gap-1"><a target="_blank" rel="noopener" href="'+it.tv_link+'" style="font-weight:700;text-decoration:none;color:inherit">'+sym+'</a><span class="text-xs font-bold font-mono-num hidden px-2 py-0.5 rounded bg-amber-500/25 text-amber-100 border border-amber-400/60" data-se-vol-badge></span><span>'+it.stage+' · '+it.score+'分</span></div>'
       +'<div class="'+gridCls+'" data-chart-grid>'+tfs.map(function(tf){return '<div class="chart-box" data-tf="'+tf+'"><canvas class="kline-canvas se-chart" data-se-tf="'+tf+'"></canvas></div>'}).join('')+'</div>'
@@ -5386,7 +5386,7 @@
     data=d;seMigrateLocal();seCount();
   }).catch(function(){});
   document.addEventListener('click',function(e){
-    if(steadyActive&&e.target.closest('#radarClearBtn')){e.stopPropagation();e.preventDefault();
+    if(steadyActive&&e.target.closest('#radarClearBtn,#seClearBtn')){e.stopPropagation();e.preventDefault();
       var items=seVisible();if(!items.length)return;
       if(!confirm('確定清空緩步擴張目前顯示的 '+items.length+' 檔嗎？\n（跨裝置同步清空，不刪除紀錄；新掃描的新標的仍會出現）'))return;
       var nowIso=new Date().toISOString(),d=seLocal(),api=window.__RS_V2__,synced=seSyncedMap();
@@ -5397,7 +5397,7 @@
       try{localStorage.setItem(SE_KEY,JSON.stringify(d))}catch(err){}
       if(synced&&api&&api.saveV2UserState)api.saveV2UserState(true);
       render();return}
-    if(steadyActive&&e.target.closest('#radarRestoreBtn')){e.stopPropagation();e.preventDefault();
+    if(steadyActive&&e.target.closest('#radarRestoreBtn,#seRestoreBtn')){e.stopPropagation();e.preventDefault();
       var api2=window.__RS_V2__,synced2=seSyncedMap();
       if(synced2&&api2&&api2.core){Object.keys(seDismissed()).forEach(function(sid){
         api2.core.setLwwEntry(synced2,sid,null,true,api2.state.v2UserState.deviceId);
