@@ -2497,6 +2497,7 @@
       unreadOnly: false,
       suddenOnly: false,
       dedupWall: false,
+      rsHistoryExpanded: false,
       layoutCols: 3,
       lightboxIndex: -1,
       lightboxMode: 'all',
@@ -4477,7 +4478,7 @@
 
     function selectWatchlistView(list) {
       if (!list) return;
-      if (list.id !== state.activeListId) state.activeCategory = 'ALL';
+      if (list.id !== state.activeListId) { state.activeCategory = 'ALL'; state.rsHistoryExpanded = false; }
       state.activeListId = list.id;
       state.scannerView = 'watchlist';
       saveLastWatchlist(list);
@@ -5202,6 +5203,25 @@
       btn.textContent = categoriesCollapsed ? `▸ 分組 (${categoryCount})` : '▾ 分組';
     }
 
+    function rsGroupDateMs(catName) {
+      const head = String(catName || '').split('｜')[0].trim();
+      let m = head.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+      m = head.match(/^(\d{2})-(\d{2})/);
+      if (m) return Date.UTC(new Date().getFullYear(), +m[1] - 1, +m[2]);
+      return null;
+    }
+    function rsRecent3CutoffMs(list) {
+      let latest = null;
+      (list.categories || []).forEach(c => { const d = rsGroupDateMs(c.name); if (d !== null && (latest === null || d > latest)) latest = d; });
+      return latest === null ? null : latest - 2 * 86400000;
+    }
+    function isRsRecentGroup(list, catName) {
+      const cutoff = rsRecent3CutoffMs(list);
+      const d = rsGroupDateMs(catName);
+      return cutoff === null || d === null || d >= cutoff;
+    }
+
     function renderCategoryBar(allItems) {
       const bar = document.getElementById('categoryBar');
       bar.innerHTML = '';
@@ -5220,10 +5240,25 @@
         return btn;
       };
 
-      bar.appendChild(makePill('全部', 'ALL', allItems.length));
       const list = getActiveList();
+      const isRsFilter = list.id === WATCH_LIST_ID;
+      const recentItems = isRsFilter ? allItems.filter(i => isRsRecentGroup(list, i.category)) : allItems;
+      const historyCount = isRsFilter ? allItems.length - recentItems.length : 0;
+      bar.appendChild(makePill(isRsFilter && !state.rsHistoryExpanded ? '近3日' : '全部', 'ALL', isRsFilter && !state.rsHistoryExpanded ? recentItems.length : allItems.length));
+      if (isRsFilter && historyCount > 0) {
+        const histBtn = document.createElement('button');
+        histBtn.type = 'button';
+        histBtn.className = state.rsHistoryExpanded
+          ? 'cat-pill cat-pill-active px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-600 text-white transition'
+          : 'cat-pill v22-tool-btn py-0.5 px-2.5 rounded-full text-xs';
+        histBtn.textContent = state.rsHistoryExpanded ? '▾ 歷史（收合）' : `▸ 歷史 (${historyCount})`;
+        histBtn.title = 'RS篩選預設顯示近3日群組；點此展開/收合更舊群組';
+        histBtn.addEventListener('click', () => { state.rsHistoryExpanded = !state.rsHistoryExpanded; if (!state.rsHistoryExpanded && state.activeCategory !== 'ALL' && !isRsRecentGroup(list, state.activeCategory)) state.activeCategory = 'ALL'; renderAllCardsView(); });
+        bar.appendChild(histBtn);
+      }
       const canDelGroup = isWatchList(list) && list.id !== 's_focus';
       for (const [catName, cnt] of counts.entries()) {
+        if (isRsFilter && !state.rsHistoryExpanded && state.activeCategory !== catName && !isRsRecentGroup(list, catName)) continue;
         if (!canDelGroup) { bar.appendChild(makePill(catName, catName, cnt)); continue; }
         const wrap = document.createElement('span');
         wrap.className = 'inline-flex items-center gap-0.5';
@@ -5248,6 +5283,7 @@
       renderCategoryBar(allItems);
 
       let filtered = allItems;
+      if (list.id === WATCH_LIST_ID && state.activeCategory === 'ALL' && !state.rsHistoryExpanded) filtered = filtered.filter(i => isRsRecentGroup(list, i.category));
       if (state.activeCategory !== 'ALL') filtered = filtered.filter(i => i.category === state.activeCategory);
       if (state.unreadOnly) filtered = filtered.filter(i => !isItemAcknowledgedInWall(i));
       state.visibleItems = filtered;
