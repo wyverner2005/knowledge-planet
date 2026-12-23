@@ -267,74 +267,9 @@
     .rs-tag-backfill { background: rgba(139, 92, 246, 0.24); color: #ede9fe; border: 1px solid rgba(167, 139, 250, 0.68); font-size: 11px; padding: 2px 7px; }
     .rs-tag-info-dot { font-size: 10px; opacity: 0.78; font-weight: 600; }
 
-    /* Cream chart theme surface harmony: warm workstation frame + high-contrast tags */
-    html[data-chart-theme="cream"] {
-      --bg-page: #EFE6D5;
-      --bg-card: #FAF4E8;
-      --bg-sub: #F1E8D7;
-      --border-subtle: #D5C8B0;
-      --text-main: #231F18;
-      --text-sub: #4F473A;
-      --text-muted: #6E6454;
-    }
-    html[data-chart-theme="cream"] body { background-color: var(--bg-page); color: var(--text-main); }
-    html[data-chart-theme="cream"] #v22Header { background: rgba(246, 239, 226, 0.97); border-bottom-color: #D5C8B0; }
-    html[data-chart-theme="cream"] .v22-row-1,
-    html[data-chart-theme="cream"] .v22-row-2 { border-bottom-color: rgba(180, 163, 135, 0.45); }
-    html[data-chart-theme="cream"] .v22-primary-tab { background: #F3EAD9; color: #5B5243; border-color: #D2C4AB; }
-    html[data-chart-theme="cream"] .v22-primary-tab:hover { background: #EAE0CB; color: #1E1A13; border-color: #B5A488; }
-    html[data-chart-theme="cream"] .v22-primary-tab .tab-cnt-badge { background: rgba(65, 55, 40, 0.1); color: #4F473A; }
-    html[data-chart-theme="cream"] .v22-primary-tab[data-tab-role="watchlist"].is-active { background: #DFF0FA; border-color: #0284C7; color: #0C4A6E; box-shadow: inset 0 -2px 0 #0284C7; }
-    html[data-chart-theme="cream"] .v22-primary-tab[data-tab-role="watchlist"].is-active .tab-cnt-badge { background: #0284C7; color: #FFFFFF; }
-    html[data-chart-theme="cream"] .v22-primary-tab[data-radar-tab="upgrade"].is-active { background: #D9F3EA; border-color: #059669; color: #064E3B; box-shadow: inset 0 -2px 0 #059669; }
-    html[data-chart-theme="cream"] .v22-primary-tab[data-radar-tab="upgrade"].is-active .tab-cnt-badge { background: #059669; color: #FFFFFF; }
-    html[data-chart-theme="cream"] .v22-primary-tab[data-radar-tab="breakout"].is-active { background: #FBECC9; border-color: #B45309; color: #78350F; box-shadow: inset 0 -2px 0 #B45309; }
-    html[data-chart-theme="cream"] .v22-primary-tab[data-radar-tab="breakout"].is-active .tab-cnt-badge { background: #B45309; color: #FFFFFF; }
-    html[data-chart-theme="cream"] .v22-seg { background: #EFE6D4; border-color: #D2C4AB; }
-    html[data-chart-theme="cream"] .v22-seg-btn { color: #5C5243; }
-    html[data-chart-theme="cream"] .v22-seg-btn:hover { color: #1E1A13; background: rgba(0,0,0,0.04); }
-    html[data-chart-theme="cream"] .v22-seg-btn.is-active { background: #2D3748; color: #FFF9EE; border-color: #2D3748; }
-    html[data-chart-theme="cream"] .v22-tool-btn { background: #F4ECDC; color: #3F382D; border-color: #D2C4AB; }
-    html[data-chart-theme="cream"] .v22-tool-btn:hover { background: #EAE0CB; color: #1A1610; border-color: #B5A488; }
-    html[data-chart-theme="cream"] .v22-tool-btn.is-active { background: #DFF0FA; color: #0C4A6E; border-color: #0284C7; }
-    html[data-chart-theme="cream"] .v22-tool-btn.is-active-emerald { background: #D9F3EA; color: #065F46; border-color: #059669; }
-    html[data-chart-theme="cream"] .radar-card,
-    html[data-chart-theme="cream"] #cardsContainer article { background: #FAF4E8; border-color: #D5C8B0; }
-    html[data-chart-theme="cream"] .radar-card.radar-upgrade { background: #FAF4E8; border-color: #059669; border-left-color: #059669; }
-    html[data-chart-theme="cream"] .rs-tag-s { background: #FEF3C7; color: #92400E; border-color: #D97706; }
-    html[data-chart-theme="cream"] .rs-tag-a { background: #D1FAE5; color: #065F46; border-color: #059669; }
-    html[data-chart-theme="cream"] .rs-tag-b { background: #E0F2FE; color: #075985; border-color: #0284C7; }
-    html[data-chart-theme="cream"] .rs-tag-hist { background: #E7E0D2; color: #3D352A; border-color: #9A8D77; }
-    html[data-chart-theme="cream"] .rs-tag-backfill { background: #EDE9FE; color: #5B21B6; border-color: #7C3AED; }
-    html[data-chart-theme="cream"] [data-r-vol-badge],
-    html[data-chart-theme="cream"] [data-vol-badge] { background: #FEF3C7; color: #92400E; border-color: #D97706; }
-    html[data-chart-theme="cream"] [data-price-badge].text-emerald-400 { color: #047857; background: rgba(16, 185, 129, 0.16); }
-    html[data-chart-theme="cream"] [data-price-badge].text-rose-400 { color: #B91C1C; background: rgba(239, 68, 68, 0.14); }
-    html[data-chart-theme="cream"] .rs-event { background: rgba(35,31,24,0.05); }
-    html[data-chart-theme="cream"] .ev-GRADE_UPGRADE, html[data-chart-theme="cream"] .ev-LTF_CONFIRMATION { color: #047857; }
-    html[data-chart-theme="cream"] .ev-HTF_BREAKOUT, html[data-chart-theme="cream"] .ev-NEW_SETUP { color: #B45309; }
-    html[data-chart-theme="cream"] .ev-HTF_RETEST, html[data-chart-theme="cream"] .ev-LTF_STRUCTURE { color: #0369A1; }
-    html[data-chart-theme="cream"] .ev-EARLY_SETUP, html[data-chart-theme="cream"] .ev-FIRST_SEEN { color: #6D28D9; }
-    html[data-chart-theme="cream"] .ev-INVALIDATED, html[data-chart-theme="cream"] .ev-GRADE_DOWNGRADE { color: #B91C1C; }
-    html[data-chart-theme="cream"] .ev-stale, html[data-chart-theme="cream"] .ev-backfill { color: #57534E; }
-    html[data-chart-theme="cream"] #settingsPopover,
-    html[data-chart-theme="cream"] #moreFilterPopover,
-    html[data-chart-theme="cream"] #watchlistDropdownPanel,
-    html[data-chart-theme="cream"] #rsTagPopover,
-    html[data-chart-theme="cream"] #tagGuideModal .v22-modal-card,
-    html[data-chart-theme="cream"] #researchModal .v22-modal-card,
-    html[data-chart-theme="cream"] #pasteModal .v22-modal-card,
-    html[data-chart-theme="cream"] #lightboxModal .v22-modal-card,
-    html[data-chart-theme="cream"] #feedbackDialog .v22-modal-card {
-      background: #FAF4E8;
-      border-color: #C9B99B;
-      color: #231F18;
-    }
-    html[data-chart-theme="cream"] .v22-sub-surface {
-      background: #F0E6D3 !important;
-      border-color: #D5C8B0 !important;
-      color: #2D271E !important;
-    }
+    /* Cream chart theme: K-line chart only; page UI stays dark (Chen 2026-12-23) */
+    html[data-chart-theme="cream"] .chart-box,
+    html[data-chart-theme="cream"] .lightbox-chart-box { background: #FAF0E1; border-color: #d6cbb8; }
 
     /* Layer 2: important event */
     .rs-event { font-size: var(--fs-event); font-weight: 600; line-height: 1.35; padding: 1px 7px; border: 1px solid currentColor; border-radius: 6px; background: rgba(255,255,255,.03); }
