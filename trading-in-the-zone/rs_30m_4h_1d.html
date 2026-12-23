@@ -348,6 +348,69 @@
       .chart-box { height: 295px; }
       .chart-grid-1 .chart-box { height: 335px; }
     }
+    /* Mobile compact header: two fixed primary rows + optional context strip. */
+    #mobileMarketSelect { display: none; }
+    #mobileContextBar { display: none; }
+    @media (max-width: 767px) {
+      #v22Header > div { padding-left: 8px; padding-right: 8px; }
+      .v22-row-1 { flex-wrap: nowrap; gap: 4px; padding: 4px 0; }
+      .v22-row-1 > div:first-child { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; gap: 4px; justify-content: space-between; }
+      .v22-row-1 > div:first-child > div:first-child { gap: 3px; min-width: 0; flex-shrink: 0; }
+      .v22-row-1 h1 { font-size: 12px; white-space: nowrap; }
+      .v22-row-1 h1 + span { display: none; }
+      .v22-row-1 > div:first-child > div:first-child > span:first-child { width: 6px; height: 6px; flex-shrink: 0; }
+      #radarMarketBar { display: none; }
+      #mobileMarketSelect { display: block; min-width: 0; width: 64px; max-width: 100%; height: 36px; padding: 0 2px; background: #151c27; border: 1px solid #2a3546; border-radius: 7px; color: var(--text-main); font-size: 12px; }
+      .v22-row-1 > div:nth-child(2) { flex: 0 0 auto; flex-wrap: nowrap; gap: 3px; }
+      #statusSyncBadge, #quickThemeBtn { display: none !important; }
+      #deviceSyncBtn, #reloadBtn, #headerCollapseBtn, #settingsBtn { min-height: 36px; min-width: 32px; padding: 3px 5px; justify-content: center; font-size: 14px; }
+      #settingsBtn .mobile-settings-text { display: none; }
+      #settingsBtn .mobile-settings-icon { display: inline; }
+      #headerCollapseBtn { width: 34px; font-size: 18px; position: relative; }
+      #v22Header:not(.header-collapsed) #headerCollapseBtn { color: #bae6fd; border-color: #38bdf8; }
+      .v22-row-2 { display: block; padding: 4px 0; border-bottom: 0; }
+      #radarTabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; width: 100%; }
+      #radarTabs > * { min-width: 0; }
+      #radarTabs .v22-primary-tab { width: 100%; max-width: none; min-width: 0; justify-content: center; gap: 3px; padding: 4px 2px; min-height: 36px; font-size: 12px; border-radius: 7px; }
+      #watchlistDropdownBtn > span:first-child { display: none; }
+      #watchlistDropdownLabel { display: none; }
+      #watchlistDropdownBtn .mobile-watch-label { display: inline !important; white-space: nowrap; }
+      #radarTabs .tab-cnt-badge { min-width: 16px; padding: 1px 4px; font-size: 10px; flex-shrink: 0; }
+      #watchlistDropdownPanel { width: min(310px, calc(100vw - 16px)); min-width: 0; }
+      #mobileContextBar { display: flex; align-items: center; gap: 4px 6px; flex-wrap: wrap; min-width: 0; }
+      #mobileContextBar:has(> #categorySection.hidden):has(> #scannerContextStatus:not(:has(> :not(.hidden)))) { display: none; }
+      #radarSection[data-view="events"] #mobileContextBar:not(:has(#scannerContextStatus > :not(.hidden))) { display: none; }
+      #mobileContextBar:not(:has(> :not(.hidden))) { display: none; }
+      #mobileContextBar #scannerContextStatus { gap: 4px; min-width: 0; }
+      #mobileContextBar #scannerContextStatus > :not(.hidden) { font-size: 10px; }
+      #mobileContextBar #categorySection { margin-bottom: 0; gap: 4px; }
+      #mobileContextBar #categorySection.hidden, #radarSection[data-view="events"] #mobileContextBar #categorySection { display: none !important; }
+      #mobileContextBar #categoryCollapseBtn { min-height: 30px; padding: 2px 6px; font-size: 11px; }
+      #mobileContextBar #categoryBar { gap: 4px; }
+      #mobileContextBar #categoryBar .cat-pill { min-height: 26px; font-size: 11px; padding: 1px 6px; }
+      #categorySection.categories-collapsed #categoryBar > span:not(:has(.cat-pill-active)) { display: none !important; }
+      #radarSection { padding: 5px 8px 8px; }
+      #mobileContextBar:has(#scannerContextStatus > :not(.hidden)), #mobileContextBar:has(#categorySection:not(.hidden)) { margin-bottom: 5px; }
+      #cardsContainer article, #radarGrid .radar-card { padding: 7px; }
+      #cardsContainer article > div:first-child { gap: 4px; margin-bottom: 5px; }
+      #cardsContainer article > div:first-child > div:first-child { gap: 3px 5px; }
+      #cardsContainer article > div:first-child > div:first-child > [data-price-badge],
+      #cardsContainer article > div:first-child > div:first-child > [data-vol-badge],
+      #cardsContainer article > div:first-child > div:first-child > [data-sudden-badge] { font-size: 11px; padding: 1px 4px; }
+      #cardsContainer article > div:first-child > div:nth-child(2) { gap: 4px; }
+      #cardsContainer article > div:first-child > div:nth-child(2) > button { min-height: 32px; }
+      .v22-row-3 { gap: 5px; }
+      .v22-row-3 > div { gap: 4px; }
+      .v22-row-3 #moreFilterPopover { position: fixed; top: 105px; left: 8px; right: 8px; width: auto !important; max-width: none; }
+      #settingsPopover { max-height: min(80vh, 650px); }
+    }
+    @media (max-width: 350px) {
+      .v22-row-1 h1 { font-size: 11px; }
+      #mobileMarketSelect { width: 58px; }
+      #deviceSyncBtn, #reloadBtn, #headerCollapseBtn, #settingsBtn { min-width: 29px; padding-inline: 3px; }
+      #radarTabs .v22-primary-tab { font-size: 11px; gap: 2px; }
+      #radarTabs .tab-cnt-badge { padding-inline: 3px; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -372,6 +435,12 @@
             <button type="button" data-radar-mkt="TW" class="radar-mkt-btn v22-seg-btn">台股</button>
             <button type="button" data-radar-mkt="US" class="radar-mkt-btn v22-seg-btn">美股</button>
           </div>
+          <select id="mobileMarketSelect" aria-label="市場切換">
+            <option value="ALL">全部</option>
+            <option value="CRYPTO">加密</option>
+            <option value="TW">台股</option>
+            <option value="US">美股</option>
+          </select>
         </div>
 
         <div class="flex items-center gap-1.5 flex-wrap relative">
@@ -381,9 +450,9 @@
           <button id="reloadBtn" type="button" class="v22-tool-btn" title="清除快取並重新同步事件與即時行情">↻ <span class="hidden sm:inline">重跑</span></button>
           <button id="quickThemeBtn" type="button" class="v22-tool-btn" title="切換深色 / 米黃色主題">深色</button>
           <button id="headerCollapseBtn" type="button" class="md:hidden v22-tool-btn" title="展開或收合工具列">▴ 工具</button>
-          <button id="settingsBtn" type="button" class="v22-tool-btn" title="指標、主題、研究室與更多設定">
+          <button id="settingsBtn" type="button" aria-label="設定" class="v22-tool-btn" title="指標、主題、研究室與更多設定">
             <span id="settingsPillText" class="hidden lg:inline font-mono-num text-[11px]">SMA 30/45/60</span>
-            <span>⚙ 設定</span>
+            <span class="mobile-settings-text">⚙ 設定</span><span class="mobile-settings-icon hidden" aria-hidden="true">⚙</span>
           </button>
 
           <!-- Settings & Low-Frequency Tools Popover -->
@@ -488,7 +557,7 @@
               title="切換或選擇觀察清單（預設進站畫面）"
               aria-expanded="false" aria-controls="watchlistDropdownPanel" aria-pressed="true">
               <span class="shrink-0">⭐</span>
-              <span id="watchlistDropdownLabel" class="truncate max-w-[190px] sm:max-w-[240px]">觀察清單</span>
+              <span id="watchlistDropdownLabel" class="truncate max-w-[190px] sm:max-w-[240px]">觀察清單</span><span class="mobile-watch-label hidden" aria-hidden="true">觀察清單</span>
               <span id="watchlistTabCount" class="tab-cnt-badge font-mono-num">0</span>
               <span class="text-[11px] opacity-80 shrink-0">▾</span>
             </button>
@@ -509,7 +578,8 @@
         </div>
 
         <!-- Compact Status & Contextual Restore Pills -->
-        <div class="flex items-center gap-1.5 flex-wrap text-xs">
+        <span id="desktopContextAnchor" hidden></span>
+        <div id="scannerContextStatus" class="flex items-center gap-1.5 flex-wrap text-xs">
           <span id="statusCounts" class="hidden md:inline text-[12px] text-[var(--text-muted)] font-mono-num">總計 0 檔</span>
           <span id="statusSuddenCount" class="hidden px-2 py-0.5 rounded-full text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-mono-num"></span>
           <span id="statusDataWarn" class="hidden px-2 py-0.5 rounded-full text-[11px] bg-rose-500/15 text-rose-300 border border-rose-500/40 font-mono-num"></span>
@@ -600,6 +670,8 @@
   <!-- Row 4+: Direct K-Line Chart Wall -->
   <main id="radarSection" data-view="watchlist" class="max-w-[1760px] w-full mx-auto px-3 sm:px-5 py-2.5 flex-1">
 
+    <div id="mobileContextBar"></div>
+
     <!-- Event Views Chart Wall (結構升級 / 新突破) -->
     <section id="radarResults" class="hidden space-y-2">
       <div id="radarGrid" class="cards-cols-1 chart-h-md"></div>
@@ -611,6 +683,7 @@
     <!-- Watchlist Chart Wall (⭐ 觀察清單 — Default Landing View) -->
     <section id="watchlistWall">
       <!-- Slim Collapsible Date/Category Bar (shown only when list has > 1 group) -->
+      <span id="desktopCategoryAnchor" hidden></span>
       <div id="categorySection" class="flex flex-wrap items-center gap-1.5 mb-2.5">
         <button id="categoryCollapseBtn" type="button" class="v22-tool-btn text-[11px]">▾ 分組</button>
         <div id="categoryBar" class="flex flex-wrap items-center gap-1.5"></div>
@@ -4410,6 +4483,9 @@
         btn.classList.toggle('is-active', active);
       });
 
+      const mobileMarket = document.getElementById('mobileMarketSelect');
+      if (mobileMarket) mobileMarket.value = state.radarMarket;
+
       const dismissedCnt = Object.values((state.v2UserState && state.v2UserState.eventStates) || {})
         .filter(e => e && !e.deleted && e.value && e.value.dismissedAt).length;
       const restoreBtn = document.getElementById('radarRestoreBtn');
@@ -5152,6 +5228,8 @@
       if (!label) return;
       const list = getActiveList();
       label.textContent = list.name ? `觀察清單 · ${list.name}` : '觀察清單';
+      const watchButton = document.getElementById('watchlistDropdownBtn');
+      if (watchButton) { watchButton.setAttribute('aria-label', label.textContent + '，選擇觀察清單'); watchButton.title = label.textContent; }
       label.style.color = '';
       const tvBtn = document.getElementById('tvOpenListBtn');
       const url = TV_SHARE_URLS[list.name] || '';
@@ -5699,6 +5777,11 @@
         });
       });
 
+      document.getElementById('mobileMarketSelect').addEventListener('change', e => {
+        const button = [...document.querySelectorAll('.radar-mkt-btn')].find(btn => btn.dataset.radarMkt === e.target.value);
+        if (button) button.click();
+      });
+
       // Unified Clear Button
       document.getElementById('unifiedClearBtn').addEventListener('click', () => {
         if (!isWatchlistView()) { clearCurrentRadarTab(); return; }
@@ -5757,14 +5840,30 @@
       document.querySelectorAll('[data-zoom-level]').forEach(b => b.addEventListener('click', () => applyZoom(parseFloat(b.dataset.zoomLevel))));
 
       // Mobile Row-3 toolbar & category collapse
-      const isMob = () => window.matchMedia('(max-width: 768px)').matches;
+      const mobileLayoutQuery = window.matchMedia('(max-width: 767px)');
+      const isMob = () => mobileLayoutQuery.matches;
+      const syncMobileContext = () => {
+        const context = document.getElementById('scannerContextStatus');
+        const categories = document.getElementById('categorySection');
+        if (isMob()) document.getElementById('mobileContextBar').append(categories, context);
+        else {
+          document.getElementById('desktopContextAnchor').after(context);
+          document.getElementById('desktopCategoryAnchor').after(categories);
+        }
+      };
+      syncMobileContext();
+      mobileLayoutQuery.addEventListener('change', syncMobileContext);
       let headerCollapsed = isMob();
       const syncHdr = () => {
         document.getElementById('v22Header').classList.toggle('header-collapsed', headerCollapsed);
-        document.getElementById('headerCollapseBtn').textContent = headerCollapsed ? '▾ 工具' : '▴ 工具';
+        const btn = document.getElementById('headerCollapseBtn');
+        btn.textContent = '⋯';
+        btn.setAttribute('aria-expanded', String(!headerCollapsed));
+        btn.setAttribute('aria-label', headerCollapsed ? '展開工具列' : '收合工具列');
       };
       document.getElementById('headerCollapseBtn').addEventListener('click', () => { headerCollapsed = !headerCollapsed; syncHdr(); });
       syncHdr();
+      mobileLayoutQuery.addEventListener('change', () => { headerCollapsed = isMob(); syncHdr(); });
       categoriesCollapsed = isMob();
       document.getElementById('categoryCollapseBtn').addEventListener('click', () => { categoriesCollapsed = !categoriesCollapsed; syncCategoryCollapse(); });
       syncCategoryCollapse();
