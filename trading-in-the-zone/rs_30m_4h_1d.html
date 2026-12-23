@@ -3578,7 +3578,7 @@
 
       const selectableLists = state.lists.filter(l => l && !l.isSFocus && l.id !== 's_focus');
       const matched = selectableLists.find(l => l.id === state.activeListId) || (prevActive && selectableLists.find(l => l.name === prevActive.name));
-      const strongList = selectableLists.find(l => l.name.startsWith('強勢標的'));
+      const strongList = selectableLists.filter(l => /^強勢標的_\d{8}$/.test(l.name)).sort((a,b)=>b.name.localeCompare(a.name))[0] || selectableLists.find(l => l.name.startsWith('強勢標的'));
       const obsList = selectableLists.find(l => l.id === WATCH_LIST_ID);
       const fallbackList = strongList || obsList || selectableLists[0] || state.lists[0];
       state.activeListId = matched ? matched.id : (fallbackList ? fallbackList.id : state.activeListId);
@@ -3608,10 +3608,9 @@
           state.radarTab = wantedTab;
           state._radarTabInitialized = true;
         } else {
-          // Default landing view: ⭐ 觀察清單 (restoring last selected watchlist if still available)
+          // Default landing view: 今日（最新日期）強勢標的；深連結 ?list= 仍優先
           state.scannerView = 'watchlist';
-          const remembered = matchRememberedWatchlist(selectableLists, loadLastWatchlist());
-          const chosen = remembered || fallbackList;
+          const chosen = strongList || fallbackList;
           if (chosen) state.activeListId = chosen.id;
           // Legacy removed tabs (emerging/unseen/backfill) never lead to a blank page
           if (wantedTab === 'backfill') openResearchAfterSync = true;
