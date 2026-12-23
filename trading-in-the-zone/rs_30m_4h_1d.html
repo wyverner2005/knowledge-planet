@@ -2649,6 +2649,8 @@
     const activeFetches = { stock: 0, crypto: 0 };
     const MAX_CONCURRENT_PER_MARKET = 3;
     const pendingKlines = new Map();
+    const lastGoodKlines = new Map();
+    const MAX_LAST_GOOD_KLINES = 400;
     const endpointPauseUntil = new Map();
     let cardObserver = null;
     let radarChartObserver = null;
@@ -3214,15 +3216,17 @@
       if (!entry || entry.deleted || !entry.value || typeof entry.value !== 'object') return false;
       if (Number(entry.updatedAt || 0) <= Number(state._settingsAppliedAt || 0)) return false;
       state._settingsAppliedAt = Number(entry.updatedAt || 0);
+      const before = JSON.stringify(state.settings);
       state.settings = { ...state.settings, ...entry.value };
       if (!Array.isArray(state.settings.activeTimeframes) || state.settings.activeTimeframes.length === 0) {
         state.settings.activeTimeframes = ['1d', '4h', '30m'];
       }
       try { localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(state.settings)); } catch (e) {}
+      if (before === JSON.stringify(state.settings)) return false;
       if (document.getElementById('settingsPillText')) {
         syncSettingsUI();
         applyCardsContainerLayout();
-        renderAllCardsView();
+        redrawAllVisibleCanvases();
       }
       return true;
     }
@@ -3263,6 +3267,7 @@
           btn.textContent = '☁️✓';
           btn.title = `v2 雲端同步：${user.email || ''} (rs-sync-v2，含 v1 遷移，防復活 LWW)`;
           fbUnsub = fsMod.onSnapshot(fbRef, snap => {
+            if (snap.metadata?.hasPendingWrites) return; // local echo is already on screen
             const d = snap.data();
             if (d && d.state && d.state.schemaVersion === V2.V2_SCHEMA_VERSION && (d.updatedAt || 0) !== getSyncBase()) {
               state.v2UserState = V2.mergeV2SyncStates(state.v2UserState, d.state);
@@ -3301,7 +3306,13 @@
     }
     function scheduleSyncPush() { clearTimeout(syncPushTimer); syncPushTimer = setTimeout(syncPushNow, 800); }
 
-    async function syncPull() {
+    let activeSyncPull = null;
+    function syncPull() {
+      if (activeSyncPull) return activeSyncPull;
+      activeSyncPull = runSyncPull().finally(() => { activeSyncPull = null; });
+      return activeSyncPull;
+    }
+    async function runSyncPull() {
       try { await ensureFirebase(); } catch (e) { return; }
       if (!fbRef) return;
       const getDoc = fbApi.fsMod.getDocFromServer || fbApi.fsMod.getDoc;
@@ -3630,29 +3641,30 @@
     }
 
     // P0-6 FIX: On foreground return, check remote lists AND closed-candle cache expiry!
+    let lastVisibleRefreshMs = 0;
+    function refreshVisibleChartData(force = false) {
+      const now = Date.now();
+      if (!force && now - lastVisibleRefreshMs < 15000) return;
+      lastVisibleRefreshMs = now;
+      const near = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight; };
+      const stale = el => [...el.querySelectorAll('canvas')].some(c => {
+        const res = c._chartState?.res;
+        return !res || !V2.isCacheEntryFresh(res, res.marketCode || 'CRYPTO', res.tf || c.dataset.tf || c.dataset.radarTf, now);
+      });
+      if (isWatchlistView()) {
+        document.querySelectorAll('#cardsContainer article').forEach(card => {
+          const item = state.visibleItems[Number(card.dataset.index)];
+          if (item && near(card) && (force || stale(card))) loadCardCharts(card, item, true);
+        });
+      } else {
+        document.querySelectorAll('#radarGrid [data-radar-loaded]').forEach(el => { if (el._radarChartItem && near(el) && (force || stale(el))) loadRadarCharts(el, true); });
+      }
+    }
     function checkForegroundFreshness() {
       if (Date.now() - (state._lastRemoteSyncAt || 0) > 60000) {
         syncRemoteWatchlists(true);
       }
-      let expiredKeys = 0;
-      const now = Date.now();
-      for (const [k, entry] of state.klineCache.entries()) {
-        if (!V2.isCacheEntryFresh(entry, entry.marketCode || 'CRYPTO', entry.tf || '30m', now)) {
-          state.klineCache.delete(k);
-          expiredKeys++;
-        }
-      }
-      if (expiredKeys > 0) {
-        showToast(`偵測到最新收盤 K 棒，已自動更新 ${expiredKeys} 筆過期快取`);
-        // Refresh the inline radar charts from the same candle cache.
-        renderRadarGrid();
-        // Re-fetch currently visible loaded cards
-        document.querySelectorAll('#cardsContainer article[data-loaded="1"]').forEach(card => {
-          const idx = Number(card.dataset.index);
-          const item = state.visibleItems[idx];
-          if (item) loadCardCharts(card, item, true);
-        });
-      }
+      refreshVisibleChartData(false);
     }
 
     // =========================================================================
@@ -3854,13 +3866,21 @@
       return result;
     }
 
+    function klineRequestKey(item, tf) { return item.assetType + '::' + (item.apiSymbol || item.yahooSymbol) + '::' + tf; }
     function fetchKlinesForItem(item, tf, force = false) {
-      const key = item.assetType + '::' + (item.apiSymbol || item.yahooSymbol) + '::' + tf;
+      const key = klineRequestKey(item, tf);
       if (pendingKlines.has(key)) return pendingKlines.get(key);
       const request = Promise.resolve().then(() => item.assetType === 'crypto'
         ? fetchKlinesFromBinance(item.apiSymbol, tf, force)
         : fetchKlinesFromStockProxy(item, tf, force))
         .catch(err => ({ error: String(err?.message || '行情連線失敗'), candles: [], dataStatus: 'FETCH_ERROR' }))
+        .then(res => {
+          if (res && !res.error && res.candles?.length) {
+            lastGoodKlines.delete(key); lastGoodKlines.set(key, res);
+            while (lastGoodKlines.size > MAX_LAST_GOOD_KLINES) lastGoodKlines.delete(lastGoodKlines.keys().next().value);
+          }
+          return res;
+        })
         .finally(() => pendingKlines.delete(key));
       pendingKlines.set(key, request);
       return request;
@@ -4096,6 +4116,24 @@
     // =========================================================================
     // 6. High-DPI Canvas K-Line Renderer (Dark #292c35 & Cream #FAF0E1)
     // =========================================================================
+    function paintChartSnapshot(canvas, res, item, tf) {
+      if (!canvas || !canvas.isConnected) return;
+      const existing = canvas._chartState?.res;
+      const saved = lastGoodKlines.get(klineRequestKey(item, tf));
+      const good = saved && !saved.error && saved.candles?.length ? saved : existing && !existing.error && existing.candles?.length ? existing : null;
+      const successful = res && !res.error && res.candles?.length;
+      const rendered = successful ? res : good || res;
+      drawKlineChart(canvas, rendered, item, tf);
+      const root = canvas.parentElement;
+      let tag = root.querySelector('[data-chart-freshness]');
+      if (successful || !good) { if (tag) tag.remove(); return; }
+      if (!tag) {
+        tag = document.createElement('div'); tag.dataset.chartFreshness = '1';
+        tag.style.cssText = 'position:absolute;left:6px;bottom:4px;z-index:2;padding:2px 5px;border-radius:4px;background:#293548;color:#fff;font-size:10px;pointer-events:none;max-width:95%';
+        root.appendChild(tag);
+      }
+      tag.textContent = (res?.error ? '更新失敗・上次行情 ' : '更新中・上次行情 ') + formatShortDateTime(good.fetchedAt || Date.now());
+    }
     function drawKlineChart(canvas, res, item, tf, hoverIdx = -1, opts = null) {
       if (!canvas || !canvas.isConnected) return;
       if (window.innerWidth < 768 && !canvasNearViewport(canvas)) {
@@ -4133,7 +4171,7 @@
       const width = Math.max(120, Math.floor(rect.width));
       const height = Math.max(120, Math.floor(rect.height));
       // iOS Safari has a finite canvas backing-store budget; favor stability on phones.
-      const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1 : 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2);
 
       if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
         canvas.width = Math.floor(width * dpr);
@@ -4786,7 +4824,8 @@
     }
 
     async function loadRadarCharts(el, force = false) {
-      if (!el.isConnected || (!force && el.dataset.radarLoaded === '1')) return;
+      if (!el.isConnected || (!force && el.dataset.radarLoaded === '1') || el._radarLoading) return;
+      el._radarLoading = true;
       el.dataset.radarLoaded = '1';
       const generation = (el._radarGeneration || 0) + 1;
       el._radarGeneration = generation;
@@ -4799,11 +4838,12 @@
       const results = await Promise.all(canvases.map(async canvas => {
         const tf = canvas.dataset.radarTf;
         bindCanvasHover(canvas);
-        drawKlineChart(canvas, null, item, tf);
+        paintChartSnapshot(canvas, null, item, tf);
         const res = await radarChartFetch(item, tf, force);
-        if (el.isConnected && el._radarGeneration === generation) drawKlineChart(canvas, res, item, tf);
+        if (el.isConnected && el._radarGeneration === generation) paintChartSnapshot(canvas, res, item, tf);
         return res;
       }));
+      el._radarLoading = false;
       if (!el.isConnected || el._radarGeneration !== generation) return;
       const tfs = canvases.map(c => c.dataset.radarTf);
       let maxSpikeRatio = 0;
@@ -4856,6 +4896,9 @@
       if (!grid || !empty) return;
 
       const list = isWatchlistView() ? [] : getFilteredRadarCards();
+      const signature = JSON.stringify([isWatchlistView(), state.radarTab, state.radarMarket, state.suddenOnly, state.unreadOnly, getActiveTimeframes(), state.settings.cardsPerRow, state.settings.chartHeight, state.settings.volFilterOn, state.settings.volMinWan, list]);
+      if (state._radarRenderSignature === signature && grid.children.length === list.length) return;
+      state._radarRenderSignature = signature;
 
       if (radarChartObserver) radarChartObserver.disconnect();
       grid.querySelectorAll('[data-dwell-event-id]').forEach(old => {
@@ -5254,22 +5297,24 @@
     }
 
     async function loadCardCharts(card, item, force = false) {
-      if (!force && card.dataset.loaded === '1') return;
+      if (!card.isConnected || (!force && card.dataset.loaded === '1') || card._chartLoading) return;
+      card._chartLoading = true;
       card.dataset.loaded = '1';
       const activeTfs = getActiveTimeframes();
       const canvases = {};
       activeTfs.forEach(tf => {
         const c = card.querySelector(`canvas[data-tf="${tf}"]`);
-        if (c) { canvases[tf] = c; bindCanvasHover(c); drawKlineChart(c, null, item, tf); }
+        if (c) { canvases[tf] = c; bindCanvasHover(c); paintChartSnapshot(c, null, item, tf); }
       });
 
       const generation = (card._chartGeneration || 0) + 1;
       card._chartGeneration = generation;
       const results = await Promise.all(activeTfs.map(async tf => {
         const res = await fetchKlinesForItem(item, tf, force);
-        if (card.isConnected && card._chartGeneration === generation && canvases[tf]) drawKlineChart(canvases[tf], res, item, tf);
+        if (card.isConnected && card._chartGeneration === generation && canvases[tf]) paintChartSnapshot(canvases[tf], res, item, tf);
         return res;
       }));
+      card._chartLoading = false;
       if (!card.isConnected || card._chartGeneration !== generation) return;
       let maxSpikeRatio = 0, spikeTfs = [], failedCount = 0, insuffCount = 0;
 
@@ -5588,7 +5633,7 @@
 
     function renderAllCardsView() {
       syncScannerView();
-      if (!isWatchlistView()) { if (cardObserver) cardObserver.disconnect(); return; }
+      if (!isWatchlistView()) { if (cardObserver) cardObserver.disconnect(); state._wallRenderSignature = null; return; }
       const list = getActiveList();
       const allItems = getWatchlistDisplayItems(list);
       renderCategoryBar(allItems);
@@ -5599,6 +5644,12 @@
       const container = document.getElementById('cardsContainer');
       const emptyEl = document.getElementById('emptyState');
       applyCardsContainerLayout();
+      // Sync snapshots often differ only in timestamps. Do not replace healthy canvases for those updates.
+      const signature = JSON.stringify([list.id, state.activeCategory, state.radarMarket, state.suddenOnly, state.unreadOnly, state.rsHistoryExpanded, state.dedupWall, getActiveTimeframes(), state.settings.volFilterOn, state.settings.volMinWan, filtered.map(item => [item.instanceKey, item.raw, item.meta, item.linkedEvent?.event_id, isItemAcknowledgedInWall(item), flashHas(item.displaySymbol), item.symState?.validity_status])]);
+      if (state._wallRenderSignature === signature && container.children.length === filtered.length) {
+        updateVisibleCardsBadges(); updateSummaryBanner(); return;
+      }
+      state._wallRenderSignature = signature;
       releaseChartCanvases(container);
       container.innerHTML = '';
       state.loadedCards.clear();
@@ -5617,7 +5668,7 @@
 
       cardObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting && entry.target.isConnected) {
             const card = entry.target;
             const item = state.visibleItems[Number(card.dataset.index)];
             if (item) loadCardCharts(card, item);
@@ -5707,9 +5758,9 @@
       await Promise.all(tfsToShow.map(async tf => {
         const canvas = grid.querySelector(`canvas[data-lb-tf="${tf}"]`);
         if (!canvas) return;
-        bindCanvasHover(canvas); drawKlineChart(canvas, null, item, tf);
+        bindCanvasHover(canvas); paintChartSnapshot(canvas, null, item, tf);
         const res = await fetchKlinesForItem(item, tf);
-        if (canvas.isConnected) drawKlineChart(canvas, res, item, tf);
+        if (canvas.isConnected) paintChartSnapshot(canvas, res, item, tf);
       }));
     }
 
@@ -6266,12 +6317,10 @@
       document.getElementById('reloadBtn').addEventListener('click', () => {
         state._remoteSig = null;
         syncRemoteWatchlists(true);
-        state.klineCache.clear();
-        // Preserve an explicit Binance rate-limit cooldown even on manual reload.
+        // Revalidate visible charts while leaving the last successful chart on screen.
         state.dataHealthMap.clear();
-        renderRadarGrid();
-        showToast('已清除過期快取，重新同步事件與即時行情...');
-        renderAllCardsView();
+        showToast('更新行情與事件中，保留上次成功圖表');
+        refreshVisibleChartData(true);
       });
 
       // Cross-view Filters (work on Watchlist + 結構升級 + 新突破)
