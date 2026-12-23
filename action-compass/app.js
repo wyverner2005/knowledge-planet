@@ -336,18 +336,27 @@ function renderLinks(docs) {
 function renderTools(docs) {
   const box = $('toolList');
   box.replaceChildren();
+  let hasRsScan = false;
   for (const d of docs) {
     const t = d.data();
     if (typeof t.url !== 'string' || !/^(https:\/\/|\.{1,2}\/)/.test(t.url)) continue;
     // RS Scanner v2 formal switch: Firestore tool docs seeded earlier may still
     // point at the preview/legacy page; always send RS 掃圖 to the v2 formal URL.
-    const isRsScan = d.id === 'rs-scan' || /rs_scanner_v2_preview\.html|rs_scanner_v1_legacy\.html/.test(t.url);
+    const isRsScan = d.id === 'rs-scan' || /rs_30m_4h_1d\.html|rs_scanner_v2_preview\.html|rs_scanner_v1_legacy\.html/.test(t.url);
+    if (isRsScan && hasRsScan) continue;
+    if (isRsScan) hasRsScan = true;
     const url = isRsScan ? './trading-in-the-zone/rs_30m_4h_1d.html' : t.url;
     const a = h('a', { class: 'tool-chip', href: url, id: `tool-${d.id}` },
       iconEl('scan'), h('span', { text: t.label }), iconEl('chev', 'icon chev'));
     // RS 掃圖同分頁開啟 v2 正式版（RS 頁有 📊 羅盤返回按鈕）
-    if (t.newTab) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+    if (t.newTab && !isRsScan) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
     box.append(h('div', { class: 'tool' }, a, t.description ? h('span', { class: 'tool-desc', text: t.description }) : null));
+  }
+  // Keep the RS return route available even if the cloud tool list omits it.
+  if (!hasRsScan) {
+    const rsLink = h('a', { class: 'tool-chip', href: './trading-in-the-zone/rs_30m_4h_1d.html', id: 'tool-rs-scan' },
+      iconEl('scan'), h('span', { text: 'RS 掃圖' }), iconEl('chev', 'icon chev'));
+    box.prepend(h('div', { class: 'tool' }, rsLink, h('span', { class: 'tool-desc', text: 'RS Scanner · 行情雷達' })));
   }
   const hero = h('a', { class: 'tool-chip', href: 'https://wyverner2005.github.io/web-game/hero-civ/' },
     iconEl('scan'), h('span', { text: 'Butterfly × Civilization' }), iconEl('chev', 'icon chev'));
