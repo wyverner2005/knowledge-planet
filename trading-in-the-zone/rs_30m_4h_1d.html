@@ -411,6 +411,31 @@
       #radarTabs .v22-primary-tab { font-size: 11px; gap: 2px; }
       #radarTabs .tab-cnt-badge { padding-inline: 3px; }
     }
+    /* Visible cross-site navigation; keep phone header on two primary rows. */
+    #v22Header .rs-header-brand { gap: 6px; flex-shrink: 0; }
+    #v22Header .rs-header-brand h1 { font-size: 22px; line-height: 1.15; font-weight: 750; letter-spacing: -.025em; white-space: nowrap; }
+    .rs-site-nav { display: inline-flex; gap: 4px; align-items: center; flex-shrink: 0; }
+    .rs-site-link { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 5px 7px; min-height: 32px; border: 1px solid #34465a; border-radius: 7px; font-size: 12px; font-weight: 600; color: #b8c8d8; background: #151c27; white-space: nowrap; text-decoration: none; }
+    .rs-site-link svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .rs-site-link:hover, .rs-site-link:focus-visible { color: #e0f2fe; background: #1e2c3b; border-color: #38bdf8; outline-offset: 2px; }
+    .rs-market-link { color: #7dd3fc; }
+    .rs-compass-link { color: #e5c988; }
+    #mobileHeaderUtilitySlot { display: none; }
+    @media (max-width: 767px) {
+      #v22Header .rs-header-brand { gap: 3px; }
+      #v22Header .rs-header-brand h1 { font-size: 16px; }
+      .rs-site-nav { gap: 3px; }
+      .rs-site-link { width: 30px; min-height: 36px; padding: 0; }
+      .rs-site-link span { display: none; }
+      .rs-site-link svg { width: 18px; height: 18px; }
+      #mobileHeaderUtilitySlot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      #mobileHeaderUtilitySlot #deviceSyncBtn::after { content: '雲端同步'; font-size: 12px; }
+      #mobileHeaderUtilitySlot #reloadBtn::after { content: '重跑'; font-size: 12px; }
+    }
+    @media (max-width: 350px) {
+      #v22Header .rs-header-brand h1 { font-size: 14px; }
+      .rs-site-link { width: 28px; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -422,10 +447,14 @@
       <!-- Row 1: RS Scanner | Market Switch | Sync Status | Settings -->
       <div class="v22-row v22-row-1 relative">
         <div class="flex items-center gap-2.5 flex-wrap">
-          <div class="flex items-center gap-2">
+          <div class="rs-header-brand flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.75)]"></span>
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--text-main)]">RS Scanner</h1>
             <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-num font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-400/40" title="v2.2 精簡預覽版（正式版保留不動，備份於 rs_30m_4h_1d_v2_1_backup.html）">v2.2 Preview</span>
+            <nav class="rs-site-nav" aria-label="相關網站">
+              <a class="rs-site-link rs-market-link" href="https://wyverner2005.github.io/market-radar/" title="Market Radar｜市場與板塊" aria-label="前往 Market Radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12 19 5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg><span>Market Radar</span></a>
+              <a class="rs-site-link rs-compass-link" href="../ai-quota.html" title="返回行動羅盤" aria-label="返回行動羅盤"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg><span>羅盤</span></a>
+            </nav>
           </div>
 
           <!-- Market Switch -->
@@ -446,7 +475,9 @@
         <div class="flex items-center gap-1.5 flex-wrap relative">
           <!-- Sync Status -->
           <span id="statusSyncBadge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono-num bg-[#1c2533] text-[#9aa8b8] border border-[#2c3748]">同步中</span>
+          <span id="desktopSyncAnchor" hidden></span>
           <button id="deviceSyncBtn" type="button" class="v22-tool-btn" title="Firebase v2 跨裝置同步（rs-sync-v2，含 Tombstone 防復活）">☁️</button>
+          <span id="desktopReloadAnchor" hidden></span>
           <button id="reloadBtn" type="button" class="v22-tool-btn" title="清除快取並重新同步事件與即時行情">↻ <span class="hidden sm:inline">重跑</span></button>
           <button id="quickThemeBtn" type="button" class="v22-tool-btn" title="切換深色 / 米黃色主題">深色</button>
           <button id="headerCollapseBtn" type="button" class="md:hidden v22-tool-btn" title="展開或收合工具列">▴ 工具</button>
@@ -462,6 +493,7 @@
               <span class="font-semibold text-[var(--text-main)]">設定與更多工具</span>
               <button id="closeSettingsBtn" type="button" class="text-[var(--text-muted)] hover:text-[var(--text-main)] px-1">✕</button>
             </div>
+            <div id="mobileHeaderUtilitySlot"></div>
             <div>
               <div class="text-[var(--text-muted)] mb-1.5">主題配色（K 線＋介面）</div>
               <div class="grid grid-cols-2 gap-1.5">
@@ -5853,6 +5885,19 @@
       };
       syncMobileContext();
       mobileLayoutQuery.addEventListener('change', syncMobileContext);
+      const narrowPhoneQuery = window.matchMedia('(max-width: 350px)');
+      const syncMobileUtilities = () => {
+        const slot = document.getElementById('mobileHeaderUtilitySlot');
+        const cloud = document.getElementById('deviceSyncBtn');
+        const reload = document.getElementById('reloadBtn');
+        if (isMob()) slot.append(cloud);
+        else document.getElementById('desktopSyncAnchor').after(cloud);
+        if (narrowPhoneQuery.matches) slot.append(reload);
+        else document.getElementById('desktopReloadAnchor').after(reload);
+      };
+      syncMobileUtilities();
+      mobileLayoutQuery.addEventListener('change', syncMobileUtilities);
+      narrowPhoneQuery.addEventListener('change', syncMobileUtilities);
       let headerCollapsed = isMob();
       const syncHdr = () => {
         document.getElementById('v22Header').classList.toggle('header-collapsed', headerCollapsed);
