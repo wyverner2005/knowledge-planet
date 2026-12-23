@@ -3543,7 +3543,8 @@
 
       const endpoints = [
         { market: 'BN-FUT', url: `https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(apiSymbol)}&interval=${tf}&limit=${FETCH_LIMIT}` },
-        { market: 'BN-SPOT', url: `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(apiSymbol)}&interval=${tf}&limit=${FETCH_LIMIT}` }
+        { market: 'BN-SPOT', url: `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(apiSymbol)}&interval=${tf}&limit=${FETCH_LIMIT}` },
+        { market: 'BN-VISION', url: `https://data-api.binance.vision/api/v3/klines?symbol=${encodeURIComponent(apiSymbol)}&interval=${tf}&limit=${FETCH_LIMIT}` }
       ];
       const result = await enqueueFetch(async () => {
         for (const ep of endpoints) {
