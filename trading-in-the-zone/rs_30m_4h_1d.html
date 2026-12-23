@@ -2603,7 +2603,7 @@
       activeCategory: 'ALL',
       unreadOnly: false,
       suddenOnly: false,
-      dedupWall: false,
+      dedupWall: true,
       rsHistoryExpanded: false,
       layoutCols: 3,
       lightboxIndex: -1,
@@ -2716,12 +2716,15 @@
           saved.steadyDismissed = saved.steadyDismissed || {};
           saved.patternBookmarks = saved.patternBookmarks || {};
           state.v2UserState = saved;
+          repairLegacyRsRemovals(readLegacyV3Storage(), Date.parse(saved.migratedFromV3At || saved.migratedFromV1At || '') || Number(saved.updatedAt) || Date.now());
+          saveV2UserState(false);
           return;
         }
       } catch (e) { /* migrate fresh */ }
       // Non-destructive migration from v3 storage (v3 keys remain intact!)
       const legacy = readLegacyV3Storage();
       state.v2UserState = V2.migrateV3StorageToV2(legacy, deviceId);
+      repairLegacyRsRemovals(legacy, Date.now());
       saveV2UserState(false);
     }
 
@@ -2999,11 +3002,66 @@
     }
 
     // --- Watchlist Item & Group Removal (P0-4 & P0-5 Fix: Exact instance, Tombstone-synced) ---
+    // RS wall deletion is scoped to a symbol and scan batch, never the whole market history.
+    function rsWallScanMs(item) {
+      const m = String(item.category || '').match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2})(\d{2})/);
+      if (m) return Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00+08:00`);
+      return Date.parse((item.meta && (item.meta.scanTime || item.meta.dataTime)) || '');
+    }
+    function rsWallCutoffKey(symbol) { return `wall::${WATCH_LIST_ID}::cutoff::${symbol}`; }
+    function repairLegacyRsRemovals(legacy, fallbackMs) {
+      const st = state.v2UserState;
+      if (!st) return;
+      const latest = new Map();
+      for (const entry of (legacy.watchRemoved || {})[WATCH_LIST_ID] || []) {
+        const raw = typeof entry === 'string' ? entry : entry && entry.s;
+        if (!raw) continue;
+        const symbol = normalizeSymbol(raw).displaySymbol;
+        const old = st.symbolActions[`legacy::${symbol}`];
+        // An explicit restore in V2 must override old V1 data.
+        if (old && (old.deleted || !old.value || !old.value.dismissedUpToTime)) continue;
+        const scan = typeof entry === 'string' ? Date.parse(old?.value?.dismissedUpToTime || '') || fallbackMs : Date.parse(entry.scan || '') || fallbackMs;
+        if (Number.isFinite(scan)) latest.set(symbol, Math.max(latest.get(symbol) || 0, scan));
+      }
+      // Recover existing V2 exact-instance dismissals for older repeated scan batches.
+      const prefix = `wall::${WATCH_LIST_ID}::`;
+      for (const [key, rec] of Object.entries(st.eventStates || {})) {
+        if (!key.startsWith(prefix) || rec.deleted || !rec.value?.dismissedAt) continue;
+        const parts = key.slice(prefix.length).split('::');
+        if (parts.length !== 2 || parts[0] === 'cutoff') continue;
+        const scan = rsWallScanMs({ category: parts[0] });
+        if (Number.isFinite(scan)) latest.set(parts[1], Math.max(latest.get(parts[1]) || 0, scan));
+      }
+      for (const [symbol, scan] of latest) {
+        const key = rsWallCutoffKey(symbol);
+        const existing = st.eventStates[key];
+        if (existing && (existing.deleted || !existing.value || !existing.value.dismissedAt || !existing.value.legacyRepair)) continue;
+        if (existing && Date.parse(existing.value.dismissedAt) >= scan) continue;
+        V2.setLwwEntry(st.eventStates, key, { dismissedAt: new Date(scan).toISOString(), legacyRepair: true }, false, st.deviceId, fallbackMs);
+      }
+      for (const group of (legacy.watchRemovedGroups || {})[WATCH_LIST_ID] || []) {
+        const key = `${WATCH_LIST_ID}::${group}`;
+        if (!st.dismissedGroups[key]) V2.setLwwEntry(st.dismissedGroups, key, { dismissedAt: new Date(fallbackMs).toISOString() }, false, st.deviceId, fallbackMs);
+      }
+    }
+    function recordRsWallCutoff(item, nowIso) {
+      const key = rsWallCutoffKey(item.displaySymbol);
+      const old = V2.getLwwValue(state.v2UserState.eventStates, key);
+      const batch = rsWallScanMs(item);
+      const cutoff = Math.max(Number.isFinite(batch) ? batch : Date.parse(nowIso), Date.parse(old?.dismissedAt || '') || 0);
+      V2.setLwwEntry(state.v2UserState.eventStates, key, { dismissedAt: new Date(cutoff).toISOString() }, false, state.v2UserState.deviceId);
+    }
     function isItemRemovedInWall(list, item) {
       if (!isWatchList(list)) return false;
+      if (list.id === WATCH_LIST_ID) {
+        const cutoff = V2.getLwwValue(state.v2UserState.eventStates, rsWallCutoffKey(item.displaySymbol));
+        const batch = rsWallScanMs(item);
+        if (cutoff?.dismissedAt && (!Number.isFinite(batch) || batch <= Date.parse(cutoff.dismissedAt))) return true;
+      }
       const ev = item.linkedEvent;
-      if (ev && V2.isEventDismissed(state.v2UserState, ev)) return true;
-      const itemScan = (item.meta && (item.meta.scanTime || item.meta.dataTime)) || '';
+      if (list.id !== WATCH_LIST_ID && ev && V2.isEventDismissed(state.v2UserState, ev)) return true;
+      const batch = list.id === WATCH_LIST_ID ? rsWallScanMs(item) : NaN;
+      const itemScan = Number.isFinite(batch) ? new Date(batch).toISOString() : ((item.meta && (item.meta.scanTime || item.meta.dataTime)) || '');
       const symRec = V2.getLwwValue(state.v2UserState.symbolActions, item.raw)
         || V2.getLwwValue(state.v2UserState.symbolActions, `legacy::${item.displaySymbol}`);
       if (symRec && symRec.dismissedUpToTime) {
@@ -3025,15 +3083,17 @@
     function removeWallItemExact(list, item) {
       if (!isWatchList(list) || !item) return;
       const nowIso = new Date().toISOString();
-      if (item.linkedEvent && item.linkedEvent.event_id) {
+      if (list.id === WATCH_LIST_ID) recordRsWallCutoff(item, nowIso);
+      else if (item.linkedEvent && item.linkedEvent.event_id) {
         updateEventStateFields(item.linkedEvent.event_id, { dismissedAt: nowIso }, false);
       }
       V2.setLwwEntry(state.v2UserState.eventStates, `wall::${item.instanceKey}`, { dismissedAt: nowIso }, false, state.v2UserState.deviceId);
       saveV2UserState(true);
       state.loadedCards.delete(item.instanceKey);
       rebuildRadar();
+      renderWatchlistSelect();
       renderAllCardsView();
-      showToast(`已移除 ${item.displaySymbol}（${item.category}）；新事件出現仍會顯示`);
+      showToast(`已移除 ${item.displaySymbol}（${item.category}）；新掃描仍會顯示`);
     }
 
     function removeWatchGroupExact(list, groupName) {
@@ -3047,12 +3107,13 @@
 
     function clearCurrentWallWatchList(list) {
       if (!isWatchList(list)) return;
-      const visible = getFlattenedItems(list).filter(it => !isItemRemovedInWall(list, it) && !isGroupRemovedInWall(list, it.category));
+      const visible = getVisibleWatchlistItems(list);
       if (visible.length === 0) return;
       if (!confirm(`確定清空「${list.name}」目前顯示的 ${visible.length} 張卡片嗎？（僅隱藏本次顯示，不刪除市場紀錄，新事件仍會自動出現）`)) return;
       const nowIso = new Date().toISOString();
       visible.forEach(it => {
-        if (it.linkedEvent && it.linkedEvent.event_id) {
+        if (list.id === WATCH_LIST_ID) recordRsWallCutoff(it, nowIso);
+        else if (it.linkedEvent && it.linkedEvent.event_id) {
           const cur = V2.getLwwValue(state.v2UserState.eventStates, it.linkedEvent.event_id) || {};
           V2.setLwwEntry(state.v2UserState.eventStates, it.linkedEvent.event_id, { ...cur, dismissedAt: nowIso }, false, state.v2UserState.deviceId);
         }
@@ -3060,6 +3121,7 @@
       });
       saveV2UserState(true);
       rebuildRadar();
+      renderWatchlistSelect();
       renderAllCardsView();
       showToast(`已清空「${list.name}」${visible.length} 檔（歷史追蹤持續運作）`);
     }
@@ -3258,6 +3320,7 @@
           });
           state.v2UserState = migrated;
         }
+        repairLegacyRsRemovals({ watchRemoved: unionLegacyMaps(legacy.watchRemoved, v1State && v1State.watchRemoved), watchRemovedGroups: unionLegacyMaps(legacy.watchRemovedGroups, v1State && v1State.watchRemovedGroups) }, v1UpdatedAt || Date.parse(state.v2UserState.migratedFromV3At || state.v2UserState.migratedFromV1At || '') || Date.now());
         saveV2UserState(false);
         refreshAfterSyncMerge();
         state._fbInitialSyncDone = true;
@@ -3609,14 +3672,14 @@
       const items = [];
       const seen = new Set();
       const symStates = (state.scannerEvents && state.scannerEvents.symbolStates) || {};
-      const shouldDedup = list.isObservation && state.dedupWall && state.activeCategory === 'ALL';
+      // Keep all scan instances until dismissal, date and category filters have run.
 
       (list.categories || []).forEach((cat, catIdx) => {
         const badgeClass = CATEGORY_COLORS[catIdx % CATEGORY_COLORS.length];
         (cat.symbols || []).forEach(symRaw => {
           const norm = normalizeSymbol(symRaw);
           if (!norm.apiSymbol) return;
-          const seenKey = (list.isObservation && !shouldDedup) ? `${cat.name}::${norm.displaySymbol}` : norm.displaySymbol;
+          const seenKey = list.isObservation ? `${cat.name}::${norm.displaySymbol}` : norm.displaySymbol;
           if (seen.has(seenKey)) return;
           seen.add(seenKey);
           const instId = norm.raw;
@@ -4460,7 +4523,7 @@
         btn.textContent = '清空快閃';
         btn.title = '清空快閃清單（寫入 Tombstone 同步）';
       } else if (isWatchList(list)) {
-        const cnt = getWatchlistDisplayItems(list).length;
+        const cnt = getVisibleWatchlistItems(list).length;
         btn.classList.remove('hidden');
         btn.disabled = cnt === 0;
         btn.classList.toggle('opacity-40', cnt === 0);
@@ -5277,7 +5340,9 @@
       if (!panel) return;
       panel.innerHTML = '';
       state.lists.filter(list => !list.isSFocus && list.id !== 's_focus').forEach(list => {
-        const cnt = list.isFlash ? loadFlashItems().length : getWatchlistDisplayItems(list).length;
+        const available = list.isFlash ? [] : getWatchlistDisplayItems(list);
+        const recent = list.id === WATCH_LIST_ID ? available.filter(i => isRsRecentGroup(list, i.category)) : available;
+        const cnt = list.isFlash ? loadFlashItems().length : list.id === WATCH_LIST_ID && state.dedupWall ? new Set(recent.map(i => i.marketCode + '::' + i.displaySymbol)).size : recent.length;
         const dotColor = getListColorHex(list);
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -5356,8 +5421,9 @@
       const list = getActiveList();
       const isRsFilter = list.id === WATCH_LIST_ID;
       const recentItems = isRsFilter ? allItems.filter(i => isRsRecentGroup(list, i.category)) : allItems;
+      const displayCount = items => isRsFilter && state.dedupWall ? new Set(items.map(i => i.marketCode + '::' + i.displaySymbol)).size : items.length;
       const historyCount = isRsFilter ? allItems.length - recentItems.length : 0;
-      bar.appendChild(makePill(isRsFilter && !state.rsHistoryExpanded ? '近3日' : '全部', 'ALL', isRsFilter && !state.rsHistoryExpanded ? recentItems.length : allItems.length));
+      bar.appendChild(makePill(isRsFilter && !state.rsHistoryExpanded ? '近3日' : '全部', 'ALL', displayCount(isRsFilter && !state.rsHistoryExpanded ? recentItems : allItems)));
       if (isRsFilter && historyCount > 0) {
         const histBtn = document.createElement('button');
         histBtn.type = 'button';
@@ -5388,6 +5454,22 @@
       syncCategoryCollapse(counts.size);
     }
 
+    function getVisibleWatchlistItems(list, allItems = getWatchlistDisplayItems(list)) {
+      let filtered = allItems;
+      if (list.id === WATCH_LIST_ID && state.activeCategory === 'ALL' && !state.rsHistoryExpanded) filtered = filtered.filter(i => isRsRecentGroup(list, i.category));
+      if (state.activeCategory !== 'ALL') filtered = filtered.filter(i => i.category === state.activeCategory);
+      if (state.unreadOnly) filtered = filtered.filter(i => !isItemAcknowledgedInWall(i));
+      if (list.id === WATCH_LIST_ID && state.dedupWall && state.activeCategory === 'ALL') {
+        const latest = new Map();
+        for (const item of filtered) {
+          const key = item.marketCode + '::' + item.displaySymbol;
+          if (!latest.has(key) || rsWallScanMs(item) > rsWallScanMs(latest.get(key))) latest.set(key, item);
+        }
+        filtered = Array.from(latest.values());
+      }
+      return filtered;
+    }
+
     function renderAllCardsView() {
       syncScannerView();
       if (!isWatchlistView()) { if (cardObserver) cardObserver.disconnect(); return; }
@@ -5395,10 +5477,7 @@
       const allItems = getWatchlistDisplayItems(list);
       renderCategoryBar(allItems);
 
-      let filtered = allItems;
-      if (list.id === WATCH_LIST_ID && state.activeCategory === 'ALL' && !state.rsHistoryExpanded) filtered = filtered.filter(i => isRsRecentGroup(list, i.category));
-      if (state.activeCategory !== 'ALL') filtered = filtered.filter(i => i.category === state.activeCategory);
-      if (state.unreadOnly) filtered = filtered.filter(i => !isItemAcknowledgedInWall(i));
+      const filtered = getVisibleWatchlistItems(list, allItems);
       state.visibleItems = filtered;
 
       const container = document.getElementById('cardsContainer');
