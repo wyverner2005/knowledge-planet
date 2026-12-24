@@ -1,11 +1,204 @@
 {
   "schema_version": "1.0.0",
-  "run_id": "20261224T083516Z_init_clean",
-  "generated_at_utc": "2026-12-24T08:35:16Z",
-  "watermark_as_of_utc": "2026-12-24T08:35:16Z",
-  "idempotency_key": "ai_selection:init:2026-12-24T08:35:16Z",
-  "has_new_events": false,
+  "run_id": "20261224T1159Z_gpt_repair_review",
+  "generated_at_utc": "2026-12-24T11:59:57Z",
+  "watermark_as_of_utc": "2026-12-24T11:30:00Z",
+  "idempotency_key": "ai_selection:2026-12-24T11:30:00Z",
+  "has_new_events": true,
   "gate_policy": "STRICT_APPROVED_BY_GPT_ONLY",
-  "gate_note": "Production initial state: strictly populated only after GPT Sol independent dual-TF approval via 03_GPT_Review -> 04_AI_Selection.",
-  "items": []
+  "gate_audit": {
+    "input_count": 5,
+    "approved_count": 5,
+    "blocked_count": 0,
+    "blocked_reasons": []
+  },
+  "items": [
+    {
+      "schema_version": "1.0.0",
+      "market": "TW",
+      "instrument_id": "TPEX:6199",
+      "exchange": "TPEX",
+      "contract_type": "COMMON_STOCK",
+      "scan_time": "2026-12-24T11:47:53Z",
+      "data_as_of": "2026-12-24T05:30:00+00:00",
+      "source": "gemini_prescreen_v1",
+      "event_id": "ai_evt_8cd19d2c59c9",
+      "candidate_reason": "日線190突破188.5，1H突破後回測189.5守穩且收190；雙週期多頭、1H間距比約1.3。日線距MA30約6.9%，突破量未證明嚴格突兀量三原則，故A。",
+      "pattern_type": "TREND_CONTINUATION",
+      "chart_reference": {
+        "timeframes": [
+          "1D",
+          "1H"
+        ],
+        "rs_scanner_link": "https://wyverner2005.github.io/knowledge-planet/trading-in-the-zone/rs_30m_4h_1d.html?tab=ai_selection&symbol=TPEX:6199",
+        "tradingview_url": "https://www.tradingview.com/chart/?symbol=TPEX:6199",
+        "market_radar_shard": "https://wyverner2005.github.io/market-radar/data/charts/tw/s27.json"
+      },
+      "data_quality": {
+        "status": "OK",
+        "closed_candles_only": true
+      },
+      "review_status": "APPROVED_BY_GPT",
+      "reviewer": "gpt_sol",
+      "reviewed_at": "2026-12-24T11:59:57.853619+00:00",
+      "grade": "A",
+      "prev_grade": null,
+      "gpt_reason": "日線190突破188.5，1H突破後回測189.5守穩且收190；雙週期多頭、1H間距比約1.3。日線距MA30約6.9%，突破量未證明嚴格突兀量三原則，故A。",
+      "display_symbol": "6199",
+      "key_level": 188.5,
+      "structure_invalidation_level": 188.0,
+      "volume_archetype": "突破型",
+      "overlaps_scanner_events": false
+    },
+    {
+      "schema_version": "1.0.0",
+      "market": "US",
+      "instrument_id": "RCI",
+      "exchange": "NYSE",
+      "contract_type": "COMMON_STOCK",
+      "scan_time": "2026-12-24T11:47:53Z",
+      "data_as_of": "2026-12-23T21:00:00+00:00",
+      "source": "gemini_prescreen_v1",
+      "event_id": "ai_evt_4d37abb55636",
+      "candidate_reason": "日線38.24高於35.496/34.512/33.550，連續前高交換；1H 38.07突破後38.065回踩、收38.24，雙週期多頭。1H間距3.2且日線乖離7.7%，非S。",
+      "pattern_type": "BASE_BREAKOUT",
+      "chart_reference": {
+        "timeframes": [
+          "1D",
+          "1H"
+        ],
+        "rs_scanner_link": "https://wyverner2005.github.io/knowledge-planet/trading-in-the-zone/rs_30m_4h_1d.html?tab=ai_selection&symbol=RCI",
+        "tradingview_url": "https://www.tradingview.com/chart/?symbol=RCI",
+        "market_radar_shard": "https://wyverner2005.github.io/market-radar/data/charts/us/s24.json"
+      },
+      "data_quality": {
+        "status": "OK",
+        "closed_candles_only": true
+      },
+      "review_status": "APPROVED_BY_GPT",
+      "reviewer": "gpt_sol",
+      "reviewed_at": "2026-12-24T11:59:57.853619+00:00",
+      "grade": "A",
+      "prev_grade": null,
+      "gpt_reason": "日線38.24高於35.496/34.512/33.550，連續前高交換；1H 38.07突破後38.065回踩、收38.24，雙週期多頭。1H間距3.2且日線乖離7.7%，非S。",
+      "display_symbol": "RCI",
+      "key_level": 38.07,
+      "structure_invalidation_level": 38.065,
+      "volume_archetype": "回踩型",
+      "overlaps_scanner_events": false
+    },
+    {
+      "schema_version": "1.0.0",
+      "market": "US",
+      "instrument_id": "CPA",
+      "exchange": "NYSE",
+      "contract_type": "COMMON_STOCK",
+      "scan_time": "2026-12-24T11:47:53Z",
+      "data_as_of": "2026-12-23T21:00:00+00:00",
+      "source": "gemini_prescreen_v1",
+      "event_id": "ai_evt_89cb4a9e2dc7",
+      "candidate_reason": "日線自151.84回踩收復至159.52，1H突破159並回測159.15、收159.5；兩週期多頭。尚未越過日線前高160.99、1H間距比5.2，A觀察非S。",
+      "pattern_type": "TREND_CONTINUATION",
+      "chart_reference": {
+        "timeframes": [
+          "1D",
+          "1H"
+        ],
+        "rs_scanner_link": "https://wyverner2005.github.io/knowledge-planet/trading-in-the-zone/rs_30m_4h_1d.html?tab=ai_selection&symbol=CPA",
+        "tradingview_url": "https://www.tradingview.com/chart/?symbol=CPA",
+        "market_radar_shard": "https://wyverner2005.github.io/market-radar/data/charts/us/s20.json"
+      },
+      "data_quality": {
+        "status": "OK",
+        "closed_candles_only": true
+      },
+      "review_status": "APPROVED_BY_GPT",
+      "reviewer": "gpt_sol",
+      "reviewed_at": "2026-12-24T11:59:57.853619+00:00",
+      "grade": "A",
+      "prev_grade": null,
+      "gpt_reason": "日線自151.84回踩收復至159.52，1H突破159並回測159.15、收159.5；兩週期多頭。尚未越過日線前高160.99、1H間距比5.2，A觀察非S。",
+      "display_symbol": "CPA",
+      "key_level": 159,
+      "structure_invalidation_level": 157.745,
+      "volume_archetype": "收復型",
+      "overlaps_scanner_events": false
+    },
+    {
+      "schema_version": "1.0.0",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:HYPEUSDT.P",
+      "exchange": "BINANCE",
+      "contract_type": "USDT_PERPETUAL",
+      "scan_time": "2026-12-24T11:47:53Z",
+      "data_as_of": "2026-12-24T11:30:00+00:00",
+      "source": "gemini_prescreen_v1",
+      "event_id": "ai_evt_1001c82f88d3",
+      "candidate_reason": "4H回收68.369後收69.121、雙週期多頭；30M守住69.017回測區且收69.381，間距約1.2、乖離低。未收復69.527，日線尚未站上MA60，非S。",
+      "pattern_type": "MA_COIL_LAUNCH",
+      "chart_reference": {
+        "timeframes": [
+          "1D",
+          "4H",
+          "30M"
+        ],
+        "rs_scanner_link": "https://wyverner2005.github.io/knowledge-planet/trading-in-the-zone/rs_30m_4h_1d.html?tab=ai_selection&symbol=BINANCE:HYPEUSDT.P",
+        "tradingview_url": "https://www.tradingview.com/chart/?symbol=BINANCE:HYPEUSDT.P",
+        "market_radar_shard": "https://wyverner2005.github.io/market-radar/data/charts/crypto/s4.json"
+      },
+      "data_quality": {
+        "status": "OK",
+        "closed_candles_only": true
+      },
+      "review_status": "APPROVED_BY_GPT",
+      "reviewer": "gpt_sol",
+      "reviewed_at": "2026-12-24T11:59:57.853619+00:00",
+      "grade": "A",
+      "prev_grade": null,
+      "gpt_reason": "4H回收68.369後收69.121、雙週期多頭；30M守住69.017回測區且收69.381，間距約1.2、乖離低。未收復69.527，日線尚未站上MA60，非S。",
+      "display_symbol": "HYPEUSDT",
+      "key_level": 69.017,
+      "structure_invalidation_level": 68.949,
+      "volume_archetype": "回踩型",
+      "overlaps_scanner_events": false
+    },
+    {
+      "schema_version": "1.0.0",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:VIRTUALUSDT.P",
+      "exchange": "BINANCE",
+      "contract_type": "USDT_PERPETUAL",
+      "scan_time": "2026-12-24T11:47:53Z",
+      "data_as_of": "2026-12-24T11:30:00+00:00",
+      "source": "gemini_prescreen_v1",
+      "event_id": "ai_evt_5de8dbc5efa2",
+      "candidate_reason": "4H站在多頭均線上、低週期0.3173/0.3187突破後回踩守穩，收0.3205、30M間距約1.1。日線MA45/60仍在上方，4H尚未收過0.3214，僅提前觀察A。",
+      "pattern_type": "PULLBACK_RECLAIM",
+      "chart_reference": {
+        "timeframes": [
+          "1D",
+          "4H",
+          "30M"
+        ],
+        "rs_scanner_link": "https://wyverner2005.github.io/knowledge-planet/trading-in-the-zone/rs_30m_4h_1d.html?tab=ai_selection&symbol=BINANCE:VIRTUALUSDT.P",
+        "tradingview_url": "https://www.tradingview.com/chart/?symbol=BINANCE:VIRTUALUSDT.P",
+        "market_radar_shard": "https://wyverner2005.github.io/market-radar/data/charts/crypto/s9.json"
+      },
+      "data_quality": {
+        "status": "OK",
+        "closed_candles_only": true
+      },
+      "review_status": "APPROVED_BY_GPT",
+      "reviewer": "gpt_sol",
+      "reviewed_at": "2026-12-24T11:59:57.853619+00:00",
+      "grade": "A",
+      "prev_grade": null,
+      "gpt_reason": "4H站在多頭均線上、低週期0.3173/0.3187突破後回踩守穩，收0.3205、30M間距約1.1。日線MA45/60仍在上方，4H尚未收過0.3214，僅提前觀察A。",
+      "display_symbol": "VIRTUALUSDT",
+      "key_level": 0.3173,
+      "structure_invalidation_level": 0.3135,
+      "volume_archetype": "趨勢延伸型",
+      "overlaps_scanner_events": false
+    }
+  ]
 }
