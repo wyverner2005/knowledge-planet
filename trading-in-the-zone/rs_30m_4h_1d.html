@@ -181,6 +181,27 @@
       background: rgba(217, 173, 88, 0.28);
       color: #fef3c7;
     }
+    /* Active state: AI Selection (V2.3) */
+    .v22-primary-tab[data-radar-tab="ai_selection"].is-active {
+      background: linear-gradient(180deg, rgba(129, 140, 248, 0.26), rgba(79, 70, 229, 0.22));
+      border-color: #818CF8;
+      color: #eef2ff;
+      box-shadow: 0 0 0 1px rgba(129, 140, 248, 0.38), inset 0 -2px 0 #818CF8;
+    }
+    .v22-primary-tab[data-radar-tab="ai_selection"].is-active .tab-cnt-badge {
+      background: rgba(129, 140, 248, 0.30);
+      color: #e0e7ff;
+    }
+    .ai-pattern-pill {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 1px 6px; border-radius: 5px; font-size: 10px; font-weight: 600;
+      background: rgba(129, 140, 248, 0.16); color: #c7d2fe; border: 1px solid rgba(129, 140, 248, 0.38);
+    }
+    .ai-source-pill {
+      display: inline-flex; align-items: center;
+      padding: 1px 6px; border-radius: 5px; font-size: 10px;
+      background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.30);
+    }
 
     #watchlistDropdownPanel { width: min(310px, calc(100vw - 24px)); min-width: 240px; z-index: 50; }
     .v22-seg {
@@ -369,9 +390,9 @@
       #headerCollapseBtn { width: 34px; font-size: 18px; position: relative; }
       #v22Header:not(.header-collapsed) #headerCollapseBtn { color: #bae6fd; border-color: #38bdf8; }
       .v22-row-2 { display: block; padding: 4px 0; border-bottom: 0; }
-      #radarTabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; width: 100%; }
+      #radarTabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: 100%; }
       #radarTabs > * { min-width: 0; }
-      #radarTabs .v22-primary-tab { width: 100%; max-width: none; min-width: 0; justify-content: center; gap: 3px; padding: 4px 2px; min-height: 36px; font-size: 12px; border-radius: 7px; }
+      #radarTabs .v22-primary-tab { width: 100%; max-width: none; min-width: 0; justify-content: center; gap: 2px; padding: 4px 2px; min-height: 36px; font-size: 11px; border-radius: 7px; }
       #watchlistDropdownBtn > span:first-child { display: none; }
       #watchlistDropdownLabel { display: none; }
       #watchlistDropdownBtn .mobile-watch-label { display: inline !important; white-space: nowrap; }
@@ -606,6 +627,12 @@
           <button type="button" data-radar-tab="breakout" class="radar-tab-btn v22-primary-tab" role="tab" aria-selected="false">
             <span>新突破</span>
             <span data-tab-cnt="breakout" class="tab-cnt-badge font-mono-num">0</span>
+          </button>
+
+          <!-- 4. AI Selection (V2.3: Strictly GPT-approved only) -->
+          <button type="button" data-radar-tab="ai_selection" class="radar-tab-btn v22-primary-tab" role="tab" aria-selected="false" title="僅顯示經 GPT Sol 獨立雙週期審核通過的 AI 精選標的">
+            <span>AI 精選</span>
+            <span data-tab-cnt="ai_selection" class="tab-cnt-badge font-mono-num">0</span>
           </button>
         </div>
 
@@ -2198,7 +2225,7 @@
     const STORAGE_V2_DEVICE_ID_KEY = 'rs_scanner_v2_device_id';
     const STORAGE_V2_SYNC_BASE_KEY = 'rs_scanner_v2_sync_base';
     const STORAGE_LAST_WATCHLIST_KEY = 'rs_tv_scanner_last_watchlist_v22';
-    const VALID_HOME_RADAR_TABS = new Set(['upgrade', 'breakout']);
+    const VALID_HOME_RADAR_TABS = new Set(['upgrade', 'breakout', 'ai_selection']);
 
     function sanitizeRadarTab(tab) {
       return VALID_HOME_RADAR_TABS.has(tab) ? tab : 'upgrade';
@@ -2467,6 +2494,7 @@
     const OBSERVATION_URL = './observation.json';
     const RS80_URL = './rs80.json';
     const SCANNER_EVENTS_URL = './scanner-events.json';
+    const AI_SELECTION_URL = './ai-selection.json';
     const TW_NAMES_URL = './tw-names.json';
     const WATCH_LIST_ID = 'watch_observation';
     const DEFAULT_STOCK_PROXY_URL = 'https://rs-stock-proxy.wyverner2005.workers.dev';
@@ -2615,6 +2643,8 @@
       twNames: {},
       klineCache: new Map(),        // Keyed by cacheKey -> { ...res, fetchedAt, expiresAt, lastClosedCandleTime }
       scannerEvents: null,          // Loaded from scanner-events.json OR synthesized from observation.json
+      aiSelectionData: null,        // V2.3 independent AI Selection feed (strictly GPT-approved only)
+      aiSelectionCards: [],
       radarCards: [],
       radarTab: 'upgrade',
       scannerView: 'watchlist',
@@ -3537,8 +3567,19 @@
         }
       } catch (e) {}
 
-      // P0-1 FIX: remoteSig includes symbolMeta hash, updatedAt, and scannerEvents signature!
-      const remoteSig = V2.computeRemoteSig(observationLists, rs80Lists, normalizedRemote, scannerEventsPayload);
+      // V2.3: Load independent ai-selection.json (strictly GPT-approved candidates only; never touches scanner-events.json)
+      let aiSelectionPayload = null;
+      try {
+        const aiRes = await fetch(`${AI_SELECTION_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        if (aiRes.ok) {
+          const aiParsed = await aiRes.json();
+          if (aiParsed && Array.isArray(aiParsed.items)) aiSelectionPayload = aiParsed;
+        }
+      } catch (e) {}
+
+      // P0-1 FIX: remoteSig includes symbolMeta hash, updatedAt, scannerEvents, and aiSelection signature!
+      const aiSig = aiSelectionPayload ? `${aiSelectionPayload.run_id || ''}:${aiSelectionPayload.generated_at_utc || ''}:${aiSelectionPayload.items.length}` : 'none';
+      const remoteSig = `${V2.computeRemoteSig(observationLists, rs80Lists, normalizedRemote, scannerEventsPayload)}|ai:${aiSig}`;
       if (state._remoteSig === remoteSig && state.scannerEvents) {
         if (badge) {
           badge.className = 'hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono-num bg-emerald-500/15 text-emerald-400 border border-emerald-500/35';
@@ -3549,6 +3590,7 @@
       }
       state._remoteSig = remoteSig;
       state.scannerEvents = scannerEventsPayload;
+      state.aiSelectionData = aiSelectionPayload;
 
       const keptCustom = state.lists.filter(l => l.isCustom);
       const baseRemote = normalizedRemote.length ? normalizedRemote : state.lists.filter(l => !l.isCustom && !l.isObservation && !l.isRs80 && !l.isFlash);
@@ -4646,6 +4688,117 @@
       return items;
     }
 
+    const AI_PATTERN_LABELS_ZH = {
+      PULLBACK_RECLAIM: '回踩再轉強',
+      MA_COIL_LAUNCH: '均線糾結起漲',
+      BASE_BREAKOUT: '盤整突破',
+      BREAKOUT_RETEST: '突破回踩',
+      TREND_CONTINUATION: '緩步上行延續',
+      EARLY_RS_IMPROVER: '早期 RS 加速',
+      TV_ALERT_STRUCTURAL: 'TV 結構訊號',
+    };
+
+    const AI_SOURCE_LABELS_ZH = {
+      gemini_prescreen_v1: 'GPT Sol ← Gemini 全市場初篩',
+      muse_tv_alerts_v1: 'GPT Sol ← Muse TV 日誌',
+      hybrid_gemini_muse_v1: 'GPT Sol ← Gemini + Muse',
+    };
+
+    function buildAiSelectionCards(aiData, v2UserState, radarMarket, existingCards) {
+      if (!aiData || !Array.isArray(aiData.items)) return [];
+      const existingByInst = new Map();
+      (existingCards || []).forEach(c => {
+        if (c && c.instrument_id) existingByInst.set(c.instrument_id, c.buckets || []);
+      });
+
+      const out = [];
+      const seenEvents = new Set();
+      aiData.items.forEach(item => {
+        if (!item || typeof item !== 'object') return;
+        // STRICT GATE: Only GPT-Sol-approved items may appear in AI Selection!
+        const reviewer = String(item.reviewer || item.approved_by || '').toLowerCase();
+        if (item.review_status !== 'APPROVED_BY_GPT') return;
+        if (reviewer && reviewer !== 'gpt_sol' && reviewer !== 'gpt_astra') return;
+        if (!item.event_id || !item.instrument_id) return;
+        if (seenEvents.has(item.event_id)) return;
+        seenEvents.add(item.event_id);
+
+        const mkt = String(item.market || '').toUpperCase();
+        if (radarMarket && radarMarket !== 'ALL' && mkt !== radarMarket) return;
+
+        const displaySym = String(item.display_symbol || item.instrument_id)
+          .replace(/^BINANCE:/i, '')
+          .replace(/\.P$/i, '')
+          .replace(/^(TWSE|TPEX|NASDAQ|NYSE|AMEX):/i, '');
+        const evTime = item.reviewed_at || item.scan_time || item.data_as_of || aiData.generated_at_utc || new Date().toISOString();
+        const primaryEvent = {
+          event_id: item.event_id,
+          instrument_id: item.instrument_id,
+          display_symbol: displaySym,
+          market: mkt,
+          event_type: 'AI_SELECTION_APPROVED',
+          event_time: evTime,
+          setup_id: item.idempotency_key || item.event_id,
+          reason: item.gpt_reason || item.candidate_reason || '',
+          prev_grade: item.prev_grade || null,
+          curr_grade: item.grade || 'A',
+          backfilled: false,
+        };
+
+        // Honor existing V2 dismissal & tombstone state: dismissed event_id NEVER resurrects!
+        if (V2.isEventDismissed(v2UserState, primaryEvent)) return;
+
+        const evRec = V2.getLwwValue(v2UserState && v2UserState.eventStates, primaryEvent.event_id) || {};
+        const acknowledged = !!evRec.acknowledgedAt;
+        const viewed = !!evRec.viewedAt;
+        const inFlash = !!V2.getLwwValue(v2UserState && v2UserState.flashItems, displaySym);
+        const exportedAt = V2.getSymbolExportedAt(v2UserState, item.instrument_id, displaySym, evTime);
+        const overlapBuckets = existingByInst.get(item.instrument_id) || [];
+
+        out.push({
+          isAiSelection: true,
+          instrument_id: item.instrument_id,
+          display_symbol: displaySym,
+          market: mkt,
+          current_grade: item.grade || 'A',
+          previous_grade: item.prev_grade || null,
+          validity_status: 'ACTIVE',
+          stale: false,
+          buckets: ['ai_selection'],
+          primaryEvent,
+          reason: item.gpt_reason || item.candidate_reason || '經 GPT Sol 雙週期結構審核通過',
+          pattern_type: item.pattern_type || 'TREND_CONTINUATION',
+          pattern_label: AI_PATTERN_LABELS_ZH[item.pattern_type] || item.pattern_type || '結構多頭',
+          ai_source: item.source || 'gemini_prescreen_v1',
+          ai_source_label: AI_SOURCE_LABELS_ZH[item.source] || `GPT Sol ← ${item.source || 'AI Hub'}`,
+          reviewed_at: evTime,
+          data_as_of: item.data_as_of || evTime,
+          metrics_snapshot: item.metrics_snapshot || null,
+          overlap_buckets: overlapBuckets,
+          tv_link: (item.chart_reference && item.chart_reference.tradingview_url) || `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(item.instrument_id)}`,
+          high_tf: mkt === 'CRYPTO' ? '4H' : '1D',
+          low_tf: mkt === 'CRYPTO' ? '30M' : '1H',
+          first_seen_at: item.scan_time || evTime,
+          last_scan_time: item.data_as_of || evTime,
+          last_event_time: evTime,
+          first_breakout_at: null,
+          seen_count: 1,
+          timeline: [primaryEvent],
+          acknowledged,
+          viewed,
+          inFlash,
+          exportedAt,
+          notSopReason: evRec.notSopReason || null,
+          meta: item,
+        });
+      });
+
+      const gradeOrder = { S: 0, A: 1, B: 2 };
+      out.sort((a, b) => (gradeOrder[a.current_grade] ?? 9) - (gradeOrder[b.current_grade] ?? 9)
+        || Date.parse(b.last_event_time || 0) - Date.parse(a.last_event_time || 0));
+      return out;
+    }
+
     function syncUnifiedClearBtn() {
       const btn = document.getElementById('unifiedClearBtn');
       if (!btn) return;
@@ -4655,8 +4808,9 @@
         btn.disabled = cnt === 0;
         btn.classList.toggle('opacity-40', cnt === 0);
         btn.textContent = '清空';
+        const tLabel = state.radarTab === 'upgrade' ? '結構升級' : state.radarTab === 'ai_selection' ? 'AI 精選' : '新突破';
         btn.title = cnt > 0
-          ? `清空目前「${state.radarTab === 'upgrade' ? '結構升級' : '新突破'}」顯示的 ${cnt} 檔（不刪除市場紀錄，新事件仍會自動出現）`
+          ? `清空目前「${tLabel}」顯示的 ${cnt} 檔（不刪除市場紀錄，新事件仍會自動出現）`
           : '目前沒有可清空的事件';
         return;
       }
@@ -4683,6 +4837,7 @@
     function rebuildRadar() {
       const cards = V2.buildRadarCards(state.scannerEvents, state.v2UserState, { market: state.radarMarket });
       state.radarCards = cards;
+      state.aiSelectionCards = buildAiSelectionCards(state.aiSelectionData, state.v2UserState, state.radarMarket, cards);
 
       // Sanitize tab so removed tabs (emerging/unseen/backfill) never cause a blank screen
       state.radarTab = sanitizeRadarTab(state.radarTab);
@@ -4692,12 +4847,16 @@
         state.radarTab = hasUpgrade ? 'upgrade' : 'breakout';
       }
 
-      // Update counts for the 2 event tabs + active watchlist tab
-      const counts = { upgrade: 0, breakout: 0 };
+      // Update counts for the 3 event tabs + active watchlist tab
+      const counts = { upgrade: 0, breakout: 0, ai_selection: 0 };
       cards.forEach(c => {
         if (state.unreadOnly && c.acknowledged) return;
         if (radarMatchesTab(c, 'upgrade')) counts.upgrade++;
         if (radarMatchesTab(c, 'breakout')) counts.breakout++;
+      });
+      state.aiSelectionCards.forEach(c => {
+        if (state.unreadOnly && c.acknowledged) return;
+        counts.ai_selection++;
       });
       Object.keys(counts).forEach(k => {
         const el = document.querySelector(`[data-tab-cnt="${k}"]`);
@@ -4744,13 +4903,14 @@
       syncUnifiedClearBtn();
       if (!watchActive) {
         const activeCards = getFilteredRadarCards();
-        const tabName = state.radarTab === 'upgrade' ? '結構升級' : '新突破';
+        const tabName = state.radarTab === 'upgrade' ? '結構升級' : state.radarTab === 'ai_selection' ? 'AI 精選' : '新突破';
         const statusEl = document.getElementById('statusCounts');
         if (statusEl) statusEl.textContent = `${tabName} · ${activeCards.length} 檔`;
       }
     }
 
     function radarMatchesTab(card, tab) {
+      if (tab === 'ai_selection') return !!card.isAiSelection;
       // S is a grade, not an upgrade event. Expose both in one UI category
       // without changing the event engine or the history of either.
       return card.buckets.includes(tab) || (tab === 'upgrade' && card.current_grade === 'S' && !card.buckets.includes('backfill'));
@@ -4758,7 +4918,8 @@
 
     function getFilteredRadarCards() {
       const tab = sanitizeRadarTab(state.radarTab);
-      return state.radarCards.filter(c => {
+      const sourceCards = tab === 'ai_selection' ? (state.aiSelectionCards || []) : (state.radarCards || []);
+      return sourceCards.filter(c => {
         if (!radarMatchesTab(c, tab)) return false;
         if (state.unreadOnly && c.acknowledged) return false;
         return true;
@@ -4937,11 +5098,16 @@
               : 'rs-tag-hist';
         const mktBadge = card.market === 'CRYPTO' ? '加密 4H/30M' : (card.market === 'TW' ? '台股 1D/1H' : '美股 1D/1H');
         const boElapsed = card.first_breakout_at ? `突破後 ${V2.formatDurationSince(card.first_breakout_at)}` : '';
-        const evLabel = V2.EVENT_LABELS_ZH[ev.event_type] || ev.event_type;
+        const evLabel = card.isAiSelection ? 'GPT 審核通過' : (V2.EVENT_LABELS_ZH[ev.event_type] || ev.event_type);
         const timelineOpen = state.expandedTimelines.has(card.instrument_id);
+        const aiMetaHtml = card.isAiSelection ? `
+          <span class="ai-pattern-pill">${escapeHtml(card.pattern_label || '')}</span>
+          <span class="ai-source-pill">${escapeHtml(card.ai_source_label || '')}</span>
+          ${(card.overlap_buckets && card.overlap_buckets.length) ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/35" title="此標的同時活躍於既有雷達分類（獨立檢視，不重複建檔）">重疊既有雷達</span>` : ''}
+        ` : '';
 
         const el = document.createElement('div');
-        el.className = `radar-card p-2.5 sm:p-3 flex flex-col gap-1.5 ${isUpgrade && !card.stale ? 'radar-upgrade' : ''} ${card.acknowledged ? 'radar-acked' : ''} ${card.stale ? 'rs-stale-card' : ''}`;
+        el.className = `radar-card p-2.5 sm:p-3 flex flex-col gap-1.5 ${(isUpgrade || card.isAiSelection) && !card.stale ? 'radar-upgrade' : ''} ${card.acknowledged ? 'radar-acked' : ''} ${card.stale ? 'rs-stale-card' : ''}`;
         el.dataset.eventType = ev.event_type;
         el.dataset.radarEventId = ev.event_id;
         el.dataset.radarSymbol = card.instrument_id;
@@ -4949,13 +5115,13 @@
         const timelineHtml = timelineOpen ? `
           <div class="v22-sub-surface mt-1 pt-2 border-t border-[var(--border-subtle)] space-y-1 max-h-40 overflow-y-auto radar-scroll text-[11px] rounded-lg p-2">
             <div class="text-[10px] text-[var(--text-muted)] flex justify-between">
-              <span>歷史事件時間軸（累計掃描 ${card.seen_count} 次）</span>
+              <span>${card.isAiSelection ? 'AI 精選審核軌跡' : `歷史事件時間軸（累計掃描 ${card.seen_count} 次）`}</span>
               <span>Setup: ${String(ev.setup_id || '').slice(0, 12)}</span>
             </div>
             ${card.timeline.map(t => `
               <div class="flex items-center justify-between gap-2 px-2 py-1 rounded border border-[var(--border-subtle)]">
                 <span class="font-mono-num text-[var(--text-muted)] shrink-0">${formatShortDateTime(t.event_time)}</span>
-                <span class="shrink-0 ev-${t.event_type} ${t.backfilled ? 'ev-backfill' : ''}" style="font-weight:600">${V2.EVENT_LABELS_ZH[t.event_type] || t.event_type}${t.backfilled ? '·補' : ''}</span>
+                <span class="shrink-0 ev-${t.event_type} ${t.backfilled ? 'ev-backfill' : ''}" style="font-weight:600">${card.isAiSelection ? 'GPT Sol 審核通過' : (V2.EVENT_LABELS_ZH[t.event_type] || t.event_type)}${t.backfilled ? '·補' : ''}</span>
                 <span class="text-[var(--text-sub)] truncate flex-1" title="${escapeAttr(t.reason || '')}">${escapeHtml(t.reason || '')}</span>
                 ${t.curr_grade ? `<span class="font-mono-num text-amber-400 shrink-0">${t.prev_grade ? t.prev_grade + '→' : ''}${t.curr_grade}</span>` : ''}
               </div>
@@ -4971,6 +5137,7 @@
               ${ev.backfilled ? '<button type="button" data-backfill-trigger class="rs-grade rs-tag-backfill">補掃 <span class="rs-tag-info-dot">ⓘ</span></button>' : ''}
               <a href="${escapeAttr(card.tv_link)}" target="_blank" rel="noopener" class="rs-symbol font-mono-num hover:underline" title="在 TradingView 開啟 ${card.instrument_id}">${card.display_symbol}</a>
               ${twName ? `<span class="rs-twname">${escapeHtml(twName)}</span>` : ''}
+              ${aiMetaHtml}
               <span class="text-[11px] font-bold font-mono-num hidden px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/50" data-r-vol-badge></span>
               <span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium border ${valMeta.cls}"${card.stale ? ` title="最後掃描 ${formatShortDateTime(card.last_scan_time)}，已 ${V2.formatDurationSince(card.last_scan_time)} 未更新"` : ''}>${card.stale ? `STALE · ${V2.formatDurationSince(card.last_scan_time)}` : valMeta.label}</span>
             </div>
@@ -4988,7 +5155,7 @@
               <span class="rs-reason" data-r-reason title="${escapeAttr(card.reason || '')}（點擊展開／收合）">${escapeHtml(card.reason || '無補充說明')}</span>
             </div>
             <div class="flex items-center gap-1.5 font-mono-num text-[var(--text-muted)] shrink-0 flex-wrap">
-              <span title="最近重要事件時間">事件 ${formatShortDateTime(card.last_event_time)}</span>
+              <span title="${card.isAiSelection ? 'GPT Sol 審核時間' : '最近重要事件時間'}">${card.isAiSelection ? '審核' : '事件'} ${formatShortDateTime(card.last_event_time)}</span>
               ${boElapsed ? `<span>· ${boElapsed}</span>` : ''}
               ${card.exportedAt ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-teal-500/15 text-teal-400 border border-teal-500/35" title="已產生 TV TXT 匯出檔（${formatShortDateTime(card.exportedAt)}）">已匯出</span>` : ''}
               <span data-viewed-badge="${ev.event_id}" class="px-1.5 py-0.5 rounded text-[10px] ${card.viewed ? 'bg-slate-600/30 text-[var(--text-muted)] border border-[var(--border-subtle)]' : 'bg-sky-500/15 text-sky-400 border border-sky-500/35'}">${card.viewed ? '已看過' : '未看'}</span>
