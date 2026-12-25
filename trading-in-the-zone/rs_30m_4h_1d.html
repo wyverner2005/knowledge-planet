@@ -5141,6 +5141,13 @@
     // =========================================================================
     // 9. Market Radar UI (P0: 5 Buckets, 1 Card per Symbol, Timeline, Dwell VIEWED)
     // =========================================================================
+    // Scan-slot label: which scan round last saw this symbol (Asia/Taipei, e.g. 掃圖 12/25 16:00輪)
+    function formatScanSlot(iso) {
+      if (!iso) return '';
+      const t = formatShortDateTime(iso);
+      return t === '--' ? '' : `掃圖 ${t}輪`;
+    }
+
     function formatShortDateTime(iso) {
       if (!iso) return '--';
       const d = new Date(iso);
@@ -5658,6 +5665,7 @@
               <span class="rs-reason" data-r-reason title="${escapeAttr(card.reason || '')}（點擊展開／收合）">${escapeHtml(card.reason || '無補充說明')}</span>
             </div>
             <div class="flex items-center gap-1.5 font-mono-num text-[var(--text-muted)] shrink-0 flex-wrap">
+              ${card.isAiSelection ? '' : `<span class="px-1.5 py-0.5 rounded text-[10px] bg-indigo-500/15 text-indigo-300 border border-indigo-500/35" title="最後被掃到的掃圖輪次（台北時間；Crypto 09/16/22、台美股 22:00）">${formatScanSlot(card.last_scan_time)}</span>`}
               <span title="${card.isAiSelection ? 'GPT Sol 審核時間' : '最近重要事件時間'}">${card.isAiSelection ? '審核' : '事件'} ${formatShortDateTime(card.last_event_time)}</span>
               ${boElapsed ? `<span>· ${boElapsed}</span>` : ''}
               ${card.exportedAt ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-teal-500/15 text-teal-400 border border-teal-500/35" title="已產生 TV TXT 匯出檔（${formatShortDateTime(card.exportedAt)}）">已匯出</span>` : ''}

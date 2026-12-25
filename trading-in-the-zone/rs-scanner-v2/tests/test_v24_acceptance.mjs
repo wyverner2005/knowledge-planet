@@ -454,6 +454,8 @@ test('T9b: HTML uses separate per-zone clear, no synchronized clear', () => {
   assert.ok(html.includes('getZoneScanCards(tab)'), 'clear must be scoped to current zone');
   assert.ok(!html.includes('同步清空'), 'synchronized clear wording/logic must be gone');
   assert.ok(html.includes('只清這一區'), 'confirm must state only this zone clears');
+  assert.ok(html.includes('formatScanSlot(card.last_scan_time)'), 'card must label scan slot');
+  assert.ok(html.includes('掃圖 ${t}輪'), 'scan slot label format');
 });
 
 test('T9: HTML preserves V2.3 layout, merges Slot 2 & moves RS 篩選 to Slot 3, removes duplicate from Watchlist', () => {
