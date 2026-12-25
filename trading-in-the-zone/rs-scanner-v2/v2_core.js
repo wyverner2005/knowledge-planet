@@ -191,6 +191,241 @@
     return clean.includes(':') ? clean.split(':')[1] : clean;
   }
 
+  // --- V2.4: Standardized Canonical Instrument Key (Market + Exchange + ContractType + Symbol) ---
+  // Strictly separates Spot vs Perpetual, different exchanges (BINANCE vs BYBIT, TWSE vs TPEX),
+  // and different markets (TW vs US vs CRYPTO) so unrelated instruments are NEVER merged.
+  function canonicalInstrumentKey(rawInstrumentId, marketHint, exchangeHint, contractTypeHint) {
+    const clean = String(rawInstrumentId || '').trim().toUpperCase();
+    const hasPrefix = clean.includes(':');
+    const prefixEx = hasPrefix ? clean.split(':')[0].trim() : '';
+    const sym = hasPrefix ? clean.split(':').slice(1).join(':').trim() : clean;
+    const market = inferMarket(clean, marketHint);
+
+    let exchange = String(exchangeHint || prefixEx || '').trim().toUpperCase();
+    if (!exchange) {
+      if (market === 'CRYPTO') exchange = 'BINANCE';
+      else if (market === 'TW') exchange = 'TWSE';
+      else exchange = 'US';
+    }
+
+    let contractType = String(contractTypeHint || '').trim().toUpperCase();
+    if (!contractType) {
+      if (market === 'CRYPTO') {
+        if (/\.P$|PERP$|-SWAP$/.test(sym)) contractType = 'PERP';
+        else contractType = 'SPOT';
+      } else {
+        contractType = 'EQUITY';
+      }
+    } else if (contractType === 'PERPETUAL' || contractType === 'USDT_PERPETUAL' || contractType === 'FUTURES') {
+      contractType = 'PERP';
+    } else if (contractType === 'STOCK' || contractType === 'ETF') {
+      contractType = 'EQUITY';
+    }
+
+    return `${market}::${exchange}::${contractType}::${sym}`;
+  }
+
+  // --- V2.4: Deterministic Structural Snapshot & Cross-Time Reappearance Gate ---
+  const VALID_RETEST_MARKERS = ['回踩', '回測', '收針', '守穩', '收復', 'RETEST', 'RECLAIM'];
+
+  function extractConfirmationSig(meta, event) {
+    const parts = [];
+    const conf = (meta && Array.isArray(meta.confirmation) ? meta.confirmation : [])
+      .concat((event && event.payload && Array.isArray(event.payload.confirmation) ? event.payload.confirmation : []));
+    conf.forEach(c => {
+      const s = String(c || '').trim();
+      if (s && !parts.includes(s)) parts.push(s);
+    });
+    return parts.sort().join('|');
+  }
+
+  function extractVolumeSpikeSig(meta, event) {
+    const m = meta || {};
+    const p = (event && event.payload) || {};
+    const ratio20 = Number(m.volumeRatio20Avg ?? p.volumeRatio20Avg ?? m.rvol ?? p.rvol ?? 0);
+    const ratioPrev = Number(m.volumeRatioPrev ?? p.volumeRatioPrev ?? 0);
+    const hasSuddenFlag = !!(m.suddenVolume || p.suddenVolume || m.hasSuddenVolume || p.hasSuddenVolume);
+    const spikeTime = m.suddenVolumeTime || p.suddenVolumeTime || (hasSuddenFlag || ratio20 >= 2.0 ? (event && event.event_time) : null);
+    if (!hasSuddenFlag && ratio20 < 2.0 && ratioPrev < 2.5) return null;
+    const ms = Date.parse(spikeTime || '');
+    const normT = Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 16) : String(spikeTime || 'flagged');
+    return `vol:${normT}:${ratio20 >= 2.0 ? Math.floor(ratio20) : 'f'}`;
+  }
+
+  function buildStructuralSnapshot(cardOrState, primaryEvent, nowIso) {
+    const ev = primaryEvent || {};
+    const st = cardOrState || {};
+    const meta = st.meta || ev.payload || {};
+    const canonicalKey = st.canonical_key || canonicalInstrumentKey(
+      st.instrument_id || ev.instrument_id,
+      st.market || ev.market,
+      meta.exchange || st.exchange,
+      meta.contract_type || st.contract_type
+    );
+    const setupId = ev.setup_id || st.current_setup_id || st.setup_id || null;
+    const grade = st.current_grade || ev.curr_grade || meta.grade || null;
+    const gradeRank = GRADE_RANK[grade] ?? -1;
+    const breakoutTime = st.first_breakout_at || meta.breakoutTime || (ev.event_type === 'HTF_BREAKOUT' ? ev.event_time : null) || null;
+    const priorHighRaw = meta.priorHigh ?? (meta.keyLevel && meta.keyLevel.prior_high) ?? null;
+    const priorHigh = Number.isFinite(Number(priorHighRaw)) ? Number(priorHighRaw) : null;
+    const confirmationSig = extractConfirmationSig(meta, ev);
+    const volumeSpikeSig = extractVolumeSpikeSig(meta, ev);
+    const structuralKey = fnv1aHex(stableStringify({
+      canonicalKey,
+      setupId: setupId || '',
+      breakoutTime: breakoutTime ? String(breakoutTime).slice(0, 16) : '',
+      priorHigh: priorHigh !== null ? Math.round(priorHigh * 10000) / 10000 : null,
+      gradeRank,
+      confirmationSig,
+      volumeSpikeSig: volumeSpikeSig || '',
+    }));
+    return {
+      dismissedAt: nowIso || new Date().toISOString(),
+      canonicalKey,
+      eventId: ev.event_id || null,
+      setupId,
+      eventType: ev.event_type || st.last_event_type || null,
+      eventTime: ev.event_time || st.last_event_time || st.last_scan_time || null,
+      grade,
+      gradeRank,
+      breakoutTime,
+      priorHigh,
+      confirmationSig,
+      volumeSpikeSig,
+      zoneAtDismiss: st.primary_scan_zone || null,
+      structuralKey,
+    };
+  }
+
+  function hasNewValidRetest(prevConfSig, currConfSig, eventType) {
+    const prevSet = new Set(String(prevConfSig || '').split('|').filter(Boolean));
+    const currList = String(currConfSig || '').split('|').filter(Boolean);
+    const added = currList.filter(c => !prevSet.has(c));
+    if (added.some(c => VALID_RETEST_MARKERS.some(m => c.toUpperCase().includes(m)))) return true;
+    if ((eventType === 'HTF_RETEST' || eventType === 'LTF_CONFIRMATION') && added.length > 0) return true;
+    return false;
+  }
+
+  function evaluateDismissalReappearance(v2UserState, cardContext, primaryEvent) {
+    if (!v2UserState || !primaryEvent) return { dismissed: false, reason: null };
+
+    // 1. Direct event_id dismissal always blocks the identical event
+    const evRec = getLwwValue(v2UserState.eventStates, primaryEvent.event_id);
+    if (evRec && evRec.dismissedAt) {
+      return { dismissed: true, reason: 'DISMISSED_SAME_EVENT_ID' };
+    }
+
+    const canonicalKey = cardContext.canonical_key || canonicalInstrumentKey(
+      cardContext.instrument_id || primaryEvent.instrument_id,
+      cardContext.market || primaryEvent.market
+    );
+    const symRec = getLwwValue(v2UserState.symbolActions, canonicalKey)
+      || getLwwValue(v2UserState.symbolActions, primaryEvent.instrument_id)
+      || getLwwValue(v2UserState.symbolActions, `legacy::${primaryEvent.display_symbol}`);
+
+    if (!symRec) return { dismissed: false, reason: null };
+
+    // 2. V2.4 Structural Dismissal Snapshot (cross-zone, cross-time deduplication)
+    const snap = symRec.dismissedSnapshot;
+    if (snap && snap.dismissedAt) {
+      const curZone = cardContext.primary_scan_zone || null;
+      const hasStructuralSignal = curZone === 'upgrade_breakout';
+
+      // Rule: Ordinary RS fluctuations or invalidated structural events MUST NOT resurface into RS 篩選
+      if (!hasStructuralSignal) {
+        return { dismissed: true, reason: 'DISMISSED_BLOCKED_RS_FALLBACK' };
+      }
+
+      const curSnap = buildStructuralSnapshot(cardContext, primaryEvent, snap.dismissedAt);
+      const curEvMs = Date.parse(curSnap.eventTime || '');
+      const prevEvMs = Date.parse(snap.eventTime || '');
+      const isStrictlyNewerEvent = Number.isFinite(curEvMs) && (!Number.isFinite(prevEvMs) || curEvMs > prevEvMs);
+
+      // Identical structural fingerprint never resurfaces
+      if (curSnap.structuralKey === snap.structuralKey) {
+        return { dismissed: true, reason: 'DISMISSED_IDENTICAL_STRUCTURE' };
+      }
+
+      // Trigger 1: Genuine new setup wave (new setup_id with breakout/upgrade)
+      const isNewSetupWave = !!(curSnap.setupId && snap.setupId && curSnap.setupId !== snap.setupId
+        && (isStrictlyNewerEvent || curSnap.eventType === 'NEW_SETUP' || curSnap.eventType === 'HTF_BREAKOUT'));
+      if (isNewSetupWave) {
+        return { dismissed: false, reason: 'REAPPEAR_NEW_SETUP_WAVE' };
+      }
+
+      // Trigger 2: Genuine new breakout (newer breakoutTime or >1% new breakout priorHigh level)
+      const curBoMs = Date.parse(curSnap.breakoutTime || '');
+      const prevBoMs = Date.parse(snap.breakoutTime || '');
+      const hasNewBreakoutTime = Number.isFinite(curBoMs) && (!Number.isFinite(prevBoMs) || curBoMs > prevBoMs);
+      const hasNewBreakoutLevel = curSnap.priorHigh !== null && snap.priorHigh !== null && snap.priorHigh > 0
+        && Math.abs(curSnap.priorHigh - snap.priorHigh) / snap.priorHigh >= 0.01;
+      if (curSnap.eventType === 'HTF_BREAKOUT' && isStrictlyNewerEvent && (hasNewBreakoutTime || hasNewBreakoutLevel)) {
+        return { dismissed: false, reason: 'REAPPEAR_NEW_BREAKOUT' };
+      }
+
+      // Trigger 3: Genuine new valid retest / confirmation on a newer bar
+      if (isStrictlyNewerEvent && hasNewValidRetest(snap.confirmationSig, curSnap.confirmationSig, curSnap.eventType)) {
+        return { dismissed: false, reason: 'REAPPEAR_NEW_VALID_RETEST' };
+      }
+
+      // Trigger 4: Qualifying strategy sudden volume spike on a newer bar
+      if (isStrictlyNewerEvent && curSnap.volumeSpikeSig && curSnap.volumeSpikeSig !== snap.volumeSpikeSig) {
+        return { dismissed: false, reason: 'REAPPEAR_NEW_SUDDEN_VOLUME' };
+      }
+
+      // Trigger 5: Material structural upgrade (strictly higher grade tier, e.g. B->A, B->S, A->S)
+      // Relabeling same breakout wave as GRADE_UPGRADE without higher grade or new anchor stays dismissed!
+      if (curSnap.eventType === 'GRADE_UPGRADE' && isStrictlyNewerEvent && curSnap.gradeRank > snap.gradeRank && curSnap.gradeRank >= 2) {
+        return { dismissed: false, reason: 'REAPPEAR_MATERIAL_GRADE_UPGRADE' };
+      }
+
+      // Otherwise: same wave relabeled, ordinary RS/volume noise, or no material structural change -> stay dismissed
+      return { dismissed: true, reason: 'DISMISSED_NO_MATERIAL_CHANGE' };
+    }
+
+    // 3. Legacy symbol-level dismissedUpToTime fallback (preserves V2.0–V2.3 compatibility)
+    if (symRec.dismissedUpToTime) {
+      const evMs = Date.parse(primaryEvent.event_time || '');
+      const cutMs = Date.parse(symRec.dismissedUpToTime || '');
+      if (Number.isFinite(evMs) && Number.isFinite(cutMs) && evMs <= cutMs) {
+        return { dismissed: true, reason: 'DISMISSED_LEGACY_CUTOFF' };
+      }
+    }
+    return { dismissed: false, reason: null };
+  }
+
+  // Synchronized dismissal helper: records both event_id tombstone AND canonicalKey structural snapshot
+  function dismissCardSynchronized(v2UserState, card, nowIso) {
+    if (!v2UserState || !card) return;
+    const ts = nowIso || new Date().toISOString();
+    const deviceId = v2UserState.deviceId || 'local';
+    v2UserState.eventStates = v2UserState.eventStates || {};
+    v2UserState.symbolActions = v2UserState.symbolActions || {};
+
+    const ev = card.primaryEvent || {};
+    if (ev.event_id) {
+      const curEv = getLwwValue(v2UserState.eventStates, ev.event_id) || {};
+      setLwwEntry(v2UserState.eventStates, ev.event_id, { ...curEv, dismissedAt: ts }, false, deviceId);
+    }
+    const canonicalKey = card.canonical_key || canonicalInstrumentKey(card.instrument_id || ev.instrument_id, card.market || ev.market);
+    const snapshot = buildStructuralSnapshot(card, ev, ts);
+    const curSym = getLwwValue(v2UserState.symbolActions, canonicalKey) || {};
+    setLwwEntry(v2UserState.symbolActions, canonicalKey, {
+      ...curSym,
+      dismissedSnapshot: snapshot,
+      dismissedAt: ts,
+    }, false, deviceId);
+  }
+
+  // Mutually exclusive classification: upgrade_breakout > rs_filter
+  function classifyMutuallyExclusiveZone(flags) {
+    const f = flags || {};
+    if (f.isBackfill) return null;
+    if (f.hasUpgrade || f.hasBreakout) return 'upgrade_breakout';
+    if (f.hasRsFilter && !f.isInvalidated) return 'rs_filter';
+    return null;
+  }
+
   function safeDomId(key) {
     return 'card_' + fnv1aHex(String(key || ''));
   }
@@ -997,7 +1232,7 @@
     return lifecycle;
   }
 
-  // --- Radar Card Builder (Strictly 1 Card per Symbol, newest event is primary!) ---
+  // --- Radar Card Builder (V2.4: Strictly 1 Card per Canonical Instrument, Mutually Exclusive Zones) ---
   function buildRadarCards(scannerEventsData, v2UserState, options) {
     const opts = options || {};
     const marketFilter = opts.market || 'ALL';
@@ -1005,6 +1240,7 @@
     const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
     const symbolStates = (scannerEventsData && scannerEventsData.symbolStates) || {};
     const latestEvents = (scannerEventsData && scannerEventsData.latestEvents) || [];
+    const rsWatchList = opts.rsWatchList || null;
 
     const eventsByInst = new Map();
     latestEvents.forEach(ev => {
@@ -1012,22 +1248,86 @@
       eventsByInst.get(ev.instrument_id).push(ev);
     });
 
-    // One card per symbol even if the same symbol arrives under instrument_id
-    // variants (BINANCE:XUSDT.P vs XUSDT.P, TWSE:2330 vs 2330): group by
-    // market + display symbol, representative = freshest scan / highest grade.
+    // Index RS Filter membership & latest metadata from watch_observation (if provided)
+    const rsMembershipByKey = new Map();
+    if (rsWatchList && Array.isArray(rsWatchList.categories)) {
+      const sMeta = rsWatchList.symbolMeta || {};
+      rsWatchList.categories.forEach(cat => {
+        const catName = cat && cat.name ? String(cat.name) : '';
+        const catTime = parseLegacyCategoryTime(catName);
+        (cat.symbols || []).forEach(rawSym => {
+          const mkt = inferMarket(rawSym);
+          const cKey = canonicalInstrumentKey(rawSym, mkt);
+          const metaEntry = sMeta[`${catName}::${rawSym}`] || sMeta[rawSym] || null;
+          const prev = rsMembershipByKey.get(cKey);
+          const entryTime = (metaEntry && (metaEntry.scanTime || metaEntry.dataTime)) || catTime || rsWatchList.updatedAt || '';
+          const entryMs = Date.parse(entryTime) || 0;
+          if (!prev || entryMs >= prev.scanMs) {
+            rsMembershipByKey.set(cKey, {
+              rawSymbol: rawSym,
+              market: mkt,
+              category: catName,
+              meta: metaEntry,
+              scanTime: entryTime,
+              scanMs: entryMs,
+            });
+          }
+        });
+      });
+    }
+
+    // Group strictly by canonicalInstrumentKey (Market + Exchange + ContractType + Symbol)
+    // so Spot vs Perpetual, BINANCE vs BYBIT, TWSE vs TPEX, TW vs US are NEVER conflated.
     const groups = new Map();
     Object.keys(symbolStates).forEach(instId => {
       const st = symbolStates[instId];
       if (!st) return;
-      if (marketFilter !== 'ALL' && st.market !== marketFilter) return;
-      const disp = st.display_symbol || displaySymbolOf(instId);
-      const key = `${st.market || inferMarket(instId)}::${disp}`;
+      const mkt = st.market || inferMarket(instId);
+      if (marketFilter !== 'ALL' && mkt !== marketFilter) return;
+      const meta = st.meta || {};
+      const key = canonicalInstrumentKey(instId, mkt, meta.exchange || st.exchange, meta.contract_type || st.contract_type);
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push({ instId, st });
     });
 
+    // Also include any RS-only instruments present in rsWatchList but not yet in symbolStates
+    rsMembershipByKey.forEach((rsInfo, cKey) => {
+      if (groups.has(cKey)) return;
+      if (marketFilter !== 'ALL' && rsInfo.market !== marketFilter) return;
+      const m = rsInfo.meta || {};
+      const disp = displaySymbolOf(rsInfo.rawSymbol);
+      const highTf = m.highTf || (rsInfo.market === 'CRYPTO' ? '4H' : '1D');
+      const lowTf = m.lowTf || (rsInfo.market === 'CRYPTO' ? '30M' : '1H');
+      const scanIso = rsInfo.scanTime || new Date(nowMs).toISOString();
+      const synthState = {
+        instrument_id: rsInfo.rawSymbol,
+        market: rsInfo.market,
+        display_symbol: disp,
+        high_tf: highTf,
+        low_tf: lowTf,
+        current_setup_id: buildSetupId(rsInfo.rawSymbol, highTf, scanIso),
+        current_grade: m.grade || null,
+        previous_grade: m.previousGrade || null,
+        validity_status: 'ACTIVE',
+        first_seen_at: scanIso,
+        first_breakout_at: m.breakoutTime || null,
+        last_event_type: 'FIRST_SEEN',
+        last_event_time: scanIso,
+        last_scan_time: scanIso,
+        seen_count: 1,
+        low_pattern: m.lowPattern || null,
+        spread_pct: m.spreadPct ?? null,
+        dist_ma60_pct: m.distMa60Pct ?? null,
+        reason_summary: 'RS 篩選候選',
+        tv_link: m.tvLink || `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(rsInfo.rawSymbol)}`,
+        data_quality: rsInfo.meta ? 'KNOWN_META_SAMPLE' : 'LEGACY_NO_META_APPEARANCE',
+        meta: rsInfo.meta || null,
+      };
+      groups.set(cKey, [{ instId: rsInfo.rawSymbol, st: synthState }]);
+    });
+
     const cards = [];
-    groups.forEach(members => {
+    groups.forEach((members, canonicalKey) => {
       members.sort((a, b) => {
         const ta = Date.parse(a.st.last_scan_time || a.st.last_event_time || '') || 0;
         const tb = Date.parse(b.st.last_scan_time || b.st.last_event_time || '') || 0;
@@ -1038,6 +1338,7 @@
         return (b.st.seen_count || 0) - (a.st.seen_count || 0);
       });
       const { instId, st } = members[0];
+      const rsEntry = rsMembershipByKey.get(canonicalKey) || null;
 
       // Merge events from every variant; dedupe by event_id (keep richest copy).
       const evById = new Map();
@@ -1050,10 +1351,7 @@
           if (!prev || Object.keys(norm).length > Object.keys(prev).length) evById.set(ev.event_id, norm);
         });
       });
-      // New-event priority: the NEWEST event is always the card's primary event
-      // (its VIEWED/ACK/DISMISSED state governs the card), so a fresh signal can
-      // never be hidden behind an older high-priority event's state. Priority
-      // score only breaks ties between events of the same scan/time.
+
       const sortedEvs = [...evById.values()].sort((a, b) => {
         const ta = Date.parse(a.event_time) || 0;
         const tb = Date.parse(b.event_time) || 0;
@@ -1082,25 +1380,14 @@
         validity_status: st.validity_status || 'ACTIVE',
       };
 
-      const dismissed = isEventDismissed(v2UserState, primaryEvent);
-      if (dismissed && !includeDismissed) return;
-
-      const lifecycle = getEventLifecycle(v2UserState, primaryEvent, instId, st.display_symbol);
-      const viewed = lifecycle.viewed;
-      const acknowledged = lifecycle.acknowledged;
-      const exportedAt = lifecycle.exportedAt;
-      const inFlash = !!getLwwValue(v2UserState && v2UserState.flashItems, st.display_symbol);
-      const evStateRec = getLwwValue(v2UserState && v2UserState.eventStates, primaryEvent.event_id);
-      const notSopReason = (evStateRec && evStateRec.notSopReason) || null;
-
-      // STALE: old signal with no fresh confirming scan. Kept visible with an
-      // explicit STALE status, but excluded from 尚未查看 and sorted last.
+      // STALE: old signal with no fresh confirming scan.
       const staleness = getSignalStaleness(st, primaryEvent, nowMs);
       const stale = staleness.stale && !['INVALIDATED', 'EXPIRED_BACKFILL'].includes(st.validity_status);
       const validityStatus = stale ? 'STALE' : st.validity_status;
 
       const buckets = new Set();
-      if (primaryEvent.backfilled || primaryEvent.validity_status === 'EXPIRED_BACKFILL') {
+      const isBackfill = !!(primaryEvent.backfilled || primaryEvent.validity_status === 'EXPIRED_BACKFILL');
+      if (isBackfill) {
         buckets.add('backfill');
       } else {
         if (primaryEvent.event_type === 'GRADE_UPGRADE' || (st.previous_grade && st.current_grade && (GRADE_RANK[st.current_grade] ?? -1) > (GRADE_RANK[st.previous_grade] ?? -1))) {
@@ -1113,6 +1400,41 @@
           buckets.add('emerging');
         }
       }
+
+      // Independent detection flags preserved; mutually exclusive zone assigned (upgrade_breakout > rs_filter)
+      const isInvalidated = validityStatus === 'INVALIDATED' || primaryEvent.validity_status === 'INVALIDATED';
+      const hasUpgrade = !isBackfill && !isInvalidated && (buckets.has('upgrade') || st.current_grade === 'S');
+      const hasBreakout = !isBackfill && !isInvalidated && (buckets.has('breakout') || sortedEvs.some(e => e.setup_id === primaryEvent.setup_id && ['HTF_BREAKOUT', 'HTF_RETEST'].includes(e.event_type)));
+      const hasRsFilter = !isBackfill && (!!rsEntry || buckets.has('emerging') || !!(st.meta && (st.meta.rsRank != null || st.meta.rsScore != null || (Array.isArray(st.meta.sources) && st.meta.sources.length > 0))));
+      const primary_scan_zone = classifyMutuallyExclusiveZone({ isBackfill, hasUpgrade, hasBreakout, hasRsFilter, isInvalidated });
+
+      const mergedMeta = st.meta || (rsEntry && rsEntry.meta) || null;
+      const cardContext = {
+        canonical_key: canonicalKey,
+        instrument_id: instId,
+        market: st.market,
+        current_grade: st.current_grade,
+        first_breakout_at: st.first_breakout_at,
+        current_setup_id: st.current_setup_id,
+        last_event_type: st.last_event_type,
+        last_event_time: primaryEvent.event_time,
+        last_scan_time: st.last_scan_time,
+        meta: mergedMeta,
+        primary_scan_zone,
+      };
+
+      const dismissEval = evaluateDismissalReappearance(v2UserState, cardContext, primaryEvent);
+      const dismissed = dismissEval.dismissed;
+      if (dismissed && !includeDismissed) return;
+
+      const lifecycle = getEventLifecycle(v2UserState, primaryEvent, instId, st.display_symbol);
+      const viewed = lifecycle.viewed;
+      const acknowledged = lifecycle.acknowledged;
+      const exportedAt = lifecycle.exportedAt;
+      const inFlash = !!getLwwValue(v2UserState && v2UserState.flashItems, st.display_symbol);
+      const evStateRec = getLwwValue(v2UserState && v2UserState.eventStates, primaryEvent.event_id);
+      const notSopReason = (evStateRec && evStateRec.notSopReason) || null;
+
       if (!stale && !acknowledged && !dismissed && primaryEvent.validity_status !== 'INVALIDATED' && primaryEvent.validity_status !== 'EXPIRED_BACKFILL') {
         buckets.add('unseen');
       }
@@ -1120,7 +1442,8 @@
       let rankScore = Number(primaryEvent.priority_score || EVENT_PRIORITY[primaryEvent.event_type] || 50);
       if (st.current_grade === 'S') rankScore += 30;
       else if (st.current_grade === 'A') rankScore += 15;
-      if (buckets.has('upgrade')) rankScore += 25;
+      if (hasUpgrade) rankScore += 25;
+      if (hasBreakout) rankScore += 10;
       if (!acknowledged) rankScore += 12;
       if (validityStatus === 'EXTENDED') rankScore -= 25;
       if (validityStatus === 'INVALIDATED' || validityStatus === 'EXPIRED_BACKFILL') rankScore -= 45;
@@ -1128,6 +1451,7 @@
       if (st.data_quality === 'LEGACY_NO_META_APPEARANCE') rankScore -= 40;
 
       cards.push({
+        canonical_key: canonicalKey,
         instrument_id: instId,
         instrument_ids: members.map(m => m.instId),
         display_symbol: st.display_symbol,
@@ -1151,11 +1475,19 @@
         spread_pct: st.spread_pct,
         dist_ma60_pct: st.dist_ma60_pct,
         reason: primaryEvent.reason || st.reason_summary || '',
-        meta: st.meta || null,
+        meta: mergedMeta,
+        rs_category: rsEntry ? rsEntry.category : null,
         tv_link: st.tv_link,
         primaryEvent,
         timeline: sortedEvs.slice(0, 20),
         buckets: Array.from(buckets),
+        matched_conditions: {
+          upgrade: hasUpgrade,
+          breakout: hasBreakout,
+          rs_filter: hasRsFilter,
+        },
+        primary_scan_zone,
+        reappear_reason: dismissEval.reason,
         lifecycle,
         viewed,
         acknowledged,
@@ -1297,6 +1629,11 @@
     computeRemoteSig,
     inferMarket,
     displaySymbolOf,
+    canonicalInstrumentKey,
+    buildStructuralSnapshot,
+    evaluateDismissalReappearance,
+    dismissCardSynchronized,
+    classifyMutuallyExclusiveZone,
     safeDomId,
     canonicalEventId,
     buildSetupId,

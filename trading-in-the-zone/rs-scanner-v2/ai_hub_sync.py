@@ -61,52 +61,180 @@ def assert_no_secrets(obj: Any, path: str = "") -> None:
             assert_no_secrets(v, f"{path}[{i}]")
 
 
+def canonical_instrument_key(
+    instrument_id: str,
+    market: str = "",
+    exchange: str = "",
+    contract_type: str = "",
+) -> str:
+    """Standardized Market + Exchange + ContractType + Symbol key (mirrors v2_core.js).
+
+    Strictly separates Spot vs Perpetual, different exchanges (BINANCE vs BYBIT, TWSE vs TPEX),
+    and different markets (CRYPTO vs TW vs US).
+    """
+    clean = str(instrument_id or "").strip().upper()
+    prefix_ex, sym = (clean.split(":", 1)[0].strip(), clean.split(":", 1)[1].strip()) if ":" in clean else ("", clean)
+
+    mkt = str(market or "").strip().upper()
+    if not mkt:
+        if prefix_ex in ("BINANCE", "BYBIT", "OKX", "GATE", "MEXC", "BITGET") or sym.endswith(("USDT", "USDT.P", "USDC", "USDC.P")):
+            mkt = "CRYPTO"
+        elif prefix_ex in ("TWSE", "TPEX") or (sym[:4].isdigit() and len(sym) <= 6):
+            mkt = "TW"
+        else:
+            mkt = "US"
+
+    ex = str(exchange or prefix_ex or "").strip().upper()
+    if not ex:
+        ex = "BINANCE" if mkt == "CRYPTO" else ("TWSE" if mkt == "TW" else "US")
+
+    ct = str(contract_type or "").strip().upper()
+    if not ct:
+        if mkt == "CRYPTO":
+            ct = "PERP" if sym.endswith((".P", "PERP", "-SWAP")) else "SPOT"
+        else:
+            ct = "EQUITY"
+    elif ct in ("PERPETUAL", "USDT_PERPETUAL", "FUTURES"):
+        ct = "PERP"
+    elif ct in ("STOCK", "ETF"):
+        ct = "EQUITY"
+
+    return f"{mkt}::{ex}::{ct}::{sym}"
+
+
+def build_structural_dedup_key(item: dict[str, Any]) -> str:
+    """Deterministic structural fingerprint for cross-category and cross-time GPT review dedup."""
+    ckey = canonical_instrument_key(
+        item.get("instrument_id", ""),
+        item.get("market", ""),
+        item.get("exchange", ""),
+        item.get("contract_type", ""),
+    )
+    setup_id = str(item.get("setup_id") or "").strip()
+    pat = str(item.get("pattern_type") or "").strip().upper()
+    grade = str(item.get("grade") or "").strip().upper()
+    bo_time = str(item.get("breakout_time") or (item.get("metrics_snapshot") or {}).get("breakout_time") or "")[:16]
+    return f"{ckey}|{setup_id}|{pat}|{grade}|{bo_time}"
+
+
+def _category_priority(item: dict[str, Any]) -> int:
+    """Priority: upgrade_breakout (2) > rs_filter (1) > other (0)."""
+    zone = str(item.get("primary_scan_zone") or item.get("scan_category") or "").lower()
+    if zone in ("upgrade_breakout", "upgrade", "breakout"):
+        return 2
+    if zone in ("rs_filter", "emerging"):
+        return 1
+    return 0
+
+
 def select_for_gpt_sol_review(
     incoming_candidates: list[dict[str, Any]],
     prior_review_state: dict[str, dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Filter candidates so GPT Sol ONLY reviews genuinely new or materially changed setups.
 
+    V2.4 Guarantees:
+    - Cross-category batch deduplication by canonical_instrument_key (upgrade_breakout > rs_filter).
+    - Preserves scoring_rules_v2_1.json Data Freshness Gate recheck exemption for PENDING_RAW_CANDLES / PENDING_CONFIRMATION.
+    - Ordinary RS rank/score/volume fluctuations do NOT re-trigger GPT Sol for already-reviewed events.
+    - Genuine new structural events (new symbol, new pattern/setup, or newly confirmed pending item) still enter review.
+
     Returns (to_review, skipped_unchanged).
     """
     to_review: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
 
+    # 1. Deduplicate incoming batch across categories by canonical_instrument_key
+    best_by_ckey: dict[str, dict[str, Any]] = {}
+    ordered_ckeys: list[str] = []
     for item in incoming_candidates:
+        ckey = canonical_instrument_key(
+            item.get("instrument_id", ""),
+            item.get("market", ""),
+            item.get("exchange", ""),
+            item.get("contract_type", ""),
+        )
+        if ckey not in best_by_ckey:
+            best_by_ckey[ckey] = item
+            ordered_ckeys.append(ckey)
+        else:
+            prev_cand = best_by_ckey[ckey]
+            if _category_priority(item) > _category_priority(prev_cand):
+                skipped.append({
+                    "instrument_id": prev_cand.get("instrument_id", ""),
+                    "canonical_key": ckey,
+                    "event_id": prev_cand.get("event_id", ""),
+                    "skip_reason": "DUPLICATE_IN_BATCH_CROSS_CATEGORY",
+                })
+                best_by_ckey[ckey] = item
+            else:
+                skipped.append({
+                    "instrument_id": item.get("instrument_id", ""),
+                    "canonical_key": ckey,
+                    "event_id": item.get("event_id", ""),
+                    "skip_reason": "DUPLICATE_IN_BATCH_CROSS_CATEGORY",
+                })
+
+    # 2. Delta check against prior_review_state (supports lookup by canonical_key or instrument_id)
+    for ckey in ordered_ckeys:
+        item = best_by_ckey[ckey]
         inst_id = item.get("instrument_id", "")
         ev_id = item.get("event_id", "")
         pat = item.get("pattern_type", "")
-        prev = prior_review_state.get(inst_id)
+        struct_key = build_structural_dedup_key(item)
+        prev = prior_review_state.get(ckey) or prior_review_state.get(inst_id)
 
         if not prev:
+            item["canonical_key"] = ckey
+            item["structural_dedup_key"] = struct_key
             item["gpt_trigger_reason"] = "NEW_SYMBOL"
             to_review.append(item)
             continue
 
+        prev_status = str(prev.get("last_review_status") or "").upper()
+        # Preserve scoring_rules_v2_1.json Data Freshness Gate recheck exemption
+        if prev_status in ("PENDING_RAW_CANDLES", "PENDING_CONFIRMATION"):
+            cur_as_of = str(item.get("data_as_of") or "")
+            prev_as_of = str(prev.get("last_data_as_of") or "")
+            if cur_as_of and cur_as_of > prev_as_of:
+                item["canonical_key"] = ckey
+                item["structural_dedup_key"] = struct_key
+                item["gpt_trigger_reason"] = "FRESHNESS_GATE_RECHECK"
+                to_review.append(item)
+                continue
+
         if prev.get("last_event_id") == ev_id:
-            skipped.append({"instrument_id": inst_id, "event_id": ev_id, "skip_reason": "IDENTICAL_EVENT_ID"})
+            skipped.append({"instrument_id": inst_id, "canonical_key": ckey, "event_id": ev_id, "skip_reason": "IDENTICAL_EVENT_ID"})
+            continue
+
+        if prev.get("last_structural_key") and prev.get("last_structural_key") == struct_key:
+            skipped.append({"instrument_id": inst_id, "canonical_key": ckey, "event_id": ev_id, "skip_reason": "UNCHANGED_STRUCTURAL_EVENT"})
             continue
 
         if prev.get("last_pattern_type") != pat:
+            item["canonical_key"] = ckey
+            item["structural_dedup_key"] = struct_key
             item["gpt_trigger_reason"] = "NEW_STRUCTURAL_EVENT"
             to_review.append(item)
             continue
 
-        prev_status = prev.get("last_review_status")
+        if prev.get("last_setup_id") and item.get("setup_id") and prev.get("last_setup_id") != item.get("setup_id"):
+            item["canonical_key"] = ckey
+            item["structural_dedup_key"] = struct_key
+            item["gpt_trigger_reason"] = "NEW_SETUP_WAVE"
+            to_review.append(item)
+            continue
+
         has_new_confirm = bool((item.get("metrics_snapshot") or {}).get("rvol_htf", 0) >= 2.0)
         if prev_status in ("PENDING_GPT_REVIEW", "WATCHLIST_HOLD") and has_new_confirm:
+            item["canonical_key"] = ckey
+            item["structural_dedup_key"] = struct_key
             item["gpt_trigger_reason"] = "PRIOR_UNCONFIRMED_NOW_CONFIRMED"
             to_review.append(item)
             continue
 
-        prev_rs = prev.get("last_rs") or 0
-        cur_rs = (item.get("metrics_snapshot") or {}).get("rs_4h") or (item.get("metrics_snapshot") or {}).get("rs_1d") or 0
-        if abs(cur_rs - prev_rs) >= 8:
-            item["gpt_trigger_reason"] = "MAJOR_STRUCTURAL_SHIFT"
-            to_review.append(item)
-            continue
-
-        skipped.append({"instrument_id": inst_id, "event_id": ev_id, "skip_reason": "NO_MATERIAL_CHANGE"})
+        # V2.4: Ordinary RS score/rank/volume fluctuations do NOT re-trigger GPT Sol review
+        skipped.append({"instrument_id": inst_id, "canonical_key": ckey, "event_id": ev_id, "skip_reason": "NO_MATERIAL_CHANGE"})
 
     return to_review, skipped
 

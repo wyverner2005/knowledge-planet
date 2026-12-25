@@ -159,28 +159,36 @@
       background: rgba(56, 189, 248, 0.28);
       color: #e0f2fe;
     }
-    /* Active state: Upgrade */
-    .v22-primary-tab[data-radar-tab="upgrade"].is-active {
+    /* Active state: Upgrade / Breakout Merged (V2.4) */
+    .v22-primary-tab[data-radar-tab="upgrade_breakout"].is-active {
       background: linear-gradient(180deg, rgba(72, 184, 150, 0.24), rgba(16, 122, 92, 0.22));
       border-color: #48B896;
       color: #ecfdf5;
       box-shadow: 0 0 0 1px rgba(72, 184, 150, 0.35), inset 0 -2px 0 #48B896;
     }
-    .v22-primary-tab[data-radar-tab="upgrade"].is-active .tab-cnt-badge {
+    .v22-primary-tab[data-radar-tab="upgrade_breakout"].is-active .tab-cnt-badge {
       background: rgba(72, 184, 150, 0.28);
       color: #d1fae5;
     }
-    /* Active state: Breakout */
-    .v22-primary-tab[data-radar-tab="breakout"].is-active {
+    /* Active state: RS Filter (V2.4) */
+    .v22-primary-tab[data-radar-tab="rs_filter"].is-active {
       background: linear-gradient(180deg, rgba(217, 173, 88, 0.24), rgba(161, 112, 24, 0.22));
       border-color: #D9AD58;
       color: #fffbeb;
       box-shadow: 0 0 0 1px rgba(217, 173, 88, 0.35), inset 0 -2px 0 #D9AD58;
     }
-    .v22-primary-tab[data-radar-tab="breakout"].is-active .tab-cnt-badge {
+    .v22-primary-tab[data-radar-tab="rs_filter"].is-active .tab-cnt-badge {
       background: rgba(217, 173, 88, 0.28);
       color: #fef3c7;
     }
+    .v24-cond-pill {
+      display: inline-flex; align-items: center;
+      padding: 1px 6px; border-radius: 5px; font-size: 10px; font-weight: 600;
+      border: 1px solid var(--border-subtle);
+    }
+    .v24-cond-upgrade { background: rgba(72, 184, 150, 0.16); color: #6ee7b7; border-color: rgba(72, 184, 150, 0.38); }
+    .v24-cond-breakout { background: rgba(217, 173, 88, 0.16); color: #fcd34d; border-color: rgba(217, 173, 88, 0.38); }
+    .v24-cond-rs { background: rgba(163, 148, 206, 0.16); color: #c4b5fd; border-color: rgba(163, 148, 206, 0.38); }
     /* Active state: AI Selection (V2.3) */
     .v22-primary-tab[data-radar-tab="ai_selection"].is-active {
       background: linear-gradient(180deg, rgba(129, 140, 248, 0.26), rgba(79, 70, 229, 0.22));
@@ -390,7 +398,7 @@
       #headerCollapseBtn { width: 34px; font-size: 18px; position: relative; }
       #v22Header:not(.header-collapsed) #headerCollapseBtn { color: #bae6fd; border-color: #38bdf8; }
       .v22-row-2 { display: block; padding: 4px 0; border-bottom: 0; }
-      #radarTabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: 100%; }
+      #radarTabs { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.38fr) minmax(0, 0.85fr) minmax(0, 0.85fr); gap: 4px; width: 100%; }
       #radarTabs > * { min-width: 0; }
       #radarTabs .v22-primary-tab { width: 100%; max-width: none; min-width: 0; justify-content: center; gap: 2px; padding: 4px 2px; min-height: 36px; font-size: 11px; border-radius: 7px; }
       #watchlistDropdownBtn > span:first-child { display: none; }
@@ -617,16 +625,16 @@
             <div id="watchlistDropdownPanel" class="hidden absolute left-0 top-[calc(100%+6px)] z-50 bg-[#19222D] border border-[#303D4C] rounded-xl shadow-2xl py-1.5 max-h-[64vh] overflow-y-auto"></div>
           </div>
 
-          <!-- 2. Upgrade -->
-          <button type="button" data-radar-tab="upgrade" class="radar-tab-btn v22-primary-tab" role="tab" aria-selected="false">
-            <span>結構升級</span>
-            <span data-tab-cnt="upgrade" class="tab-cnt-badge font-mono-num">0</span>
+          <!-- 2. Upgrade / Breakout Merged (V2.4) -->
+          <button type="button" data-radar-tab="upgrade_breakout" class="radar-tab-btn v22-primary-tab" role="tab" aria-selected="false" title="合併結構升級與剛突破（同一標的僅出現一次，優先權高於 RS 篩選）">
+            <span class="truncate">結構升級／剛突破</span>
+            <span data-tab-cnt="upgrade_breakout" class="tab-cnt-badge font-mono-num">0</span>
           </button>
 
-          <!-- 3. Breakout -->
-          <button type="button" data-radar-tab="breakout" class="radar-tab-btn v22-primary-tab" role="tab" aria-selected="false">
-            <span>新突破</span>
-            <span data-tab-cnt="breakout" class="tab-cnt-badge font-mono-num">0</span>
+          <!-- 3. RS Filter (V2.4: Mutually exclusive with 結構升級／剛突破) -->
+          <button type="button" data-radar-tab="rs_filter" class="radar-tab-btn v22-primary-tab" role="tab" aria-selected="false" title="僅顯示尚未觸發結構升級或剛突破的純 RS 篩選標的">
+            <span>RS 篩選</span>
+            <span data-tab-cnt="rs_filter" class="tab-cnt-badge font-mono-num">0</span>
           </button>
 
           <!-- 4. AI Selection (V2.3: Strictly GPT-approved only) -->
@@ -829,21 +837,21 @@
           </ul>
         </div>
 
-        <!-- Relationship between Grades and Home Categories -->
+        <!-- Relationship between Grades and Home Categories (V2.4) -->
         <div class="v22-sub-surface rounded-xl border border-[var(--border-subtle)] bg-[#131a24] p-3.5 space-y-1.5">
-          <div class="font-bold text-[var(--text-main)]">分級（S/A/B）與首頁分類（結構升級／新突破）的關係</div>
+          <div class="font-bold text-[var(--text-main)]">V2.4 互斥分類（結構升級／剛突破 ＞ RS 篩選）與去重規則</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[var(--text-sub)]">
             <div class="p-2 rounded-lg border border-[var(--border-subtle)]">
-              <div class="font-semibold text-[var(--text-main)]">S 級 ≠ 結構升級</div>
-              <div>「結構升級」包含<strong>任何評級上升事件</strong>（如 D→B、C→A、B→S、A→S）以及<strong>現為 S 級</strong>的非補掃標的。</div>
+              <div class="font-semibold text-[var(--text-main)]">結構升級／剛突破（第一優先）</div>
+              <div>整併結構升級（評級上升或現為 S 級）與剛突破（高週期突破／回測／低週期確認）；圖卡會保留所有符合標籤與 RS 資訊。</div>
             </div>
             <div class="p-2 rounded-lg border border-[var(--border-subtle)]">
-              <div class="font-semibold text-[var(--text-main)]">A 級 ≠ 新突破</div>
-              <div>「新突破」依主事件類型判定（高週期突破／高週期回測／低週期確認），涵蓋 S、A、B 各評級標的。</div>
+              <div class="font-semibold text-[var(--text-main)]">RS 篩選（互斥顯示）</div>
+              <div>僅顯示符合 RS 條件且尚未進入結構升級／剛突破的標的；若後續發生突破或升級，將自動移至第一區而非重複出現。</div>
             </div>
             <div class="p-2 rounded-lg border border-[var(--border-subtle)]">
-              <div class="font-semibold text-[var(--text-main)]">B 級 ≠ 行情萌芽</div>
-              <div>「行情萌芽」為早期事件桶（後台持續運算，可於觀察清單→RS篩選查閱）；多數 B 級因已具突破或確認而位於「新突破」。</div>
+              <div class="font-semibold text-[var(--text-main)]">跨區同步清空與防復活</div>
+              <div>清空一次即同步套用兩區；單純 RS 變動、同波段改標或事件失效皆不會重新顯示，僅真正新突破／有效回踩／突兀量／實質升級才重現。</div>
             </div>
             <div class="p-2 rounded-lg border border-[var(--border-subtle)]">
               <div class="font-semibold text-[var(--text-main)]">卡片個別入選原因</div>
@@ -1149,6 +1157,241 @@
   function displaySymbolOf(raw) {
     const clean = String(raw || '').trim().toUpperCase();
     return clean.includes(':') ? clean.split(':')[1] : clean;
+  }
+
+  // --- V2.4: Standardized Canonical Instrument Key (Market + Exchange + ContractType + Symbol) ---
+  // Strictly separates Spot vs Perpetual, different exchanges (BINANCE vs BYBIT, TWSE vs TPEX),
+  // and different markets (TW vs US vs CRYPTO) so unrelated instruments are NEVER merged.
+  function canonicalInstrumentKey(rawInstrumentId, marketHint, exchangeHint, contractTypeHint) {
+    const clean = String(rawInstrumentId || '').trim().toUpperCase();
+    const hasPrefix = clean.includes(':');
+    const prefixEx = hasPrefix ? clean.split(':')[0].trim() : '';
+    const sym = hasPrefix ? clean.split(':').slice(1).join(':').trim() : clean;
+    const market = inferMarket(clean, marketHint);
+
+    let exchange = String(exchangeHint || prefixEx || '').trim().toUpperCase();
+    if (!exchange) {
+      if (market === 'CRYPTO') exchange = 'BINANCE';
+      else if (market === 'TW') exchange = 'TWSE';
+      else exchange = 'US';
+    }
+
+    let contractType = String(contractTypeHint || '').trim().toUpperCase();
+    if (!contractType) {
+      if (market === 'CRYPTO') {
+        if (/\.P$|PERP$|-SWAP$/.test(sym)) contractType = 'PERP';
+        else contractType = 'SPOT';
+      } else {
+        contractType = 'EQUITY';
+      }
+    } else if (contractType === 'PERPETUAL' || contractType === 'USDT_PERPETUAL' || contractType === 'FUTURES') {
+      contractType = 'PERP';
+    } else if (contractType === 'STOCK' || contractType === 'ETF') {
+      contractType = 'EQUITY';
+    }
+
+    return `${market}::${exchange}::${contractType}::${sym}`;
+  }
+
+  // --- V2.4: Deterministic Structural Snapshot & Cross-Time Reappearance Gate ---
+  const VALID_RETEST_MARKERS = ['回踩', '回測', '收針', '守穩', '收復', 'RETEST', 'RECLAIM'];
+
+  function extractConfirmationSig(meta, event) {
+    const parts = [];
+    const conf = (meta && Array.isArray(meta.confirmation) ? meta.confirmation : [])
+      .concat((event && event.payload && Array.isArray(event.payload.confirmation) ? event.payload.confirmation : []));
+    conf.forEach(c => {
+      const s = String(c || '').trim();
+      if (s && !parts.includes(s)) parts.push(s);
+    });
+    return parts.sort().join('|');
+  }
+
+  function extractVolumeSpikeSig(meta, event) {
+    const m = meta || {};
+    const p = (event && event.payload) || {};
+    const ratio20 = Number(m.volumeRatio20Avg ?? p.volumeRatio20Avg ?? m.rvol ?? p.rvol ?? 0);
+    const ratioPrev = Number(m.volumeRatioPrev ?? p.volumeRatioPrev ?? 0);
+    const hasSuddenFlag = !!(m.suddenVolume || p.suddenVolume || m.hasSuddenVolume || p.hasSuddenVolume);
+    const spikeTime = m.suddenVolumeTime || p.suddenVolumeTime || (hasSuddenFlag || ratio20 >= 2.0 ? (event && event.event_time) : null);
+    if (!hasSuddenFlag && ratio20 < 2.0 && ratioPrev < 2.5) return null;
+    const ms = Date.parse(spikeTime || '');
+    const normT = Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 16) : String(spikeTime || 'flagged');
+    return `vol:${normT}:${ratio20 >= 2.0 ? Math.floor(ratio20) : 'f'}`;
+  }
+
+  function buildStructuralSnapshot(cardOrState, primaryEvent, nowIso) {
+    const ev = primaryEvent || {};
+    const st = cardOrState || {};
+    const meta = st.meta || ev.payload || {};
+    const canonicalKey = st.canonical_key || canonicalInstrumentKey(
+      st.instrument_id || ev.instrument_id,
+      st.market || ev.market,
+      meta.exchange || st.exchange,
+      meta.contract_type || st.contract_type
+    );
+    const setupId = ev.setup_id || st.current_setup_id || st.setup_id || null;
+    const grade = st.current_grade || ev.curr_grade || meta.grade || null;
+    const gradeRank = GRADE_RANK[grade] ?? -1;
+    const breakoutTime = st.first_breakout_at || meta.breakoutTime || (ev.event_type === 'HTF_BREAKOUT' ? ev.event_time : null) || null;
+    const priorHighRaw = meta.priorHigh ?? (meta.keyLevel && meta.keyLevel.prior_high) ?? null;
+    const priorHigh = Number.isFinite(Number(priorHighRaw)) ? Number(priorHighRaw) : null;
+    const confirmationSig = extractConfirmationSig(meta, ev);
+    const volumeSpikeSig = extractVolumeSpikeSig(meta, ev);
+    const structuralKey = fnv1aHex(stableStringify({
+      canonicalKey,
+      setupId: setupId || '',
+      breakoutTime: breakoutTime ? String(breakoutTime).slice(0, 16) : '',
+      priorHigh: priorHigh !== null ? Math.round(priorHigh * 10000) / 10000 : null,
+      gradeRank,
+      confirmationSig,
+      volumeSpikeSig: volumeSpikeSig || '',
+    }));
+    return {
+      dismissedAt: nowIso || new Date().toISOString(),
+      canonicalKey,
+      eventId: ev.event_id || null,
+      setupId,
+      eventType: ev.event_type || st.last_event_type || null,
+      eventTime: ev.event_time || st.last_event_time || st.last_scan_time || null,
+      grade,
+      gradeRank,
+      breakoutTime,
+      priorHigh,
+      confirmationSig,
+      volumeSpikeSig,
+      zoneAtDismiss: st.primary_scan_zone || null,
+      structuralKey,
+    };
+  }
+
+  function hasNewValidRetest(prevConfSig, currConfSig, eventType) {
+    const prevSet = new Set(String(prevConfSig || '').split('|').filter(Boolean));
+    const currList = String(currConfSig || '').split('|').filter(Boolean);
+    const added = currList.filter(c => !prevSet.has(c));
+    if (added.some(c => VALID_RETEST_MARKERS.some(m => c.toUpperCase().includes(m)))) return true;
+    if ((eventType === 'HTF_RETEST' || eventType === 'LTF_CONFIRMATION') && added.length > 0) return true;
+    return false;
+  }
+
+  function evaluateDismissalReappearance(v2UserState, cardContext, primaryEvent) {
+    if (!v2UserState || !primaryEvent) return { dismissed: false, reason: null };
+
+    // 1. Direct event_id dismissal always blocks the identical event
+    const evRec = getLwwValue(v2UserState.eventStates, primaryEvent.event_id);
+    if (evRec && evRec.dismissedAt) {
+      return { dismissed: true, reason: 'DISMISSED_SAME_EVENT_ID' };
+    }
+
+    const canonicalKey = cardContext.canonical_key || canonicalInstrumentKey(
+      cardContext.instrument_id || primaryEvent.instrument_id,
+      cardContext.market || primaryEvent.market
+    );
+    const symRec = getLwwValue(v2UserState.symbolActions, canonicalKey)
+      || getLwwValue(v2UserState.symbolActions, primaryEvent.instrument_id)
+      || getLwwValue(v2UserState.symbolActions, `legacy::${primaryEvent.display_symbol}`);
+
+    if (!symRec) return { dismissed: false, reason: null };
+
+    // 2. V2.4 Structural Dismissal Snapshot (cross-zone, cross-time deduplication)
+    const snap = symRec.dismissedSnapshot;
+    if (snap && snap.dismissedAt) {
+      const curZone = cardContext.primary_scan_zone || null;
+      const hasStructuralSignal = curZone === 'upgrade_breakout';
+
+      // Rule: Ordinary RS fluctuations or invalidated structural events MUST NOT resurface into RS 篩選
+      if (!hasStructuralSignal) {
+        return { dismissed: true, reason: 'DISMISSED_BLOCKED_RS_FALLBACK' };
+      }
+
+      const curSnap = buildStructuralSnapshot(cardContext, primaryEvent, snap.dismissedAt);
+      const curEvMs = Date.parse(curSnap.eventTime || '');
+      const prevEvMs = Date.parse(snap.eventTime || '');
+      const isStrictlyNewerEvent = Number.isFinite(curEvMs) && (!Number.isFinite(prevEvMs) || curEvMs > prevEvMs);
+
+      // Identical structural fingerprint never resurfaces
+      if (curSnap.structuralKey === snap.structuralKey) {
+        return { dismissed: true, reason: 'DISMISSED_IDENTICAL_STRUCTURE' };
+      }
+
+      // Trigger 1: Genuine new setup wave (new setup_id with breakout/upgrade)
+      const isNewSetupWave = !!(curSnap.setupId && snap.setupId && curSnap.setupId !== snap.setupId
+        && (isStrictlyNewerEvent || curSnap.eventType === 'NEW_SETUP' || curSnap.eventType === 'HTF_BREAKOUT'));
+      if (isNewSetupWave) {
+        return { dismissed: false, reason: 'REAPPEAR_NEW_SETUP_WAVE' };
+      }
+
+      // Trigger 2: Genuine new breakout (newer breakoutTime or >1% new breakout priorHigh level)
+      const curBoMs = Date.parse(curSnap.breakoutTime || '');
+      const prevBoMs = Date.parse(snap.breakoutTime || '');
+      const hasNewBreakoutTime = Number.isFinite(curBoMs) && (!Number.isFinite(prevBoMs) || curBoMs > prevBoMs);
+      const hasNewBreakoutLevel = curSnap.priorHigh !== null && snap.priorHigh !== null && snap.priorHigh > 0
+        && Math.abs(curSnap.priorHigh - snap.priorHigh) / snap.priorHigh >= 0.01;
+      if (curSnap.eventType === 'HTF_BREAKOUT' && isStrictlyNewerEvent && (hasNewBreakoutTime || hasNewBreakoutLevel)) {
+        return { dismissed: false, reason: 'REAPPEAR_NEW_BREAKOUT' };
+      }
+
+      // Trigger 3: Genuine new valid retest / confirmation on a newer bar
+      if (isStrictlyNewerEvent && hasNewValidRetest(snap.confirmationSig, curSnap.confirmationSig, curSnap.eventType)) {
+        return { dismissed: false, reason: 'REAPPEAR_NEW_VALID_RETEST' };
+      }
+
+      // Trigger 4: Qualifying strategy sudden volume spike on a newer bar
+      if (isStrictlyNewerEvent && curSnap.volumeSpikeSig && curSnap.volumeSpikeSig !== snap.volumeSpikeSig) {
+        return { dismissed: false, reason: 'REAPPEAR_NEW_SUDDEN_VOLUME' };
+      }
+
+      // Trigger 5: Material structural upgrade (strictly higher grade tier, e.g. B->A, B->S, A->S)
+      // Relabeling same breakout wave as GRADE_UPGRADE without higher grade or new anchor stays dismissed!
+      if (curSnap.eventType === 'GRADE_UPGRADE' && isStrictlyNewerEvent && curSnap.gradeRank > snap.gradeRank && curSnap.gradeRank >= 2) {
+        return { dismissed: false, reason: 'REAPPEAR_MATERIAL_GRADE_UPGRADE' };
+      }
+
+      // Otherwise: same wave relabeled, ordinary RS/volume noise, or no material structural change -> stay dismissed
+      return { dismissed: true, reason: 'DISMISSED_NO_MATERIAL_CHANGE' };
+    }
+
+    // 3. Legacy symbol-level dismissedUpToTime fallback (preserves V2.0–V2.3 compatibility)
+    if (symRec.dismissedUpToTime) {
+      const evMs = Date.parse(primaryEvent.event_time || '');
+      const cutMs = Date.parse(symRec.dismissedUpToTime || '');
+      if (Number.isFinite(evMs) && Number.isFinite(cutMs) && evMs <= cutMs) {
+        return { dismissed: true, reason: 'DISMISSED_LEGACY_CUTOFF' };
+      }
+    }
+    return { dismissed: false, reason: null };
+  }
+
+  // Synchronized dismissal helper: records both event_id tombstone AND canonicalKey structural snapshot
+  function dismissCardSynchronized(v2UserState, card, nowIso) {
+    if (!v2UserState || !card) return;
+    const ts = nowIso || new Date().toISOString();
+    const deviceId = v2UserState.deviceId || 'local';
+    v2UserState.eventStates = v2UserState.eventStates || {};
+    v2UserState.symbolActions = v2UserState.symbolActions || {};
+
+    const ev = card.primaryEvent || {};
+    if (ev.event_id) {
+      const curEv = getLwwValue(v2UserState.eventStates, ev.event_id) || {};
+      setLwwEntry(v2UserState.eventStates, ev.event_id, { ...curEv, dismissedAt: ts }, false, deviceId);
+    }
+    const canonicalKey = card.canonical_key || canonicalInstrumentKey(card.instrument_id || ev.instrument_id, card.market || ev.market);
+    const snapshot = buildStructuralSnapshot(card, ev, ts);
+    const curSym = getLwwValue(v2UserState.symbolActions, canonicalKey) || {};
+    setLwwEntry(v2UserState.symbolActions, canonicalKey, {
+      ...curSym,
+      dismissedSnapshot: snapshot,
+      dismissedAt: ts,
+    }, false, deviceId);
+  }
+
+  // Mutually exclusive classification: upgrade_breakout > rs_filter
+  function classifyMutuallyExclusiveZone(flags) {
+    const f = flags || {};
+    if (f.isBackfill) return null;
+    if (f.hasUpgrade || f.hasBreakout) return 'upgrade_breakout';
+    if (f.hasRsFilter && !f.isInvalidated) return 'rs_filter';
+    return null;
   }
 
   function safeDomId(key) {
@@ -1532,8 +1775,8 @@
       dismissedGroups: {},  // listId::groupName -> { dismissedAt }
       legacyReadMap: {},    // readKey -> { read: boolean }
       humanFeedback: {},    // feedback_id -> human feedback (/rs, research only, not a label)
-      steadyDismissed: {},  // setup_id -> {dismissedAt,symbol} (legacy, retained for sync compatibility)
-      patternBookmarks: {}, // preserved on merge so formal never drops preview bookmarks
+      patternBookmarks: {}, // case_id -> { case_id, event_id, setup_id, instrument_id, ... } (survives wall clear!)
+      patternManualLevels: {}, // case_id -> { consolidation_high, breakout_level, retest_support, ltf_confirm_price, invalidation_level }
       updatedAt: 0,
     };
   }
@@ -1587,8 +1830,8 @@
       dismissedGroups: mergeLwwMap(localState.dismissedGroups, remoteState.dismissedGroups),
       legacyReadMap: mergeLwwMap(localState.legacyReadMap, remoteState.legacyReadMap),
       humanFeedback: mergeLwwMap(localState.humanFeedback, remoteState.humanFeedback),
-      steadyDismissed: mergeLwwMap(localState.steadyDismissed, remoteState.steadyDismissed),
       patternBookmarks: mergeLwwMap(localState.patternBookmarks, remoteState.patternBookmarks),
+      patternManualLevels: mergeLwwMap(localState.patternManualLevels, remoteState.patternManualLevels),
       updatedAt: Math.max(Number(localState.updatedAt || 0), Number(remoteState.updatedAt || 0)),
     };
   }
@@ -1610,15 +1853,17 @@
     return entry.value;
   }
 
-  // --- Human Feedback (/rs): research guidance only, NEVER a training label ---
+  // --- Human Feedback (/rs) + V2.2 Pattern Bookmark linkage: research guidance only, NEVER a training label ---
   // Stored in rs-sync-v2 state.humanFeedback (LWW map keyed by feedback_id);
-  // Muse syncs it into SQLite human_feedback with feedback_id dedupe.
+  // Muse syncs it into SQLite human_feedback with feedback_id dedupe and case_id FK.
   const HUMAN_FEEDBACK_TYPES = [
     { id: 'POSITIVE_CASE', label: '優質判讀' },
     { id: 'LATE_DETECTION', label: '偵測太晚' },
     { id: 'SUSPECTED_MISS', label: '疑似漏判' },
     { id: 'SUSPECTED_FALSE_POSITIVE', label: '疑似誤判' },
     { id: 'ANALYSIS_DIFFERENCE', label: '判讀差異' },
+    { id: 'PATTERN_BOOKMARK', label: '收藏研究案例' },
+    { id: 'KEY_LEVEL_NOTE', label: '關鍵價位註記' },
   ];
   function createHumanFeedbackId() {
     if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
@@ -1638,6 +1883,7 @@
       market: input.market || null,
       setup_id: input.setup_id || null,
       event_id: input.event_id || null,
+      case_id: input.case_id || null,
       feedback_at: input.feedback_at || new Date().toISOString(),
       feedback_type: input.feedback_type,
       user_text: String(input.user_text || '').slice(0, 500),
@@ -1645,6 +1891,9 @@
       ai_judgment: input.ai_judgment || null,
       rule_version: input.rule_version || null,
       market_context: input.market_context || null,
+      is_bookmark: !!input.is_bookmark,
+      research_priority: Number(input.research_priority || 0),
+      snapshot_ref: input.snapshot_ref || null,
       research_status: 'PENDING',
     };
     setLwwEntry(v2UserState.humanFeedback, feedbackId, value, false, v2UserState.deviceId);
@@ -1655,6 +1904,89 @@
       .filter(e => e && !e.deleted && e.value)
       .map(e => e.value)
       .sort((a, b) => String(b.feedback_at || '').localeCompare(String(a.feedback_at || '')));
+  }
+
+  // --- V2.2 Precursor Pattern Library Bookmarks & Private Manual Key Levels ---
+  // Survives clearing the RS Scanner wall; synced privately via Firebase rs-sync-v2 (never pushed to public GitHub).
+  function makeBookmarkKey(input) {
+    if (input && input.case_id) return String(input.case_id);
+    const mkt = String((input && input.market) || inferMarket(input && input.instrument_id)).toUpperCase();
+    const inst = String((input && input.instrument_id) || (input && input.display_symbol) || '').trim().toUpperCase();
+    const stp = String((input && input.setup_id) || (input && input.event_id) || 'manual');
+    return 'bm_' + fnv1aHex(`${mkt}|${inst}|${stp}`);
+  }
+  function isPatternBookmarked(v2UserState, keyOrObj) {
+    if (!v2UserState || !v2UserState.patternBookmarks) return false;
+    const key = typeof keyOrObj === 'string' ? keyOrObj : makeBookmarkKey(keyOrObj);
+    return !!getLwwValue(v2UserState.patternBookmarks, key);
+  }
+  function togglePatternBookmark(v2UserState, input, nowMs) {
+    if (!v2UserState || !input) return { bookmarked: false, key: null };
+    v2UserState.patternBookmarks = v2UserState.patternBookmarks || {};
+    const key = makeBookmarkKey(input);
+    const exists = !!getLwwValue(v2UserState.patternBookmarks, key);
+    if (exists) {
+      setLwwEntry(v2UserState.patternBookmarks, key, null, true, v2UserState.deviceId, nowMs);
+      return { bookmarked: false, key };
+    }
+    const tsIso = new Date(Number.isFinite(nowMs) ? nowMs : Date.now()).toISOString();
+    const mkt = String(input.market || inferMarket(input.instrument_id)).toUpperCase();
+    const record = {
+      case_id: key,
+      instrument_id: String(input.instrument_id || '').trim().toUpperCase(),
+      display_symbol: input.display_symbol || displaySymbolOf(input.instrument_id),
+      market: mkt,
+      setup_id: input.setup_id || null,
+      event_id: input.event_id || null,
+      high_tf: input.high_tf || (mkt === 'CRYPTO' ? '4H' : '1D'),
+      low_tf: input.low_tf || (mkt === 'CRYPTO' ? '30M' : '1H'),
+      as_of_time: input.as_of_time || tsIso,
+      original_grade: input.original_grade || null,
+      key_levels: input.key_levels || {},
+      data_ref: input.data_ref || null,
+      note: String(input.note || '').slice(0, 500),
+      research_priority: Number(input.research_priority || 1),
+      bookmarkedAt: tsIso,
+    };
+    setLwwEntry(v2UserState.patternBookmarks, key, record, false, v2UserState.deviceId, nowMs);
+    // Also link into V2.1 humanFeedback with deterministic feedback_id dedupe (reuses human_feedback!)
+    addHumanFeedback(v2UserState, {
+      feedback_id: `fb_bm_${key}`,
+      case_id: key,
+      instrument_id: record.instrument_id,
+      display_symbol: record.display_symbol,
+      market: record.market,
+      setup_id: record.setup_id,
+      event_id: record.event_id,
+      feedback_type: 'PATTERN_BOOKMARK',
+      user_text: record.note || '從掃圖卡片收藏為研究案例（代表值得研究，不代表確定成功）',
+      source: input.source || 'web_pattern_bookmark',
+      is_bookmark: true,
+      research_priority: record.research_priority,
+      snapshot_ref: { high_tf: record.high_tf, low_tf: record.low_tf, as_of_time: record.as_of_time, key_levels: record.key_levels },
+      rule_version: V2_RULE_VERSION,
+    });
+    return { bookmarked: true, key, record };
+  }
+  function listPatternBookmarks(v2UserState) {
+    return Object.values((v2UserState && v2UserState.patternBookmarks) || {})
+      .filter(e => e && !e.deleted && e.value)
+      .map(e => e.value)
+      .sort((a, b) => String(b.bookmarkedAt || '').localeCompare(String(a.bookmarkedAt || '')));
+  }
+  function setManualKeyLevel(v2UserState, caseId, levelsObj, nowMs) {
+    if (!v2UserState || !caseId) return null;
+    v2UserState.patternManualLevels = v2UserState.patternManualLevels || {};
+    const clean = {};
+    ['consolidation_high', 'breakout_level', 'retest_support', 'ltf_confirm_price', 'invalidation_level'].forEach(k => {
+      const v = levelsObj && levelsObj[k];
+      if (v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v))) clean[k] = Number(v);
+    });
+    setLwwEntry(v2UserState.patternManualLevels, String(caseId), clean, Object.keys(clean).length === 0, v2UserState.deviceId, nowMs);
+    return clean;
+  }
+  function getManualKeyLevel(v2UserState, caseId) {
+    return getLwwValue(v2UserState && v2UserState.patternManualLevels, String(caseId)) || null;
   }
 
 
@@ -1868,7 +2200,7 @@
     return lifecycle;
   }
 
-  // --- Radar Card Builder (Strictly 1 Card per Symbol, newest event is primary!) ---
+  // --- Radar Card Builder (V2.4: Strictly 1 Card per Canonical Instrument, Mutually Exclusive Zones) ---
   function buildRadarCards(scannerEventsData, v2UserState, options) {
     const opts = options || {};
     const marketFilter = opts.market || 'ALL';
@@ -1876,6 +2208,7 @@
     const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
     const symbolStates = (scannerEventsData && scannerEventsData.symbolStates) || {};
     const latestEvents = (scannerEventsData && scannerEventsData.latestEvents) || [];
+    const rsWatchList = opts.rsWatchList || null;
 
     const eventsByInst = new Map();
     latestEvents.forEach(ev => {
@@ -1883,22 +2216,86 @@
       eventsByInst.get(ev.instrument_id).push(ev);
     });
 
-    // One card per symbol even if the same symbol arrives under instrument_id
-    // variants (BINANCE:XUSDT.P vs XUSDT.P, TWSE:2330 vs 2330): group by
-    // market + display symbol, representative = freshest scan / highest grade.
+    // Index RS Filter membership & latest metadata from watch_observation (if provided)
+    const rsMembershipByKey = new Map();
+    if (rsWatchList && Array.isArray(rsWatchList.categories)) {
+      const sMeta = rsWatchList.symbolMeta || {};
+      rsWatchList.categories.forEach(cat => {
+        const catName = cat && cat.name ? String(cat.name) : '';
+        const catTime = parseLegacyCategoryTime(catName);
+        (cat.symbols || []).forEach(rawSym => {
+          const mkt = inferMarket(rawSym);
+          const cKey = canonicalInstrumentKey(rawSym, mkt);
+          const metaEntry = sMeta[`${catName}::${rawSym}`] || sMeta[rawSym] || null;
+          const prev = rsMembershipByKey.get(cKey);
+          const entryTime = (metaEntry && (metaEntry.scanTime || metaEntry.dataTime)) || catTime || rsWatchList.updatedAt || '';
+          const entryMs = Date.parse(entryTime) || 0;
+          if (!prev || entryMs >= prev.scanMs) {
+            rsMembershipByKey.set(cKey, {
+              rawSymbol: rawSym,
+              market: mkt,
+              category: catName,
+              meta: metaEntry,
+              scanTime: entryTime,
+              scanMs: entryMs,
+            });
+          }
+        });
+      });
+    }
+
+    // Group strictly by canonicalInstrumentKey (Market + Exchange + ContractType + Symbol)
+    // so Spot vs Perpetual, BINANCE vs BYBIT, TWSE vs TPEX, TW vs US are NEVER conflated.
     const groups = new Map();
     Object.keys(symbolStates).forEach(instId => {
       const st = symbolStates[instId];
       if (!st) return;
-      if (marketFilter !== 'ALL' && st.market !== marketFilter) return;
-      const disp = st.display_symbol || displaySymbolOf(instId);
-      const key = `${st.market || inferMarket(instId)}::${disp}`;
+      const mkt = st.market || inferMarket(instId);
+      if (marketFilter !== 'ALL' && mkt !== marketFilter) return;
+      const meta = st.meta || {};
+      const key = canonicalInstrumentKey(instId, mkt, meta.exchange || st.exchange, meta.contract_type || st.contract_type);
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push({ instId, st });
     });
 
+    // Also include any RS-only instruments present in rsWatchList but not yet in symbolStates
+    rsMembershipByKey.forEach((rsInfo, cKey) => {
+      if (groups.has(cKey)) return;
+      if (marketFilter !== 'ALL' && rsInfo.market !== marketFilter) return;
+      const m = rsInfo.meta || {};
+      const disp = displaySymbolOf(rsInfo.rawSymbol);
+      const highTf = m.highTf || (rsInfo.market === 'CRYPTO' ? '4H' : '1D');
+      const lowTf = m.lowTf || (rsInfo.market === 'CRYPTO' ? '30M' : '1H');
+      const scanIso = rsInfo.scanTime || new Date(nowMs).toISOString();
+      const synthState = {
+        instrument_id: rsInfo.rawSymbol,
+        market: rsInfo.market,
+        display_symbol: disp,
+        high_tf: highTf,
+        low_tf: lowTf,
+        current_setup_id: buildSetupId(rsInfo.rawSymbol, highTf, scanIso),
+        current_grade: m.grade || null,
+        previous_grade: m.previousGrade || null,
+        validity_status: 'ACTIVE',
+        first_seen_at: scanIso,
+        first_breakout_at: m.breakoutTime || null,
+        last_event_type: 'FIRST_SEEN',
+        last_event_time: scanIso,
+        last_scan_time: scanIso,
+        seen_count: 1,
+        low_pattern: m.lowPattern || null,
+        spread_pct: m.spreadPct ?? null,
+        dist_ma60_pct: m.distMa60Pct ?? null,
+        reason_summary: 'RS 篩選候選',
+        tv_link: m.tvLink || `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(rsInfo.rawSymbol)}`,
+        data_quality: rsInfo.meta ? 'KNOWN_META_SAMPLE' : 'LEGACY_NO_META_APPEARANCE',
+        meta: rsInfo.meta || null,
+      };
+      groups.set(cKey, [{ instId: rsInfo.rawSymbol, st: synthState }]);
+    });
+
     const cards = [];
-    groups.forEach(members => {
+    groups.forEach((members, canonicalKey) => {
       members.sort((a, b) => {
         const ta = Date.parse(a.st.last_scan_time || a.st.last_event_time || '') || 0;
         const tb = Date.parse(b.st.last_scan_time || b.st.last_event_time || '') || 0;
@@ -1909,6 +2306,7 @@
         return (b.st.seen_count || 0) - (a.st.seen_count || 0);
       });
       const { instId, st } = members[0];
+      const rsEntry = rsMembershipByKey.get(canonicalKey) || null;
 
       // Merge events from every variant; dedupe by event_id (keep richest copy).
       const evById = new Map();
@@ -1921,10 +2319,7 @@
           if (!prev || Object.keys(norm).length > Object.keys(prev).length) evById.set(ev.event_id, norm);
         });
       });
-      // New-event priority: the NEWEST event is always the card's primary event
-      // (its VIEWED/ACK/DISMISSED state governs the card), so a fresh signal can
-      // never be hidden behind an older high-priority event's state. Priority
-      // score only breaks ties between events of the same scan/time.
+
       const sortedEvs = [...evById.values()].sort((a, b) => {
         const ta = Date.parse(a.event_time) || 0;
         const tb = Date.parse(b.event_time) || 0;
@@ -1953,25 +2348,14 @@
         validity_status: st.validity_status || 'ACTIVE',
       };
 
-      const dismissed = isEventDismissed(v2UserState, primaryEvent);
-      if (dismissed && !includeDismissed) return;
-
-      const lifecycle = getEventLifecycle(v2UserState, primaryEvent, instId, st.display_symbol);
-      const viewed = lifecycle.viewed;
-      const acknowledged = lifecycle.acknowledged;
-      const exportedAt = lifecycle.exportedAt;
-      const inFlash = !!getLwwValue(v2UserState && v2UserState.flashItems, st.display_symbol);
-      const evStateRec = getLwwValue(v2UserState && v2UserState.eventStates, primaryEvent.event_id);
-      const notSopReason = (evStateRec && evStateRec.notSopReason) || null;
-
-      // STALE: old signal with no fresh confirming scan. Kept visible with an
-      // explicit STALE status, but excluded from 尚未查看 and sorted last.
+      // STALE: old signal with no fresh confirming scan.
       const staleness = getSignalStaleness(st, primaryEvent, nowMs);
       const stale = staleness.stale && !['INVALIDATED', 'EXPIRED_BACKFILL'].includes(st.validity_status);
       const validityStatus = stale ? 'STALE' : st.validity_status;
 
       const buckets = new Set();
-      if (primaryEvent.backfilled || primaryEvent.validity_status === 'EXPIRED_BACKFILL') {
+      const isBackfill = !!(primaryEvent.backfilled || primaryEvent.validity_status === 'EXPIRED_BACKFILL');
+      if (isBackfill) {
         buckets.add('backfill');
       } else {
         if (primaryEvent.event_type === 'GRADE_UPGRADE' || (st.previous_grade && st.current_grade && (GRADE_RANK[st.current_grade] ?? -1) > (GRADE_RANK[st.previous_grade] ?? -1))) {
@@ -1984,6 +2368,41 @@
           buckets.add('emerging');
         }
       }
+
+      // Independent detection flags preserved; mutually exclusive zone assigned (upgrade_breakout > rs_filter)
+      const isInvalidated = validityStatus === 'INVALIDATED' || primaryEvent.validity_status === 'INVALIDATED';
+      const hasUpgrade = !isBackfill && !isInvalidated && (buckets.has('upgrade') || st.current_grade === 'S');
+      const hasBreakout = !isBackfill && !isInvalidated && (buckets.has('breakout') || sortedEvs.some(e => e.setup_id === primaryEvent.setup_id && ['HTF_BREAKOUT', 'HTF_RETEST'].includes(e.event_type)));
+      const hasRsFilter = !isBackfill && (!!rsEntry || buckets.has('emerging') || !!(st.meta && (st.meta.rsRank != null || st.meta.rsScore != null || (Array.isArray(st.meta.sources) && st.meta.sources.length > 0))));
+      const primary_scan_zone = classifyMutuallyExclusiveZone({ isBackfill, hasUpgrade, hasBreakout, hasRsFilter, isInvalidated });
+
+      const mergedMeta = st.meta || (rsEntry && rsEntry.meta) || null;
+      const cardContext = {
+        canonical_key: canonicalKey,
+        instrument_id: instId,
+        market: st.market,
+        current_grade: st.current_grade,
+        first_breakout_at: st.first_breakout_at,
+        current_setup_id: st.current_setup_id,
+        last_event_type: st.last_event_type,
+        last_event_time: primaryEvent.event_time,
+        last_scan_time: st.last_scan_time,
+        meta: mergedMeta,
+        primary_scan_zone,
+      };
+
+      const dismissEval = evaluateDismissalReappearance(v2UserState, cardContext, primaryEvent);
+      const dismissed = dismissEval.dismissed;
+      if (dismissed && !includeDismissed) return;
+
+      const lifecycle = getEventLifecycle(v2UserState, primaryEvent, instId, st.display_symbol);
+      const viewed = lifecycle.viewed;
+      const acknowledged = lifecycle.acknowledged;
+      const exportedAt = lifecycle.exportedAt;
+      const inFlash = !!getLwwValue(v2UserState && v2UserState.flashItems, st.display_symbol);
+      const evStateRec = getLwwValue(v2UserState && v2UserState.eventStates, primaryEvent.event_id);
+      const notSopReason = (evStateRec && evStateRec.notSopReason) || null;
+
       if (!stale && !acknowledged && !dismissed && primaryEvent.validity_status !== 'INVALIDATED' && primaryEvent.validity_status !== 'EXPIRED_BACKFILL') {
         buckets.add('unseen');
       }
@@ -1991,7 +2410,8 @@
       let rankScore = Number(primaryEvent.priority_score || EVENT_PRIORITY[primaryEvent.event_type] || 50);
       if (st.current_grade === 'S') rankScore += 30;
       else if (st.current_grade === 'A') rankScore += 15;
-      if (buckets.has('upgrade')) rankScore += 25;
+      if (hasUpgrade) rankScore += 25;
+      if (hasBreakout) rankScore += 10;
       if (!acknowledged) rankScore += 12;
       if (validityStatus === 'EXTENDED') rankScore -= 25;
       if (validityStatus === 'INVALIDATED' || validityStatus === 'EXPIRED_BACKFILL') rankScore -= 45;
@@ -1999,6 +2419,7 @@
       if (st.data_quality === 'LEGACY_NO_META_APPEARANCE') rankScore -= 40;
 
       cards.push({
+        canonical_key: canonicalKey,
         instrument_id: instId,
         instrument_ids: members.map(m => m.instId),
         display_symbol: st.display_symbol,
@@ -2022,11 +2443,19 @@
         spread_pct: st.spread_pct,
         dist_ma60_pct: st.dist_ma60_pct,
         reason: primaryEvent.reason || st.reason_summary || '',
-        meta: st.meta || null,
+        meta: mergedMeta,
+        rs_category: rsEntry ? rsEntry.category : null,
         tv_link: st.tv_link,
         primaryEvent,
         timeline: sortedEvs.slice(0, 20),
         buckets: Array.from(buckets),
+        matched_conditions: {
+          upgrade: hasUpgrade,
+          breakout: hasBreakout,
+          rs_filter: hasRsFilter,
+        },
+        primary_scan_zone,
+        reappear_reason: dismissEval.reason,
         lifecycle,
         viewed,
         acknowledged,
@@ -2168,6 +2597,11 @@
     computeRemoteSig,
     inferMarket,
     displaySymbolOf,
+    canonicalInstrumentKey,
+    buildStructuralSnapshot,
+    evaluateDismissalReappearance,
+    dismissCardSynchronized,
+    classifyMutuallyExclusiveZone,
     safeDomId,
     canonicalEventId,
     buildSetupId,
@@ -2186,6 +2620,12 @@
     createHumanFeedbackId,
     addHumanFeedback,
     listHumanFeedback,
+    makeBookmarkKey,
+    isPatternBookmarked,
+    togglePatternBookmark,
+    listPatternBookmarks,
+    setManualKeyLevel,
+    getManualKeyLevel,
     getEventLifecycle,
     isEventDismissed,
     isEventAcknowledged,
@@ -2225,10 +2665,12 @@
     const STORAGE_V2_DEVICE_ID_KEY = 'rs_scanner_v2_device_id';
     const STORAGE_V2_SYNC_BASE_KEY = 'rs_scanner_v2_sync_base';
     const STORAGE_LAST_WATCHLIST_KEY = 'rs_tv_scanner_last_watchlist_v22';
-    const VALID_HOME_RADAR_TABS = new Set(['upgrade', 'breakout', 'ai_selection']);
+    const VALID_HOME_RADAR_TABS = new Set(['upgrade_breakout', 'rs_filter', 'ai_selection']);
 
     function sanitizeRadarTab(tab) {
-      return VALID_HOME_RADAR_TABS.has(tab) ? tab : 'upgrade';
+      if (tab === 'upgrade' || tab === 'breakout') return 'upgrade_breakout';
+      if (tab === 'rs-filter' || tab === 'watch_observation' || tab === 'RS篩選') return 'rs_filter';
+      return VALID_HOME_RADAR_TABS.has(tab) ? tab : 'upgrade_breakout';
     }
 
     function saveLastWatchlist(list) {
@@ -2646,7 +3088,7 @@
       aiSelectionData: null,        // V2.3 independent AI Selection feed (strictly GPT-approved only)
       aiSelectionCards: [],
       radarCards: [],
-      radarTab: 'upgrade',
+      radarTab: 'upgrade_breakout',
       scannerView: 'watchlist',
       radarMarket: 'ALL',
       radarCollapsed: false,
@@ -2858,28 +3300,58 @@
       if (state.lightboxIndex >= 0) updateLightboxReadBtn();
     }
 
-    function dismissRadarEvent(event) {
+    function dismissRadarEvent(event, cardOpt) {
       if (!event || !event.event_id) return;
-      // DISMISSED is its own state; do not fabricate a VIEWED timestamp.
-      updateEventStateFields(event.event_id, { dismissedAt: new Date().toISOString() });
+      const nowIso = new Date().toISOString();
+      const matchedCard = cardOpt || (state.radarCards || []).find(c => c.primaryEvent && c.primaryEvent.event_id === event.event_id) || null;
+      if (matchedCard && !matchedCard.isAiSelection) {
+        V2.dismissCardSynchronized(state.v2UserState, matchedCard, nowIso);
+        saveV2UserState(true);
+      } else {
+        updateEventStateFields(event.event_id, { dismissedAt: nowIso });
+      }
       rebuildRadar();
-      showToast(`已忽略本次事件（${event.display_symbol}）；若後續出現新事件仍會自動提醒`);
+      showToast(`已忽略本次事件（${event.display_symbol}）；兩區同步隱藏，僅真正新結構事件會重新提醒`);
+    }
+
+    function getSynchronizedScanCards() {
+      return (state.radarCards || []).filter(c => {
+        if (c.primary_scan_zone !== 'upgrade_breakout' && c.primary_scan_zone !== 'rs_filter') return false;
+        if (state.unreadOnly && c.acknowledged) return false;
+        return true;
+      });
     }
 
     function clearCurrentRadarTab() {
-      const cards = getFilteredRadarCards();
-      if (cards.length === 0) return;
-      if (!confirm(`確定清空目前分頁顯示的 ${cards.length} 檔事件嗎？\n（只影響目前畫面顯示，不刪除市場紀錄，也不終止背景追蹤；後續有新突破或評級升級仍會自動出現）`)) return;
+      const tab = sanitizeRadarTab(state.radarTab);
+      if (tab === 'ai_selection') {
+        const cards = getFilteredRadarCards();
+        if (cards.length === 0) return;
+        if (!confirm(`確定清空目前「AI 精選」顯示的 ${cards.length} 檔事件嗎？\n（只影響目前畫面顯示，不刪除市場紀錄；後續有新事件仍會自動出現）`)) return;
+        const nowIso = new Date().toISOString();
+        cards.forEach(card => {
+          const eid = card.primaryEvent && card.primaryEvent.event_id;
+          if (!eid) return;
+          const cur = V2.getLwwValue(state.v2UserState.eventStates, eid) || {};
+          V2.setLwwEntry(state.v2UserState.eventStates, eid, { ...cur, dismissedAt: nowIso }, false, state.v2UserState.deviceId);
+        });
+        saveV2UserState(true);
+        rebuildRadar();
+        showToast(`已清空 ${cards.length} 檔 AI 精選事件`);
+        return;
+      }
+
+      // V2.4 Synchronized Clear: clearing once applies to BOTH 結構升級／剛突破 and RS 篩選
+      const syncCards = getSynchronizedScanCards();
+      if (syncCards.length === 0) return;
+      const ubCnt = syncCards.filter(c => c.primary_scan_zone === 'upgrade_breakout').length;
+      const rsCnt = syncCards.filter(c => c.primary_scan_zone === 'rs_filter').length;
+      if (!confirm(`確定同步清空兩個掃描區域共 ${syncCards.length} 檔嗎？\n（結構升級／剛突破 ${ubCnt} 檔 ＋ RS 篩選 ${rsCnt} 檔；刷新或下一輪相同事件不會重現，僅真正新結構事件會重新顯示）`)) return;
       const nowIso = new Date().toISOString();
-      cards.forEach(card => {
-        const eid = card.primaryEvent && card.primaryEvent.event_id;
-        if (!eid) return;
-        const cur = V2.getLwwValue(state.v2UserState.eventStates, eid) || {};
-        V2.setLwwEntry(state.v2UserState.eventStates, eid, { ...cur, dismissedAt: nowIso }, false, state.v2UserState.deviceId);
-      });
+      syncCards.forEach(card => V2.dismissCardSynchronized(state.v2UserState, card, nowIso));
       saveV2UserState(true);
       rebuildRadar();
-      showToast(`已清空 ${cards.length} 檔目前事件（市場紀錄與背景追蹤持續運作）`);
+      showToast(`已同步清空 ${syncCards.length} 檔（結構升級／剛突破 ${ubCnt} ＋ RS 篩選 ${rsCnt}）`);
     }
 
     function restoreDismissedRadarEvents() {
@@ -2892,11 +3364,16 @@
           restored++;
         }
       });
-      // Also clear symbol-level legacy dismissal cutoffs using tombstones so sync propagates cleanly!
+      // Also clear symbol-level legacy dismissal cutoffs & V2.4 structural snapshots via LWW
       Object.keys(state.v2UserState.symbolActions || {}).forEach(k => {
         const val = V2.getLwwValue(state.v2UserState.symbolActions, k);
-        if (val && val.dismissedUpToTime) {
-          V2.setLwwEntry(state.v2UserState.symbolActions, k, { ...val, dismissedUpToTime: null }, false, state.v2UserState.deviceId);
+        if (val && (val.dismissedUpToTime || val.dismissedSnapshot || val.dismissedAt)) {
+          V2.setLwwEntry(state.v2UserState.symbolActions, k, {
+            ...val,
+            dismissedUpToTime: null,
+            dismissedSnapshot: null,
+            dismissedAt: null,
+          }, false, state.v2UserState.deviceId);
           restored++;
         }
       });
@@ -3616,11 +4093,11 @@
         .map(x => x[2]);
       state.remoteSyncedAt = remoteUpdatedAt || obsUpdatedAt || new Date().toLocaleTimeString('zh-TW', { hour12: false });
 
-      const selectableLists = state.lists.filter(l => l && !l.isSFocus && l.id !== 's_focus');
+      // V2.4: Remove watch_observation (RS篩選) from Watchlist dropdown — it now lives in Primary Tab Slot 3
+      const selectableLists = state.lists.filter(l => l && !l.isSFocus && l.id !== 's_focus' && l.id !== WATCH_LIST_ID);
       const matched = selectableLists.find(l => l.id === state.activeListId) || (prevActive && selectableLists.find(l => l.name === prevActive.name));
       const strongList = selectableLists.filter(l => /^強勢標的_\d{8}$/.test(l.name)).sort((a,b)=>b.name.localeCompare(a.name))[0] || selectableLists.find(l => l.name.startsWith('強勢標的'));
-      const obsList = selectableLists.find(l => l.id === WATCH_LIST_ID);
-      const fallbackList = strongList || obsList || selectableLists[0] || state.lists[0];
+      const fallbackList = strongList || selectableLists[0] || state.lists[0];
       state.activeListId = matched ? matched.id : (fallbackList ? fallbackList.id : state.activeListId);
 
       let openResearchAfterSync = false;
@@ -3630,11 +4107,16 @@
         const wanted = params.get('list');
         const wantedTab = params.get('tab');
         const aliases = { 'rs-filter': 'watch_observation', 'watch_observation': 'watch_observation', 'RS篩選': 'watch_observation', 's-focus': 's_focus' };
-        const target = wanted ? state.lists.find(l => l.id === (aliases[wanted] || wanted) || l.name === wanted) : null;
+        const resolvedWanted = wanted ? (aliases[wanted] || wanted) : null;
+        const target = resolvedWanted ? state.lists.find(l => l.id === resolvedWanted || l.name === wanted) : null;
         if (target) {
           if (target.isSFocus || target.id === 's_focus') {
             state.scannerView = 'events';
-            state.radarTab = 'upgrade';
+            state.radarTab = 'upgrade_breakout';
+            state._radarTabInitialized = true;
+          } else if (target.id === WATCH_LIST_ID) {
+            state.scannerView = 'events';
+            state.radarTab = 'rs_filter';
             state._radarTabInitialized = true;
           } else {
             state.activeListId = target.id;
@@ -3643,9 +4125,9 @@
           }
           const group = params.get('group');
           state.activeCategory = group && (target.categories || []).some(c => c.name === group) ? group : 'ALL';
-        } else if (wantedTab && VALID_HOME_RADAR_TABS.has(wantedTab)) {
+        } else if (wantedTab && (VALID_HOME_RADAR_TABS.has(wantedTab) || wantedTab === 'upgrade' || wantedTab === 'breakout')) {
           state.scannerView = 'events';
-          state.radarTab = wantedTab;
+          state.radarTab = sanitizeRadarTab(wantedTab);
           state._radarTabInitialized = true;
         } else {
           // Default landing view: 今日（最新日期）強勢標的；深連結 ?list= 仍優先
@@ -4803,14 +5285,17 @@
       const btn = document.getElementById('unifiedClearBtn');
       if (!btn) return;
       if (!isWatchlistView()) {
-        const cnt = getFilteredRadarCards().length;
+        const tab = sanitizeRadarTab(state.radarTab);
+        const cnt = tab === 'ai_selection' ? getFilteredRadarCards().length : getSynchronizedScanCards().length;
         btn.classList.remove('hidden');
         btn.disabled = cnt === 0;
         btn.classList.toggle('opacity-40', cnt === 0);
         btn.textContent = '清空';
-        const tLabel = state.radarTab === 'upgrade' ? '結構升級' : state.radarTab === 'ai_selection' ? 'AI 精選' : '新突破';
+        const tLabel = tab === 'upgrade_breakout' ? '結構升級／剛突破' : tab === 'rs_filter' ? 'RS 篩選' : 'AI 精選';
         btn.title = cnt > 0
-          ? `清空目前「${tLabel}」顯示的 ${cnt} 檔（不刪除市場紀錄，新事件仍會自動出現）`
+          ? (tab === 'ai_selection'
+              ? `清空目前「${tLabel}」顯示的 ${cnt} 檔（不刪除市場紀錄，新事件仍會自動出現）`
+              : `同步清空「結構升級／剛突破」與「RS 篩選」共 ${cnt} 檔（不刪除市場紀錄，僅真正新結構事件會重新出現）`)
           : '目前沒有可清空的事件';
         return;
       }
@@ -4835,24 +5320,28 @@
     }
 
     function rebuildRadar() {
-      const cards = V2.buildRadarCards(state.scannerEvents, state.v2UserState, { market: state.radarMarket });
+      const rsWatchList = (state.lists || []).find(l => l && l.id === WATCH_LIST_ID) || null;
+      const cards = V2.buildRadarCards(state.scannerEvents, state.v2UserState, {
+        market: state.radarMarket,
+        rsWatchList,
+      });
       state.radarCards = cards;
       state.aiSelectionCards = buildAiSelectionCards(state.aiSelectionData, state.v2UserState, state.radarMarket, cards);
 
-      // Sanitize tab so removed tabs (emerging/unseen/backfill) never cause a blank screen
+      // Sanitize tab so legacy/removed tabs (upgrade/breakout/emerging/unseen/backfill) never cause a blank screen
       state.radarTab = sanitizeRadarTab(state.radarTab);
       if (!state._radarTabInitialized) {
         state._radarTabInitialized = true;
-        const hasUpgrade = cards.some(c => radarMatchesTab(c, 'upgrade'));
-        state.radarTab = hasUpgrade ? 'upgrade' : 'breakout';
+        const hasPrimary = cards.some(c => radarMatchesTab(c, 'upgrade_breakout'));
+        state.radarTab = hasPrimary ? 'upgrade_breakout' : 'rs_filter';
       }
 
-      // Update counts for the 3 event tabs + active watchlist tab
-      const counts = { upgrade: 0, breakout: 0, ai_selection: 0 };
+      // Update mutually exclusive counts for the 3 event tabs + active watchlist tab
+      const counts = { upgrade_breakout: 0, rs_filter: 0, ai_selection: 0 };
       cards.forEach(c => {
         if (state.unreadOnly && c.acknowledged) return;
-        if (radarMatchesTab(c, 'upgrade')) counts.upgrade++;
-        if (radarMatchesTab(c, 'breakout')) counts.breakout++;
+        if (c.primary_scan_zone === 'upgrade_breakout') counts.upgrade_breakout++;
+        else if (c.primary_scan_zone === 'rs_filter') counts.rs_filter++;
       });
       state.aiSelectionCards.forEach(c => {
         if (state.unreadOnly && c.acknowledged) return;
@@ -4890,8 +5379,11 @@
       const mobileMarket = document.getElementById('mobileMarketSelect');
       if (mobileMarket) mobileMarket.value = state.radarMarket;
 
-      const dismissedCnt = Object.values((state.v2UserState && state.v2UserState.eventStates) || {})
+      const dismissedEventCnt = Object.values((state.v2UserState && state.v2UserState.eventStates) || {})
         .filter(e => e && !e.deleted && e.value && e.value.dismissedAt).length;
+      const dismissedSymCnt = Object.values((state.v2UserState && state.v2UserState.symbolActions) || {})
+        .filter(e => e && !e.deleted && e.value && (e.value.dismissedSnapshot || e.value.dismissedAt)).length;
+      const dismissedCnt = Math.max(dismissedEventCnt, dismissedSymCnt);
       const restoreBtn = document.getElementById('radarRestoreBtn');
       if (restoreBtn) {
         restoreBtn.classList.toggle('hidden', watchActive || dismissedCnt === 0);
@@ -4903,17 +5395,16 @@
       syncUnifiedClearBtn();
       if (!watchActive) {
         const activeCards = getFilteredRadarCards();
-        const tabName = state.radarTab === 'upgrade' ? '結構升級' : state.radarTab === 'ai_selection' ? 'AI 精選' : '新突破';
+        const tabName = state.radarTab === 'upgrade_breakout' ? '結構升級／剛突破' : state.radarTab === 'rs_filter' ? 'RS 篩選' : 'AI 精選';
         const statusEl = document.getElementById('statusCounts');
         if (statusEl) statusEl.textContent = `${tabName} · ${activeCards.length} 檔`;
       }
     }
 
     function radarMatchesTab(card, tab) {
-      if (tab === 'ai_selection') return !!card.isAiSelection;
-      // S is a grade, not an upgrade event. Expose both in one UI category
-      // without changing the event engine or the history of either.
-      return card.buckets.includes(tab) || (tab === 'upgrade' && card.current_grade === 'S' && !card.buckets.includes('backfill'));
+      const t = sanitizeRadarTab(tab);
+      if (t === 'ai_selection') return !!card.isAiSelection;
+      return card.primary_scan_zone === t;
     }
 
     function getFilteredRadarCards() {
@@ -5100,11 +5591,23 @@
         const boElapsed = card.first_breakout_at ? `突破後 ${V2.formatDurationSince(card.first_breakout_at)}` : '';
         const evLabel = card.isAiSelection ? 'GPT 審核通過' : (V2.EVENT_LABELS_ZH[ev.event_type] || ev.event_type);
         const timelineOpen = state.expandedTimelines.has(card.instrument_id);
+        const mc = card.matched_conditions || {};
+        const rsInfoText = (() => {
+          const m = card.meta || {};
+          if (m.rsRank != null) return `RS #${m.rsRank}`;
+          if (m.rsScore != null) return `RS ${m.rsScore}`;
+          return 'RS 篩選';
+        })();
+        const condPillsHtml = !card.isAiSelection ? [
+          mc.upgrade ? '<span class="v24-cond-pill v24-cond-upgrade">結構升級</span>' : '',
+          mc.breakout ? '<span class="v24-cond-pill v24-cond-breakout">剛突破</span>' : '',
+          mc.rs_filter ? `<span class="v24-cond-pill v24-cond-rs" title="同時符合 RS 篩選條件">${escapeHtml(rsInfoText)}</span>` : '',
+        ].filter(Boolean).join('') : '';
         const aiMetaHtml = card.isAiSelection ? `
           <span class="ai-pattern-pill">${escapeHtml(card.pattern_label || '')}</span>
           <span class="ai-source-pill">${escapeHtml(card.ai_source_label || '')}</span>
           ${(card.overlap_buckets && card.overlap_buckets.length) ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/35" title="此標的同時活躍於既有雷達分類（獨立檢視，不重複建檔）">重疊既有雷達</span>` : ''}
-        ` : '';
+        ` : condPillsHtml;
 
         const el = document.createElement('div');
         el.className = `radar-card p-2.5 sm:p-3 flex flex-col gap-1.5 ${(isUpgrade || card.isAiSelection) && !card.stale ? 'radar-upgrade' : ''} ${card.acknowledged ? 'radar-acked' : ''} ${card.stale ? 'rs-stale-card' : ''}`;
@@ -5187,7 +5690,7 @@
         el.querySelector('[data-r-chart]').addEventListener('click', () => openRadarLightbox(card));
         el.querySelector('[data-r-flash]').addEventListener('click', () => toggleFlashItem(card));
         el.querySelector('[data-r-ack]').addEventListener('click', () => toggleEventAcknowledged(ev));
-        el.querySelector('[data-r-dismiss]').addEventListener('click', () => dismissRadarEvent(ev));
+        el.querySelector('[data-r-dismiss]').addEventListener('click', () => dismissRadarEvent(ev, card));
         const reasonEl = el.querySelector('[data-r-reason]');
         if (reasonEl) reasonEl.addEventListener('click', () => reasonEl.classList.toggle('rs-reason-open'));
         el.querySelector('[data-r-timeline]').addEventListener('click', () => {
@@ -5664,7 +6167,7 @@
       const panel = document.getElementById('watchlistDropdownPanel');
       if (!panel) return;
       panel.innerHTML = '';
-      state.lists.filter(list => !list.isSFocus && list.id !== 's_focus').forEach(list => {
+      state.lists.filter(list => !list.isSFocus && list.id !== 's_focus' && list.id !== WATCH_LIST_ID).forEach(list => {
         const available = list.isFlash ? [] : getWatchlistDisplayItems(list);
         const recent = list.id === WATCH_LIST_ID ? available.filter(i => isRsRecentGroup(list, i.category)) : available;
         const cnt = list.isFlash ? loadFlashItems().length : list.id === WATCH_LIST_ID && state.dedupWall ? new Set(recent.map(i => i.marketCode + '::' + i.displaySymbol)).size : recent.length;
