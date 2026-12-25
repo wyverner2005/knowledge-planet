@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RS Scanner v2.2 Preview · 精簡行情掃圖</title>
+  <title>RS Scanner v2.4.2 · 行情掃圖與結構標記</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -479,7 +479,7 @@
           <div class="rs-header-brand flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.75)]"></span>
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--text-main)]">RS Scanner</h1>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-num font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-400/40" title="v2.2 精簡預覽版（正式版保留不動，備份於 rs_30m_4h_1d_v2_1_backup.html）">v2.2 Preview</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-num font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-400/40" title="RS Scanner v2.4.2（含 LuxAlgo 對齊 CHoCH / BOS 結構標記）">v2.4.2</span>
             <nav class="rs-site-nav" aria-label="相關網站">
               <a class="rs-site-link rs-market-link" href="https://wyverner2005.github.io/market-radar/" title="Market Radar｜市場與板塊" aria-label="前往 Market Radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12 19 5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg><span>Market Radar</span></a>
               <a class="rs-site-link rs-compass-link" href="../ai-quota.html" title="返回行動羅盤" aria-label="返回行動羅盤"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg><span>羅盤</span></a>
@@ -558,6 +558,39 @@
               <div>
                 <label class="block text-[11px] text-[var(--text-muted)] mb-1">突兀量 2 倍數</label>
                 <input id="inputMult2" type="number" step="0.5" min="1.5" max="50" class="v22-sub-surface w-full bg-[#121822] border border-[#2c3748] rounded-lg px-2 py-1 text-xs font-mono-num" />
+              </div>
+            </div>
+            <div id="smcSettingsSection" class="border-t border-[var(--border-subtle)] pt-2 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[var(--text-muted)] font-medium">結構標記（CHoCH / BOS）</span>
+                <span class="text-[10px] font-mono-num text-[var(--text-muted)]">收盤確認</span>
+              </div>
+              <div class="grid grid-cols-[1fr_auto_auto] gap-x-3 gap-y-1.5 items-center text-[11px]">
+                <span class="text-[var(--text-muted)]">項目</span>
+                <span class="text-[var(--text-muted)] text-center font-mono-num" title="加密 4H/1D；台美股 1D">大週期</span>
+                <span class="text-[var(--text-muted)] text-center font-mono-num" title="加密 30M/1H；台美股 1H">小週期</span>
+
+                <span>Swing CHoCH</span>
+                <label class="flex justify-center cursor-pointer"><input id="chkSmcHtfChoch" type="checkbox" class="accent-teal-500" aria-label="大週期 Swing CHoCH" /></label>
+                <label class="flex justify-center cursor-pointer"><input id="chkSmcLtfChoch" type="checkbox" class="accent-teal-500" aria-label="小週期 Swing CHoCH" /></label>
+
+                <span>Swing BOS</span>
+                <label class="flex justify-center cursor-pointer"><input id="chkSmcHtfBos" type="checkbox" class="accent-teal-500" aria-label="大週期 Swing BOS" /></label>
+                <label class="flex justify-center cursor-pointer"><input id="chkSmcLtfBos" type="checkbox" class="accent-teal-500" aria-label="小週期 Swing BOS" /></label>
+
+                <span>Internal Structure</span>
+                <label class="flex justify-center cursor-pointer"><input id="chkSmcHtfInternal" type="checkbox" class="accent-teal-500" aria-label="大週期 Internal Structure" /></label>
+                <label class="flex justify-center cursor-pointer"><input id="chkSmcLtfInternal" type="checkbox" class="accent-teal-500" aria-label="小週期 Internal Structure" /></label>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-0.5">
+                <div>
+                  <label class="block text-[11px] text-[var(--text-muted)] mb-1" for="inputSmcSwingLen">Swing Length</label>
+                  <input id="inputSmcSwingLen" type="number" step="1" min="5" max="200" class="v22-sub-surface w-full bg-[#121822] border border-[#2c3748] rounded-lg px-2 py-1 text-xs font-mono-num" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-[var(--text-muted)] mb-1" for="inputSmcInternalLen">Internal Length</label>
+                  <input id="inputSmcInternalLen" type="number" step="1" min="2" max="50" class="v22-sub-surface w-full bg-[#121822] border border-[#2c3748] rounded-lg px-2 py-1 text-xs font-mono-num" />
+                </div>
               </div>
             </div>
             <div class="border-t border-[var(--border-subtle)] pt-2 space-y-2">
@@ -2639,15 +2672,21 @@
 
   </script>
 
+  <!-- Standalone Market Structure Module (LuxAlgo-aligned CHoCH / BOS) -->
+  <script src="./rs-scanner-v2/market_structure.js?v=20261225_smc1"></script>
+
   <!-- Main RS Scanner v2.0 Formal Application -->
   <script>
     const V2 = window.RSScannerV2Core;
+    const SMC = window.RSMarketStructure || null;
 
     // =========================================================================
     // 1. Constants & Preloaded Lists
     // =========================================================================
     const ALL_TIMEFRAMES = ['1d', '4h', '1h', '30m'];
-    const FETCH_LIMIT = 150;
+    // 400 bars preserves Binance Futures/Spot API weight=2 (100..499) while giving
+    // LuxAlgo Swing Length=50 ample history warmup (e.g. ~66 days on 4H).
+    const FETCH_LIMIT = 400;
     const VISIBLE_CANDLES = 96;
 
     // Preserve legacy v3 keys untouched for safe migration & instant rollback!
@@ -3109,6 +3148,14 @@
         showSuddenVol: true,
         mult1: 2.5,
         mult2: 5.0,
+        smcHtfSwingChoch: true,
+        smcHtfSwingBos: true,
+        smcHtfInternal: false,
+        smcLtfSwingChoch: false,
+        smcLtfSwingBos: false,
+        smcLtfInternal: false,
+        smcSwingLength: 50,
+        smcInternalLength: 5,
         stockProxyUrl: DEFAULT_STOCK_PROXY_URL,
         volFilterOn: false,
         volMinWan: 1000
@@ -3716,6 +3763,22 @@
     function getSyncBase() { try { return Number(localStorage.getItem(STORAGE_V2_SYNC_BASE_KEY) || 0) || 0; } catch (e) { return 0; } }
     function setSyncBase(v) { try { localStorage.setItem(STORAGE_V2_SYNC_BASE_KEY, String(v)); } catch (e) {} }
 
+    function normalizeStructureSettings(s) {
+      if (!s || typeof s !== 'object') return;
+      const defs = SMC ? SMC.DEFAULT_STRUCTURE_SETTINGS : {
+        smcHtfSwingChoch: true, smcHtfSwingBos: true, smcHtfInternal: false,
+        smcLtfSwingChoch: false, smcLtfSwingBos: false, smcLtfInternal: false,
+        smcSwingLength: 50, smcInternalLength: 5,
+      };
+      ['smcHtfSwingChoch', 'smcHtfSwingBos', 'smcHtfInternal', 'smcLtfSwingChoch', 'smcLtfSwingBos', 'smcLtfInternal'].forEach(k => {
+        s[k] = s[k] !== undefined ? !!s[k] : defs[k];
+      });
+      const sw = Math.round(Number(s.smcSwingLength));
+      s.smcSwingLength = Number.isFinite(sw) ? Math.max(5, Math.min(200, sw)) : defs.smcSwingLength;
+      const il = Math.round(Number(s.smcInternalLength));
+      s.smcInternalLength = Number.isFinite(il) ? Math.max(2, Math.min(50, il)) : defs.smcInternalLength;
+    }
+
     function applySyncedSettings() {
       const entry = state.v2UserState && state.v2UserState.settingsEntry;
       if (!entry || entry.deleted || !entry.value || typeof entry.value !== 'object') return false;
@@ -3723,6 +3786,7 @@
       state._settingsAppliedAt = Number(entry.updatedAt || 0);
       const before = JSON.stringify(state.settings);
       state.settings = { ...state.settings, ...entry.value };
+      normalizeStructureSettings(state.settings);
       if (!Array.isArray(state.settings.activeTimeframes) || state.settings.activeTimeframes.length === 0) {
         state.settings.activeTimeframes = ['1d', '4h', '30m'];
       }
@@ -3885,6 +3949,7 @@
         const savedSettings = JSON.parse(localStorage.getItem(STORAGE_SETTINGS_KEY) || '{}');
         if (savedSettings && typeof savedSettings === 'object') {
           state.settings = { ...state.settings, ...savedSettings };
+          normalizeStructureSettings(state.settings);
           if (!state.settings.stockProxyUrl) state.settings.stockProxyUrl = DEFAULT_STOCK_PROXY_URL;
           if (!Array.isArray(state.settings.activeTimeframes) || state.settings.activeTimeframes.length === 0) {
             state.settings.activeTimeframes = ['1d', '4h', '30m'];
@@ -4954,6 +5019,40 @@
       if (state.settings.showMa45) drawLine(ma45, palette.ma45);
       if (state.settings.showMa60) drawLine(ma60, palette.ma60);
 
+      // Market Structure Overlay (LuxAlgo-aligned Swing/Internal CHoCH & BOS)
+      if (SMC) {
+        const smcVis = SMC.resolveStructureVisibility(state.settings, tf, item.assetType);
+        if (smcVis.anyEnabled) {
+          const smcData = SMC.getCachedMarketStructure(allCandles, {
+            swingLength: smcVis.swingLength,
+            internalLength: smcVis.internalLength,
+            includeInternal: smcVis.showInternal,
+            onlyClosedBars: true,
+            tf,
+            marketCode: res.marketCode || item.marketCode || '',
+            asOfTime: opts && Number.isFinite(opts.asOfTime) ? opts.asOfTime : undefined,
+          });
+          SMC.drawMarketStructureOverlay(ctx, smcData, {
+            startIdx,
+            visibleCount: candles.length,
+            padLeft,
+            padTop,
+            plotW,
+            priceH,
+            minP,
+            maxP,
+            xOfIdx,
+            yOfPrice,
+            bgColor: palette.bg,
+          }, {
+            isCream,
+            showSwingChoch: smcVis.showSwingChoch,
+            showSwingBos: smcVis.showSwingBos,
+            showInternal: smcVis.showInternal,
+          });
+        }
+      }
+
       // 階段標記：在關鍵 K 棒下方畫箭頭＋階段文字（起漲／回測均線／回踩收針）
       const stageInfo = getChartStage(canvas, res, tf);
       if (stageInfo) {
@@ -5134,7 +5233,7 @@
           return;
         }
         const st = canvas._chartState;
-        if (st) drawKlineChart(canvas, st.res, st.item, st.tf, -1);
+        if (st) drawKlineChart(canvas, st.res, st.item, st.tf, -1, st.opts);
       });
     }
 
@@ -6612,6 +6711,22 @@
       document.getElementById('chkSuddenVol').checked = s.showSuddenVol;
       document.getElementById('inputMult1').value = s.mult1;
       document.getElementById('inputMult2').value = s.mult2;
+      const smcChkMap = [
+        ['chkSmcHtfChoch', 'smcHtfSwingChoch'],
+        ['chkSmcHtfBos', 'smcHtfSwingBos'],
+        ['chkSmcHtfInternal', 'smcHtfInternal'],
+        ['chkSmcLtfChoch', 'smcLtfSwingChoch'],
+        ['chkSmcLtfBos', 'smcLtfSwingBos'],
+        ['chkSmcLtfInternal', 'smcLtfInternal'],
+      ];
+      smcChkMap.forEach(([id, k]) => {
+        const el = document.getElementById(id);
+        if (el) el.checked = !!s[k];
+      });
+      const elSwingLen = document.getElementById('inputSmcSwingLen');
+      if (elSwingLen) elSwingLen.value = s.smcSwingLength;
+      const elIntLen = document.getElementById('inputSmcInternalLen');
+      if (elIntLen) elIntLen.value = s.smcInternalLength;
       document.getElementById('inputStockProxyUrl').value = s.stockProxyUrl || '';
       const pb = document.getElementById('proxyStatusBadge');
       if (pb) {
@@ -6924,6 +7039,37 @@
       });
       document.getElementById('inputMult1').addEventListener('change', e => { const v = parseFloat(e.target.value); if (v >= 1.1) { state.settings.mult1 = v; saveSettings(); syncSettingsUI(); redrawAllVisibleCanvases(); } });
       document.getElementById('inputMult2').addEventListener('change', e => { const v = parseFloat(e.target.value); if (v >= 1.5) { state.settings.mult2 = v; saveSettings(); syncSettingsUI(); redrawAllVisibleCanvases(); } });
+      [
+        ['chkSmcHtfChoch', 'smcHtfSwingChoch'],
+        ['chkSmcHtfBos', 'smcHtfSwingBos'],
+        ['chkSmcHtfInternal', 'smcHtfInternal'],
+        ['chkSmcLtfChoch', 'smcLtfSwingChoch'],
+        ['chkSmcLtfBos', 'smcLtfSwingBos'],
+        ['chkSmcLtfInternal', 'smcLtfInternal'],
+      ].forEach(([id, k]) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', e => { state.settings[k] = e.target.checked; saveSettings(); redrawAllVisibleCanvases(); });
+      });
+      const elSwingLen = document.getElementById('inputSmcSwingLen');
+      if (elSwingLen) elSwingLen.addEventListener('change', e => {
+        const v = Math.round(Number(e.target.value));
+        if (Number.isFinite(v) && v >= 5 && v <= 200) {
+          state.settings.smcSwingLength = v;
+          saveSettings(); syncSettingsUI(); redrawAllVisibleCanvases();
+        } else {
+          syncSettingsUI();
+        }
+      });
+      const elIntLen = document.getElementById('inputSmcInternalLen');
+      if (elIntLen) elIntLen.addEventListener('change', e => {
+        const v = Math.round(Number(e.target.value));
+        if (Number.isFinite(v) && v >= 2 && v <= 50) {
+          state.settings.smcInternalLength = v;
+          saveSettings(); syncSettingsUI(); redrawAllVisibleCanvases();
+        } else {
+          syncSettingsUI();
+        }
+      });
       document.getElementById('inputStockProxyUrl').addEventListener('change', e => {
         state.settings.stockProxyUrl = e.target.value.trim().replace(/\/+$/, '');
         saveSettings(); syncSettingsUI();
@@ -7129,6 +7275,7 @@
     // Expose testable hooks for automated acceptance suite
     window.__RS_V2__ = {
       core: V2,
+      marketStructure: SMC,
       state,
       syncRemoteWatchlists,
       rebuildRadar,
