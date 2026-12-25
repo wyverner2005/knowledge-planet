@@ -309,12 +309,6 @@
   function evaluateDismissalReappearance(v2UserState, cardContext, primaryEvent) {
     if (!v2UserState || !primaryEvent) return { dismissed: false, reason: null };
 
-    // 1. Direct event_id dismissal always blocks the identical event
-    const evRec = getLwwValue(v2UserState.eventStates, primaryEvent.event_id);
-    if (evRec && evRec.dismissedAt) {
-      return { dismissed: true, reason: 'DISMISSED_SAME_EVENT_ID' };
-    }
-
     const canonicalKey = cardContext.canonical_key || canonicalInstrumentKey(
       cardContext.instrument_id || primaryEvent.instrument_id,
       cardContext.market || primaryEvent.market
@@ -323,6 +317,20 @@
       || getLwwValue(v2UserState.symbolActions, primaryEvent.instrument_id)
       || getLwwValue(v2UserState.symbolActions, `legacy::${primaryEvent.display_symbol}`);
 
+    // V2.4.1 Separate clear: RS 篩選 dismissal never hides 結構升級／剛突破,
+    // even when the primary event_id is unchanged.
+    const earlySnap = symRec && symRec.dismissedSnapshot;
+    if (earlySnap && earlySnap.dismissedAt && earlySnap.zoneAtDismiss === 'rs_filter'
+        && cardContext.primary_scan_zone === 'upgrade_breakout') {
+      return { dismissed: false, reason: 'REAPPEAR_ZONE_UPGRADE_AFTER_RS_CLEAR' };
+    }
+
+    // 1. Direct event_id dismissal always blocks the identical event
+    const evRec = getLwwValue(v2UserState.eventStates, primaryEvent.event_id);
+    if (evRec && evRec.dismissedAt) {
+      return { dismissed: true, reason: 'DISMISSED_SAME_EVENT_ID' };
+    }
+
     if (!symRec) return { dismissed: false, reason: null };
 
     // 2. V2.4 Structural Dismissal Snapshot (cross-zone, cross-time deduplication)
@@ -330,6 +338,12 @@
     if (snap && snap.dismissedAt) {
       const curZone = cardContext.primary_scan_zone || null;
       const hasStructuralSignal = curZone === 'upgrade_breakout';
+
+      // V2.4.1 Separate clear (Chen 2026-12-25): a dismissal recorded in RS 篩選
+      // must not hide a later genuine move into 結構升級／剛突破.
+      if (snap.zoneAtDismiss === 'rs_filter' && hasStructuralSignal) {
+        return { dismissed: false, reason: 'REAPPEAR_ZONE_UPGRADE_AFTER_RS_CLEAR' };
+      }
 
       // Rule: Ordinary RS fluctuations or invalidated structural events MUST NOT resurface into RS 篩選
       if (!hasStructuralSignal) {
@@ -394,7 +408,7 @@
     return { dismissed: false, reason: null };
   }
 
-  // Synchronized dismissal helper: records both event_id tombstone AND canonicalKey structural snapshot
+  // Zone-scoped dismissal helper (snapshot records zoneAtDismiss; zones clear separately): records both event_id tombstone AND canonicalKey structural snapshot
   function dismissCardSynchronized(v2UserState, card, nowIso) {
     if (!v2UserState || !card) return;
     const ts = nowIso || new Date().toISOString();

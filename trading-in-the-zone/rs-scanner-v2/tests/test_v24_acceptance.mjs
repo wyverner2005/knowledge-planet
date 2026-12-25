@@ -4,7 +4,7 @@
  *  1. Same symbol matching all 3 conditions -> strictly 1 card in 結構升級／剛突破 with all tags & RS info
  *  2. RS-only symbol -> strictly in RS 篩選
  *  3. RS symbol breaks out -> moves to 結構升級／剛突破 (no duplicate in RS 篩選)
- *  4. Synchronized clear across both scan zones + page refresh persistence -> does NOT reappear
+ *  4. Separate clear per zone (Chen 2026-12-25): clearing one zone leaves the other intact + refresh persistence
  *  5. Next scan returns identical event -> does NOT reappear
  *  6. Same breakout relabeled as GRADE_UPGRADE without material change -> does NOT reappear
  *  7. Dismissed symbol gets genuine new structural event (new setup/breakout/retest/sudden vol/material upgrade) -> DOES reappear
@@ -183,8 +183,8 @@ test('T3: RS-only symbol breaking out moves to upgrade_breakout without duplicat
   assert.equal(ubCards[0].display_symbol, 'NVDA');
 });
 
-// Scenario 4 & 5: Synchronized clear across both zones + simulated reload + next scan identical event -> stays hidden
-test('T4 & T5: Synchronized clear hides both zones across refresh and identical next scan', () => {
+// Scenario 4 & 5: Separate clear per zone + simulated reload + next scan identical event -> cleared zone stays hidden, other zone intact
+test('T4 & T5: Separate clear hides only the cleared zone across refresh and identical next scan', () => {
   const payload = makePayload([
     {
       instrument_id: 'BINANCE:ETHUSDT.P',
@@ -223,13 +223,19 @@ test('T4 & T5: Synchronized clear hides both zones across refresh and identical 
   const before = V2.buildRadarCards(payload, userState, { nowMs: NOW_MS });
   assert.equal(before.length, 2);
 
-  // Clear both zones synchronously
-  before.forEach(c => V2.dismissCardSynchronized(userState, c, '2026-12-25T09:00:00Z'));
+  // Clear ONLY RS 篩選 (TWSE:2454); 結構升級／剛突破 (ETHUSDT.P) must remain
+  before.filter(c => c.primary_scan_zone === 'rs_filter')
+    .forEach(c => V2.dismissCardSynchronized(userState, c, '2026-12-25T09:00:00Z'));
 
   // Simulate page reload (JSON round-trip)
   const reloadedState = JSON.parse(JSON.stringify(userState));
   const afterReload = V2.buildRadarCards(payload, reloadedState, { nowMs: NOW_MS });
-  assert.equal(afterReload.length, 0, 'Both zones must stay empty after reload');
+  assert.equal(afterReload.length, 1, 'Clearing RS 篩選 must NOT clear 結構升級／剛突破');
+  assert.equal(afterReload[0].primary_scan_zone, 'upgrade_breakout');
+
+  // Now clear the upgrade zone separately; both end empty only after two separate clears
+  afterReload.forEach(c => V2.dismissCardSynchronized(reloadedState, c, '2026-12-25T09:05:00Z'));
+  assert.equal(V2.buildRadarCards(payload, reloadedState, { nowMs: NOW_MS }).length, 0);
 
   // Next scan: ordinary RS rank/score/volume shift on TWSE:2454, same event on ETHUSDT.P
   const nextScanPayload = JSON.parse(JSON.stringify(payload));
@@ -239,7 +245,7 @@ test('T4 & T5: Synchronized clear hides both zones across refresh and identical 
   nextScanPayload.symbolStates['BINANCE:ETHUSDT.P'].last_scan_time = '2026-12-25T09:30:00Z';
 
   const afterNextScan = V2.buildRadarCards(nextScanPayload, reloadedState, { nowMs: NOW_MS + 1800000 });
-  assert.equal(afterNextScan.length, 0, 'Ordinary RS change or unchanged scan must NOT resurface');
+  assert.equal(afterNextScan.length, 0, 'Ordinary RS change or unchanged scan must NOT resurface in either separately-cleared zone');
 });
 
 // Scenario 6: Same breakout relabeled as GRADE_UPGRADE without material new change -> stays hidden
@@ -443,6 +449,13 @@ test('T8: TW, US, Binance Futures vs Spot & multi-exchange instruments are never
 });
 
 // Scenario 9: HTML DOM & Mobile/Desktop Layout Contract Verification
+test('T9b: HTML uses separate per-zone clear, no synchronized clear', () => {
+  const html = fs.readFileSync(HTML_PATH, 'utf8');
+  assert.ok(html.includes('getZoneScanCards(tab)'), 'clear must be scoped to current zone');
+  assert.ok(!html.includes('同步清空'), 'synchronized clear wording/logic must be gone');
+  assert.ok(html.includes('只清這一區'), 'confirm must state only this zone clears');
+});
+
 test('T9: HTML preserves V2.3 layout, merges Slot 2 & moves RS 篩選 to Slot 3, removes duplicate from Watchlist', () => {
   const html = fs.readFileSync(HTML_PATH, 'utf8');
   assert.ok(html.includes('data-radar-tab="upgrade_breakout"'), 'Slot 2 upgrade_breakout tab present');

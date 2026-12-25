@@ -850,8 +850,8 @@
               <div>僅顯示符合 RS 條件且尚未進入結構升級／剛突破的標的；若後續發生突破或升級，將自動移至第一區而非重複出現。</div>
             </div>
             <div class="p-2 rounded-lg border border-[var(--border-subtle)]">
-              <div class="font-semibold text-[var(--text-main)]">跨區同步清空與防復活</div>
-              <div>清空一次即同步套用兩區；單純 RS 變動、同波段改標或事件失效皆不會重新顯示，僅真正新突破／有效回踩／突兀量／實質升級才重現。</div>
+              <div class="font-semibold text-[var(--text-main)]">兩區分開清空與防復活</div>
+              <div>「結構升級／剛突破」與「RS 篩選」各自清空、互不影響；單純 RS 變動、同波段改標或事件失效皆不會重新顯示，僅真正新突破／有效回踩／突兀量／實質升級才重現。</div>
             </div>
             <div class="p-2 rounded-lg border border-[var(--border-subtle)]">
               <div class="font-semibold text-[var(--text-main)]">卡片個別入選原因</div>
@@ -3311,12 +3311,12 @@
         updateEventStateFields(event.event_id, { dismissedAt: nowIso });
       }
       rebuildRadar();
-      showToast(`已忽略本次事件（${event.display_symbol}）；兩區同步隱藏，僅真正新結構事件會重新提醒`);
+      showToast(`已忽略本次事件（${event.display_symbol}）；僅隱藏目前區域，另一區不受影響`);
     }
 
-    function getSynchronizedScanCards() {
+    function getZoneScanCards(tab) {
       return (state.radarCards || []).filter(c => {
-        if (c.primary_scan_zone !== 'upgrade_breakout' && c.primary_scan_zone !== 'rs_filter') return false;
+        if (c.primary_scan_zone !== tab) return false;
         if (state.unreadOnly && c.acknowledged) return false;
         return true;
       });
@@ -3341,17 +3341,17 @@
         return;
       }
 
-      // V2.4 Synchronized Clear: clearing once applies to BOTH 結構升級／剛突破 and RS 篩選
-      const syncCards = getSynchronizedScanCards();
-      if (syncCards.length === 0) return;
-      const ubCnt = syncCards.filter(c => c.primary_scan_zone === 'upgrade_breakout').length;
-      const rsCnt = syncCards.filter(c => c.primary_scan_zone === 'rs_filter').length;
-      if (!confirm(`確定同步清空兩個掃描區域共 ${syncCards.length} 檔嗎？\n（結構升級／剛突破 ${ubCnt} 檔 ＋ RS 篩選 ${rsCnt} 檔；刷新或下一輪相同事件不會重現，僅真正新結構事件會重新顯示）`)) return;
+      // V2.4.1 Separate Clear (Chen 2026-12-25): each zone clears independently, never both
+      const zoneCards = getZoneScanCards(tab);
+      if (zoneCards.length === 0) return;
+      const zoneLabel = tab === 'upgrade_breakout' ? '結構升級／剛突破' : 'RS 篩選';
+      const otherLabel = tab === 'upgrade_breakout' ? 'RS 篩選' : '結構升級／剛突破';
+      if (!confirm(`確定清空「${zoneLabel}」共 ${zoneCards.length} 檔嗎？\n（只清這一區，「${otherLabel}」不受影響；刷新或下一輪相同事件不會重現，僅真正新結構事件會重新顯示）`)) return;
       const nowIso = new Date().toISOString();
-      syncCards.forEach(card => V2.dismissCardSynchronized(state.v2UserState, card, nowIso));
+      zoneCards.forEach(card => V2.dismissCardSynchronized(state.v2UserState, card, nowIso));
       saveV2UserState(true);
       rebuildRadar();
-      showToast(`已同步清空 ${syncCards.length} 檔（結構升級／剛突破 ${ubCnt} ＋ RS 篩選 ${rsCnt}）`);
+      showToast(`已清空「${zoneLabel}」${zoneCards.length} 檔（「${otherLabel}」未動）`);
     }
 
     function restoreDismissedRadarEvents() {
@@ -5286,7 +5286,7 @@
       if (!btn) return;
       if (!isWatchlistView()) {
         const tab = sanitizeRadarTab(state.radarTab);
-        const cnt = tab === 'ai_selection' ? getFilteredRadarCards().length : getSynchronizedScanCards().length;
+        const cnt = tab === 'ai_selection' ? getFilteredRadarCards().length : getZoneScanCards(tab).length;
         btn.classList.remove('hidden');
         btn.disabled = cnt === 0;
         btn.classList.toggle('opacity-40', cnt === 0);
@@ -5295,7 +5295,7 @@
         btn.title = cnt > 0
           ? (tab === 'ai_selection'
               ? `清空目前「${tLabel}」顯示的 ${cnt} 檔（不刪除市場紀錄，新事件仍會自動出現）`
-              : `同步清空「結構升級／剛突破」與「RS 篩選」共 ${cnt} 檔（不刪除市場紀錄，僅真正新結構事件會重新出現）`)
+              : `只清空目前「${tLabel}」顯示的 ${cnt} 檔，另一區不受影響（不刪除市場紀錄，僅真正新結構事件會重新出現）`)
           : '目前沒有可清空的事件';
         return;
       }
