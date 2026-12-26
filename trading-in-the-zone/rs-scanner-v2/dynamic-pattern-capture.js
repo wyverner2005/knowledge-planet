@@ -1,0 +1,186 @@
+/* Dynamic Pattern Library P1. Private, browser-local; no requests except caller's market-data adapter. */
+(function(root,factory){
+  if(typeof module==='object'&&module.exports) module.exports=factory(require('./pattern_replay_core.js'));
+  else root.RSDynamicPattern=factory(root.RSPatternReplayCore);
+})(typeof self!=='undefined'?self:this,function(PR){
+  'use strict';
+  const STEPS={'30m':1800000,'4h':14400000,'1h':3600000,'1d':86400000};
+  const VERSION='0.1.0', KEY='rs_dynamic_patterns_v1';
+  const valid=c=>c&&['time','open','high','low','close','volume'].every(k=>Number.isFinite(c[k]))&&c.time>0&&c.low>0&&c.high>=Math.max(c.open,c.close,c.low)&&c.low<=Math.min(c.open,c.close)&&c.volume>=0;
+  function normalize(result,tf,market,now=Date.now()){
+    if(!STEPS[tf]||!['CRYPTO','TW','US'].includes(market))throw Error('不支援市場或週期');
+    if(!result||result.error||!Array.isArray(result.candles)) throw Error(result?.error||'缺少行情');
+    const source=result.candles.filter(valid).sort((a,b)=>a.time-b.time);
+    if(source.some((c,i)=>i&&c.time===source[i-1].time)) throw Error('重複時間戳');
+    const out=[];
+    for(let i=0;i<source.length;i++){
+      const c=source[i], next=source[i+1];
+      if(c.time>=now) continue;
+      let end=null, actual=null;
+      if(market==='CRYPTO'){
+        if(c.closeTime!==c.time+STEPS[tf]||c.time%STEPS[tf]!==0) throw Error('Binance 收盤時間不一致');
+        end=actual=c.closeTime;
+      }else{
+        // The deployed Yahoo proxy returns OPEN timestamps only. A later observed regular bar
+        // proves the previous bar is historical, but not its exact close. Use next open as
+        // conservative availability bound; never claim true close and never use tail bar.
+        if(!next||next.time>now||c.volume===0) continue;
+        end=next.time;
+      }
+      if(end>now||end<=c.time) continue;
+      out.push({time:c.time,closeTime:end,actualCloseTime:actual,open:c.open,high:c.high,low:c.low,close:c.close,volume:c.volume});
+    }
+    if(market==='CRYPTO'&&out.some((c,i)=>i&&c.time!==out[i-1].closeTime)) throw Error('行情缺棒，不能凍結完整案例');
+    if(!out.length) throw Error('沒有可核查歷史棒');
+    return out;
+  }
+  const asOf=(bars,t)=>bars.filter(c=>Number.isFinite(c.closeTime)&&c.closeTime<=t);
+  function timeframes(m){return m==='CRYPTO'?['4h','30m']:['1d','1h'];}
+  function timeline(high,low){return low.filter(c=>asOf(high,c.closeTime).length>=60&&asOf(low,c.closeTime).length>=60).map(c=>c.closeTime);}
+  function slice(high,low,t){return PR.sliceDualTimeframeAsOf(asOf(high,t),asOf(low,t),t,'SMA',90);}
+  const iso=t=>new Date(t).toISOString();
+  async function hash(v){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(v)));return Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');}
+  function instrument(item){
+    const m=item.marketCode;if(!['CRYPTO','TW','US'].includes(m))throw Error('不支援市場');
+    if(m==='CRYPTO'&&(item.defaultMarket!=='BN-FUT'||!item.apiSymbol.endsWith('USDT')||(item.raw.includes(':')&&!item.raw.startsWith('BINANCE:')))) throw Error('研究庫僅接受 Binance USDT 永續合約');
+    return {instrument_id:m==='CRYPTO'?'BINANCE:'+item.apiSymbol+'.P':item.raw,market:m,exchange:m==='CRYPTO'?'BINANCE':item.defaultMarket,contract_type:m==='CRYPTO'?'USDT_PERPETUAL':'EQUITY',symbol:item.displaySymbol,source_event_ids:item.linkedEvent?.event_id?[String(item.linkedEvent.event_id)]:[],tv_symbol:item.raw};
+  }
+  async function makeRecord(meta,high,low,anchor,start,end,eventType,note,at=Date.now(),revealed=false){
+    const times=timeline(high,low);
+    if(!times.includes(anchor)||!times.includes(start)||!times.includes(end)||!(start<=anchor&&anchor<=end))throw Error('請選擇有效的歷史範圍與錨點');
+    const id=await hash([meta.instrument_id,meta.market,meta.exchange,meta.contract_type,iso(anchor).replace('.000Z','Z'),eventType]);
+    const [htf,ltf]=timeframes(meta.market);
+    const pre=(bars)=>asOf(bars,anchor).slice(-240);
+    const post=(bars)=>bars.filter(c=>c.closeTime>anchor&&c.closeTime<=end);
+    const frozen={high:pre(high),low:pre(low)};
+    // Keep max 240 pre-anchor slots; replay cannot promise those outside its retained warmup.
+    const supported=timeline(frozen.high,frozen.low);
+    if(!supported.length||supported[0]>start) throw Error('區間超過收藏的前置 240 棒，請縮短起始區間');
+    return {schema_version:VERSION,record_type:'private_replay_bundle',capture_id:id,...meta,
+      anchor_utc:iso(anchor),range_start_utc:iso(start),range_end_utc:iso(end),event_type:eventType,
+      timestamp_basis:meta.market==='CRYPTO'?'EXACT_BINANCE_CLOSE':'CONSERVATIVE_NEXT_OBSERVED_BAR_OPEN_NOT_EXACT_CLOSE',
+      source:meta.market==='CRYPTO'?'BINANCE_FAPI_BROWSER':'RS_STOCK_PROXY_YAHOO',
+      high_tf:htf,low_tf:ltf,captured_at_utc:iso(at),frozen,continuation:{high:post(high),low:post(low)},
+      feedback:{note:String(note||'').slice(0,1000),review_timing:revealed?'POST_OUTCOME':'AT_ANCHOR',future_revealed:!!revealed},capture_sha256:await hash(frozen)};
+  }
+  // Persistent browser-local storage only. Explicit errors, no automatic overwrite or evictions.
+  function db(){return new Promise((ok,no)=>{const r=indexedDB.open(KEY,1);r.onupgradeneeded=()=>r.result.createObjectStore('captures',{keyPath:'capture_id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});}
+  async function getAll(){const d=await db();try{return await new Promise((ok,no)=>{const t=d.transaction('captures','readonly'),r=t.objectStore('captures').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});}finally{d.close();}}
+  async function save(record){const d=await db();try{return await new Promise((ok,no)=>{const t=d.transaction('captures','readwrite'),s=t.objectStore('captures'),r=s.get(record.capture_id);let duplicate=false;r.onsuccess=()=>{if(r.result){duplicate=true;return;}s.add(record);};t.oncomplete=()=>ok(!duplicate);t.onerror=t.onabort=()=>no(t.error||Error('儲存失敗'));});}finally{d.close();}}
+  async function backupBlob(records){if(records.length>500)throw Error('超過 500 筆，請改匯出個別案例');const blob=new Blob([JSON.stringify({schema_version:VERSION,status:'PRIVATE_LOCAL_REPLAY_NOT_PUBLISHABLE',records_sha256:await hash(records),records},null,2)],{type:'application/json'});if(blob.size>25*1024*1024)throw Error('備份超過 25 MB，請改匯出個別案例');return blob;}
+  const backupName=()=> 'rs-pattern-private-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
+  async function download(records){const url=URL.createObjectURL(await backupBlob(records)),a=document.createElement('a');a.href=url;a.download=backupName();a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  async function saveToFolder(records){
+    // User chooses a file in their own Drive Desktop folder (or any local folder).
+    // This does not authorize access to the Google account or prove remote sync.
+    const handle=await window.showSaveFilePicker({suggestedName:backupName(),types:[{description:'私有走勢備份',accept:{'application/json':['.json']}}]});
+    const w=await handle.createWritable();
+    try{await w.write(await backupBlob(records));await w.close();}catch(e){try{await w.abort();}catch{}throw e;}
+  }
+  const events=['OTHER','BREAKOUT','RETEST','RECLAIM','EXTENSION'];
+  const textField=(v,max=200)=>typeof v==='string'&&v.length>0&&v.length<=max;
+  const utc=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(v)&&Number.isFinite(Date.parse(v));
+  const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
+  async function validateBackup(payload,now=Date.now()){
+    if(!payload||payload.schema_version!==VERSION||payload.status!=='PRIVATE_LOCAL_REPLAY_NOT_PUBLISHABLE'||!Array.isArray(payload.records)||payload.records.length>500)throw Error('不支援的備份格式或筆數超限');
+    if(payload.records_sha256!==undefined&&payload.records_sha256!==await hash(payload.records))throw Error('整份備份雜湊不符');
+    const ids=new Map();
+    for(const r of payload.records){
+      if(!r||r.schema_version!==VERSION||r.record_type!=='private_replay_bundle'||!['CRYPTO','TW','US'].includes(r.market)||!events.includes(r.event_type)||!textField(r.instrument_id)||!textField(r.exchange)||!textField(r.symbol)||!textField(r.tv_symbol)||!Array.isArray(r.source_event_ids)||r.source_event_ids.length>100||!r.source_event_ids.every(x=>textField(x,500)))throw Error('案例識別欄位不合法');
+      const cryptoMarket=r.market==='CRYPTO';
+      if(cryptoMarket?(r.exchange!=='BINANCE'||!/^BINANCE:[A-Z0-9]+USDT\.P$/.test(r.instrument_id)||r.contract_type!=='USDT_PERPETUAL'||r.timestamp_basis!=='EXACT_BINANCE_CLOSE'||r.source!=='BINANCE_FAPI_BROWSER'):(r.contract_type!=='EQUITY'||r.timestamp_basis!=='CONSERVATIVE_NEXT_OBSERVED_BAR_OPEN_NOT_EXACT_CLOSE'||r.source!=='RS_STOCK_PROXY_YAHOO'))throw Error('市場或來源不一致');
+      const [htf,ltf]=timeframes(r.market);
+      if(r.high_tf!==htf||r.low_tf!==ltf||![r.anchor_utc,r.range_start_utc,r.range_end_utc,r.captured_at_utc].every(utc))throw Error('週期或時間格式不合法');
+      const [a,start,end,captured]=[r.anchor_utc,r.range_start_utc,r.range_end_utc,r.captured_at_utc].map(Date.parse);
+      if(!(start<=a&&a<=end&&end<=captured&&captured<=now+60000))throw Error('時間範圍錯誤');
+      const id=await hash([r.instrument_id,r.market,r.exchange,r.contract_type,iso(a).replace('.000Z','Z'),r.event_type]);
+      if(r.capture_id!==id)throw Error('案例 ID 校驗失敗');
+      if(!r.frozen||!r.continuation||!r.feedback||typeof r.feedback.note!=='string'||r.feedback.note.length>1000||typeof r.feedback.future_revealed!=='boolean'||r.feedback.review_timing!==(r.feedback.future_revealed?'POST_OUTCOME':'AT_ANCHOR'))throw Error('缺少快照或備註格式錯誤');
+      for(const [key,tf] of [['high',htf],['low',ltf]]){
+        const pre=r.frozen[key],post=r.continuation[key];
+        if(!Array.isArray(pre)||pre.length>240||pre.length<60||!Array.isArray(post)||post.length>1000)throw Error('K 棒數量不合法');
+        const validateBar=(b,before)=>valid(b)&&Number.isFinite(b.closeTime)&&b.closeTime>b.time&&(before?b.closeTime<=a:b.closeTime>a&&b.closeTime<=end)&&(cryptoMarket?b.actualCloseTime===b.closeTime&&b.closeTime===b.time+STEPS[tf]&&b.time%STEPS[tf]===0:b.actualCloseTime===null);
+        if(!pre.every(b=>validateBar(b,true))||!post.every(b=>validateBar(b,false)))throw Error('未閉合或時間錯誤的行情');
+        const joined=pre.concat(post);
+        if(joined.some((b,i)=>i&&(b.time<=joined[i-1].time||b.closeTime<=joined[i-1].closeTime||(cryptoMarket&&b.time!==joined[i-1].closeTime))))throw Error('行情重複、缺棒或順序錯誤');
+      }
+      if(await hash(r.frozen)!==r.capture_sha256)throw Error('凍結行情雜湊不符');
+      const ts=timeline(r.frozen.high.concat(r.continuation.high),r.frozen.low.concat(r.continuation.low));
+      if(![a,start,end].every(t=>ts.includes(t)))throw Error('回放範圍不足');
+      const prior=ids.get(id);
+      if(prior&&JSON.stringify(stable(prior))!==JSON.stringify(stable(r)))throw Error('備份內含相同 ID 的不同版本，未匯入');
+      ids.set(id,r);
+    }
+    return [...ids.values()];
+  }
+  async function importBackup(payload){
+    const records=await validateBackup(payload),d=await db();
+    try{return await new Promise((ok,no)=>{
+      const t=d.transaction('captures','readwrite'),s=t.objectStore('captures');let added=0,duplicates=0,conflicts=0;
+      for(const r of records){const req=s.get(r.capture_id);req.onsuccess=()=>{if(!req.result){s.add(r);added++;}else if(JSON.stringify(stable(req.result))===JSON.stringify(stable(r)))duplicates++;else conflicts++;};}
+      t.oncomplete=()=>ok({added,duplicates,conflicts});t.onerror=t.onabort=()=>no(t.error||Error('匯入交易失敗'));
+    });}finally{d.close();}
+  }
+  function draw(canvas,stats,tf){
+    const bounds=canvas.getBoundingClientRect(),w=Math.max(240,bounds.width),h=Math.max(190,bounds.height),d=Math.min(devicePixelRatio||1,2);
+    canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);const g=canvas.getContext('2d');g.scale(d,d);g.fillStyle='#121a24';g.fillRect(0,0,w,h);
+    const bars=stats.candles.slice(-90),off=stats.candles.length-bars.length,low=stats.minPriceAsOf,high=stats.maxPriceAsOf;
+    g.font='12px system-ui';g.fillStyle='#c8d4e1';
+    if(!bars.length||low===null||high===null){g.fillText('無可確認的已收盤資料',10,24);return;}
+    const left=12,right=w-69,top=24,bottom=h-58,span=Math.max(high-low,Math.abs(high)*.00001),x=i=>left+(i+.5)*(right-left)/bars.length,y=p=>bottom-(p-low)/span*(bottom-top);
+    const maxV=Math.max(1,...bars.map(b=>b.volume)),cw=Math.max(1,(right-left)/bars.length*.64);
+    for(let j=0;j<5;j++){const p=low+span*j/4;g.strokeStyle='#263747';g.beginPath();g.moveTo(left,y(p));g.lineTo(right,y(p));g.stroke();g.fillStyle='#9caec0';g.fillText(p.toPrecision(5),right+4,y(p)+4);}
+    bars.forEach((b,i)=>{const c=b.close>=b.open?'#43c8af':'#ef7d84';g.strokeStyle=c;g.fillStyle=c;g.beginPath();g.moveTo(x(i),y(b.high));g.lineTo(x(i),y(b.low));g.stroke();g.fillRect(x(i)-cw/2,Math.min(y(b.open),y(b.close)),cw,Math.max(1,Math.abs(y(b.close)-y(b.open))));g.globalAlpha=.6;g.fillRect(x(i)-cw/2,h-20-b.volume/maxV*30,cw,b.volume/maxV*30);g.globalAlpha=1;});
+    [[stats.ma30,'#c59df6'],[stats.ma45,'#79b8ff'],[stats.ma60,'#7acb9c']].forEach(([a,c])=>{g.strokeStyle=c;g.beginPath();let begun=false;bars.forEach((_,i)=>{const v=a[off+i];if(v==null)return;if(!begun){g.moveTo(x(i),y(v));begun=true;}else g.lineTo(x(i),y(v));});g.stroke();});
+    g.fillStyle='#c8d4e1';g.fillText(tf.toUpperCase()+' · '+bars.length+' 棒 · SMA30/45/60',12,15);
+  }
+  const fmt=t=>new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',year:'numeric'}).format(t);
+  let dialog=null,session=null,timer=null,gen=0;
+  function stop(){if(timer){clearInterval(timer);timer=null;}if(dialog)dialog.querySelector('[data-play]').textContent='播放';}
+  function setup(){
+    if(dialog)return dialog;
+    dialog=document.createElement('dialog');dialog.id='rsDynamicDialog';
+    dialog.innerHTML='<div class="dp-head"><strong>動態走勢資料庫</strong><span data-title></span><button data-library>我的收藏</button><button data-close aria-label="關閉">✕</button></div><div class="dp-body"><p data-status role="status"></p><div data-list hidden></div><div data-work hidden><div class="dp-charts"><canvas data-high aria-label="高週期回放圖"></canvas><canvas data-low aria-label="低週期回放圖"></canvas></div><p data-time></p><input data-slider type="range" min="0" value="0" aria-label="回放時間軸"><div class="dp-tools"><button data-prev>上一根</button><button data-play>播放</button><button data-next>下一根</button><button data-jump>回錨點</button><button data-anchor>設為錨點</button><button data-reveal>揭示錨點後行情</button><label>速度 <select data-speed><option value="1000">1×</option><option value="500">2×</option><option value="250">4×</option></select></label></div><div class="dp-tools"><button data-reset>重設區間</button><button data-start>從此棒開始</button><button data-end>至此棒結束</button><span data-range></span></div><div class="dp-tools"><label>事件 <select data-event><option value="OTHER">其他 / 喜歡走勢</option><option value="BREAKOUT">突破</option><option value="RETEST">回踩</option><option value="RECLAIM">收復</option><option value="EXTENSION">趨勢延伸</option></select></label><label>私有備註 <input data-note placeholder="可留空" maxlength="1000"></label><button data-save>收藏此區間</button></div></div></div>';
+    const style=document.createElement('style');style.textContent='#rsDynamicDialog{color:#dae5ef;background:#18232f;border:1px solid #3a4a59;border-radius:14px;padding:0;width:min(1100px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;font:14px system-ui}#rsDynamicDialog::backdrop{background:#000b}#rsDynamicDialog .dp-head{position:sticky;top:0;background:#1b2a39;padding:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;z-index:1;border-bottom:1px solid #354657}#rsDynamicDialog .dp-head [data-title]{flex:1;color:#a6c4df}#rsDynamicDialog .dp-body{padding:14px}#rsDynamicDialog button,#rsDynamicDialog select,#rsDynamicDialog input:not([type=range]){background:#243749;color:#dae5ef;border:1px solid #476078;border-radius:7px;padding:7px 10px}#rsDynamicDialog button:disabled{opacity:.45;cursor:not-allowed}#rsDynamicDialog input[type=range]{width:100%;accent-color:#56b6d6}#rsDynamicDialog .dp-charts{display:grid;grid-template-columns:1fr 1fr;gap:9px}#rsDynamicDialog canvas{width:100%;height:290px;border-radius:6px}#rsDynamicDialog .dp-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0}#rsDynamicDialog [data-status]{color:#e1c489;margin:5px 0 12px}#rsDynamicDialog [data-list] button{margin:4px}#rsDynamicDialog [hidden]{display:none!important}@media(max-width:720px){#rsDynamicDialog .dp-charts{grid-template-columns:1fr}#rsDynamicDialog canvas{height:215px}}';
+    document.head.appendChild(style);document.body.appendChild(dialog);
+    const q=s=>dialog.querySelector(s),on=(s,fn)=>q(s).addEventListener('click',fn);
+    q('[data-slider]').addEventListener('input',e=>{stop();session.cursor=session.visible[Number(e.target.value)];render();});
+    on('[data-close]',()=>dialog.close());dialog.addEventListener('close',()=>{gen++;stop();session=null;});
+    dialog.addEventListener('keydown',e=>e.stopPropagation());
+    dialog.addEventListener('cancel',e=>{e.preventDefault();dialog.close();});
+    on('[data-library]',library);
+    on('[data-prev]',()=>{stop();step(-1);});on('[data-next]',()=>{stop();step(1);});
+    on('[data-jump]',()=>{stop();session.cursor=session.anchor;render();});
+    on('[data-play]',()=>{if(timer){stop();return;}if(session.cursor>=session.visible.at(-1))return;q('[data-play]').textContent='暫停';timer=setInterval(()=>{if(!step(1))stop();},+q('[data-speed]').value);});
+    on('[data-anchor]',()=>{stop();if(session.saved)return;if(session.cursor<session.anchor)session.everRevealed=true;session.anchor=session.cursor;session.start=Math.min(session.start,session.anchor);session.end=Math.max(session.end,session.anchor);render();});
+    on('[data-reveal]',()=>{stop();session.revealed=!session.revealed;session.everRevealed ||= session.revealed;if(!session.revealed&&session.cursor>session.anchor)session.cursor=session.anchor;render();});
+    on('[data-reset]',()=>{if(session.saved)return;stop();session.start=timeline(asOf(session.high,session.anchor).slice(-240),asOf(session.low,session.anchor).slice(-240))[0]||session.anchor;session.end=session.times.at(-1);render();});
+    on('[data-start]',()=>{if(session.saved||session.cursor>session.anchor)return;session.start=session.cursor;render();});
+    on('[data-end]',()=>{if(session.saved||session.cursor<session.anchor)return;session.end=session.cursor;render();});
+    on('[data-save]',async()=>{const s=session;if(!s||s.saved)return;q('[data-save]').disabled=true;try{const rec=await makeRecord(s.meta,s.high,s.low,s.anchor,s.start,s.end,q('[data-event]').value,q('[data-note]').value,Date.now(),s.everRevealed);const added=await save(rec);if(session===s)q('[data-status]').textContent=added?'已收藏到此瀏覽器。請從我的收藏匯出私有 JSON 備份。':'相同標的、事件與錨點已收藏；未覆寫。';}catch(e){if(session===s)q('[data-status]').textContent='收藏失敗：'+e.message;}finally{if(session===s)q('[data-save]').disabled=false;}});
+    window.addEventListener('resize',()=>{if(dialog.open&&session&&!q('[data-work]').hidden)render();});
+    return dialog;
+  }
+  const Q=s=>dialog.querySelector(s);
+  function step(d){const i=session.visible.indexOf(session.cursor),n=i+d;if(n<0||n>=session.visible.length)return false;session.cursor=session.visible[n];render();return n<session.visible.length-1;}
+  function render(){
+    const s=session;if(!s)return;
+    s.visible=s.times.filter(t=>t>=s.start&&t<=(s.revealed?s.end:s.anchor));
+    if(!s.visible.includes(s.cursor))s.cursor=s.visible.at(-1);
+    Q('[data-slider]').max=Math.max(0,s.visible.length-1);Q('[data-slider]').value=s.visible.indexOf(s.cursor);
+    const z=slice(s.high,s.low,s.cursor),[h,l]=timeframes(s.meta.market);
+    draw(Q('[data-high]'),z.high,h);draw(Q('[data-low]'),z.low,l);
+    Q('[data-time]').textContent='游標 '+fmt(s.cursor)+' TST · '+iso(s.cursor)+' | '+(s.meta.market==='CRYPTO'?'實際閉合時間':'保守可知時間（非確切收盤）')+' · '+(s.revealed?'已揭示錨點後':'未來已隱藏');
+    Q('[data-range]').textContent='開始 '+fmt(s.start)+' · 錨點 '+fmt(s.anchor)+' · '+(s.revealed?'結束 '+fmt(s.end):'結束：錨點後隱藏');
+    Q('[data-reveal]').textContent=s.revealed?'隱藏錨點後行情':'揭示錨點後行情';
+    Q('[data-reset]').disabled=Q('[data-anchor]').disabled=Q('[data-start]').disabled=Q('[data-end]').disabled=Q('[data-save]').disabled=!!s.saved;
+    Q('[data-note]').disabled=Q('[data-event]').disabled=!!s.saved; if(s.saved){Q('[data-note]').value=s.revealed?s.note||'':'';Q('[data-event]').value=s.revealed?s.eventType||'OTHER':'OTHER';}
+  }
+  function display(s){session=s;Q('[data-list]').hidden=true;Q('[data-work]').hidden=false;Q('[data-title]').textContent=s.meta.symbol;Q('[data-note]').value=s.note||'';Q('[data-event]').value=s.eventType||'OTHER';Q('[data-status]').textContent=s.meta.market==='CRYPTO'?'只顯示游標前的閉合 K 線。':'股票 Proxy 無實際 closeTime；採下一根已觀測棒的開盤時間作保守界線，尾棒不使用。僅供回放，不作正式評級證據。';render();}
+  async function library(){setup();if(!dialog.open)dialog.showModal();const token=++gen;stop();session=null;Q('[data-work]').hidden=true;Q('[data-list]').hidden=false;Q('[data-title]').textContent='我的收藏';Q('[data-list]').replaceChildren();Q('[data-status]').textContent='正在讀取本機收藏…';try{const records=await getAll();if(token!==gen)return;Q('[data-status]').textContent='本機收藏。可匯出至 Drive，再於其他裝置匯入。共 '+records.length+' 筆。';const list=Q('[data-list]'),exportBtn=document.createElement('button');exportBtn.textContent='匯出全部私有 JSON';exportBtn.disabled=!records.length;exportBtn.onclick=()=>download(records).catch(e=>{Q('[data-status]').textContent='匯出失敗：'+e.message;});list.append(exportBtn);const saveBtn=document.createElement('button');saveBtn.textContent='另存至 Drive 電腦同步資料夾';saveBtn.disabled=!records.length||typeof window.showSaveFilePicker!=='function';saveBtn.onclick=async()=>{try{await saveToFolder(records);Q('[data-status]').textContent='已寫入你選擇的本機檔案；若為 Drive 電腦同步資料夾，請確認 Drive 上傳完成。';}catch(e){if(e.name!=='AbortError')Q('[data-status]').textContent='另存失敗：'+e.message;}};list.append(saveBtn);const picker=document.createElement('input');picker.type='file';picker.accept='.json,application/json';picker.hidden=true;const importBtn=document.createElement('button');importBtn.textContent='匯入私有備份（不覆寫）';importBtn.onclick=()=>picker.click();picker.onchange=async()=>{const f=picker.files[0];if(!f)return;importBtn.disabled=true;try{if(f.size>25*1024*1024)throw Error('檔案超過 25 MB，請分批');const result=await importBackup(JSON.parse(await f.text()));if(token!==gen)return;await library();Q('[data-status]').textContent='匯入完成：新增 '+result.added+'、重複 '+result.duplicates+'、衝突保留原版 '+result.conflicts+'。';}catch(e){if(token===gen)Q('[data-status]').textContent='匯入失敗，原資料保留：'+e.message;}finally{importBtn.disabled=false;picker.value='';}};list.append(importBtn,picker);records.sort((a,b)=>b.captured_at_utc.localeCompare(a.captured_at_utc)).forEach(r=>{const row=document.createElement('div'),b=document.createElement('button');b.textContent=r.symbol+' · '+fmt(Date.parse(r.anchor_utc));b.onclick=()=>{const high=r.frozen.high.concat(r.continuation.high),low=r.frozen.low.concat(r.continuation.low),anchor=Date.parse(r.anchor_utc);display({meta:r,high,low,times:timeline(high,low),anchor,start:Date.parse(r.range_start_utc),end:Date.parse(r.range_end_utc),cursor:anchor,revealed:false,everRevealed:r.feedback.future_revealed,saved:true,eventType:r.event_type,note:r.feedback.note});};const single=document.createElement('button');single.textContent='匯出此案例';single.onclick=()=>download([r]).catch(e=>{Q('[data-status]').textContent='匯出失敗：'+e.message;});row.append(b,single);list.append(row);});}catch(e){if(token===gen)Q('[data-status]').textContent='無法開啟本機收藏：'+e.message;}}
+  async function open(item,fetcher){
+    setup();if(!dialog.open)dialog.showModal();const token=++gen;stop();session=null;Q('[data-title]').textContent=item.displaySymbol;Q('[data-work]').hidden=true;Q('[data-list]').hidden=true;Q('[data-status]').textContent='讀取雙週期行情…';
+    try{const meta=instrument(item),[h,l]=timeframes(meta.market),[rh,rl]=await Promise.all([fetcher(item,h),fetcher(item,l)]);if(token!==gen)return;if(meta.market!=='CRYPTO'){if(rh?.market!==rl?.market||rh?.currency!==rl?.currency||!rh?.market||rh?.currency!==(meta.market==='TW'?'TWD':'USD'))throw Error('股票雙週期交易所或幣別不一致');meta.observed_exchange=rh.market;meta.currency=rh.currency;}else{meta.observed_exchange='BINANCE';meta.currency='USDT';}const now=Date.now(),high=normalize(rh,h,meta.market,now),low=normalize(rl,l,meta.market,now),times=timeline(high,low);if(!times.length||!timeline(high.slice(-240),low.slice(-240)).length)throw Error('雙週期不足 60 根已知棒，暫不能回放');const anchor=times.at(-1),start=timeline(high.slice(-240),low.slice(-240))[0];display({meta,high,low,times,anchor,start,end:anchor,cursor:anchor,revealed:false,everRevealed:false,saved:false});}catch(e){if(token===gen)Q('[data-status]').textContent='待確認：'+e.message;}
+  }
+  return {normalize,asOf,timeline,slice,makeRecord,instrument,validateBackup,importBackup,open,library};
+});
