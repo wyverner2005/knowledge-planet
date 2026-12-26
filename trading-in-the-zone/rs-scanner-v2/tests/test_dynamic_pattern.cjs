@@ -9,11 +9,16 @@ assert.deepEqual(clean,poison);assert.ok(clean.high.candles.every(b=>b.closeTime
 const item={marketCode:'CRYPTO',defaultMarket:'BN-FUT',apiSymbol:'TESTUSDT',raw:'BINANCE:TESTUSDT.P',displaySymbol:'TESTUSDT.P'},meta=D.instrument(item);
 assert.throws(()=>D.instrument({...item,defaultMarket:'BN-SPOT'}));assert.throws(()=>D.instrument({...item,raw:'BYBIT:TESTUSDT.P'}));
 const r=await D.makeRecord(meta,high,low,anchor,start,end,'BREAKOUT','fixture',now,true);
+const envelope={schema_version:'0.1.0',status:'PRIVATE_LOCAL_REPLAY_NOT_PUBLISHABLE',records:[r,r]};assert.equal((await D.validateBackup(envelope,now)).length,1);
+const bad=structuredClone(envelope);bad.records[0].frozen.low[0].volume+=1;await assert.rejects(D.validateBackup(bad,now),/雜湊/);
+const conflicting={...envelope,records:[structuredClone(r),structuredClone(r)]};conflicting.records[1].feedback.note='different';await assert.rejects(D.validateBackup(conflicting,now),/不同版本/);
+const badHash={...envelope,records_sha256:'0'.repeat(64)};await assert.rejects(D.validateBackup(badHash,now),/整份備份/);
+const badFuture=structuredClone(envelope);badFuture.records[0].frozen.low.at(-1).closeTime=now;await assert.rejects(D.validateBackup(badFuture,now),/時間錯誤/);
 assert.ok(r.frozen.low.every(b=>b.closeTime<=anchor)&&r.continuation.low.every(b=>b.closeTime>anchor));
 assert.equal(r.feedback.review_timing,'POST_OUTCOME');assert.equal(r.capture_id,(await D.makeRecord(meta,high,low,anchor,start,end,'BREAKOUT','other')).capture_id);
 assert.notEqual(r.capture_id,(await D.makeRecord(meta,high,low,anchor,start,end,'RETEST','other')).capture_id);
 const stock=bars(80,3600000).map(({closeTime,...b})=>b);stock[2].volume=0;const s=D.normalize({candles:stock},'1h','TW',now);
 assert.equal(s.length,78);assert.equal(s[0].actualCloseTime,null);assert.equal(s[0].closeTime,stock[1].time);assert.ok(!s.some(b=>b.time===stock.at(-1).time));
 assert.throws(()=>D.normalize({candles:[...bars(4,H).slice(0,2),bars(4,H).at(-1)]},'4h','CRYPTO',now));
-console.log('PASS: closed bars, strict time cutoff, future poison immunity, instrument gate, duplicate ID, stock conservative bound, gaps');
+console.log('PASS: closed bars, strict time cutoff, future poison immunity, instrument gate, duplicate ID, stock conservative bound, gaps; import validation, duplicate, conflict, checksum, future rejection');
 })().catch(e=>{console.error(e);process.exit(1)});
