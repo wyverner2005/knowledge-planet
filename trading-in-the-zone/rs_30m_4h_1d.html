@@ -398,13 +398,21 @@
       #headerCollapseBtn { width: 34px; font-size: 18px; position: relative; }
       #v22Header:not(.header-collapsed) #headerCollapseBtn { color: #bae6fd; border-color: #38bdf8; }
       .v22-row-2 { display: block; padding: 4px 0; border-bottom: 0; }
-      #radarTabs { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.38fr) minmax(0, 0.85fr) minmax(0, 0.85fr); gap: 4px; width: 100%; }
-      #radarTabs > * { min-width: 0; }
-      #radarTabs .v22-primary-tab { width: 100%; max-width: none; min-width: 0; justify-content: center; gap: 2px; padding: 4px 2px; min-height: 36px; font-size: 11px; border-radius: 7px; }
+      #radarTabs { display: flex; flex-wrap: nowrap; gap: 3px; width: 100%; }
+      #radarTabs > * { min-width: 0; flex: 1 1 auto; }
+      #radarTabs .v22-primary-tab, #radarTabs #dynamicPatternLibraryBtn {
+        max-width: none; min-width: 0; justify-content: center; gap: 2px;
+        padding: 4px 2px; min-height: 36px; font-size: 11px; border-radius: 7px; white-space: nowrap;
+      }
+      #radarTabs #watchlistDropdownBtn { width: 100%; }
+      #radarTabs .mobile-tab-full { display: none; }
+      #radarTabs .mobile-tab-label { display: inline !important; }
+      #radarTabs #dynamicPatternLibraryBtn { display: inline-flex; align-items: center; }
+      #radarTabs .tab-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
       #watchlistDropdownBtn > span:first-child { display: none; }
       #watchlistDropdownLabel { display: none; }
       #watchlistDropdownBtn .mobile-watch-label { display: inline !important; white-space: nowrap; }
-      #radarTabs .tab-cnt-badge { min-width: 16px; padding: 1px 4px; font-size: 10px; flex-shrink: 0; }
+      #radarTabs .tab-cnt-badge { min-width: 15px; padding: 1px 3px; font-size: 10px; flex-shrink: 0; }
       #watchlistDropdownPanel { width: min(310px, calc(100vw - 16px)); min-width: 0; }
       #mobileContextBar { display: flex; align-items: center; gap: 4px 6px; flex-wrap: wrap; min-width: 0; }
       #mobileContextBar:has(> #categorySection.hidden):has(> #scannerContextStatus:not(:has(> :not(.hidden)))) { display: none; }
@@ -433,7 +441,16 @@
       .v22-row-3 #moreFilterPopover { position: fixed; top: 105px; left: 8px; right: 8px; width: auto !important; max-width: none; }
       #settingsPopover { max-height: min(80vh, 650px); }
     }
+    @media (max-width: 375px) {
+      #radarTabs #watchlistDropdownBtn .mobile-watch-label { display: none !important; }
+      #radarTabs #watchlistDropdownBtn .mobile-watch-short { display: inline !important; }
+      #radarTabs #dynamicPatternLibraryBtn .mobile-library-full { display: none; }
+      #radarTabs #dynamicPatternLibraryBtn .mobile-library-short { display: inline !important; }
+    }
     @media (max-width: 350px) {
+      #radarTabs .mobile-narrow-full { display: none; }
+      #radarTabs .mobile-narrow-short { display: inline !important; }
+      #radarTabs { gap: 2px; }
       .v22-row-1 h1 { font-size: 11px; }
       #mobileMarketSelect { width: 58px; }
       #deviceSyncBtn, #reloadBtn, #headerCollapseBtn, #settingsBtn { min-width: 29px; padding-inline: 3px; }
@@ -682,7 +699,7 @@
               title="切換或選擇觀察清單（預設進站畫面）"
               aria-expanded="false" aria-controls="watchlistDropdownPanel" aria-pressed="true">
               <span class="shrink-0">⭐</span>
-              <span id="watchlistDropdownLabel" class="truncate max-w-[190px] sm:max-w-[240px]">觀察清單</span><span class="mobile-watch-label hidden" aria-hidden="true">觀察清單</span>
+              <span id="watchlistDropdownLabel" class="truncate max-w-[190px] sm:max-w-[240px]">觀察清單</span><span class="mobile-watch-label hidden tab-label" aria-hidden="true">觀察清單</span><span class="mobile-watch-short hidden tab-label" aria-hidden="true">觀察</span>
               <span id="watchlistTabCount" class="tab-cnt-badge font-mono-num">0</span>
               <span class="text-[11px] opacity-80 shrink-0">▾</span>
             </button>
@@ -691,26 +708,26 @@
 
           <!-- 2. Upgrade / Breakout Merged (V2.4) -->
           <button type="button" data-radar-tab="upgrade_breakout" class="radar-tab-btn v22-primary-tab" role="tab" aria-selected="false" title="合併結構升級與剛突破（同一標的僅出現一次，優先權高於 RS 篩選）">
-            <span class="truncate">結構升級／剛突破</span>
+            <span class="truncate mobile-tab-full">結構升級／剛突破</span><span class="mobile-tab-label hidden tab-label">升級／突破</span>
             <span data-tab-cnt="upgrade_breakout" class="tab-cnt-badge font-mono-num">0</span>
           </button>
 
           <!-- 3. RS Filter (V2.4: Mutually exclusive with 結構升級／剛突破) -->
           <button type="button" data-radar-tab="rs_filter" class="radar-tab-btn v22-primary-tab" role="tab" aria-selected="false" title="僅顯示尚未觸發結構升級或剛突破的純 RS 篩選標的">
-            <span>RS 篩選</span>
+            <span class="mobile-narrow-full tab-label">RS 篩選</span><span class="mobile-narrow-short hidden tab-label">RS</span>
             <span data-tab-cnt="rs_filter" class="tab-cnt-badge font-mono-num">0</span>
           </button>
 
           <!-- 4. AI Selection (V2.3: Strictly GPT-approved only) -->
           <button type="button" data-radar-tab="ai_selection" class="radar-tab-btn v22-primary-tab" role="tab" aria-selected="false" title="僅顯示經 GPT Sol 獨立雙週期審核通過的 AI 精選標的">
-            <span>AI 精選</span>
+            <span class="mobile-narrow-full tab-label">AI 精選</span><span class="mobile-narrow-short hidden tab-label">AI</span>
             <span data-tab-cnt="ai_selection" class="tab-cnt-badge font-mono-num">0</span>
           </button>
         </div>
 
         <!-- Compact Status & Contextual Restore Pills -->
         <span id="desktopContextAnchor" hidden></span>
-        <button id="dynamicPatternLibraryBtn" type="button" class="v22-tool-btn" title="本機走勢收藏">走勢收藏</button>
+        <button id="dynamicPatternLibraryBtn" type="button" class="v22-tool-btn" title="本機走勢收藏" aria-label="走勢收藏"><span class="mobile-library-full tab-label">走勢收藏</span><span class="mobile-library-short hidden tab-label">收藏</span></button>
         <div id="scannerContextStatus" class="flex items-center gap-1.5 flex-wrap text-xs">
           <span id="statusCounts" class="hidden md:inline text-[12px] text-[var(--text-muted)] font-mono-num">總計 0 檔</span>
           <span id="statusSuddenCount" class="hidden px-2 py-0.5 rounded-full text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-mono-num"></span>
@@ -6962,9 +6979,13 @@
       const syncMobileContext = () => {
         const context = document.getElementById('scannerContextStatus');
         const categories = document.getElementById('categorySection');
-        if (isMob()) document.getElementById('mobileContextBar').append(categories, context);
-        else {
+        const libraryBtn = document.getElementById('dynamicPatternLibraryBtn');
+        if (isMob()) {
+          document.getElementById('radarTabs').append(libraryBtn);
+          document.getElementById('mobileContextBar').append(categories, context);
+        } else {
           document.getElementById('desktopContextAnchor').after(context);
+          context.after(libraryBtn);
           document.getElementById('desktopCategoryAnchor').after(categories);
         }
       };
