@@ -710,6 +710,7 @@
 
         <!-- Compact Status & Contextual Restore Pills -->
         <span id="desktopContextAnchor" hidden></span>
+        <button id="dynamicPatternLibraryBtn" type="button" class="v22-tool-btn" title="本機走勢收藏">走勢收藏</button>
         <div id="scannerContextStatus" class="flex items-center gap-1.5 flex-wrap text-xs">
           <span id="statusCounts" class="hidden md:inline text-[12px] text-[var(--text-muted)] font-mono-num">總計 0 檔</span>
           <span id="statusSuddenCount" class="hidden px-2 py-0.5 rounded-full text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-mono-num"></span>
@@ -990,6 +991,8 @@
           <button id="lbNextBtn" type="button" class="v22-tool-btn">下一檔 →</button>
           <button id="lbReadBtn" type="button" class="v22-tool-btn">○ 確認</button>
           <button id="lbFlashBtn" type="button" class="v22-tool-btn" title="加入快閃清單">⚡</button>
+          <button id="lbPatternBtn" type="button" class="v22-tool-btn">收藏／回放</button>
+          <button id="lbPatternLibraryBtn" type="button" class="v22-tool-btn">走勢收藏</button>
           <button id="lbCloseBtn" type="button" class="v22-tool-btn">✕</button>
         </div>
       </div>
@@ -2706,6 +2709,8 @@
   <!-- Standalone Market Structure Module (LuxAlgo-aligned CHoCH / BOS) -->
   <script src="./rs-scanner-v2/market_structure.js?v=20261225_smc1"></script>
   <script src="./rs-scanner-v2/binance-market-data.js?v=1.0.0"></script>
+  <script src="./rs-scanner-v2/pattern_replay_core.js"></script>
+  <script src="./rs-scanner-v2/dynamic-pattern-capture.js?v=0.1.0"></script>
 
   <!-- Main RS Scanner v2.0 Formal Application -->
   <script>
@@ -6022,6 +6027,7 @@
             <button type="button" data-retry-btn class="hidden px-2 py-1 rounded-lg text-xs bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-400/45 transition">↻ 重試</button>
             <button type="button" data-read-btn class="px-2 py-1 rounded-lg text-xs border transition ${acked ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40 font-semibold' : 'v22-tool-btn'}">${acked ? '✓ 已確認' : '○ 確認'}</button>
             <button type="button" data-feedback-btn class="v22-tool-btn py-1 px-1.5 text-xs" title="回饋此判讀">💬</button>
+            <button type="button" data-pattern-btn class="v22-tool-btn py-1 px-1.5 text-xs" title="收藏指定走勢區間">收藏走勢</button>
             <button type="button" data-zoom-btn class="v22-tool-btn py-1 px-2 text-xs" title="放大檢視">放大</button>
             ${(isWatch || isFlash) ? `<button type="button" data-remove-btn class="v22-tool-btn py-1 px-1.5 text-xs hover:text-rose-400" title="從${activeList.name}移除此卡">✕</button>` : ''}
           </div>
@@ -6051,6 +6057,7 @@
           market_context: { category: item.category || null },
         });
       });
+      article.querySelector('[data-pattern-btn]').addEventListener('click', () => window.RSDynamicPattern?.open(item, fetchKlinesForItem));
       article.querySelector('[data-zoom-btn]').addEventListener('click', () => { state.lightboxItems = state.visibleItems; openLightbox(index, 'all'); });
       article.querySelectorAll('.chart-box').forEach(box => {
         box.addEventListener('dblclick', () => { state.lightboxItems = state.visibleItems; openLightbox(index, box.dataset.tf); });
@@ -7242,11 +7249,14 @@
       document.getElementById('lbCloseBtn').addEventListener('click', closeLightbox);
       document.getElementById('lbPrevBtn').addEventListener('click', () => { if (state.lightboxIndex > 0) openLightbox(state.lightboxIndex - 1, state.lightboxMode, true); });
       document.getElementById('lbNextBtn').addEventListener('click', () => { if (state.lightboxIndex < state.lightboxItems.length - 1) openLightbox(state.lightboxIndex + 1, state.lightboxMode, true); });
+      document.getElementById('lbPatternBtn').addEventListener('click', () => { const it = state.lightboxItems[state.lightboxIndex]; if (it && window.RSDynamicPattern) window.RSDynamicPattern.open(it, fetchKlinesForItem); });
+      document.getElementById('dynamicPatternLibraryBtn').addEventListener('click', () => window.RSDynamicPattern?.library());
+      document.getElementById('lbPatternLibraryBtn').addEventListener('click', () => window.RSDynamicPattern?.library());
       document.getElementById('lbReadBtn').addEventListener('click', () => { const it = state.lightboxItems[state.lightboxIndex]; if (it) toggleEventAcknowledged(it.linkedEvent, it.readKey); });
       document.getElementById('lbFlashBtn').addEventListener('click', () => { const it = state.lightboxItems[state.lightboxIndex]; if (it) toggleFlashItem(it); });
       document.getElementById('lightboxModal').addEventListener('click', e => { if (e.target.id === 'lightboxModal') closeLightbox(); });
       document.addEventListener('keydown', e => {
-        if (state.lightboxIndex < 0) return;
+        if (document.getElementById('rsDynamicDialog')?.open || state.lightboxIndex < 0) return;
         if (e.key === 'Escape') closeLightbox();
         else if (e.key === 'ArrowLeft' && state.lightboxIndex > 0) openLightbox(state.lightboxIndex - 1, state.lightboxMode, true);
         else if (e.key === 'ArrowRight' && state.lightboxIndex < state.lightboxItems.length - 1) openLightbox(state.lightboxIndex + 1, state.lightboxMode, true);
