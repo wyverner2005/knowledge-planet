@@ -2705,6 +2705,7 @@
 
   <!-- Standalone Market Structure Module (LuxAlgo-aligned CHoCH / BOS) -->
   <script src="./rs-scanner-v2/market_structure.js?v=20261225_smc1"></script>
+  <script src="./rs-scanner-v2/binance-market-data.js?v=1.0.0"></script>
 
   <!-- Main RS Scanner v2.0 Formal Application -->
   <script>
@@ -4368,63 +4369,28 @@
     // =========================================================================
     // 7. Market Data Fetching with TTL & Closed-Candle Freshness (P0-6 & P0-7!)
     // =========================================================================
-    async function fetchKlinesFromBinance(apiSymbol, tf, force = false) {
-      const cacheKey = `crypto_${apiSymbol}_${tf}`;
+    // Shared read-only Binance engine; an explicit perpetual never falls back to spot.
+    async function fetchKlinesFromBinance(apiSymbol, tf, force = false, market = 'BN-FUT') {
+      const cacheKey = `crypto_${market}_${apiSymbol}_${tf}`;
       const cached = state.klineCache.get(cacheKey);
       if (!force && V2.isCacheEntryFresh(cached, 'CRYPTO', tf)) return cached;
-
-      const endpoints = [
-        { market: 'BN-FUT', url: `https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(apiSymbol)}&interval=${tf}&limit=${FETCH_LIMIT}` },
-        { market: 'BN-SPOT', url: `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(apiSymbol)}&interval=${tf}&limit=${FETCH_LIMIT}` }
-      ];
       const result = await enqueueFetch(async () => {
-        const attempts = [];
-        for (const ep of endpoints) {
-          // Restore V2.1 futures-first request order. Only explicit rate limits pause
-          // subsequent requests; a single mobile timeout must never disable the host.
-          if ((endpointPauseUntil.get('binance-rate-limit') || 0) > Date.now()) {
-            attempts.push('Binance 限流，請稍後再試'); break;
-          }
-          try {
-            const resp = await fetchJsonWithDeadline(ep.url, 20000);
-            if (!resp.ok) {
-              attempts.push(ep.market + ' HTTP ' + resp.status);
-              if ([418, 429].includes(resp.status)) {
-                const waitSec = Number(resp.retryAfter);
-                const waitMs = waitSec > 0 ? waitSec * 1000 : Math.max(60000, Date.parse(resp.retryAfter || '') - Date.now() || 0);
-                endpointPauseUntil.set('binance-rate-limit', Date.now() + Math.max(60000, waitMs));
-                break;
-              }
-              if ([403, 451].includes(resp.status)) break;
-              continue;
-            }
-            const raw = resp.data;
-            if (!Array.isArray(raw) || raw.length === 0) { attempts.push(ep.market + ' 無資料'); continue; }
-            const candles = raw.map(k => ({
-              time: Number(k[0]),
-              closeTime: Number(k[6]) + 1,
-              open: parseFloat(k[1]), high: parseFloat(k[2]), low: parseFloat(k[3]), close: parseFloat(k[4]),
-              volume: parseFloat(k[5]), quoteVolume: parseFloat(k[7])
-            }));
-            const now = Date.now();
-            const closedBars = candles.filter(c => c.closeTime <= now);
-            const lastClosed = closedBars.length ? closedBars[closedBars.length - 1].closeTime : null;
-            const status = candles.length < 61 ? 'INSUFFICIENT_DATA' : 'OK';
-            return {
-              market: ep.market, marketCode: 'CRYPTO', tf, currency: 'USDT', candles, error: null,
-              dataStatus: status, fetchedAt: now, expiresAt: now + (V2.CACHE_TTL_MS[tf] || 120000),
-              lastClosedCandleTime: lastClosed
-            };
-          } catch (e) { attempts.push(ep.market + ' ' + (e?.name === 'TypeError' ? '網路/CORS 錯誤' : String(e?.message || '連線錯誤'))); }
+        try {
+          if (!window.BinanceMarketData) throw new Error('共用行情模組未載入，請重新整理');
+          const raw = await window.BinanceMarketData.getCandles({symbol: apiSymbol, tf, market, force, limit: FETCH_LIMIT,
+            maxAgeMs: V2.CACHE_TTL_MS[tf] || 120000});
+          const now = Date.now();
+          return {market:raw.market, marketCode:'CRYPTO', tf, currency:'USDT', candles:raw.candles, error:null,
+            dataStatus:raw.closedBars.length < 61 ? 'INSUFFICIENT_DATA' : 'OK', fetchedAt:raw.fetchedAt,
+            expiresAt:now+(V2.CACHE_TTL_MS[tf]||120000),lastClosedCandleTime:raw.lastClosedCandleTime};
+        } catch(e) {
+          const now=Date.now();
+          return {market:'N/A',marketCode:'CRYPTO',tf,currency:'USDT',candles:[],
+            error:'Binance：'+String(e?.message||'行情連線失敗'),dataStatus:'FETCH_ERROR',fetchedAt:now,
+            expiresAt:now+V2.CACHE_TTL_MS.error,lastClosedCandleTime:null};
         }
-        const now = Date.now();
-        return {
-          market: 'N/A', marketCode: 'CRYPTO', tf, currency: 'USDT', candles: [],
-          error: 'Binance：' + (attempts.join(' / ') || '行情來源未回傳'),
-          dataStatus: 'FETCH_ERROR', fetchedAt: now, expiresAt: now + V2.CACHE_TTL_MS.error, lastClosedCandleTime: null
-        };
       }, 'crypto', force);
-      state.klineCache.set(cacheKey, result);
+      state.klineCache.set(cacheKey,result);
       return result;
     }
 
@@ -4483,12 +4449,14 @@
       return result;
     }
 
-    function klineRequestKey(item, tf) { return item.assetType + '::' + (item.apiSymbol || item.yahooSymbol) + '::' + tf; }
+    function klineRequestKey(item, tf) { return item.assetType + '::' + (item.assetType==='crypto' ? (item.defaultMarket+'::'+(item.raw.includes(':')?item.raw.split(':')[0]:'BINANCE')+'::') : '') + (item.apiSymbol || item.yahooSymbol) + '::' + tf; }
     function fetchKlinesForItem(item, tf, force = false) {
       const key = klineRequestKey(item, tf);
       if (pendingKlines.has(key)) return pendingKlines.get(key);
       const request = Promise.resolve().then(() => item.assetType === 'crypto'
-        ? fetchKlinesFromBinance(item.apiSymbol, tf, force)
+        ? (item.raw.includes(':') && !item.raw.startsWith('BINANCE:') 
+            ? Promise.resolve({error:'非 Binance 標的，不混用其他交易所行情',candles:[],dataStatus:'FETCH_ERROR'})
+            : fetchKlinesFromBinance(item.apiSymbol, tf, force, item.defaultMarket))
         : fetchKlinesFromStockProxy(item, tf, force))
         .catch(err => ({ error: String(err?.message || '行情連線失敗'), candles: [], dataStatus: 'FETCH_ERROR' }))
         .then(res => {
