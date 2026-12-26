@@ -153,26 +153,45 @@
       t.oncomplete=()=>ok({added,duplicates,conflicts});t.onerror=t.onabort=()=>no(t.error||Error('匯入交易失敗'));
     });}finally{d.close();}
   }
+  // Match the Scanner cream chart: hollow rising candles, solid falling candles,
+  // and sudden-volume levels encoded on the candle itself, not a separate dot.
   function draw(canvas,stats,tf,market){
-    const bounds=canvas.getBoundingClientRect(),w=Math.max(240,bounds.width),h=Math.max(190,bounds.height),d=Math.min(devicePixelRatio||1,2);
-    canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);const g=canvas.getContext('2d');g.scale(d,d);g.fillStyle='#121a24';g.fillRect(0,0,w,h);
-    const bars=stats.candles.slice(-90),off=stats.candles.length-bars.length,low=stats.minPriceAsOf,high=stats.maxPriceAsOf;
-    g.font='12px system-ui';g.fillStyle='#c8d4e1';
-    if(!bars.length||low===null||high===null){g.fillText('無可確認的已收盤資料',10,24);return;}
-    const left=12,right=w-69,top=24,bottom=h-58,span=Math.max(high-low,Math.abs(high)*.00001),x=i=>left+(i+.5)*(right-left)/bars.length,y=p=>bottom-(p-low)/span*(bottom-top);
-    const maxV=Math.max(1,...bars.map(b=>b.volume)),cw=Math.max(1,(right-left)/bars.length*.64);
-    for(let j=0;j<5;j++){const p=low+span*j/4;g.strokeStyle='#263747';g.beginPath();g.moveTo(left,y(p));g.lineTo(right,y(p));g.stroke();g.fillStyle='#9caec0';g.fillText(p.toPrecision(5),right+4,y(p)+4);}
-    bars.forEach((b,i)=>{const c=b.close>=b.open?'#43c8af':'#ef7d84';g.strokeStyle=c;g.fillStyle=c;g.beginPath();g.moveTo(x(i),y(b.high));g.lineTo(x(i),y(b.low));g.stroke();g.fillRect(x(i)-cw/2,Math.min(y(b.open),y(b.close)),cw,Math.max(1,Math.abs(y(b.close)-y(b.open))));g.globalAlpha=.6;g.fillRect(x(i)-cw/2,h-20-b.volume/maxV*30,cw,b.volume/maxV*30);g.globalAlpha=1;});
-    const volFlags=PR.computeSuddenVolumeFlags(stats.candles,2.5,5);
-    bars.forEach((b,i)=>{const f=volFlags[off+i];if(f?.level){g.fillStyle=f.level===2?'#efad53':'#d7c47d';g.beginPath();g.arc(x(i),Math.max(top+3,y(b.high)-5),2.8,0,Math.PI*2);g.fill();}});
-    [[stats.ma30,'#c59df6'],[stats.ma45,'#79b8ff'],[stats.ma60,'#7acb9c']].forEach(([a,c])=>{g.strokeStyle=c;g.beginPath();let begun=false;bars.forEach((_,i)=>{const v=a[off+i];if(v==null)return;if(!begun){g.moveTo(x(i),y(v));begun=true;}else g.lineTo(x(i),y(v));});g.stroke();});
-    // Use the existing Scanner structure engine, only with bars visible as of the replay cursor.
+    const bounds=canvas.getBoundingClientRect(),w=Math.max(240,bounds.width),h=Math.max(180,bounds.height),d=Math.min(devicePixelRatio||1,window.innerWidth<768?1.5:2);
+    canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);const g=canvas.getContext('2d');g.scale(d,d);
+    const p={bg:'#FAF0E1',grid:'rgba(0,0,0,0.06)',text:'#4a453e',ink:'#1a1a1a',volUp:'rgba(38,166,154,0.55)',volDown:'rgba(239,83,80,0.55)',volMA:'rgba(74,69,62,0.75)',ma30:'#5E1D8E',ma45:'#4A90E2',ma60:'#43A047',spike1:'#ff9800',spike2:'#c62828'};
+    g.fillStyle=p.bg;g.fillRect(0,0,w,h);
+    const bars=stats.candles.slice(-90),off=stats.candles.length-bars.length,lo=stats.minPriceAsOf,hi=stats.maxPriceAsOf;
+    g.font='12px system-ui';g.fillStyle=p.text;
+    if(!bars.length||lo===null||hi===null){g.fillText('無可確認的已收盤資料',10,24);return;}
+    const rawSpan=Math.max(hi-lo,Math.abs(hi)*.00001),low=lo-rawSpan*.08,high=hi+rawSpan*.08;
+    const left=8,right=w-62,top=28,base=h-19,volH=Math.floor((base-top)*.22),bottom=base-volH,span=high-low;
+    const x=i=>left+(i+.5)*(right-left)/bars.length,y=v=>bottom-(v-low)/span*(bottom-top),cw=Math.max(1.5,Math.min(9,(right-left)/bars.length*.68));
+    g.font='10px monospace';
+    for(let j=0;j<5;j++){const v=low+span*j/4;g.strokeStyle=p.grid;g.beginPath();g.moveTo(left,y(v));g.lineTo(right,y(v));g.stroke();g.fillStyle=p.text;g.fillText(v.toPrecision(5),right+4,y(v)+3);}
+    const settings=chartSettingsProvider?.()||{},m1=Number(settings.mult1)||2.5,m2=Number(settings.mult2)||5;
+    const flags=PR.computeSuddenVolumeFlags(stats.candles,m1,m2);
+    const volPeriod=market==='TW'?(tf==='1h'?5:20):market==='US'?(tf==='1h'?7:20):tf==='30m'?48:tf==='4h'?6:20;
+    const volMA=PR.computeMA(stats.candles.map(b=>b.volume),volPeriod,'SMA');
+    const maxV=Math.max(1,...bars.map(b=>b.volume),...volMA.slice(off).filter(v=>v!=null)),vy=v=>base-v/maxV*(volH-4);
+    const line=(values,color,yOf,width=1.25)=>{g.strokeStyle=color;g.lineWidth=width;g.beginPath();let begun=false;bars.forEach((_,i)=>{const v=values[off+i];if(v==null)return;if(!begun){g.moveTo(x(i),yOf(v));begun=true;}else g.lineTo(x(i),yOf(v));});g.stroke();};
+    bars.forEach((b,i)=>{g.fillStyle=b.close>=b.open?p.volUp:p.volDown;g.fillRect(x(i)-cw/2,vy(b.volume),cw,base-vy(b.volume));});
+    line(volMA,p.volMA,vy,1.1);
+    bars.forEach((b,i)=>{
+      const rising=b.close>=b.open,level=flags[off+i]?.level,ink=level===2?p.spike2:level===1?p.spike1:p.ink;
+      g.strokeStyle=ink;g.lineWidth=1;g.beginPath();g.moveTo(x(i),y(b.high));g.lineTo(x(i),y(b.low));g.stroke();
+      const bodyTop=Math.min(y(b.open),y(b.close)),bodyH=Math.max(1,Math.abs(y(b.close)-y(b.open)));
+      g.fillStyle=rising?p.bg:ink;g.fillRect(x(i)-cw/2,bodyTop,cw,bodyH);
+      if(rising)g.strokeRect(x(i)-cw/2,bodyTop,cw,bodyH);
+    });
+    [[stats.ma30,p.ma30],[stats.ma45,p.ma45],[stats.ma60,p.ma60]].forEach(([a,c])=>line(a,c,y));
     if(typeof window!=='undefined'&&window.RSMarketStructure){
       const smc=window.RSMarketStructure;
       const structure=smc.computeMarketStructure(stats.candles,{tf,marketCode:market,asOfTime:stats.lastCloseTime,onlyClosedBars:true,includeInternal:true});
-      smc.drawMarketStructureOverlay(g,structure,{startIdx:off,visibleCount:bars.length,padLeft:left,padTop:top,plotW:right-left,priceH:bottom-top,minP:low,maxP:high,xOfIdx:x,yOfPrice:y,bgColor:'#121a24'},{showSwingChoch:true,showSwingBos:true,showInternal:true,isCream:false});
+      smc.drawMarketStructureOverlay(g,structure,{startIdx:off,visibleCount:bars.length,padLeft:left,padTop:top,plotW:right-left,priceH:bottom-top,minP:low,maxP:high,xOfIdx:x,yOfPrice:y,bgColor:p.bg},{showSwingChoch:true,showSwingBos:true,showInternal:true,isCream:true});
     }
-    g.fillStyle='#c8d4e1';g.fillText(tf.toUpperCase()+' · '+bars.length+' 棒 · SMA30/45/60',12,15);
+    g.font='11px system-ui';g.fillStyle=p.text;g.fillText(tf.toUpperCase()+' · '+bars.length+' 棒',8,14);
+    let tx=8;[['MA30',p.ma30],['MA45',p.ma45],['MA60',p.ma60]].forEach(([v,c])=>{g.fillStyle=c;g.fillText(v,tx,25);tx+=37;});
+    g.font='10px system-ui';g.fillStyle=p.spike1;g.fillText('突兀量 ≥'+m1+'×',8,h-5);g.fillStyle=p.spike2;g.fillText('≥'+m2+'×',95,h-5);
   }
   const fmt=t=>new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',year:'numeric'}).format(t);
   let dialog=null,session=null,timer=null,gen=0;
@@ -181,7 +200,7 @@
     if(dialog)return dialog;
     dialog=document.createElement('dialog');dialog.id='rsDynamicDialog';
     dialog.innerHTML='<div class="dp-head"><strong>動態走勢資料庫</strong><span data-title></span><button data-library>我的收藏</button><button data-close aria-label="關閉">✕</button></div><div class="dp-body"><p data-status role="status"></p><div data-list hidden></div><div data-work hidden><canvas data-background aria-label="1D 背景回放圖" hidden></canvas><div class="dp-charts"><canvas data-high aria-label="高週期回放圖"></canvas><canvas data-low aria-label="低週期回放圖"></canvas></div><p data-time></p><input data-slider type="range" min="0" value="0" aria-label="回放時間軸"><div class="dp-tools"><button data-prev>上一根</button><button data-play>播放</button><button data-next>下一根</button><button data-jump>回錨點</button><button data-anchor>設為錨點</button><button data-reveal>揭示錨點後行情</button><label>速度 <select data-speed><option value="1000">1×</option><option value="500">2×</option><option value="250">4×</option></select></label></div><div class="dp-tools"><button data-reset>重設區間</button><button data-start>從此棒開始</button><button data-end>至此棒結束</button><span data-range></span></div><div class="dp-tools"><label>事件 <select data-event><option value="OTHER">其他 / 喜歡走勢</option><option value="BREAKOUT">突破</option><option value="RETEST">回踩</option><option value="RECLAIM">收復</option><option value="EXTENSION">趨勢延伸</option></select></label><label>私有備註 <input data-note placeholder="可留空" maxlength="1000"></label><button data-save>收藏此區間</button></div></div></div>';
-    const style=document.createElement('style');style.textContent='#rsDynamicDialog{color:#dae5ef;background:#18232f;border:1px solid #3a4a59;border-radius:14px;padding:0;width:min(1100px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;font:14px system-ui}#rsDynamicDialog::backdrop{background:#000b}#rsDynamicDialog .dp-head{position:sticky;top:0;background:#1b2a39;padding:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;z-index:1;border-bottom:1px solid #354657}#rsDynamicDialog .dp-head [data-title]{flex:1;color:#a6c4df}#rsDynamicDialog .dp-body{padding:14px}#rsDynamicDialog button,#rsDynamicDialog select,#rsDynamicDialog input:not([type=range]){background:#243749;color:#dae5ef;border:1px solid #476078;border-radius:7px;padding:7px 10px}#rsDynamicDialog button:disabled{opacity:.45;cursor:not-allowed}#rsDynamicDialog input[type=range]{width:100%;accent-color:#56b6d6}#rsDynamicDialog .dp-charts{display:grid;grid-template-columns:1fr 1fr;gap:9px}#rsDynamicDialog canvas{width:100%;height:290px;border-radius:6px}#rsDynamicDialog canvas[data-background]{height:180px;margin-bottom:8px}#rsDynamicDialog .dp-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0}#rsDynamicDialog [data-status]{color:#e1c489;margin:5px 0 12px}#rsDynamicDialog [data-list] button{margin:4px}#rsDynamicDialog [hidden]{display:none!important}@media(max-width:720px){#rsDynamicDialog .dp-charts{grid-template-columns:1fr}#rsDynamicDialog canvas{height:215px}}';
+    const style=document.createElement('style');style.textContent='#rsDynamicDialog{color:#dae5ef;background:#18232f;border:1px solid #3a4a59;border-radius:14px;padding:0;width:min(1100px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;font:14px system-ui}#rsDynamicDialog::backdrop{background:#000b}#rsDynamicDialog .dp-head{position:sticky;top:0;background:#1b2a39;padding:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;z-index:1;border-bottom:1px solid #354657}#rsDynamicDialog .dp-head [data-title]{flex:1;color:#a6c4df}#rsDynamicDialog .dp-body{padding:14px}#rsDynamicDialog button,#rsDynamicDialog select,#rsDynamicDialog input:not([type=range]){background:#243749;color:#dae5ef;border:1px solid #476078;border-radius:7px;padding:7px 10px}#rsDynamicDialog button:disabled{opacity:.45;cursor:not-allowed}#rsDynamicDialog [data-save][data-saved="true"]{opacity:1;color:#a7f3d0;background:#143c34;border-color:#4c947a;font-weight:600}#rsDynamicDialog input[type=range]{width:100%;accent-color:#56b6d6}#rsDynamicDialog .dp-charts{display:grid;grid-template-columns:1fr 1fr;gap:9px}#rsDynamicDialog canvas{width:100%;height:290px;border-radius:6px}#rsDynamicDialog canvas[data-background]{height:180px;margin-bottom:8px}#rsDynamicDialog .dp-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0}#rsDynamicDialog [data-status]{color:#e1c489;margin:5px 0 12px}#rsDynamicDialog [data-list] button{margin:4px}#rsDynamicDialog [hidden]{display:none!important}@media(max-width:720px){#rsDynamicDialog .dp-charts{grid-template-columns:1fr}#rsDynamicDialog canvas{height:215px}}';
     document.head.appendChild(style);document.body.appendChild(dialog);
     const q=s=>dialog.querySelector(s),on=(s,fn)=>q(s).addEventListener('click',fn);
     q('[data-slider]').addEventListener('input',e=>{stop();session.cursor=session.visible[Number(e.target.value)];render();});
@@ -197,7 +216,30 @@
     on('[data-reset]',()=>{if(session.saved)return;stop();session.start=timeline(asOf(session.high,session.anchor).slice(-240),asOf(session.low,session.anchor).slice(-240))[0]||session.anchor;session.end=session.times.at(-1);render();});
     on('[data-start]',()=>{if(session.saved||session.cursor>session.anchor)return;session.start=session.cursor;render();});
     on('[data-end]',()=>{if(session.saved||session.cursor<session.anchor)return;session.end=session.cursor;render();});
-    on('[data-save]',async()=>{const s=session;if(!s||s.saved)return;if(s.legacy&&!s.anchorChosen){q('[data-status]').textContent='請先選擇已閉合的事件棒，再按設為錨點。';return;}q('[data-save]').disabled=true;try{const rec=await makeRecord(s.meta,s.high,s.low,s.anchor,s.start,s.end,q('[data-event]').value,q('[data-note]').value,Date.now(),s.everRevealed||!!s.legacy);if(s.legacy)rec.legacy_case_id=s.legacy;const added=await save(rec);if(session===s)q('[data-status]').textContent=added?'已收藏到此瀏覽器。請從我的收藏匯出私有 JSON 備份。':'相同標的、事件與錨點已收藏；未覆寫。';}catch(e){if(session===s)q('[data-status]').textContent='收藏失敗：'+e.message;}finally{if(session===s)q('[data-save]').disabled=false;}});
+    on('[data-save]',async()=>{
+      const s=session;if(!s||s.saved||s.saving)return;
+      if(s.legacy&&!s.anchorChosen){q('[data-status]').textContent='請先選擇已閉合的事件棒，再按設為錨點。';return;}
+      stop();const eventType=q('[data-event]').value,note=q('[data-note]').value,revealed=s.everRevealed||!!s.legacy;
+      s.saving=true;render();
+      try{
+        const rec=await makeRecord(s.meta,s.high,s.low,s.anchor,s.start,s.end,eventType,note,Date.now(),revealed);
+        if(s.legacy)rec.legacy_case_id=s.legacy;
+        const added=await save(rec);
+        if(session!==s)return;
+        if(added){
+          s.saved=true;s.note=rec.feedback.note;s.eventType=rec.event_type;
+          q('[data-status]').textContent='已收藏到此瀏覽器。請從我的收藏匯出私有 JSON 備份。';
+        }else{
+          const stored=(await getAll()).find(r=>r.capture_id===rec.capture_id);
+          if(session!==s)return;
+          if(!stored)throw Error('找不到原收藏紀錄，請重新開啟我的收藏');
+          const high=stored.frozen.high.concat(stored.continuation.high),low=stored.frozen.low.concat(stored.continuation.low),anchor=Date.parse(stored.anchor_utc);
+          display({meta:stored,high,low,times:timeline(high,low),anchor,start:Date.parse(stored.range_start_utc),end:Date.parse(stored.range_end_utc),cursor:anchor,revealed:false,everRevealed:stored.feedback.future_revealed,saved:true,eventType:stored.event_type,note:stored.feedback.note});
+          q('[data-status]').textContent='相同標的、事件與錨點已收藏；未覆寫，顯示原收藏區間。';
+        }
+      }catch(e){if(session===s)q('[data-status]').textContent='收藏失敗：'+e.message;}
+      finally{s.saving=false;if(session===s)render();}
+    });
     window.addEventListener('resize',()=>{if(dialog.open&&session&&!q('[data-work]').hidden)render();});
     return dialog;
   }
@@ -215,12 +257,14 @@
     Q('[data-time]').textContent='游標 '+fmt(s.cursor)+' TST · '+iso(s.cursor)+' | '+(s.meta.market==='CRYPTO'?'實際閉合時間':'保守可知時間（非確切收盤）')+' · '+(s.revealed?'已揭示錨點後':'未來已隱藏');
     Q('[data-range]').textContent='開始 '+fmt(s.start)+' · '+(s.meta.range_request?'區間起點（非進場）':'錨點')+' '+fmt(s.anchor)+' · '+(s.revealed?'結束 '+fmt(s.end):'結束：錨點後隱藏');
     Q('[data-reveal]').textContent=s.revealed?'隱藏錨點後行情':'揭示錨點後行情';
-    Q('[data-reset]').disabled=Q('[data-anchor]').disabled=Q('[data-start]').disabled=Q('[data-end]').disabled=Q('[data-save]').disabled=!!s.saved;
-    Q('[data-note]').disabled=Q('[data-event]').disabled=!!s.saved; if(s.saved){Q('[data-note]').value=s.revealed?s.note||'':'';Q('[data-event]').value=s.revealed?s.eventType||'OTHER':'OTHER';}
+    const locked=!!(s.saved||s.saving),saveBtn=Q('[data-save]');
+    Q('[data-reset]').disabled=Q('[data-anchor]').disabled=Q('[data-start]').disabled=Q('[data-end]').disabled=saveBtn.disabled=locked;
+    saveBtn.textContent=s.saved?'✓ 已收藏':s.saving?'收藏中…':'收藏此區間';saveBtn.dataset.saved=String(!!s.saved);
+    Q('[data-note]').disabled=Q('[data-event]').disabled=locked; if(s.saved){Q('[data-note]').value=s.revealed?s.note||'':'';Q('[data-event]').value=s.revealed?s.eventType||'OTHER':'OTHER';}
   }
   function display(s){session=s;Q('[data-library]').hidden=false;Q('[data-list]').hidden=true;Q('[data-work]').hidden=false;Q('[data-title]').textContent=s.meta.symbol;Q('[data-note]').value=s.note||'';Q('[data-event]').value=s.eventType||'OTHER';Q('[data-status]').textContent=s.meta.market==='CRYPTO'?'只顯示游標前的閉合 K 線。':'股票 Proxy 無實際 closeTime；採下一根已觀測棒的開盤時間作保守界線，尾棒不使用。僅供回放，不作正式評級證據。';render();}
-  let stockProxyProvider=null;
-  function configure(options){stockProxyProvider=options?.stockProxyProvider||null;}
+  let stockProxyProvider=null,chartSettingsProvider=null;
+  function configure(options){stockProxyProvider=options?.stockProxyProvider||null;chartSettingsProvider=options?.chartSettingsProvider||null;}
   function showRangeRecord(r){
     const high=r.frozen.high.concat(r.continuation.high),low=r.frozen.low.concat(r.continuation.low),anchor=Date.parse(r.anchor_utc);
     display({meta:r,high,low,times:timeline(high,low),anchor,start:Date.parse(r.range_start_utc),end:Date.parse(r.range_end_utc),cursor:anchor,revealed:false,everRevealed:true,saved:true,eventType:r.event_type,note:r.feedback.note});
