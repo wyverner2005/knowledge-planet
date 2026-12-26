@@ -2728,7 +2728,8 @@
   <script src="./rs-scanner-v2/binance-market-data.js?v=1.0.0"></script>
   <script src="./rs-scanner-v2/pattern_replay_core.js"></script>
   <script src="./rs-scanner-v2/legacy-pattern-library.js?v=0.1.0"></script>
-  <script src="./rs-scanner-v2/dynamic-pattern-capture.js?v=0.1.2"></script>
+  <script src="./rs-scanner-v2/range-pattern-source.js?v=0.1.0"></script>
+  <script src="./rs-scanner-v2/dynamic-pattern-capture.js?v=0.1.3"></script>
 
   <!-- Main RS Scanner v2.0 Formal Application -->
   <script>
@@ -7272,6 +7273,7 @@
       document.getElementById('lbPrevBtn').addEventListener('click', () => { if (state.lightboxIndex > 0) openLightbox(state.lightboxIndex - 1, state.lightboxMode, true); });
       document.getElementById('lbNextBtn').addEventListener('click', () => { if (state.lightboxIndex < state.lightboxItems.length - 1) openLightbox(state.lightboxIndex + 1, state.lightboxMode, true); });
       document.getElementById('lbPatternBtn').addEventListener('click', () => { const it = state.lightboxItems[state.lightboxIndex]; if (it && window.RSDynamicPattern) window.RSDynamicPattern.open(it, fetchKlinesForItem); });
+      window.RSDynamicPattern?.configure({stockProxyProvider:()=>state.settings.stockProxyUrl||DEFAULT_STOCK_PROXY_URL});
       document.getElementById('dynamicPatternLibraryBtn').addEventListener('click', () => window.RSDynamicPattern?.library());
       document.getElementById('lbPatternLibraryBtn').addEventListener('click', () => window.RSDynamicPattern?.library());
       document.getElementById('lbReadBtn').addEventListener('click', () => { const it = state.lightboxItems[state.lightboxIndex]; if (it) toggleEventAcknowledged(it.linkedEvent, it.readKey); });

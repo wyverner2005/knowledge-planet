@@ -63,6 +63,28 @@
       high_tf:htf,low_tf:ltf,captured_at_utc:iso(at),frozen,continuation:{high:post(high),low:post(low)},
       feedback:{note:String(note||'').slice(0,1000),review_timing:revealed?'POST_OUTCOME':'AT_ANCHOR',future_revealed:!!revealed},capture_sha256:await hash(frozen)};
   }
+  // Range collections have their own deterministic ID, so same start with different end
+  // never collides with an existing event-anchor collection.
+  const rangeId=(meta,request)=>hash(['USER_RANGE_V1',meta.instrument_id,meta.market,meta.exchange,meta.contract_type,request.start_utc,request.end_utc]);
+  async function makeRangeRecord(req,data,note='',at=Date.now()){
+    const market=req.market,[h,l]=timeframes(market);
+    const high=normalize(data.high,h,market,at),low=normalize(data.low,l,market,at);
+    const times=timeline(high,low).filter(t=>t>=req.start&&t<=req.end);
+    if(!times.length)throw Error('指定範圍沒有足夠的雙週期已閉合行情');
+    const exchange=data.exchange,canonical=market==='CRYPTO'?'BINANCE:'+req.provider+'.P':exchange+':'+req.symbol.replace(/-/g,'.');
+    const meta={instrument_id:canonical,market,exchange,contract_type:market==='CRYPTO'?'USDT_PERPETUAL':'EQUITY',symbol:market==='CRYPTO'?req.provider+'.P':req.symbol,source_event_ids:[],tv_symbol:canonical,observed_exchange:exchange,currency:data.currency};
+    const anchor=times[0],end=times.at(-1);
+    const r=await makeRecord(meta,high,low,anchor,anchor,end,'OTHER',note,at,true);
+    r.range_request={start_utc:iso(req.start),end_utc:iso(req.end),anchor_kind:'FIRST_AVAILABLE_BAR_NOT_TRADE'};
+    r.capture_id=await rangeId(r,r.range_request);
+    if(market==='CRYPTO'){
+      const bars=normalize(data.daily,'1d','CRYPTO',at).filter(c=>c.closeTime<=end);
+      if(!bars.length)throw Error('缺少 1D 背景資料');
+      r.background={tf:'1d',bars,sha256:await hash(bars)};
+    }
+    await validateBackup({schema_version:VERSION,status:'PRIVATE_LOCAL_REPLAY_NOT_PUBLISHABLE',records:[r]},at);
+    return r;
+  }
   // Persistent browser-local storage only. Explicit errors, no automatic overwrite or evictions.
   function db(){return new Promise((ok,no)=>{const r=indexedDB.open(KEY,1);r.onupgradeneeded=()=>r.result.createObjectStore('captures',{keyPath:'capture_id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});}
   async function getAll(){const d=await db();try{return await new Promise((ok,no)=>{const t=d.transaction('captures','readonly'),r=t.objectStore('captures').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});}finally{d.close();}}
@@ -93,7 +115,13 @@
       if(r.high_tf!==htf||r.low_tf!==ltf||![r.anchor_utc,r.range_start_utc,r.range_end_utc,r.captured_at_utc].every(utc))throw Error('週期或時間格式不合法');
       const [a,start,end,captured]=[r.anchor_utc,r.range_start_utc,r.range_end_utc,r.captured_at_utc].map(Date.parse);
       if(!(start<=a&&a<=end&&end<=captured&&captured<=now+60000))throw Error('時間範圍錯誤');
-      const id=await hash([r.instrument_id,r.market,r.exchange,r.contract_type,iso(a).replace('.000Z','Z'),r.event_type]);
+      let id;
+      if(r.range_request){
+        const w=r.range_request;
+        if(!utc(w.start_utc)||!utc(w.end_utc)||w.anchor_kind!=='FIRST_AVAILABLE_BAR_NOT_TRADE'||r.event_type!=='OTHER'||r.feedback?.review_timing!=='POST_OUTCOME'||start!==a||!(Date.parse(w.start_utc)<=a&&end<=Date.parse(w.end_utc)&&Date.parse(w.end_utc)<=captured&&Date.parse(w.end_utc)>Date.parse(w.start_utc)&&Date.parse(w.end_utc)-Date.parse(w.start_utc)<=20*86400000))throw Error('指定區間紀錄不合法');
+        id=await rangeId(r,w);
+        if(cryptoMarket&&!r.background)throw Error('指定區間缺少 1D 背景');
+      }else id=await hash([r.instrument_id,r.market,r.exchange,r.contract_type,iso(a).replace('.000Z','Z'),r.event_type]);
       if(r.capture_id!==id)throw Error('案例 ID 校驗失敗');
       if(!r.frozen||!r.continuation||!r.feedback||typeof r.feedback.note!=='string'||r.feedback.note.length>1000||typeof r.feedback.future_revealed!=='boolean'||r.feedback.review_timing!==(r.feedback.future_revealed?'POST_OUTCOME':'AT_ANCHOR'))throw Error('缺少快照或備註格式錯誤');
       for(const [key,tf] of [['high',htf],['low',ltf]]){
@@ -107,6 +135,10 @@
       if(await hash(r.frozen)!==r.capture_sha256)throw Error('凍結行情雜湊不符');
       const ts=timeline(r.frozen.high.concat(r.continuation.high),r.frozen.low.concat(r.continuation.low));
       if(![a,start,end].every(t=>ts.includes(t)))throw Error('回放範圍不足');
+      if(r.background){
+        const b=r.background;
+        if(!cryptoMarket||b.tf!=='1d'||!Array.isArray(b.bars)||!b.bars.length||b.bars.length>250||!b.bars.every((c,i)=>valid(c)&&c.time%86400000===0&&c.closeTime===c.time+86400000&&c.actualCloseTime===c.closeTime&&c.closeTime<=end&&(!i||c.time===b.bars[i-1].closeTime))||await hash(b.bars)!==b.sha256)throw Error('1D 背景資料不完整或校驗失敗');
+      }
       const prior=ids.get(id);
       if(prior&&JSON.stringify(stable(prior))!==JSON.stringify(stable(r)))throw Error('備份內含相同 ID 的不同版本，未匯入');
       ids.set(id,r);
@@ -121,7 +153,7 @@
       t.oncomplete=()=>ok({added,duplicates,conflicts});t.onerror=t.onabort=()=>no(t.error||Error('匯入交易失敗'));
     });}finally{d.close();}
   }
-  function draw(canvas,stats,tf){
+  function draw(canvas,stats,tf,market){
     const bounds=canvas.getBoundingClientRect(),w=Math.max(240,bounds.width),h=Math.max(190,bounds.height),d=Math.min(devicePixelRatio||1,2);
     canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);const g=canvas.getContext('2d');g.scale(d,d);g.fillStyle='#121a24';g.fillRect(0,0,w,h);
     const bars=stats.candles.slice(-90),off=stats.candles.length-bars.length,low=stats.minPriceAsOf,high=stats.maxPriceAsOf;
@@ -131,7 +163,15 @@
     const maxV=Math.max(1,...bars.map(b=>b.volume)),cw=Math.max(1,(right-left)/bars.length*.64);
     for(let j=0;j<5;j++){const p=low+span*j/4;g.strokeStyle='#263747';g.beginPath();g.moveTo(left,y(p));g.lineTo(right,y(p));g.stroke();g.fillStyle='#9caec0';g.fillText(p.toPrecision(5),right+4,y(p)+4);}
     bars.forEach((b,i)=>{const c=b.close>=b.open?'#43c8af':'#ef7d84';g.strokeStyle=c;g.fillStyle=c;g.beginPath();g.moveTo(x(i),y(b.high));g.lineTo(x(i),y(b.low));g.stroke();g.fillRect(x(i)-cw/2,Math.min(y(b.open),y(b.close)),cw,Math.max(1,Math.abs(y(b.close)-y(b.open))));g.globalAlpha=.6;g.fillRect(x(i)-cw/2,h-20-b.volume/maxV*30,cw,b.volume/maxV*30);g.globalAlpha=1;});
+    const volFlags=PR.computeSuddenVolumeFlags(stats.candles,2.5,5);
+    bars.forEach((b,i)=>{const f=volFlags[off+i];if(f?.level){g.fillStyle=f.level===2?'#efad53':'#d7c47d';g.beginPath();g.arc(x(i),Math.max(top+3,y(b.high)-5),2.8,0,Math.PI*2);g.fill();}});
     [[stats.ma30,'#c59df6'],[stats.ma45,'#79b8ff'],[stats.ma60,'#7acb9c']].forEach(([a,c])=>{g.strokeStyle=c;g.beginPath();let begun=false;bars.forEach((_,i)=>{const v=a[off+i];if(v==null)return;if(!begun){g.moveTo(x(i),y(v));begun=true;}else g.lineTo(x(i),y(v));});g.stroke();});
+    // Use the existing Scanner structure engine, only with bars visible as of the replay cursor.
+    if(typeof window!=='undefined'&&window.RSMarketStructure){
+      const smc=window.RSMarketStructure;
+      const structure=smc.computeMarketStructure(stats.candles,{tf,marketCode:market,asOfTime:stats.lastCloseTime,onlyClosedBars:true,includeInternal:true});
+      smc.drawMarketStructureOverlay(g,structure,{startIdx:off,visibleCount:bars.length,padLeft:left,padTop:top,plotW:right-left,priceH:bottom-top,minP:low,maxP:high,xOfIdx:x,yOfPrice:y,bgColor:'#121a24'},{showSwingChoch:true,showSwingBos:true,showInternal:true,isCream:false});
+    }
     g.fillStyle='#c8d4e1';g.fillText(tf.toUpperCase()+' · '+bars.length+' 棒 · SMA30/45/60',12,15);
   }
   const fmt=t=>new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',year:'numeric'}).format(t);
@@ -140,8 +180,8 @@
   function setup(){
     if(dialog)return dialog;
     dialog=document.createElement('dialog');dialog.id='rsDynamicDialog';
-    dialog.innerHTML='<div class="dp-head"><strong>動態走勢資料庫</strong><span data-title></span><button data-library>我的收藏</button><button data-close aria-label="關閉">✕</button></div><div class="dp-body"><p data-status role="status"></p><div data-list hidden></div><div data-work hidden><div class="dp-charts"><canvas data-high aria-label="高週期回放圖"></canvas><canvas data-low aria-label="低週期回放圖"></canvas></div><p data-time></p><input data-slider type="range" min="0" value="0" aria-label="回放時間軸"><div class="dp-tools"><button data-prev>上一根</button><button data-play>播放</button><button data-next>下一根</button><button data-jump>回錨點</button><button data-anchor>設為錨點</button><button data-reveal>揭示錨點後行情</button><label>速度 <select data-speed><option value="1000">1×</option><option value="500">2×</option><option value="250">4×</option></select></label></div><div class="dp-tools"><button data-reset>重設區間</button><button data-start>從此棒開始</button><button data-end>至此棒結束</button><span data-range></span></div><div class="dp-tools"><label>事件 <select data-event><option value="OTHER">其他 / 喜歡走勢</option><option value="BREAKOUT">突破</option><option value="RETEST">回踩</option><option value="RECLAIM">收復</option><option value="EXTENSION">趨勢延伸</option></select></label><label>私有備註 <input data-note placeholder="可留空" maxlength="1000"></label><button data-save>收藏此區間</button></div></div></div>';
-    const style=document.createElement('style');style.textContent='#rsDynamicDialog{color:#dae5ef;background:#18232f;border:1px solid #3a4a59;border-radius:14px;padding:0;width:min(1100px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;font:14px system-ui}#rsDynamicDialog::backdrop{background:#000b}#rsDynamicDialog .dp-head{position:sticky;top:0;background:#1b2a39;padding:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;z-index:1;border-bottom:1px solid #354657}#rsDynamicDialog .dp-head [data-title]{flex:1;color:#a6c4df}#rsDynamicDialog .dp-body{padding:14px}#rsDynamicDialog button,#rsDynamicDialog select,#rsDynamicDialog input:not([type=range]){background:#243749;color:#dae5ef;border:1px solid #476078;border-radius:7px;padding:7px 10px}#rsDynamicDialog button:disabled{opacity:.45;cursor:not-allowed}#rsDynamicDialog input[type=range]{width:100%;accent-color:#56b6d6}#rsDynamicDialog .dp-charts{display:grid;grid-template-columns:1fr 1fr;gap:9px}#rsDynamicDialog canvas{width:100%;height:290px;border-radius:6px}#rsDynamicDialog .dp-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0}#rsDynamicDialog [data-status]{color:#e1c489;margin:5px 0 12px}#rsDynamicDialog [data-list] button{margin:4px}#rsDynamicDialog [hidden]{display:none!important}@media(max-width:720px){#rsDynamicDialog .dp-charts{grid-template-columns:1fr}#rsDynamicDialog canvas{height:215px}}';
+    dialog.innerHTML='<div class="dp-head"><strong>動態走勢資料庫</strong><span data-title></span><button data-library>我的收藏</button><button data-close aria-label="關閉">✕</button></div><div class="dp-body"><p data-status role="status"></p><div data-list hidden></div><div data-work hidden><canvas data-background aria-label="1D 背景回放圖" hidden></canvas><div class="dp-charts"><canvas data-high aria-label="高週期回放圖"></canvas><canvas data-low aria-label="低週期回放圖"></canvas></div><p data-time></p><input data-slider type="range" min="0" value="0" aria-label="回放時間軸"><div class="dp-tools"><button data-prev>上一根</button><button data-play>播放</button><button data-next>下一根</button><button data-jump>回錨點</button><button data-anchor>設為錨點</button><button data-reveal>揭示錨點後行情</button><label>速度 <select data-speed><option value="1000">1×</option><option value="500">2×</option><option value="250">4×</option></select></label></div><div class="dp-tools"><button data-reset>重設區間</button><button data-start>從此棒開始</button><button data-end>至此棒結束</button><span data-range></span></div><div class="dp-tools"><label>事件 <select data-event><option value="OTHER">其他 / 喜歡走勢</option><option value="BREAKOUT">突破</option><option value="RETEST">回踩</option><option value="RECLAIM">收復</option><option value="EXTENSION">趨勢延伸</option></select></label><label>私有備註 <input data-note placeholder="可留空" maxlength="1000"></label><button data-save>收藏此區間</button></div></div></div>';
+    const style=document.createElement('style');style.textContent='#rsDynamicDialog{color:#dae5ef;background:#18232f;border:1px solid #3a4a59;border-radius:14px;padding:0;width:min(1100px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;font:14px system-ui}#rsDynamicDialog::backdrop{background:#000b}#rsDynamicDialog .dp-head{position:sticky;top:0;background:#1b2a39;padding:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;z-index:1;border-bottom:1px solid #354657}#rsDynamicDialog .dp-head [data-title]{flex:1;color:#a6c4df}#rsDynamicDialog .dp-body{padding:14px}#rsDynamicDialog button,#rsDynamicDialog select,#rsDynamicDialog input:not([type=range]){background:#243749;color:#dae5ef;border:1px solid #476078;border-radius:7px;padding:7px 10px}#rsDynamicDialog button:disabled{opacity:.45;cursor:not-allowed}#rsDynamicDialog input[type=range]{width:100%;accent-color:#56b6d6}#rsDynamicDialog .dp-charts{display:grid;grid-template-columns:1fr 1fr;gap:9px}#rsDynamicDialog canvas{width:100%;height:290px;border-radius:6px}#rsDynamicDialog canvas[data-background]{height:180px;margin-bottom:8px}#rsDynamicDialog .dp-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0}#rsDynamicDialog [data-status]{color:#e1c489;margin:5px 0 12px}#rsDynamicDialog [data-list] button{margin:4px}#rsDynamicDialog [hidden]{display:none!important}@media(max-width:720px){#rsDynamicDialog .dp-charts{grid-template-columns:1fr}#rsDynamicDialog canvas{height:215px}}';
     document.head.appendChild(style);document.body.appendChild(dialog);
     const q=s=>dialog.querySelector(s),on=(s,fn)=>q(s).addEventListener('click',fn);
     q('[data-slider]').addEventListener('input',e=>{stop();session.cursor=session.visible[Number(e.target.value)];render();});
@@ -169,15 +209,44 @@
     if(!s.visible.includes(s.cursor))s.cursor=s.visible.at(-1);
     Q('[data-slider]').max=Math.max(0,s.visible.length-1);Q('[data-slider]').value=s.visible.indexOf(s.cursor);
     const z=slice(s.high,s.low,s.cursor),[h,l]=timeframes(s.meta.market);
-    draw(Q('[data-high]'),z.high,h);draw(Q('[data-low]'),z.low,l);
+    draw(Q('[data-high]'),z.high,h,s.meta.market);draw(Q('[data-low]'),z.low,l,s.meta.market);
+    const bg=Q('[data-background]');bg.hidden=!s.meta.background;
+    if(s.meta.background){const daily=s.meta.background.bars;const d=PR.sliceDualTimeframeAsOf(daily,daily,s.cursor,'SMA',90);draw(bg,d.high,'1d',s.meta.market);}
     Q('[data-time]').textContent='游標 '+fmt(s.cursor)+' TST · '+iso(s.cursor)+' | '+(s.meta.market==='CRYPTO'?'實際閉合時間':'保守可知時間（非確切收盤）')+' · '+(s.revealed?'已揭示錨點後':'未來已隱藏');
-    Q('[data-range]').textContent='開始 '+fmt(s.start)+' · 錨點 '+fmt(s.anchor)+' · '+(s.revealed?'結束 '+fmt(s.end):'結束：錨點後隱藏');
+    Q('[data-range]').textContent='開始 '+fmt(s.start)+' · '+(s.meta.range_request?'區間起點（非進場）':'錨點')+' '+fmt(s.anchor)+' · '+(s.revealed?'結束 '+fmt(s.end):'結束：錨點後隱藏');
     Q('[data-reveal]').textContent=s.revealed?'隱藏錨點後行情':'揭示錨點後行情';
     Q('[data-reset]').disabled=Q('[data-anchor]').disabled=Q('[data-start]').disabled=Q('[data-end]').disabled=Q('[data-save]').disabled=!!s.saved;
     Q('[data-note]').disabled=Q('[data-event]').disabled=!!s.saved; if(s.saved){Q('[data-note]').value=s.revealed?s.note||'':'';Q('[data-event]').value=s.revealed?s.eventType||'OTHER':'OTHER';}
   }
   function display(s){session=s;Q('[data-list]').hidden=true;Q('[data-work]').hidden=false;Q('[data-title]').textContent=s.meta.symbol;Q('[data-note]').value=s.note||'';Q('[data-event]').value=s.eventType||'OTHER';Q('[data-status]').textContent=s.meta.market==='CRYPTO'?'只顯示游標前的閉合 K 線。':'股票 Proxy 無實際 closeTime；採下一根已觀測棒的開盤時間作保守界線，尾棒不使用。僅供回放，不作正式評級證據。';render();}
-  async function library(){setup();if(!dialog.open)dialog.showModal();const token=++gen;stop();session=null;Q('[data-work]').hidden=true;Q('[data-list]').hidden=false;Q('[data-title]').textContent='我的收藏';Q('[data-list]').replaceChildren();Q('[data-status]').textContent='正在讀取本機收藏…';try{const records=await getAll();if(token!==gen)return;Q('[data-status]').textContent='本機收藏。可匯出至 Drive，再於其他裝置匯入。共 '+records.length+' 筆。';const list=Q('[data-list]'),exportBtn=document.createElement('button');exportBtn.textContent='匯出全部私有 JSON';exportBtn.disabled=!records.length;exportBtn.onclick=()=>download(records).catch(e=>{Q('[data-status]').textContent='匯出失敗：'+e.message;});list.append(exportBtn);const saveBtn=document.createElement('button');saveBtn.textContent='另存至 Drive 電腦同步資料夾';saveBtn.disabled=!records.length||typeof window.showSaveFilePicker!=='function';saveBtn.onclick=async()=>{try{await saveToFolder(records);Q('[data-status]').textContent='已寫入你選擇的本機檔案；若為 Drive 電腦同步資料夾，請確認 Drive 上傳完成。';}catch(e){if(e.name!=='AbortError')Q('[data-status]').textContent='另存失敗：'+e.message;}};list.append(saveBtn);const picker=document.createElement('input');picker.type='file';picker.accept='.json,application/json';picker.hidden=true;const importBtn=document.createElement('button');importBtn.textContent='匯入私有備份（不覆寫）';importBtn.onclick=()=>picker.click();picker.onchange=async()=>{const f=picker.files[0];if(!f)return;importBtn.disabled=true;try{if(f.size>25*1024*1024)throw Error('檔案超過 25 MB，請分批');const result=await importBackup(JSON.parse(await f.text()));if(token!==gen)return;await library();Q('[data-status]').textContent='匯入完成：新增 '+result.added+'、重複 '+result.duplicates+'、衝突保留原版 '+result.conflicts+'。';}catch(e){if(token===gen)Q('[data-status]').textContent='匯入失敗，原資料保留：'+e.message;}finally{importBtn.disabled=false;picker.value='';}};list.append(importBtn,picker);if(window.RSLegacyPattern)await window.RSLegacyPattern.mount(list,openHistorical,msg=>{Q('[data-status]').textContent=msg;});if(token!==gen)return;records.sort((a,b)=>b.captured_at_utc.localeCompare(a.captured_at_utc)).forEach(r=>{const row=document.createElement('div'),b=document.createElement('button');b.textContent=r.symbol+' · '+fmt(Date.parse(r.anchor_utc))+(r.legacy_case_id?' · 歷史遷移':'');b.onclick=()=>{const high=r.frozen.high.concat(r.continuation.high),low=r.frozen.low.concat(r.continuation.low),anchor=Date.parse(r.anchor_utc);display({meta:r,high,low,times:timeline(high,low),anchor,start:Date.parse(r.range_start_utc),end:Date.parse(r.range_end_utc),cursor:anchor,revealed:false,everRevealed:r.feedback.future_revealed,saved:true,eventType:r.event_type,note:r.feedback.note});};const single=document.createElement('button');single.textContent='匯出此案例';single.onclick=()=>download([r]).catch(e=>{Q('[data-status]').textContent='匯出失敗：'+e.message;});row.append(b,single);list.append(row);});}catch(e){if(token===gen)Q('[data-status]').textContent='無法開啟本機收藏：'+e.message;}}
+  let stockProxyProvider=null;
+  function configure(options){stockProxyProvider=options?.stockProxyProvider||null;}
+  function showRangeRecord(r){
+    const high=r.frozen.high.concat(r.continuation.high),low=r.frozen.low.concat(r.continuation.low),anchor=Date.parse(r.anchor_utc);
+    display({meta:r,high,low,times:timeline(high,low),anchor,start:Date.parse(r.range_start_utc),end:Date.parse(r.range_end_utc),cursor:anchor,revealed:false,everRevealed:true,saved:true,eventType:r.event_type,note:r.feedback.note});
+    Q('[data-status]').textContent='指定區間已收藏。研究起點非進場訊號；按「揭示錨點後行情」播放。'+(r.market==='CRYPTO'?'日線背景與雙週期同步。'+(r.background.bars.filter(c=>c.closeTime<=anchor).length<60?' 1D 前置 SMA60 不足，僅顯示實際可得行情。':''):'股票採下一根已觀測棒的開盤作保守可知時間（非確切收盤），末段可能延後至區間外而未顯示。');
+  }
+  function mountRange(parent,token){
+    const box=document.createElement('section');box.style.cssText='padding:12px;border:1px solid #395268;border-radius:9px;margin:0 0 16px;box-sizing:border-box;';
+    box.innerHTML='<h3 style="margin:0 0 8px">指定區間收藏</h3><form data-range-form style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:9px;align-items:end"><label>市場<br><select name="market"><option value="CRYPTO">Binance 永續</option><option value="TW">台股</option><option value="US">美股</option></select></label><label data-board hidden>交易板別<br><select name="board"><option value="TWSE">上市</option><option value="TPEX">上櫃</option></select></label><label>標的代號<br><input name="symbol" required maxlength="40" autocomplete="off" placeholder="LISTAUSDT.P"></label><label>開始日期（TST）<br><input type="date" name="startDate" required><input type="time" name="startTime" aria-label="開始時間（選填）"></label><label>結束日期（TST）<br><input type="date" name="endDate" required><input type="time" name="endTime" aria-label="結束時間（選填）"></label><label>備註（選填）<br><input name="note" maxlength="1000" placeholder="喜歡的走勢"></label><button type="submit">建立並收藏</button></form><p data-range-help style="font-size:12px;color:#a8becb;line-height:1.5;margin-bottom:0">時間可留空，預設整日；一天至 20 天，僅收錄真實已閉合棒。</p>';
+    const form=box.querySelector('form'),fields=form.elements,help=box.querySelector('[data-range-help]'),submit=form.querySelector('button');
+    box.querySelectorAll('input,select').forEach(e=>e.style.cssText='width:100%;min-width:0;box-sizing:border-box;margin-top:3px');
+    const yesterday=new Date(Date.now()+8*3600000-86400000).toISOString().slice(0,10);fields.startDate.value=fields.endDate.value=yesterday;
+    const update=()=>{const m=fields.market.value;box.querySelector('[data-board]').hidden=m!=='TW';fields.symbol.placeholder=m==='CRYPTO'?'LISTAUSDT.P':m==='TW'?'2330 / TPEX:5274':'AAPL / NYSE:BRK.B';help.textContent=(m==='CRYPTO'?'1D／4H／30M · ': '1D／1H · 股票受現有行情代理歷史範圍限制 · ')+'時間可留空，預設整日；單次最多 20 天。';};fields.market.onchange=update;update();
+    form.onsubmit=async e=>{e.preventDefault();if(token!==gen||submit.disabled)return;submit.disabled=true;try{
+      const values=Object.fromEntries(new FormData(form)),req=window.RSRangeSource.request(values);
+      Q('[data-status]').textContent='讀取 '+req.symbol+' 指定區間及均線暖身行情…';
+      const data=await window.RSRangeSource.load(req,fetch,stockProxyProvider?.());
+      if(token!==gen)return;
+      const record=await makeRangeRecord(req,data,values.note);
+      if(token!==gen)return;
+      const added=await save(record);
+      if(token!==gen)return;
+      if(added)showRangeRecord(record);else{const stored=(await getAll()).find(r=>r.capture_id===record.capture_id);if(token!==gen)return;showRangeRecord(stored||record);Q('[data-status]').textContent='相同標的與區間已收藏，未覆寫；顯示原紀錄。';}
+    }catch(e){if(token===gen)Q('[data-status]').textContent='未收藏：'+e.message;}finally{submit.disabled=false;}};
+    parent.prepend(box);
+  }
+  async function library(){setup();if(!dialog.open)dialog.showModal();const token=++gen;stop();session=null;Q('[data-work]').hidden=true;Q('[data-list]').hidden=false;Q('[data-title]').textContent='我的收藏';Q('[data-list]').replaceChildren();Q('[data-status]').textContent='正在讀取本機收藏…';try{const records=await getAll();if(token!==gen)return;Q('[data-status]').textContent='本機收藏。可匯出至 Drive，再於其他裝置匯入。共 '+records.length+' 筆。';const list=Q('[data-list]'),exportBtn=document.createElement('button');exportBtn.textContent='匯出全部私有 JSON';exportBtn.disabled=!records.length;exportBtn.onclick=()=>download(records).catch(e=>{Q('[data-status]').textContent='匯出失敗：'+e.message;});list.append(exportBtn);const saveBtn=document.createElement('button');saveBtn.textContent='另存至 Drive 電腦同步資料夾';saveBtn.disabled=!records.length||typeof window.showSaveFilePicker!=='function';saveBtn.onclick=async()=>{try{await saveToFolder(records);Q('[data-status]').textContent='已寫入你選擇的本機檔案；若為 Drive 電腦同步資料夾，請確認 Drive 上傳完成。';}catch(e){if(e.name!=='AbortError')Q('[data-status]').textContent='另存失敗：'+e.message;}};list.append(saveBtn);const picker=document.createElement('input');picker.type='file';picker.accept='.json,application/json';picker.hidden=true;const importBtn=document.createElement('button');importBtn.textContent='匯入私有備份（不覆寫）';importBtn.onclick=()=>picker.click();picker.onchange=async()=>{const f=picker.files[0];if(!f)return;importBtn.disabled=true;try{if(f.size>25*1024*1024)throw Error('檔案超過 25 MB，請分批');const result=await importBackup(JSON.parse(await f.text()));if(token!==gen)return;await library();Q('[data-status]').textContent='匯入完成：新增 '+result.added+'、重複 '+result.duplicates+'、衝突保留原版 '+result.conflicts+'。';}catch(e){if(token===gen)Q('[data-status]').textContent='匯入失敗，原資料保留：'+e.message;}finally{importBtn.disabled=false;picker.value='';}};list.append(importBtn,picker);if(window.RSLegacyPattern)try{await window.RSLegacyPattern.mount(list,openHistorical,msg=>{Q('[data-status]').textContent=msg;});}catch(e){Q('[data-status]').textContent='歷史圖庫暫時無法讀取：'+e.message+'；仍可新增區間收藏。';}if(token!==gen)return;if(window.RSRangeSource)mountRange(list,token);records.sort((a,b)=>b.captured_at_utc.localeCompare(a.captured_at_utc)).forEach(r=>{const row=document.createElement('div'),b=document.createElement('button');b.textContent=r.symbol+' · '+(r.range_request?fmt(Date.parse(r.range_request.start_utc))+' – '+fmt(Date.parse(r.range_request.end_utc)):fmt(Date.parse(r.anchor_utc)))+(r.legacy_case_id?' · 歷史遷移':'');b.onclick=()=>{if(r.range_request){showRangeRecord(r);return;}const high=r.frozen.high.concat(r.continuation.high),low=r.frozen.low.concat(r.continuation.low),anchor=Date.parse(r.anchor_utc);display({meta:r,high,low,times:timeline(high,low),anchor,start:Date.parse(r.range_start_utc),end:Date.parse(r.range_end_utc),cursor:anchor,revealed:false,everRevealed:r.feedback.future_revealed,saved:true,eventType:r.event_type,note:r.feedback.note});};const single=document.createElement('button');single.textContent='匯出此案例';single.onclick=()=>download([r]).catch(e=>{Q('[data-status]').textContent='匯出失敗：'+e.message;});row.append(b,single);list.append(row);});}catch(e){if(token===gen)Q('[data-status]').textContent='無法開啟本機收藏：'+e.message;}}
   async function openHistorical(r){
     setup();if(!dialog.open)dialog.showModal();const token=++gen;stop();session=null;
     Q('[data-title]').textContent=r.symbol;Q('[data-work]').hidden=true;Q('[data-list]').hidden=true;
@@ -197,5 +266,5 @@
     setup();if(!dialog.open)dialog.showModal();const token=++gen;stop();session=null;Q('[data-title]').textContent=item.displaySymbol;Q('[data-work]').hidden=true;Q('[data-list]').hidden=true;Q('[data-status]').textContent='讀取雙週期行情…';
     try{const meta=instrument(item),[h,l]=timeframes(meta.market),[rh,rl]=await Promise.all([fetcher(item,h),fetcher(item,l)]);if(token!==gen)return;if(meta.market!=='CRYPTO'){if(rh?.market!==rl?.market||rh?.currency!==rl?.currency||!rh?.market||rh?.currency!==(meta.market==='TW'?'TWD':'USD'))throw Error('股票雙週期交易所或幣別不一致');meta.observed_exchange=rh.market;meta.currency=rh.currency;}else{meta.observed_exchange='BINANCE';meta.currency='USDT';}const now=Date.now(),high=normalize(rh,h,meta.market,now),low=normalize(rl,l,meta.market,now),times=timeline(high,low);if(!times.length||!timeline(high.slice(-240),low.slice(-240)).length)throw Error('雙週期不足 60 根已知棒，暫不能回放');const anchor=times.at(-1),start=timeline(high.slice(-240),low.slice(-240))[0];display({meta,high,low,times,anchor,start,end:anchor,cursor:anchor,revealed:false,everRevealed:false,saved:false});}catch(e){if(token===gen)Q('[data-status]').textContent='待確認：'+e.message;}
   }
-  return {normalize,asOf,timeline,slice,makeRecord,instrument,validateBackup,importBackup,open,library};
+  return {normalize,asOf,timeline,slice,makeRecord,makeRangeRecord,instrument,validateBackup,importBackup,open,library,configure};
 });
