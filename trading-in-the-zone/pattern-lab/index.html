@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0D1117" />
+  <title>Pattern Lab｜走勢研究室</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./pattern-lab.css?v=1.0.0" />
+</head>
+<body>
+  <!-- Sticky Minimal Research Header -->
+  <header class="pl-header">
+    <div class="pl-header-inner">
+      <div class="pl-row-top">
+        <a href="#gallery" id="brandHomeLink" class="pl-brand" aria-label="Pattern Lab 首頁">
+          <h1><span class="pl-brand-dot" aria-hidden="true"></span>Pattern Lab</h1>
+          <span class="pl-brand-sub">走勢研究室</span>
+        </a>
+        <div class="pl-top-actions">
+          <a href="../rs_30m_4h_1d.html" class="pl-btn pl-btn-ghost" title="返回 RS Scanner 掃盤工具">RS Scanner</a>
+          <button type="button" id="compareModeBtn" class="pl-btn" title="選擇兩筆案例並排比較">並排<span class="hide-xs">比較</span></button>
+          <button type="button" id="importSyncBtn" class="pl-btn pl-btn-primary" title="匯入 JSON、同步本機收藏與 Google Drive 私有同步">匯入<span class="hide-xs">／同步</span></button>
+          <button type="button" id="filterDrawerBtn" class="pl-btn" title="篩選條件">
+            篩選 <span id="filterActiveCount" class="pl-badge-count" hidden>0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Home Controls Row (hidden inside Case Detail / Compare) -->
+      <div id="homeControls">
+        <div class="pl-row-controls" style="margin-bottom:7px;">
+          <div class="pl-search-wrap">
+            <span class="pl-search-ico" aria-hidden="true">⌕</span>
+            <input type="search" id="searchInput" class="pl-search-input" placeholder="搜尋標的…" autocomplete="off" aria-label="搜尋標的" />
+            <button type="button" id="searchClearBtn" class="pl-search-clear" aria-label="清除搜尋" hidden>✕</button>
+          </div>
+          <div class="pl-seg" id="marketSwitch" role="group" aria-label="市場切換">
+            <button type="button" class="pl-seg-btn is-active" data-market="ALL">全部</button>
+            <button type="button" class="pl-seg-btn" data-market="CRYPTO">Crypto</button>
+            <button type="button" class="pl-seg-btn" data-market="TW">TW</button>
+            <button type="button" class="pl-seg-btn" data-market="US">US</button>
+          </div>
+        </div>
+
+        <div class="pl-row-tabs">
+          <div class="pl-bucket-tabs" id="bucketTabs" role="tablist" aria-label="案例分類">
+            <button type="button" role="tab" class="pl-tab is-active" data-bucket="all">收藏走勢 <span class="pl-tab-n" data-count="all">0</span></button>
+            <button type="button" role="tab" class="pl-tab" data-bucket="actual_trade">實際交易 <span class="pl-tab-n" data-count="actual_trade">0</span></button>
+            <button type="button" role="tab" class="pl-tab" data-bucket="failure_sample">失敗樣本 <span class="pl-tab-n" data-count="failure_sample">0</span></button>
+            <button type="button" role="tab" class="pl-tab" data-bucket="needs_triage">待整理 <span class="pl-tab-n" data-count="needs_triage">0</span></button>
+          </div>
+          <div class="pl-seg" id="previewModeSwitch" role="group" aria-label="縮圖週期預覽">
+            <button type="button" class="pl-seg-btn is-active" data-preview="low" title="加密 30M／股票 1H">低週期</button>
+            <button type="button" class="pl-seg-btn" data-preview="high" title="加密 4H／股票 1D">高週期</button>
+            <button type="button" class="pl-seg-btn" data-preview="dual" title="高低雙週期預覽">雙週期</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="pl-main">
+    <!-- 1. Home Gallery View -->
+    <section id="galleryView" aria-label="走勢圖鑑牆">
+      <div id="galleryGrid" class="pl-grid"></div>
+      <div id="galleryEmpty" class="pl-empty" hidden>
+        <h2 id="emptyTitle">尚無符合條件的走勢收藏</h2>
+        <p id="emptyDesc">可從同瀏覽器 RS Scanner 立即匯入收藏，或匯入私有 JSON 備份。</p>
+        <div class="pl-empty-actions">
+          <button type="button" id="emptySyncLocalBtn" class="pl-btn pl-btn-primary">一鍵同步本機收藏</button>
+          <button type="button" id="emptyImportJsonBtn" class="pl-btn">匯入私有 JSON</button>
+          <button type="button" id="emptyResetFilterBtn" class="pl-btn pl-btn-ghost" hidden>重設篩選</button>
+        </div>
+      </div>
+      <div id="galleryPager" class="pl-pager" hidden>
+        <button type="button" id="prevPageBtn" class="pl-btn pl-btn-sm">上一頁</button>
+        <span id="pagerInfo" class="mono" style="font-size:12px;color:var(--text-sub);">1 / 1</span>
+        <button type="button" id="nextPageBtn" class="pl-btn pl-btn-sm">下一頁</button>
+      </div>
+    </section>
+
+    <!-- 2. Case Detail & Replay View -->
+    <section id="detailView" class="pl-detail" hidden aria-label="案例動態回放">
+      <div class="pl-detail-bar">
+        <div class="pl-detail-title">
+          <button type="button" id="backToGalleryBtn" class="pl-btn pl-btn-sm">← 圖牆</button>
+          <h2 id="detailSymbol">—</h2>
+          <span id="detailMarketPill" class="pl-pill mono">—</span>
+          <span id="detailIntegrityPill" class="pl-pill">—</span>
+          <span id="detailSyncPill" class="pl-pill">—</span>
+        </div>
+        <div class="pl-toolbar-group">
+          <a id="detailNotionOpenBtn" href="#" target="_blank" rel="noopener noreferrer" class="pl-btn pl-btn-emerald pl-btn-sm" hidden>開啟 Notion 紀錄 ↗</a>
+          <button type="button" id="detailCopyLinkBtn" class="pl-btn pl-btn-sm">複製連結</button>
+          <button type="button" id="detailCompareBtn" class="pl-btn pl-btn-sm">加入比較</button>
+          <button type="button" id="detailExportBtn" class="pl-btn pl-btn-sm">匯出 JSON</button>
+          <button type="button" id="detailFullscreenBtn" class="pl-btn pl-btn-sm">全螢幕</button>
+        </div>
+      </div>
+
+      <div class="pl-detail-layout">
+        <!-- Chart & Replay Stage -->
+        <div class="pl-stage">
+          <!-- Optional 1D Background Chart (Crypto when present) -->
+          <div id="dailyBgContainer" hidden>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+              <span class="pl-label mono">1D 日線背景（與回放游標同步）</span>
+              <button type="button" id="toggleDailyBgBtn" class="pl-btn pl-btn-sm pl-btn-ghost">隱藏 1D</button>
+            </div>
+            <div class="pl-canvas-wrap is-daily" data-chart-wrap="daily">
+              <canvas id="canvasDaily" aria-label="1D 日線背景圖"></canvas>
+            </div>
+          </div>
+
+          <div class="pl-charts-dual">
+            <div class="pl-canvas-wrap" data-chart-wrap="high">
+              <canvas id="canvasHigh" aria-label="高週期走勢圖"></canvas>
+            </div>
+            <div class="pl-canvas-wrap" data-chart-wrap="low">
+              <canvas id="canvasLow" aria-label="低週期走勢圖"></canvas>
+            </div>
+          </div>
+
+          <div class="pl-replay-meta">
+            <span id="replayTimeLabel">游標 —</span>
+            <span id="replayRangeLabel">區間 —</span>
+          </div>
+
+          <input type="range" id="replaySlider" class="pl-slider" min="0" max="0" value="0" aria-label="回放時間軸" />
+
+          <div class="pl-toolbar">
+            <div class="pl-toolbar-group">
+              <button type="button" id="stepPrevBtn" class="pl-btn pl-btn-sm">◀ 上一根</button>
+              <button type="button" id="playPauseBtn" class="pl-btn pl-btn-primary pl-btn-sm">▶ 播放</button>
+              <button type="button" id="stepNextBtn" class="pl-btn pl-btn-sm">下一根 ▶</button>
+              <select id="speedSelect" class="pl-select" style="width:auto;height:28px;padding:0 8px;font-size:11.5px;" aria-label="播放速度">
+                <option value="1000">1×</option>
+                <option value="500">2×</option>
+                <option value="250">4×</option>
+                <option value="125">8×</option>
+              </select>
+            </div>
+            <div class="pl-toolbar-group">
+              <button type="button" id="jumpAnchorBtn" class="pl-btn pl-btn-sm">回到收藏錨點</button>
+              <button type="button" id="toggleFutureBtn" class="pl-btn pl-btn-amber pl-btn-sm">揭示後續行情</button>
+            </div>
+            <div class="pl-toolbar-group">
+              <button type="button" id="setStartRangeBtn" class="pl-btn pl-btn-sm" title="將目前游標設為回放起點">設起點</button>
+              <button type="button" id="setEndRangeBtn" class="pl-btn pl-btn-sm" title="將目前游標設為回放終點">設終點</button>
+              <button type="button" id="resetRangeBtn" class="pl-btn pl-btn-sm">重設區間</button>
+              <button type="button" id="zoomInBtn" class="pl-btn pl-btn-sm" title="放大 K 線">＋</button>
+              <button type="button" id="zoomOutBtn" class="pl-btn pl-btn-sm" title="縮小 K 線">－</button>
+              <button type="button" id="resetPanBtn" class="pl-btn pl-btn-sm" title="回到游標最新棒">置右</button>
+            </div>
+          </div>
+
+          <div class="pl-indicator-bar">
+            <label class="pl-toggle"><input type="checkbox" id="chkSuddenVol" checked /> 突兀量</label>
+            <label class="pl-toggle">1× <input type="number" id="inpMult1" class="pl-num-sm" value="2.5" step="0.1" min="1.1" max="20" /></label>
+            <label class="pl-toggle">2× <input type="number" id="inpMult2" class="pl-num-sm" value="5.0" step="0.5" min="1.5" max="50" /></label>
+            <label class="pl-toggle"><input type="checkbox" id="chkSmc" checked /> CHoCH/BOS</label>
+            <label class="pl-toggle"><input type="checkbox" id="chkSmcInternal" /> Internal</label>
+            <label class="pl-toggle"><input type="checkbox" id="chkVol" checked /> 成交量</label>
+            <label class="pl-toggle"><input type="checkbox" id="chkVolMa" checked /> 均量線</label>
+            <select id="selMaType" class="pl-select" style="width:auto;height:24px;padding:0 6px;font-size:11px;" aria-label="均線類型">
+              <option value="SMA">SMA 30/45/60</option>
+              <option value="EMA">EMA 30/45/60</option>
+            </select>
+            <button type="button" id="showDailyBgBtn" class="pl-btn pl-btn-sm pl-btn-ghost" hidden>顯示 1D 背景</button>
+          </div>
+        </div>
+
+        <!-- Case Metadata / Notion / Similarity Side Panel -->
+        <aside class="pl-panel" aria-label="案例資料與分析">
+          <div class="pl-panel-tabs" role="tablist">
+            <button type="button" class="pl-panel-tab is-active" data-panel-tab="meta">案例與分類</button>
+            <button type="button" class="pl-panel-tab" data-panel-tab="notion">Notion 雙向</button>
+            <button type="button" class="pl-panel-tab" data-panel-tab="similar">相似與特徵</button>
+          </div>
+
+          <!-- Tab 1: Case Metadata & Taxonomy -->
+          <div id="panelMeta" class="pl-panel-body">
+            <div class="pl-field-group">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span class="pl-label">型態分類（可複選，點星設為首頁主分類）</span>
+                <button type="button" id="applyAiSuggestBtn" class="pl-btn pl-btn-sm pl-btn-ghost" hidden>套用量化初篩</button>
+              </div>
+              <div id="patternChipList" class="pl-chip-grid"></div>
+            </div>
+
+            <div class="pl-grid-2">
+              <label class="pl-field-group">
+                <span class="pl-label">資料來源</span>
+                <select id="metaSourceType" class="pl-select">
+                  <option value="RS_SCANNER">RS Scanner 收藏</option>
+                  <option value="TRADE">/trade（實際交易）</option>
+                  <option value="TRADE_LIKE">/trade like（未進場）</option>
+                  <option value="HISTORY_IMPORT">歷史案例匯入</option>
+                </select>
+              </label>
+              <label class="pl-field-group">
+                <span class="pl-label">交易與否</span>
+                <select id="metaTraded" class="pl-select">
+                  <option value="">未填寫</option>
+                  <option value="true">已交易</option>
+                  <option value="false">未交易（觀察）</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="pl-grid-2">
+              <label class="pl-field-group">
+                <span class="pl-label">交易結果</span>
+                <select id="metaTradeResult" class="pl-select">
+                  <option value="">未填寫</option>
+                  <option value="WIN">獲利</option>
+                  <option value="LOSS">虧損</option>
+                  <option value="BE">保本</option>
+                  <option value="FAILED_SAMPLE">失敗樣本（未交易）</option>
+                </select>
+              </label>
+              <div class="pl-grid-2" style="gap:6px;">
+                <label class="pl-field-group">
+                  <span class="pl-label">最大 R</span>
+                  <input type="number" step="0.1" id="metaMaxR" class="pl-input mono" placeholder="空白" />
+                </label>
+                <label class="pl-field-group">
+                  <span class="pl-label">實際 R</span>
+                  <input type="number" step="0.1" id="metaActualR" class="pl-input mono" placeholder="空白" />
+                </label>
+              </div>
+            </div>
+
+            <label class="pl-field-group">
+              <span class="pl-label">收藏原因／研究備註</span>
+              <textarea id="metaCollectReason" class="pl-textarea" maxlength="2000" placeholder="可留空（未揭示後續行情前若為事後備註將自動遮蔽）"></textarea>
+            </label>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <label class="pl-toggle" style="font-size:12px;"><input type="checkbox" id="metaTriageDone" /> 已整理完成</label>
+              <button type="button" id="saveMetaBtn" class="pl-btn pl-btn-primary pl-btn-sm">儲存案例變更</button>
+            </div>
+
+            <div id="caseMetaKv" style="border-top:1px solid var(--border);padding-top:8px;"></div>
+          </div>
+
+          <!-- Tab 2: Notion Bidirectional Link -->
+          <div id="panelNotion" class="pl-panel-body" hidden>
+            <div class="pl-field-group">
+              <span class="pl-label">Notion 歸屬（/trade 與 /trade like 嚴格區分）</span>
+              <select id="notionTargetType" class="pl-select">
+                <option value="">尚未指定</option>
+                <option value="TRADE_JOURNAL">/trade｜實際交易紀錄</option>
+                <option value="TRADE_LIKE_GALLERY">/trade like｜喜歡的走勢（未進場圖庫）</option>
+              </select>
+            </div>
+            <label class="pl-field-group">
+              <span class="pl-label">Notion Page URL（手動貼上或由 GPT／Muse 帶入）</span>
+              <input type="url" id="notionUrlInput" class="pl-input mono" placeholder="https://app.notion.com/p/..." />
+            </label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" id="saveNotionLinkBtn" class="pl-btn pl-btn-primary pl-btn-sm">儲存雙向連結</button>
+              <a id="panelNotionOpenLink" href="#" target="_blank" rel="noopener noreferrer" class="pl-btn pl-btn-emerald pl-btn-sm" hidden>開啟 Notion 紀錄 ↗</a>
+            </div>
+
+            <div class="pl-field-group" style="border-top:1px solid var(--border);padding-top:10px;">
+              <span class="pl-label">貼回 Notion 的 Pattern Lab 獨立網址（不再重複存 HTML/JSON）</span>
+              <input type="text" id="patternLabDeepLink" class="pl-input mono" readonly />
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" id="copyNotionMdBtn" class="pl-btn pl-btn-sm">複製 Notion 連結文字</button>
+                <button type="button" id="copyAgentJsonBtn" class="pl-btn pl-btn-sm">複製 GPT／Muse JSON</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Quantitative Features & Similar Cases -->
+          <div id="panelSimilar" class="pl-panel-body" hidden>
+            <div class="pl-honest-note">
+              所有量化特徵僅取自游標／錨點前已閉合行情；相似度僅代表結構接近程度，<strong>不等同勝率或交易結果</strong>。
+            </div>
+            <div id="featureMetricsBox"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);padding-top:8px;">
+              <span class="pl-label">歷史相似走勢</span>
+              <button type="button" id="recomputeFeaturesBtn" class="pl-btn pl-btn-sm pl-btn-ghost">重新計算索引</button>
+            </div>
+            <div id="similarList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 3. Side-by-Side Comparison View -->
+    <section id="compareView" class="pl-detail" hidden aria-label="案例並排比較">
+      <div class="pl-detail-bar">
+        <div class="pl-detail-title">
+          <button type="button" id="compareBackBtn" class="pl-btn pl-btn-sm">← 返回圖牆</button>
+          <h2>並排比較</h2>
+          <span id="compareScorePill" class="pl-pill mono">—</span>
+        </div>
+        <div class="pl-toolbar-group">
+          <select id="compareSelectA" class="pl-select" style="width:auto;max-width:160px;height:28px;padding:0 6px;font-size:11.5px;"></select>
+          <span style="color:var(--text-muted);">vs</span>
+          <select id="compareSelectB" class="pl-select" style="width:auto;max-width:160px;height:28px;padding:0 6px;font-size:11.5px;"></select>
+        </div>
+      </div>
+      <div class="pl-honest-note">相似度僅衡量錨點前 11 項量化結構特徵的接近度，不代表勝率。</div>
+      <div class="pl-compare-grid">
+        <div class="pl-stage">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong id="compareTitleA" class="mono">案例 A</strong>
+            <button type="button" id="compareOpenA" class="pl-btn pl-btn-sm pl-btn-ghost">開啟詳情</button>
+          </div>
+          <div class="pl-canvas-wrap"><canvas id="compareCanvasAH"></canvas></div>
+          <div class="pl-canvas-wrap"><canvas id="compareCanvasAL"></canvas></div>
+        </div>
+        <div class="pl-stage">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong id="compareTitleB" class="mono">案例 B</strong>
+            <button type="button" id="compareOpenB" class="pl-btn pl-btn-sm pl-btn-ghost">開啟詳情</button>
+          </div>
+          <div class="pl-canvas-wrap"><canvas id="compareCanvasBH"></canvas></div>
+          <div class="pl-canvas-wrap"><canvas id="compareCanvasBL"></canvas></div>
+        </div>
+      </div>
+      <div class="pl-stage">
+        <table class="pl-compare-table">
+          <thead>
+            <tr><th>量化結構維度</th><th id="cmpThA">案例 A</th><th id="cmpThB">案例 B</th><th>接近度</th></tr>
+          </thead>
+          <tbody id="compareTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Compare Selection Bar -->
+  <div id="compareFloatBar" class="pl-compare-bar" hidden>
+    <span id="compareFloatText">已選 0/2 筆</span>
+    <button type="button" id="startCompareBtn" class="pl-btn pl-btn-primary pl-btn-sm" disabled>開始比較</button>
+    <button type="button" id="cancelCompareBtn" class="pl-btn pl-btn-ghost pl-btn-sm">取消</button>
+  </div>
+
+  <!-- Drawer Backdrop -->
+  <div id="drawerBackdrop" class="pl-backdrop" hidden></div>
+
+  <!-- Filter Sidebar / Bottom Drawer -->
+  <aside id="filterDrawer" class="pl-drawer" hidden aria-label="篩選條件">
+    <div class="pl-drawer-head">
+      <h2>篩選與排序</h2>
+      <button type="button" class="pl-btn pl-btn-sm pl-btn-ghost" data-close-drawer>✕</button>
+    </div>
+    <div class="pl-drawer-body">
+      <div class="pl-field-group">
+        <span class="pl-label">型態分類（A–L）</span>
+        <div id="filterPatternChips" class="pl-chip-grid"></div>
+      </div>
+      <label class="pl-field-group">
+        <span class="pl-label">資料來源</span>
+        <select id="filterSource" class="pl-select">
+          <option value="ALL">全部來源</option>
+          <option value="RS_SCANNER">RS Scanner 收藏</option>
+          <option value="TRADE">/trade（實際交易）</option>
+          <option value="TRADE_LIKE">/trade like（未進場）</option>
+          <option value="HISTORY_IMPORT">歷史案例匯入</option>
+        </select>
+      </label>
+      <label class="pl-field-group">
+        <span class="pl-label">同步狀態</span>
+        <select id="filterSync" class="pl-select">
+          <option value="ALL">全部狀態</option>
+          <option value="LOCAL_ONLY">本機已收藏</option>
+          <option value="PENDING_SYNC">等待同步</option>
+          <option value="CLOUD_SYNCED">雲端已同步</option>
+          <option value="SYNC_FAILED">同步失敗</option>
+        </select>
+      </label>
+      <label class="pl-field-group">
+        <span class="pl-label">Notion 連結狀態</span>
+        <select id="filterNotion" class="pl-select">
+          <option value="ALL">全部</option>
+          <option value="LINKED">已綁定 Notion</option>
+          <option value="UNLINKED">尚未綁定 Notion</option>
+        </select>
+      </label>
+      <label class="pl-field-group">
+        <span class="pl-label">排序方式</span>
+        <select id="filterSort" class="pl-select">
+          <option value="updated_desc">最近更新</option>
+          <option value="anchor_desc">走勢日期（新到舊）</option>
+          <option value="anchor_asc">走勢日期（舊到新）</option>
+          <option value="symbol_asc">標的名稱（A–Z）</option>
+        </select>
+      </label>
+    </div>
+    <div class="pl-drawer-foot">
+      <button type="button" id="clearFiltersBtn" class="pl-btn pl-btn-ghost pl-btn-sm">清除全部</button>
+      <button type="button" class="pl-btn pl-btn-primary pl-btn-sm" data-close-drawer>套用並關閉</button>
+    </div>
+  </aside>
+
+  <!-- Import / Cloud Sync / Range Capture / Agent JSON Drawer -->
+  <aside id="syncDrawer" class="pl-drawer" hidden aria-label="匯入與私有雲端同步">
+    <div class="pl-drawer-head">
+      <h2>資料匯入與私有雲端同步</h2>
+      <button type="button" class="pl-btn pl-btn-sm pl-btn-ghost" data-close-drawer>✕</button>
+    </div>
+    <div class="pl-drawer-body">
+      <!-- Section A: Shared Local IndexedDB & Batch JSON Import -->
+      <div class="pl-field-group">
+        <span class="pl-label">1. 本機共享與批次 JSON 匯入（不重複寫入）</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="syncSharedLocalBtn" class="pl-btn pl-btn-primary pl-btn-sm">一鍵匯入既有本機收藏</button>
+          <button type="button" id="batchJsonBtn" class="pl-btn pl-btn-sm">批次匯入 JSON</button>
+          <button type="button" id="exportAllIndexBtn" class="pl-btn pl-btn-sm">匯出案例索引（本機檔案）</button>
+        </div>
+        <input type="file" id="batchJsonInput" accept=".json,application/json" multiple hidden />
+        <p id="importResultText" style="margin:0;font-size:11.5px;color:var(--text-sub);"></p>
+      </div>
+
+      <!-- Section B: Private Google Drive Cloud Sync -->
+      <div class="pl-field-group" style="border-top:1px solid var(--border);padding-top:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span class="pl-label">2. Google Drive 私有雲端同步</span>
+          <span id="driveAuthBadge" class="pl-pill">未登入授權</span>
+        </div>
+        <div class="pl-honest-note">
+          本機瀏覽器收藏與檔案下載均屬「本機已收藏」，唯有完成 Google Drive 登入授權並成功寫入雲端後，才會標示為「雲端已同步」。設定僅存於此瀏覽器，絕不提交至公開 GitHub。
+        </div>
+        <label class="pl-field-group">
+          <span class="pl-label">Google OAuth 2.0 Web Client ID（僅存本機）</span>
+          <input type="text" id="driveClientIdInput" class="pl-input mono" placeholder="xxxx.apps.googleusercontent.com" />
+        </label>
+        <label class="pl-field-group">
+          <span class="pl-label">Drive 資料夾網址或 ID（10_Dynamic_Patterns）</span>
+          <input type="text" id="driveFolderInput" class="pl-input mono" placeholder="https://drive.google.com/drive/folders/..." />
+        </label>
+        <label class="pl-toggle" style="font-size:12px;">
+          <input type="checkbox" id="driveAutoSyncChk" /> 授權登入後自動同步變更
+        </label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="driveSaveCfgBtn" class="pl-btn pl-btn-sm">儲存設定</button>
+          <button type="button" id="driveSignInBtn" class="pl-btn pl-btn-primary pl-btn-sm">登入 Google 授權</button>
+          <button type="button" id="drivePushBtn" class="pl-btn pl-btn-emerald pl-btn-sm" disabled>手動上傳同步</button>
+          <button type="button" id="drivePullBtn" class="pl-btn pl-btn-sm" disabled>從雲端拉取合併</button>
+        </div>
+        <div id="driveMissingAuthBox" style="font-size:11px;color:var(--amber);"></div>
+        <div id="driveSyncStatusText" style="font-size:11.5px;color:var(--text-sub);"></div>
+      </div>
+
+      <!-- Section C: Direct Range Collector -->
+      <details style="border-top:1px solid var(--border);padding-top:10px;">
+        <summary class="pl-label" style="cursor:pointer;">3. 直接抓取歷史區間（Crypto／TW／US）</summary>
+        <form id="rangeCollectForm" style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+          <div class="pl-grid-2">
+            <label class="pl-field-group">
+              <span class="pl-label">市場</span>
+              <select name="market" class="pl-select">
+                <option value="CRYPTO">Crypto 永續</option>
+                <option value="TW">台股</option>
+                <option value="US">美股</option>
+              </select>
+            </label>
+            <label class="pl-field-group">
+              <span class="pl-label">標的代號</span>
+              <input name="symbol" class="pl-input mono" placeholder="CATIUSDT.P" required />
+            </label>
+          </div>
+          <div class="pl-grid-2">
+            <label class="pl-field-group">
+              <span class="pl-label">開始日期（TST）</span>
+              <input type="date" name="startDate" class="pl-input mono" required />
+              <input type="time" name="startTime" class="pl-input mono" />
+            </label>
+            <label class="pl-field-group">
+              <span class="pl-label">結束日期（TST）</span>
+              <input type="date" name="endDate" class="pl-input mono" required />
+              <input type="time" name="endTime" class="pl-input mono" />
+            </label>
+          </div>
+          <input name="note" class="pl-input" placeholder="收藏原因（選填）" maxlength="1000" />
+          <button type="submit" id="rangeSubmitBtn" class="pl-btn pl-btn-primary pl-btn-sm">抓取並收藏區間</button>
+          <span id="rangeCollectStatus" style="font-size:11.5px;color:var(--text-sub);"></span>
+        </form>
+      </details>
+
+      <!-- Section D: GPT / Gemini / Muse Case JSON Upsert -->
+      <details style="border-top:1px solid var(--border);padding-top:10px;">
+        <summary class="pl-label" style="cursor:pointer;">4. GPT／Gemini／Muse 案例建檔與更新（JSON）</summary>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+          <textarea id="agentJsonTextarea" class="pl-textarea mono" style="min-height:110px;font-size:11px;" placeholder='{"schema_version":"1.0.0","record_type":"pattern_lab_case_v1","capture_id":"...","source_type":"TRADE_LIKE","pattern_types":["A","B"],"notion_url":"https://app.notion.com/p/...","notion_target_type":"TRADE_LIKE_GALLERY"}'></textarea>
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="applyAgentJsonBtn" class="pl-btn pl-btn-primary pl-btn-sm">套用 JSON 更新</button>
+            <a href="./schema/pattern-lab-case.schema.json" target="_blank" class="pl-btn pl-btn-sm pl-btn-ghost">查看 Schema</a>
+          </div>
+          <span id="agentJsonStatus" style="font-size:11.5px;color:var(--text-sub);"></span>
+        </div>
+      </details>
+
+      <!-- Section E: Legacy Static Catalog Viewer (strictly separated from OHLCV replays) -->
+      <details style="border-top:1px solid var(--border);padding-top:10px;">
+        <summary class="pl-label" style="cursor:pointer;">5. 舊圖庫靜態索引（<span id="legacyCountBadge">0</span> 筆）</summary>
+        <div id="legacyListBox" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
+      </details>
+    </div>
+  </aside>
+
+  <div id="toast" class="pl-toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Reuse Existing RS Scanner Core Engines (ZERO duplicated calculation logic) -->
+  <script src="../rs-scanner-v2/market_structure.js?v=20261225_smc1"></script>
+  <script src="../rs-scanner-v2/pattern_replay_core.js?v=1.0.0"></script>
+  <script src="../rs-scanner-v2/range-pattern-source.js?v=0.1.0"></script>
+  <script src="../rs-scanner-v2/dynamic-pattern-capture.js?v=0.2.0"></script>
+
+  <!-- Pattern Lab V1 Modular Scripts -->
+  <script src="./js/pattern-taxonomy.js?v=1.0.0"></script>
+  <script src="./js/pattern-db.js?v=1.0.0"></script>
+  <script src="./js/pattern-features.js?v=1.0.0"></script>
+  <script src="./js/pattern-chart.js?v=1.0.0"></script>
+  <script src="./js/pattern-sync.js?v=1.0.0"></script>
+  <script src="./js/pattern-notion.js?v=1.0.0"></script>
+  <script src="./js/pattern-app.js?v=1.0.0"></script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+/* Pattern Lab V1 — Core Unit & Anti-Lookahead Acceptance Tests */
+const assert = require('node:assert/strict');
+const TAX = require('../js/pattern-taxonomy.js');
+const FEAT = require('../js/pattern-features.js');
+const NOTION = require('../js/pattern-notion.js');
+const DP = require('../../rs-scanner-v2/dynamic-pattern-capture.js');
+
+const H = 14400000;
+const L = 1800000;
+const now = Date.UTC(2026, 11, 26, 12, 0, 0);
+
+function makeSmoothUptrendBars(count, dt, startPrice, spikeIdx) {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const time = now - count * dt + i * dt;
+    const base = startPrice * (1 + i * 0.0018);
+    const open = base;
+    const close = base * (i % 5 === 0 ? 0.998 : 1.0022);
+    const high = Math.max(open, close) * 1.003;
+    const low = Math.min(open, close) * 0.997;
+    let volume = 1000 + (i % 7) * 80;
+    if (i === spikeIdx) volume = 6200; // >= 5x sudden volume 2
+    if (i === spikeIdx - 4) volume = 3200; // >= 2.5x sudden volume 1
+    out.push({ time, closeTime: time + dt, actualCloseTime: time + dt, open, high, low, close, volume });
+  }
+  return out;
+}
+
+(async () => {
+  // 1. Taxonomy A-L completeness & normalization
+  assert.equal(TAX.PATTERN_CATEGORIES.length, 12);
+  assert.deepEqual(TAX.normalizePatternCodes(['A', '層層堆疊', 'B. 層層堆疊', 'INVALID', 'G']), ['A', 'B', 'G']);
+
+  // 2. Honest bucket logic: collected setup MUST NOT be auto-classified as actual_trade or WIN
+  const freshMeta = {
+    case_id: 'PL-20261223-TESTUSDT-12345678',
+    traded: null,
+    trade_result: '',
+    source_type: 'RS_SCANNER',
+    notion_target_type: '',
+    pattern_types: [],
+    triage_done: false,
+  };
+  assert.equal(TAX.matchesBucket(freshMeta, 'all'), true);
+  assert.equal(TAX.matchesBucket(freshMeta, 'actual_trade'), false);
+  assert.equal(TAX.matchesBucket(freshMeta, 'failure_sample'), false);
+  assert.equal(TAX.matchesBucket(freshMeta, 'needs_triage'), true);
+
+  const tradeLikeMeta = { ...freshMeta, source_type: 'TRADE_LIKE', notion_target_type: 'TRADE_LIKE_GALLERY', traded: false, pattern_types: ['A', 'B'], triage_done: true };
+  assert.equal(TAX.matchesBucket(tradeLikeMeta, 'actual_trade'), false);
+  assert.equal(TAX.matchesBucket(tradeLikeMeta, 'needs_triage'), false);
+
+  const actualTradeMeta = { ...freshMeta, source_type: 'TRADE', notion_target_type: 'TRADE_JOURNAL', traded: true, pattern_types: ['E'], triage_done: true };
+  assert.equal(TAX.matchesBucket(actualTradeMeta, 'actual_trade'), true);
+
+  const failMeta = { ...freshMeta, pattern_types: ['I'], triage_done: true };
+  assert.equal(TAX.matchesBucket(failMeta, 'failure_sample'), true);
+
+  // 3. Deterministic case_id parity between PatternLabTaxonomy and RSDynamicPattern
+  const high = DP.normalize({ candles: makeSmoothUptrendBars(120, H, 0.04, 105) }, '4h', 'CRYPTO', now + 1000);
+  const low = DP.normalize({ candles: makeSmoothUptrendBars(320, L, 0.04, 295) }, '30m', 'CRYPTO', now + 1000);
+  const times = DP.timeline(high, low);
+  const anchor = times[times.length - 25];
+  const start = times[times.length - 60];
+  const end = times[times.length - 1];
+  const item = { marketCode: 'CRYPTO', defaultMarket: 'BN-FUT', apiSymbol: 'TESTUSDT', raw: 'BINANCE:TESTUSDT.P', displaySymbol: 'TESTUSDT.P' };
+  const rec = await DP.makeRecord(DP.instrument(item), high, low, anchor, start, end, 'OTHER', 'smooth trend', now + 1000, true);
+
+  const labId = TAX.buildStableCaseId(rec);
+  const scannerId = DP.caseIdOf(rec);
+  assert.equal(labId, scannerId);
+  assert.match(labId, /^PL-\d{8}-TESTUSDT-[0-9a-f]{8}$/);
+
+  // 4. Anti-lookahead feature extraction immunity against poisoned future continuation bars
+  const featClean = FEAT.extractCaseFeatures(rec, labId);
+  assert.ok(featClean && featClean.vector);
+  assert.equal(Object.keys(featClean.vector).length, 11);
+
+  const poisonedRec = structuredClone(rec);
+  for (const b of poisonedRec.continuation.low) {
+    b.high *= 50;
+    b.low *= 0.01;
+    b.close *= 40;
+    b.volume *= 9999;
+  }
+  for (const b of poisonedRec.continuation.high) {
+    b.high *= 50;
+    b.close *= 40;
+  }
+  const featPoisoned = FEAT.extractCaseFeatures(poisonedRec, labId);
+  assert.deepEqual(featClean.vector, featPoisoned.vector);
+  assert.deepEqual(featClean.summary, featPoisoned.summary);
+
+  // 5. Similarity comparison & ranking
+  const low2 = DP.normalize({ candles: makeSmoothUptrendBars(320, L, 1.5, 294) }, '30m', 'CRYPTO', now + 1000);
+  const high2 = DP.normalize({ candles: makeSmoothUptrendBars(120, H, 1.5, 104) }, '4h', 'CRYPTO', now + 1000);
+  const item2 = { marketCode: 'CRYPTO', defaultMarket: 'BN-FUT', apiSymbol: 'ALPHAUSDT', raw: 'BINANCE:ALPHAUSDT.P', displaySymbol: 'ALPHAUSDT.P' };
+  const rec2 = await DP.makeRecord(DP.instrument(item2), high2, low2, anchor, start, end, 'OTHER', '', now + 1000, false);
+  const feat2 = FEAT.extractCaseFeatures(rec2, TAX.buildStableCaseId(rec2));
+  const cmp = FEAT.compareFeatureVectors(featClean, feat2);
+  assert.ok(cmp.scorePct >= 90, 'Identical normalized structures should score very high similarity, got ' + cmp.scorePct);
+  const ranked = FEAT.rankSimilarCases(featClean, [featClean, feat2], 5);
+  assert.equal(ranked.length, 1);
+  assert.equal(ranked[0].symbol, 'ALPHAUSDT.P');
+
+  // 6. Notion bidirectional URL validation & strict /trade vs /trade like separation
+  assert.equal(TAX.validateNotionUrl('https://app.notion.com/p/00000000000000000000000000000000'), 'https://app.notion.com/p/00000000000000000000000000000000');
+  assert.equal(TAX.validateNotionUrl('javascript:alert(1)'), null);
+  assert.equal(TAX.validateNotionUrl('https://evil.example.com/p/123'), null);
+
+  assert.throws(() => NOTION.validateAgentPayload({
+    record_type: 'pattern_lab_case_v1',
+    case_id: labId,
+    source_type: 'TRADE_LIKE',
+    notion_target_type: 'TRADE_JOURNAL',
+  }), /不可連結至「實際交易紀錄」/);
+
+  assert.throws(() => NOTION.validateAgentPayload({
+    record_type: 'pattern_lab_case_v1',
+    case_id: labId,
+    source_type: 'TRADE',
+    notion_target_type: 'TRADE_LIKE_GALLERY',
+  }), /不可連結至「喜歡的走勢｜未進場圖庫」/);
+
+  assert.throws(() => NOTION.validateAgentPayload({
+    record_type: 'pattern_lab_case_v1',
+    case_id: labId,
+    source_type: 'TRADE_LIKE',
+    traded: true,
+  }), /traded 不可為 true/);
+
+  assert.equal(NOTION.validateAgentPayload({
+    record_type: 'pattern_lab_case_v1',
+    case_id: labId,
+    source_type: 'TRADE_LIKE',
+    traded: false,
+    notion_target_type: 'TRADE_LIKE_GALLERY',
+    notion_url: 'https://app.notion.com/p/00000000000000000000000000000000',
+  }), true);
+
+  console.log('PASS: Pattern Lab V1 core unit tests (taxonomy, honest buckets, deterministic case_id parity, strict anti-lookahead features, similarity ranking, Notion /trade vs /trade like separation)');
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

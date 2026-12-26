@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wyverner2005.github.io/knowledge-planet/trading-in-the-zone/pattern-lab/schema/pattern-lab-case.schema.json",
+  "title": "Pattern Lab V1 Case Create/Update Contract (GPT / Gemini / Muse)",
+  "description": "Private metadata upsert contract for linking Pattern Lab cases with Notion (/trade and /trade like) without storing raw OHLCV HTML/JSON inside Notion or pushing private records to public GitHub.",
+  "type": "object",
+  "required": ["schema_version", "record_type", "source_type"],
+  "anyOf": [
+    { "required": ["case_id"] },
+    { "required": ["capture_id"] }
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "pattern_lab_case_v1"
+    },
+    "case_id": {
+      "type": "string",
+      "pattern": "^PL-[0-9]{8}-[A-Z0-9]{1,16}-[0-9a-f]{8}$",
+      "description": "Stable Pattern Lab case identifier used in #case=<case_id> URLs."
+    },
+    "capture_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Original RS Scanner SHA-256 capture_id."
+    },
+    "source_type": {
+      "enum": ["RS_SCANNER", "TRADE", "TRADE_LIKE", "HISTORY_IMPORT"],
+      "description": "Strict origin classification. TRADE maps to /trade; TRADE_LIKE maps to /trade like."
+    },
+    "symbol": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "exchange": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "market": {
+      "enum": ["CRYPTO", "TW", "US"]
+    },
+    "collect_reason": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "Reason for collecting the setup. Leave empty string if not provided."
+    },
+    "pattern_types": {
+      "type": "array",
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": {
+        "enum": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]
+      },
+      "description": "Multi-select taxonomy codes A-L. Home gallery displays only primary_pattern."
+    },
+    "primary_pattern": {
+      "enum": ["", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"],
+      "description": "Primary classification shown on the gallery card."
+    },
+    "ai_suggested_patterns": {
+      "type": "array",
+      "items": {
+        "enum": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]
+      }
+    },
+    "traded": {
+      "type": ["boolean", "null"],
+      "description": "Must be true for /trade, false for /trade like, or null if unspecified. Never auto-assumed true."
+    },
+    "trade_result": {
+      "enum": ["", "WIN", "LOSS", "BE", "FAILED_SAMPLE"],
+      "description": "Leave empty string unless actual trade outcome or explicit failure sample is confirmed."
+    },
+    "max_r": {
+      "type": ["number", "null"],
+      "description": "Maximum favorable R multiple. Null if not provided."
+    },
+    "actual_r": {
+      "type": ["number", "null"],
+      "description": "Realized R multiple for actual trades. Null if not traded or not provided."
+    },
+    "notion_url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^(|https://(app\\.notion\\.com|www\\.notion\\.so|notion\\.so)/.+)$",
+      "description": "Direct URL of the linked Notion page."
+    },
+    "notion_target_type": {
+      "enum": ["", "TRADE_JOURNAL", "TRADE_LIKE_GALLERY"],
+      "description": "TRADE_JOURNAL (/trade) vs TRADE_LIKE_GALLERY (/trade like). Strictly separated."
+    },
+    "pattern_lab_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Deep link to paste back into Notion (pattern-lab/index.html#case=<case_id>)."
+    },
+    "capture": {
+      "type": "object",
+      "description": "Optional embedded RS Scanner private_replay_bundle capture if creating a brand-new case from scratch."
+    }
+  },
+  "additionalProperties": false
+}

@@ -497,21 +497,35 @@
       transform: translateY(-0.5px);
     }
     .rs-compass-link:hover svg { transform: rotate(12deg); filter: drop-shadow(0 0 4px rgba(245, 208, 120, 0.55)); }
+    .rs-patternlab-link {
+      color: #a7f3d0;
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.14) 0%, rgba(15, 25, 32, 0.92) 100%);
+      border: 1px solid rgba(52, 211, 153, 0.36);
+    }
+    .rs-patternlab-link:hover {
+      color: #ecfdf5;
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.24) 0%, rgba(18, 36, 42, 0.96) 100%);
+      border-color: rgba(52, 211, 153, 0.72);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 12px rgba(52, 211, 153, 0.24);
+      transform: translateY(-0.5px);
+    }
+    .rs-patternlab-link:hover svg { filter: drop-shadow(0 0 4px rgba(52, 211, 153, 0.55)); }
     #mobileHeaderUtilitySlot { display: none; }
     @media (max-width: 767px) {
       #v22Header .rs-header-brand { gap: 3px; }
-      #v22Header .rs-header-brand h1 { font-size: 16px; }
-      .rs-site-nav { gap: 4px; }
-      .rs-site-link { width: 32px; min-height: 36px; padding: 0; border-radius: 8px; }
+      #v22Header .rs-header-brand h1 { font-size: 14px; }
+      .rs-site-nav { gap: 3px; }
+      .rs-site-link { width: 28px; min-height: 34px; padding: 0; border-radius: 7px; }
       .rs-site-link span { display: none; }
-      .rs-site-link svg { width: 19px; height: 19px; }
+      .rs-site-link svg { width: 17px; height: 17px; }
+      #mobileMarketSelect { width: 54px; }
       #mobileHeaderUtilitySlot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
       #mobileHeaderUtilitySlot #deviceSyncBtn::after { content: '雲端同步'; font-size: 12px; }
       #mobileHeaderUtilitySlot #reloadBtn::after { content: '重跑'; font-size: 12px; }
     }
     @media (max-width: 350px) {
-      #v22Header .rs-header-brand h1 { font-size: 14px; }
-      .rs-site-link { width: 29px; }
+      #v22Header .rs-header-brand h1 { font-size: 12.5px; }
+      .rs-site-link { width: 25px; }
     }
   </style>
 </head>
@@ -529,6 +543,7 @@
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--text-main)]">RS Scanner</h1>
             <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-num font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-400/40" title="RS Scanner v2.4.2（含 LuxAlgo 對齊 CHoCH / BOS 結構標記）">v2.4.2</span>
             <nav class="rs-site-nav" aria-label="相關網站">
+              <a class="rs-site-link rs-patternlab-link" href="./pattern-lab/index.html" title="Pattern Lab｜走勢研究室（歷史回放・分類・相似度）" aria-label="前往 Pattern Lab"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="#0c2620" fill-opacity="0.65" stroke="#34d399" stroke-width="1.4"/><path d="M7.5 16.5v-4M7.5 9.5v-2" stroke="#6ee7b7" stroke-width="1.3" stroke-linecap="round"/><rect x="6.1" y="9.5" width="2.8" height="3" rx="0.6" fill="#0c2620" stroke="#6ee7b7" stroke-width="1.2"/><path d="M12 17v-2M12 9.5v-2.5" stroke="#34d399" stroke-width="1.3" stroke-linecap="round"/><rect x="10.6" y="9.5" width="2.8" height="5.5" rx="0.6" fill="#34d399"/><path d="M16.5 15v-2.5M16.5 7.5V6" stroke="#a7f3d0" stroke-width="1.3" stroke-linecap="round"/><rect x="15.1" y="7.5" width="2.8" height="5" rx="0.6" fill="#0c2620" stroke="#a7f3d0" stroke-width="1.2"/></svg><span>Pattern Lab</span></a>
               <a class="rs-site-link rs-market-link" href="https://wyverner2005.github.io/market-radar/" title="Market Radar｜市場與板塊" aria-label="前往 Market Radar"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><linearGradient id="rsRadarRim" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#67e8f9"/><stop offset="55%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7"/></linearGradient><linearGradient id="rsRadarSweep" x1="12" y1="3" x2="19" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.52"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0.04"/></linearGradient></defs><circle cx="12" cy="12" r="9.25" fill="#0c2233" fill-opacity="0.62" stroke="url(#rsRadarRim)" stroke-width="1.45"/><path d="M12 12 L12 3.1 A8.9 8.9 0 0 1 18.4 5.7 Z" fill="url(#rsRadarSweep)"/><circle cx="12" cy="12" r="5.6" stroke="#38bdf8" stroke-opacity="0.34" stroke-width="0.95" stroke-dasharray="1.8 1.8"/><circle cx="12" cy="12" r="2.6" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="0.85"/><path d="M12 2.9v1.6M12 19.5v1.6M2.9 12h1.6M19.5 12h1.6" stroke="#7dd3fc" stroke-opacity="0.45" stroke-width="0.95" stroke-linecap="round"/><path d="M12 12 L18.3 5.7" stroke="#5eead4" stroke-width="1.55" stroke-linecap="round"/><circle cx="15.7" cy="9.4" r="1.25" fill="#5eead4"/><circle cx="15.7" cy="9.4" r="2.3" fill="#5eead4" fill-opacity="0.22"/><circle cx="12" cy="12" r="1.45" fill="#e0f2fe"/></svg><span>Market Radar</span></a>
               <a class="rs-site-link rs-compass-link" href="../ai-quota.html" title="返回行動羅盤" aria-label="返回行動羅盤"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><linearGradient id="rsCompassRim" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#d9ad58"/><stop offset="100%" stop-color="#926323"/></linearGradient><linearGradient id="rsCompassNorth" x1="12" y1="12" x2="17" y2="7" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#fef3c7"/></linearGradient></defs><circle cx="12" cy="12" r="9.25" fill="#231c12" fill-opacity="0.58" stroke="url(#rsCompassRim)" stroke-width="1.45"/><circle cx="12" cy="12" r="6.7" stroke="#e5c988" stroke-opacity="0.24" stroke-width="0.8"/><path d="M12 3.1v1.7M12 19.2v1.7M3.1 12h1.7M19.2 12h1.7" stroke="#f3dc9f" stroke-opacity="0.6" stroke-width="1" stroke-linecap="round"/><path d="M12 12 L14.1 14.1 L7.4 16.6 L9.9 9.9 Z" fill="#94a3b8" fill-opacity="0.55" stroke="#cbd5e1" stroke-opacity="0.5" stroke-width="0.6" stroke-linejoin="round"/><path d="M12 12 L9.9 9.9 L16.6 7.4 L14.1 14.1 Z" fill="url(#rsCompassNorth)" stroke="#fef3c7" stroke-opacity="0.7" stroke-width="0.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.4" fill="#19222d" stroke="#fde68a" stroke-width="1"/></svg><span>羅盤</span></a>
             </nav>
@@ -2728,7 +2743,8 @@
   <script src="./rs-scanner-v2/binance-market-data.js?v=1.0.0"></script>
   <script src="./rs-scanner-v2/pattern_replay_core.js"></script>
   <script src="./rs-scanner-v2/range-pattern-source.js?v=0.1.0"></script>
-  <script src="./rs-scanner-v2/dynamic-pattern-capture.js?v=0.1.5"></script>
+  <script src="./pattern-lab/js/pattern-features.js?v=1.0.0"></script>
+  <script src="./rs-scanner-v2/dynamic-pattern-capture.js?v=0.2.0"></script>
 
   <!-- Main RS Scanner v2.0 Formal Application -->
   <script>
