@@ -54,7 +54,7 @@ export function createRoundtableUI(ctx) {
       return;
     }
     if (!meetings.length) {
-      root.append(h('p', { class: 'todo-empty', text: '尚無圓桌會議。點擊右上角「+ 建立圓桌會議」，或在任務中心直接輸入 /roundtable 主題。' }));
+      root.append(h('p', { class: 'todo-empty', text: '尚無圓桌會議。點擊右上角「+ 建立圓桌會議」，或在任務中心直接輸入 /meeting 主題。' }));
       return;
     }
     const list = h('div', { class: 'rt-list' });
