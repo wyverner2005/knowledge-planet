@@ -723,3 +723,20 @@ textarea.field { min-height: 82px; resize: vertical; line-height: 1.55; }
   .select-compact { flex: 1 1 45%; min-width: 0; }
   .tab-btn { padding: 0 13px; font-size: 14px; }
 }
+
+/* V5.5 送達證據盒與雙入口診斷格 */
+.v55-evidence-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(12, 23, 33, .45);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.v55-dual-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}

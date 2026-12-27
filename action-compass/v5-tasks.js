@@ -1,16 +1,28 @@
-// 行動羅盤 V5 — 統一任務中心（合併個人待辦 + ACC AI 任務 + Dot 指令 + 安全遷移精靈）
+// 行動羅盤 V5.5 — 統一任務中心（個人待辦 + ACC AI 任務 + 雙入口指令 + 真實送達證據 + 一鍵人工交班 + 安全遷移精靈）
 // 全程使用 DOM textContent，絕不使用 innerHTML 寫入使用者或遠端資料。
+
+import {
+  NO_RESEND_TASK_IDS,
+  normalizeTaskStatus,
+  parseAccCommand,
+  buildTaskResultUrl,
+  buildManualHandoffPrompt,
+  makeIdempotencyKey,
+} from './v5-commands.js?v=20261227v55';
 
 const KIND_LABELS = { personal: '個人', ai: 'AI 任務', multi_ai: '多 AI', recurring: '定期' };
 const MODE_LABELS = { STANDARD: '一般', DEEP: '深度', ROUNDTABLE: '圓桌' };
-const STATUS_TONE = {
-  COMPLETED: 'sage', RUNNING: 'blue', DELIVERED: 'blue', ACKNOWLEDGED: 'blue',
-  REVIEW: 'lav', QUEUED: 'gold', BLOCKED: 'copper', FAILED: 'rust', EXPIRED: 'rust', CANCELLED: '',
+const SOURCE_LABELS = {
+  dot: '入口：Dot',
+  gpt_chat: '入口：一般 GPT',
+  action_compass: '入口：行動羅盤',
+  scheduler: '入口：排程中心',
 };
 
 const isHistory = (t) => Boolean(t.done || ['COMPLETED', 'CANCELLED'].includes(t.status));
 const canCancel = (t) => !['COMPLETED', 'CANCELLED', 'FAILED', 'EXPIRED'].includes(t.status) && !t.done;
 const isPersonalTask = (t) => t.task_kind === 'personal' || t.owner === 'eric';
+const isNoResendTask = (t) => NO_RESEND_TASK_IDS.includes(String(t?.task_id || ''));
 const eid = (p = 'ac') => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
 export function createTaskCenter(ctx) {
@@ -54,12 +66,14 @@ export function createTaskCenter(ctx) {
     const bar = $('taskFilterBar');
     if (!bar) return;
     bar.replaceChildren();
+    const manualCount = accTasks.filter((t) => !isHistory(t) && String(t.status).toUpperCase() === 'MANUAL_HANDOFF').length;
     const tabs = [
       ['all', '進行中'],
       ['personal', '個人 (Eric)'],
       ['ai', 'AI 任務'],
       ['multi_ai', '多 AI'],
       ['recurring', '定期'],
+      ['manual_handoff', manualCount ? `人工交班 (${manualCount})` : '人工交班'],
       ['confirm', '待確認'],
       ['alert', '異常'],
       ['history', '已完成／取消'],
@@ -76,7 +90,7 @@ export function createTaskCenter(ctx) {
     const search = h('input', {
       class: 'field filter-search',
       type: 'search',
-      placeholder: '搜尋任務 ID、標題或負責人…',
+      placeholder: '搜尋任務 ID、標題、工作區或負責人…',
       value: filter.q,
     });
     search.addEventListener('input', () => { filter.q = search.value.trim().toLowerCase(); renderListOnly(); });
@@ -90,10 +104,11 @@ export function createTaskCenter(ctx) {
       if (filter.tab === 'ai' && t.task_kind !== 'ai') return false;
       if (filter.tab === 'multi_ai' && t.task_kind !== 'multi_ai') return false;
       if (filter.tab === 'recurring' && t.task_kind !== 'recurring') return false;
+      if (filter.tab === 'manual_handoff' && String(t.status).toUpperCase() !== 'MANUAL_HANDOFF') return false;
       if (filter.tab === 'confirm' && t.status !== 'REVIEW' && t.status !== 'BLOCKED') return false;
       if (filter.tab === 'alert' && t.status !== 'FAILED' && t.status !== 'EXPIRED') return false;
       if (filter.q) {
-        const hay = `${t.task_id} ${t.title} ${t.summary || ''} ${t.owner || ''} ${(t.recipients || []).join(' ')}`.toLowerCase();
+        const hay = `${t.task_id} ${t.title} ${t.summary || ''} ${t.clean_body || ''} ${t.owner || ''} ${t.workspace_hint || ''} ${t.source_entry || ''} ${(t.recipients || []).join(' ')}`.toLowerCase();
         if (!hay.includes(filter.q)) return false;
       }
       return true;
@@ -103,6 +118,38 @@ export function createTaskCenter(ctx) {
   function render() {
     renderFilterBar();
     renderListOnly();
+  }
+
+  async function triggerOneClickManualHandoff(t) {
+    let promptText = buildManualHandoffPrompt(t);
+    let markedBackend = false;
+    try {
+      const res = await acc.post(`/v1/tasks/${encodeURIComponent(t.task_id)}/manual-handoff`, {
+        event_id: eid('handoff'),
+        reason: '使用者於行動羅盤啟動一鍵人工交班',
+      });
+      if (res?.prompt_text) promptText = res.prompt_text;
+      markedBackend = true;
+    } catch {
+      // 相容尚未升級 V5.5 的舊版 Worker：退回既有 /handoff 端點或前端淨化正文
+      try {
+        const legacy = await acc.get(`/v1/tasks/${encodeURIComponent(t.task_id)}/handoff`);
+        if (legacy?.prompt_text) {
+          promptText = String(legacy.prompt_text).replace(/^\/talk\s+[a-zA-Z]+\s+/im, '');
+        }
+      } catch {
+        // 使用前端 buildManualHandoffPrompt 結果
+      }
+    }
+    try {
+      await navigator.clipboard?.writeText(promptText);
+      toast(markedBackend
+        ? `已切換 MANUAL_HANDOFF 並複製交班正文（${t.task_id}，不含 /talk 與機密）`
+        : `已複製人工交班正文（${t.task_id}，不含 /talk 與機密）`);
+    } catch {
+      toast('已產生人工交班正文，請於詳情視窗複製');
+    }
+    if (markedBackend) await onRefreshAll();
   }
 
   function renderListOnly() {
@@ -121,11 +168,12 @@ export function createTaskCenter(ctx) {
     }
     const items = filteredTasks();
     if (!items.length) {
-      box.append(h('p', { class: 'todo-empty', text: filter.tab === 'history' ? '目前沒有已完成或取消的任務。' : '目前沒有符合條件的任務。可在上方新增個人待辦或輸入 /talk、/med、/mt（/meeting）指令。' }));
+      box.append(h('p', { class: 'todo-empty', text: filter.tab === 'history' ? '目前沒有已完成或取消的任務。' : '目前沒有符合條件的任務。可在上方新增個人待辦或輸入 /talk g|m|ag|gk|gpt、/med、/med deep、/mt、/todo、/status、/schedule。' }));
       return;
     }
     for (const t of items) {
       const isDone = Boolean(t.done || t.status === 'COMPLETED');
+      const st = normalizeTaskStatus(t);
       const cb = h('input', { type: 'checkbox', 'aria-label': `完成：${t.title}`, disabled: !isPersonalTask(t) || t.status === 'CANCELLED' });
       if (cb.disabled) cb.title = 'AI 任務透過成果審核完成；取消任務不可直接重新開啟';
       cb.checked = isDone;
@@ -144,15 +192,25 @@ export function createTaskCenter(ctx) {
         chip(t.priority || 'P2', t.priority === 'P0' ? 'rust' : t.priority === 'P1' ? 'gold' : ''),
         chip(KIND_LABELS[t.task_kind] || 'AI', t.task_kind === 'personal' ? 'gold' : 'blue'),
         t.workflow_mode && t.workflow_mode !== 'STANDARD' ? chip(MODE_LABELS[t.workflow_mode] || t.workflow_mode, 'lav') : null,
-        chip(t.status, STATUS_TONE[t.status] || ''),
+        chip(st.label, st.tone),
+        !isPersonalTask(t) && st.evidenced ? chip('真實送達證據', 'sage') : null,
         chip(`負責：${t.owner || (t.recipients || []).join(', ') || '—'}`),
+        t.workspace_hint ? chip(`工作區：${t.workspace_hint}`, 'lav') : null,
+        t.source_entry && SOURCE_LABELS[t.source_entry] ? chip(SOURCE_LABELS[t.source_entry]) : null,
+        isNoResendTask(t) ? chip('歷史保留・不重送', 'copper') : null,
         t.due_at ? chip(`截止 ${String(t.due_at).slice(0, 10)}`, 'copper') : null,
         t.meeting_id ? chip(t.meeting_id, 'lav') : null,
       );
 
       const actions = h('div', { class: 'task-actions' },
-        h('button', { type: 'button', class: 'btn btn-xs', text: '編輯 / 交接', onclick: () => openTaskDetailModal(t.task_id) }),
+        h('button', { type: 'button', class: 'btn btn-xs', text: '詳情 / 成果', onclick: () => openTaskDetailModal(t.task_id) }),
       );
+      if (!isPersonalTask(t) && !isDone && t.status !== 'CANCELLED') {
+        actions.append(h('button', {
+          type: 'button', class: 'btn btn-xs', text: '一鍵人工交班',
+          onclick: () => triggerOneClickManualHandoff(t),
+        }));
+      }
       if (canCancel(t)) actions.append(h('button', {
         type: 'button', class: 'btn btn-xs btn-danger', text: '取消任務',
         onclick: () => confirmCancel(t),
@@ -163,11 +221,11 @@ export function createTaskCenter(ctx) {
           onclick: () => reviewQuick(t.task_id, 'approve'),
         }));
       }
-      if (t.status === 'FAILED' || t.status === 'EXPIRED') {
+      if ((t.status === 'FAILED' || t.status === 'EXPIRED' || t.status === 'MANUAL_HANDOFF') && !isNoResendTask(t)) {
         actions.append(h('button', {
-          type: 'button', class: 'btn btn-xs btn-gold', text: '重試',
+          type: 'button', class: 'btn btn-xs btn-gold', text: '重試派工',
           onclick: async () => {
-            await acc.post(`/v1/admin/tasks/${encodeURIComponent(t.task_id)}/retry`, {});
+            await acc.post(`/v1/admin/tasks/${encodeURIComponent(t.task_id)}/retry`, { event_id: eid('retry') });
             toast(`已重新排入重試 ${t.task_id}`);
             await onRefreshAll();
           },
@@ -183,7 +241,8 @@ export function createTaskCenter(ctx) {
           h('div', { class: 'task-main' },
             h('div', { class: 'task-title', text: t.title }),
             meta,
-            t.result_summary ? h('div', { class: 'muted', text: `成果：${t.result_summary}` }) : null,
+            st.warning ? h('div', { class: 'muted', style: 'font-size:12px;color:var(--copper);', text: st.warning }) : null,
+            t.result_summary ? h('div', { class: 'muted', text: `成果摘要：${t.result_summary}` }) : null,
           ),
         ),
         actions,
@@ -225,38 +284,80 @@ export function createTaskCenter(ctx) {
     try {
       const d = await acc.get(`/v1/tasks/${encodeURIComponent(taskId)}`);
       const t = d.task;
+      const st = normalizeTaskStatus(t, d.recipients || []);
+      const resultUrl = buildTaskResultUrl(t.task_id);
+
+      const evidenceLines = [
+        `狀態：${st.label}`,
+        t.delivery_channel ? `通道：${t.delivery_channel}` : null,
+        t.delivery_receipt_id ? `送達收據 ID：${t.delivery_receipt_id}` : null,
+        t.delivered_at ? `真實送達時間：${fmtTime(Date.parse(t.delivered_at))}` : null,
+        t.claimed_at ? `認領時間：${fmtTime(Date.parse(t.claimed_at))}` : null,
+        t.acked_at ? `ACK 時間：${fmtTime(Date.parse(t.acked_at))}` : null,
+        t.idempotency_key ? `冪等鍵：${t.idempotency_key}` : null,
+        t.source_entry ? `發起入口：${t.source_entry}` : null,
+        t.workspace_hint ? `預設工作區：${t.workspace_hint}` : null,
+      ].filter(Boolean);
+
       const body = h('div', { class: 'form-col' },
         h('div', { class: 'task-meta' },
           chip(t.task_id, 'gold'),
-          chip(t.status, STATUS_TONE[t.status] || ''),
+          chip(st.label, st.tone),
           chip(t.priority),
           chip(MODE_LABELS[t.workflow_mode] || t.workflow_mode || 'STANDARD', 'lav'),
           chip(`負責：${t.owner || '—'}`),
           t.reviewer ? chip(`審核：${t.reviewer}`) : null,
+          t.workspace_hint ? chip(`工作區：${t.workspace_hint}`, 'lav') : null,
+          isNoResendTask(t) ? chip('歷史保留・禁止重送', 'copper') : null,
         ),
-        t.summary ? h('div', { class: 'code-pre', text: t.summary }) : null,
+        st.warning ? h('div', { class: 'alert-banner warn', text: st.warning }) : null,
+        h('div', { class: 'v55-evidence-box' },
+          h('strong', { text: '送達證據與發起追蹤（V5.5 誠實狀態機）' }),
+          h('div', { class: 'muted', style: 'font-size:12px;white-space:pre-line;', text: evidenceLines.join('\n') }),
+          h('div', { class: 'task-actions', style: 'margin-top:6px;' },
+            h('button', {
+              type: 'button', class: 'btn btn-xs', text: '複製結果追蹤連結（供 GPT／Dot 查閱）',
+              onclick: async () => {
+                await navigator.clipboard?.writeText(resultUrl);
+                toast(`已複製 ${t.task_id} 結果追蹤連結`);
+              },
+            }),
+          ),
+        ),
+        (t.clean_body || t.summary) ? h('div', { class: 'code-pre', text: t.clean_body || t.summary }) : null,
         t.task_ref ? h('div', { class: 'rt-kv' }, h('strong', { text: '規格參照' }), t.task_ref) : null,
         t.result_ref ? h('div', { class: 'rt-kv' }, h('strong', { text: '成果連結' }), t.result_ref) : null,
         t.result_summary ? h('div', { class: 'rt-kv' }, h('strong', { text: '成果摘要' }), t.result_summary) : null,
+        t.result_text ? h('div', { class: 'form-col' },
+          h('strong', { text: '成果原文（可由發起入口完整查閱）' }),
+          h('div', { class: 'code-pre', text: t.result_text }),
+        ) : null,
       );
 
       // 收件人交接與失敗原因
       if (d.recipients?.length) {
-        const recBox = h('div', { class: 'form-col' }, h('strong', { text: 'AI 交接與收件狀態' }));
+        const recBox = h('div', { class: 'form-col' }, h('strong', { text: 'AI 交接與收件證據' }));
         for (const r of d.recipients) {
+          const proofText = r.delivery_receipt_id
+            ? `收據 ${r.delivery_receipt_id}`
+            : (r.acked_at ? `ACK ${fmtTime(Date.parse(r.acked_at))}` : (r.claimed_at ? `認領 ${fmtTime(Date.parse(r.claimed_at))}` : '尚未收件'));
           recBox.append(h('div', { class: 'mini-row' },
             h('span', { text: `${r.agent_id}（${r.channel || 'poll'}）` }),
-            h('span', {}, chip(r.status, r.last_error ? 'rust' : 'blue'), r.last_error ? ` ${r.last_error}` : ''),
+            h('span', {},
+              chip(r.status, r.last_error ? 'rust' : (r.acked_at || r.delivery_receipt_id ? 'sage' : 'blue')),
+              ' ',
+              h('span', { class: 'muted', style: 'font-size:12px;', text: r.last_error || proofText }),
+            ),
           ));
         }
         body.append(recBox);
       }
 
-      // 編輯欄位（個人待辦或更新成果連結／截止日／負責人）
+      // 編輯欄位（個人待辦或更新成果連結／摘要／原文／截止日）
       const titleIn = h('input', { class: 'field', value: t.title || '', maxLength: 200 });
       const summaryIn = h('textarea', { class: 'field', maxLength: 1000 });
       summaryIn.value = t.summary || '';
-      const prioSel = h('select', { class: 'field' }, ...['P0','P1','P2','P3'].map(p =>
+      const prioSel = h('select', { class: 'field' }, ...['P0', 'P1', 'P2', 'P3'].map((p) =>
         h('option', { value: p, selected: p === t.priority, text: p })));
       const ownerSel = h('select', { class: 'field', disabled: true },
         ...['eric', 'dot', 'chatgpt', 'gemini', 'muse', 'antigravity', 'grok'].map((a) =>
@@ -285,12 +386,8 @@ export function createTaskCenter(ctx) {
 
       const foot = h('div', { class: 'modal-foot' },
         h('button', {
-          type: 'button', class: 'btn btn-xs', text: '複製人工交班單',
-          onclick: async () => {
-            const p = await acc.get(`/v1/tasks/${encodeURIComponent(taskId)}/handoff`);
-            await navigator.clipboard?.writeText(p.prompt_text);
-            toast('已複製交班提示詞（可直接貼給 Gemini / Muse / Grok）');
-          },
+          type: 'button', class: 'btn btn-xs', text: '一鍵人工交班（複製正文）',
+          onclick: () => triggerOneClickManualHandoff(t),
         }),
         t.status === 'REVIEW' ? h('button', {
           type: 'button', class: 'btn btn-xs btn-sage', text: '核准完成',
@@ -335,44 +432,75 @@ export function createTaskCenter(ctx) {
     } catch (e) { toast(`讀取詳情失敗：${e.message}`); }
   }
 
-  /** 處理快速輸入列（同時支援一般個人待辦與 Dot 斜線指令 /talk、/med、/mt、/meeting、/todo、/status） */
+  /** 處理快速輸入列（支援個人待辦與 /talk g|m|ag|gk|gpt、/med、/med deep、/meeting=/mt、/todo、/status、/schedule） */
   async function handleQuickSubmit(rawText, owner, priority) {
     const text = String(rawText || '').trim();
     if (!text) return false;
     if (acc.getState().state !== 'connected') return false; // 交回原 Firestore 待辦作為離線備援
 
     if (text.startsWith('/')) {
-      if (/^\/(mt|meeting|roundtable)$/i.test(text)) {
-        toast('請輸入會議主題，例如 /mt AI 協作測試');
+      const parsed = parseAccCommand(text);
+      if (!parsed?.ok) {
+        toast(parsed?.error || '指令格式不正確');
         return true;
       }
-      // 相容已部署的 ACC V5.1；後端支援 /meeting 後仍可使用原指令。
-      const command = text.replace(/^\/(?:mt|meeting)(?=\s|$)/i, '/roundtable');
-      const res = await acc.post('/v1/commands/execute', { command, event_id: eid('cmd') });
+      if (parsed.kind === 'schedule' && (!parsed.clean_body || /^list$/i.test(parsed.clean_body))) {
+        filter.tab = 'schedules';
+        render();
+        toast('已切換至統一排程中心');
+        return true;
+      }
+      if (parsed.kind === 'status' && parsed.task_id) {
+        await openTaskDetailModal(parsed.task_id);
+        return true;
+      }
+
+      const payload = {
+        command: parsed.compat_command,
+        canonical_command: parsed.canonical_command || text,
+        command_kind: parsed.kind,
+        clean_body: parsed.clean_body,
+        target_agent: parsed.target_agent || undefined,
+        workspace_hint: parsed.workspace_hint || undefined,
+        workflow_mode: parsed.workflow_mode || undefined,
+        source_entry: 'action_compass',
+        idempotency_key: makeIdempotencyKey('cmd', text),
+        event_id: eid('cmd'),
+      };
+      const res = await acc.post('/v1/commands/execute', payload);
       if (res.command === 'status') {
         toast(`目前任務 ${res.tasks?.length || 0} 筆、圓桌會議 ${res.meetings?.length || 0} 場`);
       } else if (res.meeting_id) {
         toast(`已建立圓桌會議 ${res.meeting_id}`);
         switchTab('roundtable');
+      } else if (res.schedule_id) {
+        toast(`已處理排程 ${res.schedule_id}`);
+        filter.tab = 'schedules';
       } else {
-        toast(`已執行指令並建立 ${res.task_id}`);
+        const wsNote = parsed.workspace_hint ? `（預設工作區 ${parsed.workspace_hint}）` : '';
+        toast(`已建立 ${res.task_id}${wsNote}｜正文已去除指令前綴`);
       }
       await onRefreshAll();
       return true;
     }
 
     const isPersonal = owner === 'eric';
+    const workspaceHint = owner === 'gemini' ? 'Neon' : null;
     const created = await acc.post('/v1/tasks', {
       event_id: eid('quick'),
+      idempotency_key: makeIdempotencyKey('task', `${owner}:${text}`),
       title: text,
+      clean_body: text,
       task_kind: isPersonal ? 'personal' : 'ai',
       owner,
       to: isPersonal ? ['eric'] : [owner],
+      workspace_hint: workspaceHint,
+      source_entry: 'action_compass',
       priority,
       requires_review: !isPersonal,
       project_id: 'personal-assistant',
     });
-    toast(`已新增 ${created.task_id}${isPersonal ? '（個人待辦）' : ` → ${created.signal?.to?.join(', ')}`}`);
+    toast(`已新增 ${created.task_id}${isPersonal ? '（個人待辦）' : ` → ${created.signal?.to?.join(', ') || owner}`}`);
     await onRefreshAll();
     return true;
   }
@@ -394,12 +522,12 @@ export function createTaskCenter(ctx) {
       h('option', { value: 'auto', text: 'auto（規則自動分派）' }),
       h('option', { value: 'dot', text: 'Dot' }),
       h('option', { value: 'chatgpt', text: 'GPT（審核／整合／Notion）' }),
-      h('option', { value: 'gemini', text: 'Gemini（PDF／研究初稿）' }),
-      h('option', { value: 'muse', text: 'Muse（社群／瀏覽器）' }),
+      h('option', { value: 'gemini', text: 'Gemini（預設工作區 Neon）' }),
+      h('option', { value: 'muse', text: 'Muse（部署／社群／瀏覽器）' }),
       h('option', { value: 'antigravity', text: 'Antigravity（程式／部署）' }),
       h('option', { value: 'grok', text: 'Grok（X 情報／自動備援）' }),
-      h('option', { value: 'gemini,muse', text: '平行：Gemini + Muse' }),
-      h('option', { value: 'gemini,chatgpt', text: '醫學 /med：Gemini 初稿 → GPT 審核' }),
+      h('option', { value: 'gemini,muse', text: '平行：Gemini (Neon) + Muse' }),
+      h('option', { value: 'gemini,chatgpt', text: '醫學 /med：Gemini (Neon) 初稿 → GPT 審核' }),
     );
     const prioSel = h('select', { class: 'field' },
       h('option', { value: 'P2', text: 'P2 一般' }),
@@ -409,7 +537,7 @@ export function createTaskCenter(ctx) {
     );
     const dueIn = h('input', { class: 'field', type: 'date' });
     const refIn = h('input', { class: 'field', placeholder: '規格或原始檔參照（GitHub / Google Drive 連結）' });
-    const sumIn = h('textarea', { class: 'field', placeholder: '簡要背景與驗收重點…' });
+    const sumIn = h('textarea', { class: 'field', placeholder: '簡要背景與驗收重點（正文將去除 /talk 前綴）…' });
     const gateCb = h('input', { type: 'checkbox' });
 
     const body = h('div', { class: 'form-col' },
@@ -439,14 +567,20 @@ export function createTaskCenter(ctx) {
           const isMedPair = rawOwner === 'gemini,chatgpt';
           const to = isMedPair ? ['gemini'] : rawOwner.split(',');
           const isPersonal = kind === 'personal' || (to.length === 1 && to[0] === 'eric');
+          const cleanBody = (sumIn.value.trim() || title).replace(/^\/talk\s+[a-zA-Z]+\s+/i, '').trim();
+          const workspaceHint = to.includes('gemini') ? 'Neon' : null;
           try {
             const res = await acc.post('/v1/tasks', {
               event_id: eid('adv'),
+              idempotency_key: makeIdempotencyKey('adv', `${rawOwner}:${title}`),
               title,
+              clean_body: cleanBody,
               task_kind: isPersonal ? 'personal' : kind,
               workflow_mode: kind === 'multi_ai' && to.length > 1 ? 'DEEP' : 'STANDARD',
               owner: isPersonal ? 'eric' : to[0],
               to: isPersonal ? ['eric'] : to,
+              workspace_hint: workspaceHint,
+              source_entry: 'action_compass',
               assignment: to.length > 1 ? 'each' : 'single',
               reviewer: isMedPair ? 'chatgpt' : (isPersonal ? null : undefined),
               requires_review: !isPersonal,
@@ -525,7 +659,7 @@ export function createTaskCenter(ctx) {
 
   function renderSchedulesView(box) {
     box.append(h('div', { class: 'mini-card-head' },
-      h('strong', { style: 'color:#EFE7D3;', text: 'Central Scheduler 統一排程（Asia/Taipei・共用 ACC 單一 Cron，不額外建立 Cron）' }),
+      h('strong', { style: 'color:#EFE7D3;', text: 'Central Scheduler 統一排程（Asia/Taipei・共用 ACC 單一 Cron・GPT/Dot 共用，不新增 GPT 排程名額）' }),
       h('div', { class: 'task-actions' },
         h('button', { type: 'button', class: 'btn btn-xs btn-gold', text: '+ 新增排程', onclick: openCreateScheduleModal }),
         h('button', {
@@ -542,7 +676,7 @@ export function createTaskCenter(ctx) {
     if (gptStatus) {
       const chMap = { gmail_trigger: 'Gmail 事件觸發', github_pr_trigger: 'GitHub PR 觸發', poll_fallback: '輪詢／人工備援（待授權）' };
       box.append(h('div', { class: 'alert-banner warn' },
-        h('span', { text: `GPT 通用任務執行器（共用 1 個 ChatGPT Plus 名額，零付費 API）：目前通道 ${chMap[gptStatus.active_channel] || gptStatus.active_channel}｜主旨前綴 ${gptStatus.subject_prefix}｜佇列紀錄 ${gptStatus.outbox?.length || 0} 筆` }),
+        h('span', { text: `GPT 通用任務執行器（共用既有 1 個 ChatGPT Plus 名額，零付費 API）：目前通道 ${chMap[gptStatus.active_channel] || gptStatus.active_channel}｜主旨前綴 ${gptStatus.subject_prefix}｜佇列紀錄 ${gptStatus.outbox?.length || 0} 筆` }),
         h('button', {
           type: 'button', class: 'btn btn-xs', text: '批次送出待派 GPT 訊號',
           onclick: async () => {

@@ -1,4 +1,6 @@
-// 行動羅盤 V5 — AI 協作中心、網頁捷徑編輯器、AI 額度手動更新與歷史紀錄、安全設定
+// 行動羅盤 V5.5 — AI 協作中心（含 ACC→Muse 收件診斷 + GPT／Dot 雙入口說明）、網頁捷徑編輯器、AI 額度手動更新與歷史紀錄、安全設定
+
+import { NO_RESEND_TASK_IDS, normalizeTaskStatus } from './v5-commands.js?v=20261227v55';
 
 const MODE_BADGE = {
   auto: ['自動連線', 'sage'],
@@ -20,14 +22,86 @@ export function createCollabAndSettings(ctx) {
       return;
     }
     try {
-      const [agRes, adRes, hoRes] = await Promise.all([
+      const [agRes, adRes, hoRes, museBatchRes] = await Promise.all([
         acc.get('/v1/agents'),
         acc.get('/v1/adapters/health'),
         acc.get('/v1/admin/handoffs?limit=25'),
+        acc.get('/v1/inbox/muse/batch?peek=1&limit=5')
+          .then((d) => ({ mode: 'batch', ok: true, data: d }))
+          .catch(() => acc.get('/v1/inbox/muse')
+            .then((d) => ({ mode: 'legacy_inbox', ok: true, data: d }))
+            .catch((e) => ({ mode: 'unavailable', ok: false, error: e.message }))),
       ]);
       const adMap = new Map((adRes.adapters || []).map((a) => [a.adapter_id, a]));
+      const museAgent = (agRes.agents || []).find((a) => a.agent_id === 'muse');
 
-      root.append(h('div', { class: 'alert-banner warn', text: '誠實原則：唯有完成真實端到端測試的 Agent 才會標示「已連線驗證」；不支援原生 Webhook 的平台一律提供官方輪詢或一鍵人工交班單。' }));
+      root.append(h('div', { class: 'alert-banner warn', text: '誠實原則（V5.5）：唯有具備真實 ACK／送達收據的派工才標示 DELIVERED；未送達不可標示成功。不假設原生 Webhook，並保護既有排程與 ACC-20261227-013（不重送）。' }));
+
+      // V5.5 雙區塊：ACC→Muse 真實收件狀態 + 一般 GPT 對話窗 × Dot 雙入口
+      const dualGrid = h('div', { class: 'v55-dual-grid' });
+
+      // 區塊 1：ACC → Muse 收件與回報狀態
+      const museTasksCount = museBatchRes.ok
+        ? (museBatchRes.data?.items?.length ?? museBatchRes.data?.tasks?.length ?? 0)
+        : '—';
+      const museBatchReady = museBatchRes.mode === 'batch';
+      const museVerified = Boolean(museAgent?.connected_verified);
+      const museModeLabel = museVerified && museBatchReady
+        ? ['Batch 輪詢已實測（claim/ACK/result）', 'sage']
+        : (museBatchReady
+          ? ['Batch 端點就緒（待 Muse 輪詢器上線實測）', 'blue']
+          : ['尚未部署 /v1/inbox/muse/batch（目前走人工／瀏覽器交接備援）', 'copper']);
+
+      dualGrid.append(h('article', { class: 'agent-card' },
+        h('div', { class: 'mini-card-head' },
+          h('strong', { text: 'ACC → Muse 收件與回報通道' }),
+          chip(museModeLabel[0], museModeLabel[1]),
+        ),
+        h('div', { class: 'task-meta' },
+          chip(`待收件：${museTasksCount} 筆`, 'gold'),
+          chip(`端點：${museBatchReady ? '/v1/inbox/muse/batch' : '/v1/inbox/muse (V5.1)'}`),
+          chip(`保護不重送：${NO_RESEND_TASK_IDS.join(', ')}`, 'copper'),
+        ),
+        h('div', { class: 'muted', style: 'font-size:12px;', text: `最後活動：${museAgent?.last_seen ? fmtTime(Date.parse(museAgent.last_seen)) : '尚未收到真實 Muse claim/ACK'}｜不假設原生 Webhook；輪詢未連線時改走已授權瀏覽器交接或一鍵人工交班。` }),
+        h('div', { class: 'task-actions' },
+          h('button', {
+            type: 'button', class: 'btn btn-xs', text: '檢視 Muse 收件匣',
+            onclick: () => openInboxModal('muse', 'Muse'),
+          }),
+        ),
+      ));
+
+      // 區塊 2：一般 GPT 對話窗 × Dot 雙入口說明與交接範本
+      const dualPromptTemplate = [
+        '【一般 GPT 對話窗 → ACC 共享任務中心交接】',
+        '1. 一般 GPT 對話窗不原生執行 Custom GPT Actions（僅 Dot 或受支援 App/Connector 可直連 ACC API）。',
+        '2. 交給 ACC 時請至已授權行動羅盤（https://wyverner2005.github.io/knowledge-planet/ai-quota.html）輸入指令：',
+        '   /talk g|m|ag|gk|gpt <正文>｜/med <主題>｜/med deep <主題>｜/mt <主題>｜/todo <事項>｜/status｜/schedule',
+        '3. 完成後可透過結果追蹤連結（?task=<TASK_ID>）讀取完整摘要、原文與任務 ID。',
+      ].join('\n');
+
+      dualGrid.append(h('article', { class: 'agent-card' },
+        h('div', { class: 'mini-card-head' },
+          h('strong', { text: 'GPT 一般對話窗 × Dot 雙入口共用中心' }),
+          chip('誠實區分能力邊界', 'blue'),
+        ),
+        h('div', { class: 'task-meta' },
+          chip('Dot：Custom GPT Actions 直連', 'sage'),
+          chip('一般 GPT：授權行動羅盤／支援 App 橋接', 'copper'),
+          chip('G 預設工作區：Neon', 'lav'),
+        ),
+        h('div', { class: 'muted', style: 'font-size:12px;', text: '兩入口共用同一 ACC 任務與排程中心（不新增 GPT 排程名額）。實際交給目標模型僅傳正文、不帶 /talk 前綴；若無法自動回寫原對話，一律提供 ?task=<ID> 結果連結。' }),
+        h('div', { class: 'task-actions' },
+          h('button', {
+            type: 'button', class: 'btn btn-xs', text: '複製一般 GPT 交接說明',
+            onclick: async () => {
+              await navigator.clipboard?.writeText(dualPromptTemplate);
+              toast('已複製一般 GPT 雙入口交接說明（無任何機密）');
+            },
+          }),
+        ),
+      ));
+      root.append(dualGrid);
 
       const grid = h('div', { class: 'agent-grid' });
       for (const a of agRes.agents || []) {
@@ -42,6 +116,7 @@ export function createCollabAndSettings(ctx) {
           h('div', { class: 'task-meta' },
             chip(mText, mTone),
             chip(`傳輸：${a.connection_type}`),
+            a.agent_id === 'gemini' ? chip('預設工作區：Neon', 'lav') : null,
             a.fallback_agent ? chip(`備援→${a.fallback_agent}`) : null,
             ad?.health?.status ? chip(`Adapter: ${ad.health.status}`) : null,
           ),
@@ -67,7 +142,7 @@ export function createCollabAndSettings(ctx) {
       root.append(grid);
 
       // 派工與交接時間軸
-      root.append(h('h4', { class: 'section-subhead', text: '近期派工與交接紀錄' }));
+      root.append(h('h4', { class: 'section-subhead', text: '近期派工與交接紀錄（區分真實送達證據與人工交班）' }));
       const tl = h('div', { class: 'rt-timeline' });
       const handoffs = hoRes.handoffs || [];
       if (!handoffs.length) {
@@ -75,18 +150,21 @@ export function createCollabAndSettings(ctx) {
       } else {
         for (const ho of handoffs) {
           const failedRec = (ho.recipients || []).find((r) => r.last_error);
+          const st = normalizeTaskStatus(ho, ho.recipients || []);
+          const noResend = NO_RESEND_TASK_IDS.includes(String(ho.task_id || ''));
           tl.append(h('article', { class: 'rt-entry' },
             h('div', { class: 'mini-card-head' },
               h('strong', { text: `${ho.task_id} · ${ho.title}` }),
-              chip(ho.status, ho.status === 'COMPLETED' ? 'sage' : ho.status === 'FAILED' ? 'rust' : 'blue'),
+              chip(st.label, st.tone),
             ),
             h('div', { class: 'task-meta' },
               chip(`發送：${ho.from_agent}`),
-              ...(ho.recipients || []).map((r) => chip(`${r.agent_id}: ${r.status}`, r.last_error ? 'rust' : 'blue')),
+              ...(ho.recipients || []).map((r) => chip(`${r.agent_id}: ${r.status}${r.delivery_receipt_id ? ' ✓ACK' : ''}`, r.last_error ? 'rust' : (r.delivery_receipt_id ? 'sage' : 'blue'))),
               ho.result_ref ? chip(`成果：${ho.result_ref}`, 'sage') : null,
+              noResend ? chip('歷史保留・不重送', 'copper') : null,
             ),
             failedRec ? h('div', { class: 'muted', text: `失敗原因：${failedRec.last_error}` }) : null,
-            (ho.status === 'FAILED' || ho.status === 'EXPIRED' || failedRec) ? h('div', { class: 'task-actions' },
+            (!noResend && (ho.status === 'FAILED' || ho.status === 'EXPIRED' || failedRec)) ? h('div', { class: 'task-actions' },
               h('button', {
                 type: 'button', class: 'btn btn-xs btn-gold', text: '重試派工',
                 onclick: async () => {

@@ -9,9 +9,9 @@
 
 import { firebaseConfig, LEGACY } from './firebase-config.js';
 import { createAccClient } from './acc-client.js';
-import { createTaskCenter } from './v5-tasks.js?v=20261227mt';
+import { createTaskCenter } from './v5-tasks.js?v=20261227v55';
 import { createRoundtableUI } from './v5-roundtable.js?v=20261227mt';
-import { createCollabAndSettings } from './v5-collab.js';
+import { createCollabAndSettings } from './v5-collab.js?v=20261227v55';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.4.0';
 const params = new URLSearchParams(location.search);
@@ -94,6 +94,7 @@ let toastTimer = null;
 let migrationShown = false;
 let currentTab = 'overview';
 let latestOverview = null;
+let deepLinkHandled = false;
 
 function setState(state) {
   document.body.dataset.state = state;
@@ -175,6 +176,18 @@ async function refreshAccOverviewAndViews() {
     currentTab === 'collab' ? collabUI.renderCollab() : Promise.resolve(),
     currentTab === 'quota' ? collabUI.renderQuotaAndSettings() : Promise.resolve(),
   ]);
+  if (!deepLinkHandled && conn.ok) {
+    deepLinkHandled = true;
+    const hashTask = (location.hash.match(/^#task=([A-Za-z0-9_-]+)$/) || [])[1];
+    const targetTask = params.get('task') || hashTask;
+    const targetTab = params.get('tab');
+    if (targetTask) {
+      switchTab('tasks');
+      taskCenter.openTaskDetailModal(targetTask);
+    } else if (targetTab && ['overview', 'tasks', 'roundtable', 'collab', 'quota'].includes(targetTab)) {
+      switchTab(targetTab);
+    }
+  }
 }
 
 const taskCenter = createTaskCenter({
