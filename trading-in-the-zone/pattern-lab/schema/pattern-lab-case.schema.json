@@ -10,6 +10,81 @@
     { "required": ["capture_id"] }
   ],
   "properties": {
+    "volume_events": {
+      "type": "array",
+      "maxItems": 500,
+      "description": "Optional full private Volume Impact event list. Omit to preserve existing events. Times are UTC Unix milliseconds of actual candle opens; long-side research only.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tf",
+          "t0"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tf": {
+            "enum": [
+              "30m",
+              "1h",
+              "4h",
+              "1d"
+            ]
+          },
+          "t0": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "t1": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "t2": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "entry": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          },
+          "sl": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          },
+          "category": {
+            "enum": [
+              "breakout",
+              "pullback",
+              "continuation",
+              "reversal",
+              "absorption",
+              "exhaustion",
+              "other"
+            ]
+          },
+          "source": {
+            "enum": [
+              "manual",
+              "auto"
+            ]
+          }
+        }
+      }
+    },
     "schema_version": {
       "const": "1.0.0"
     },
@@ -104,3 +179,4 @@
   },
   "additionalProperties": false
 }
+

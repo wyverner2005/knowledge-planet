@@ -1010,3 +1010,17 @@ body{font-size:15px;line-height:1.5}
 .pl-tf-toolbar .pl-seg-btn:disabled{opacity:.38;cursor:not-allowed}
 .pl-tf-info{font-size:12px;line-height:1.5;color:var(--text-sub);min-height:18px}
 @media(max-width:600px){.pl-tf-toolbar .pl-seg-btn{min-height:36px;min-width:56px}.pl-tf-panel{gap:3px}}
+
+
+/* Volume Impact — matching existing research panel */
+.pl-panel-tabs { grid-template-columns: repeat(4,minmax(0,1fr)); }
+#panelVolume .vol-section { display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border);padding-top:10px; }
+#panelVolume [hidden] { display:none !important; }
+#panelVolume .vol-buttons {display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+#panelVolume .pl-input {width:100%;min-width:0;box-sizing:border-box;}
+#panelVolume #volScanTf {width:auto;}
+#panelVolume .vol-candidates {display:grid;gap:5px;max-height:240px;overflow:auto;}
+#panelVolume .vol-candidate {white-space:normal;text-align:left;height:auto;min-height:32px;}
+#panelVolume #volSelection {font-size:12px;overflow-wrap:anywhere;}
+#panelVolume .pl-kv strong {text-align:right;}
+@media(max-width:500px){.pl-panel-tab{font-size:11px;}}

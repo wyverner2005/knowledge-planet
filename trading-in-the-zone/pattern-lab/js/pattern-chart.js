@@ -145,6 +145,7 @@
       panOffset = 0, // bars scrolled left from the right edge (always >= 0)
       anchorMs = null,
       crosshair = null, // { timeMs, price, sourceTf }
+      volumeMarkers = [],
       compact = false,
       labelOverride = null,
       explicitWidth = null,
@@ -417,6 +418,19 @@
       });
     }
 
+    // Research anchors are supplied only for visible, already-closed bars.
+    if (!compact && volumeMarkers.length) {
+      const colors={T0:'#b45309',T1:'#0369a1',T2:'#7c3aed'};
+      const drawn=new Map();
+      for(const m of volumeMarkers){
+        const idx=bars.findIndex(b=>b.time===m.time);
+        if(idx<0)continue;
+        const x=xOfIdx(idx),row=drawn.get(idx)||0;drawn.set(idx,row+1);
+        ctx.save();ctx.strokeStyle=colors[m.label];ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x,padTop);ctx.lineTo(x,priceBottom);ctx.stroke();
+        ctx.setLineDash([]);ctx.fillStyle=colors[m.label];ctx.font='bold 10px system-ui';ctx.fillText(m.label,Math.max(padLeft,x-9),padTop+12+row*12);ctx.restore();
+      }
+    }
+
     // Last closed price dashed guide (detail mode)
     const lastBar = bars[bars.length - 1];
     if (!compact && lastBar) {
@@ -676,3 +690,4 @@
     renderThumbnailToDataUrl,
   };
 }));
+

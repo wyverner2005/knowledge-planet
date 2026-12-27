@@ -263,8 +263,8 @@
 
   // Immutable case revisions: competing edits never overwrite the capture or
   // each other in Drive. The revision chain is separate from user metadata.
-  const editableKeys=['collect_reason','pattern_types','primary_pattern','ai_suggested_patterns','user_overridden_patterns','traded','trade_result','max_r','actual_r','notion_url','notion_target_type','source_type','triage_done','super_move'];
-  const defaults={collect_reason:'',pattern_types:[],primary_pattern:'',ai_suggested_patterns:[],user_overridden_patterns:false,traded:null,trade_result:'',max_r:null,actual_r:null,notion_url:'',notion_target_type:'',source_type:'RS_SCANNER',triage_done:false,super_move:false};
+  const editableKeys=['collect_reason','pattern_types','primary_pattern','ai_suggested_patterns','user_overridden_patterns','traded','trade_result','max_r','actual_r','notion_url','notion_target_type','source_type','triage_done','super_move','volume_events'];
+  const defaults={collect_reason:'',pattern_types:[],primary_pattern:'',ai_suggested_patterns:[],user_overridden_patterns:false,traded:null,trade_result:'',max_r:null,actual_r:null,notion_url:'',notion_target_type:'',source_type:'RS_SCANNER',triage_done:false,super_move:false,volume_events:[]};
   function stable(v){
     if(Array.isArray(v))return v.map(stable);
     if(v&&typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])]));
@@ -458,3 +458,4 @@
     downloadJsonFile,
   };
 }));
+

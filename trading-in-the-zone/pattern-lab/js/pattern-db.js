@@ -16,12 +16,12 @@
   if (typeof module === 'object' && module.exports) {
     module.exports = factory(
       require('./pattern-taxonomy.js'),
-      require('../../rs-scanner-v2/dynamic-pattern-capture.js')
+      require('../../rs-scanner-v2/dynamic-pattern-capture.js'), require('./pattern-volume.js')
     );
   } else {
-    root.PatternLabDB = factory(root.PatternLabTaxonomy, root.RSDynamicPattern);
+    root.PatternLabDB = factory(root.PatternLabTaxonomy, root.RSDynamicPattern, root.PatternLabVolume);
   }
-}(typeof self !== 'undefined' ? self : this, function (TAX, DP) {
+}(typeof self !== 'undefined' ? self : this, function (TAX, DP, VOL) {
   'use strict';
 
   const SHARED_CAPTURE_DB = 'rs_dynamic_patterns_v1';
@@ -202,6 +202,7 @@
       user_overridden_patterns: existingMeta ? !!existingMeta.user_overridden_patterns : false,
       traded: existingMeta ? existingMeta.traded : null,
       super_move: existingMeta ? existingMeta.super_move === true : false,
+      volume_events: VOL.normalizeEvents(existingMeta?.volume_events || []),
       trade_result: existingMeta ? (existingMeta.trade_result || '') : '',
       max_r: existingMeta ? existingMeta.max_r : null,
       actual_r: existingMeta ? existingMeta.actual_r : null,
@@ -229,6 +230,7 @@
 
   function applyMetaPatch(meta, patch, touchTimestamp) {
     if (!patch || typeof patch !== 'object') return meta;
+    if(patch.volume_events !== undefined) meta.volume_events=VOL.normalizeEvents(patch.volume_events);
     if (patch.collect_reason !== undefined) {
       meta.collect_reason = String(patch.collect_reason || '').slice(0, 2000);
     }
@@ -389,13 +391,21 @@
     }
   }
 
-  async function updateCaseMeta(caseId, patch, markPendingSync) {
+  async function updateCaseMeta(caseId, patch, markPendingSync, volumeOp) {
     const db = await openLabDB();
     try {
       const tx = db.transaction('case_index', 'readwrite');
       const store = tx.objectStore('case_index');
       const existing = await idbReq(store.get(caseId));
       if (!existing) throw new Error('找不到案例：' + caseId);
+      if(volumeOp){
+        const events=VOL.normalizeEvents(existing.volume_events||[]);
+        const id=volumeOp.event.tf+':'+volumeOp.event.t0;
+        const old=events.find(e=>e.id===id)||null;
+        const base=VOL.normalizeEvents(volumeOp.baseline).find(e=>e.id===id)||null;
+        if(JSON.stringify(old)!==JSON.stringify(base))throw new Error('事件已在其他分頁或裝置變更，請重新開啟案例');
+        patch={...patch,volume_events:events.filter(e=>e.id!==id).concat(volumeOp.remove?[]:[volumeOp.event])};
+      }
       applyMetaPatch(existing, patch, true);
       if (markPendingSync && existing.sync_status === 'CLOUD_SYNCED') {
         existing.sync_status = 'PENDING_SYNC';
@@ -720,6 +730,7 @@
     listCaseIndex,
     getCaseMeta,
     updateCaseMeta,
+    updateVolumeEvent:(caseId,event,remove,baseline)=>updateCaseMeta(caseId,{},true,{event,remove,baseline}),
     putCaseMeta,
     importJsonPayload,
     listLegacyCases,
@@ -734,3 +745,4 @@
     exportAllIndexJson,
   };
 }));
+

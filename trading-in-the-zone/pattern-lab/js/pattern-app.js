@@ -610,6 +610,7 @@
         panOffset: d.panOffset,
         anchorMs: d.anchorMs,
         crosshair: d.crosshair,
+        volumeMarkers: window.PatternLabVolumeUI.markers(d,'1d'),
       });
     }
     d.geometries.high = CHART.renderChart($('canvasHigh'), {
@@ -622,6 +623,7 @@
       panOffset: d.panOffset,
       anchorMs: d.anchorMs,
       crosshair: d.crosshair,
+      volumeMarkers: window.PatternLabVolumeUI.markers(d,d.highTf),
     });
     d.geometries.low = CHART.renderChart($('canvasLow'), {
       candles: d.tfSeries[d.lowTf]?.bars || [],
@@ -633,6 +635,7 @@
       panOffset: d.panOffset,
       anchorMs: d.anchorMs,
       crosshair: d.crosshair,
+      volumeMarkers: window.PatternLabVolumeUI.markers(d,d.lowTf),
     });
 
     const basisLabel = d.capture.market === 'CRYPTO' ? '精確閉合' : '保守可知';
@@ -649,6 +652,7 @@
       noteEl.value = isMaskedNote ? '' : (d.meta.collect_reason || '');
       noteEl.placeholder = isMaskedNote ? '事後備註已遮蔽（按「揭示後續行情」顯示）' : '可留空';
     }
+    window.PatternLabVolumeUI.render(d);
   }
 
   function stepReplay(delta) {
@@ -682,7 +686,7 @@
       return slotKey === 'high' ? d.highTf : d.lowTf;
     };
 
-    const updateCrosshair = (clientX, clientY) => {
+    const updateCrosshair = (clientX, clientY, select = false) => {
       const d = state.detail;
       if (!d) return;
       const geo = d.geometries[slotKey];
@@ -697,6 +701,7 @@
         price: geo.priceOfY(y),
         sourceTf: tfOfSlot(),
       };
+      if(select) d.volumeSelection = {tf:tfOfSlot(),time:geo.bars[idx].time};
       renderDetailStage();
     };
 
@@ -714,7 +719,7 @@
         dragging = true;
         startX = e.clientX;
         startPan = d.panOffset;
-        updateCrosshair(e.clientX, e.clientY);
+        updateCrosshair(e.clientX, e.clientY, true);
       }
     });
 
@@ -1620,6 +1625,8 @@
         $('panelMeta').hidden = t !== 'meta';
         $('panelNotion').hidden = t !== 'notion';
         $('panelSimilar').hidden = t !== 'similar';
+        $('panelVolume').hidden = t !== 'volume';
+        if(t==='volume')window.PatternLabVolumeUI.render(state.detail,true);
       });
     });
 
@@ -1639,11 +1646,20 @@
     });
     $('copyAgentJsonBtn').addEventListener('click', async () => {
       if (!state.detail) return;
-      const payload = JSON.stringify(NOTION.buildAgentCaseContract(state.detail.meta), null, 2);
+      const payload = JSON.stringify(NOTION.buildAgentCaseContract(state.detail.meta, state.detail.revealed && state.detail.cursorMs >= state.detail.origEnd), null, 2);
       try { await navigator.clipboard.writeText(payload); showToast('已複製 GPT／Muse 案例 JSON'); } catch { showToast('複製失敗'); }
     });
     $('recomputeFeaturesBtn').addEventListener('click', () => loadDetailFeaturesAndSimilar(true));
 
+    window.PatternLabVolumeUI.bind({
+      getDetail:()=>state.detail,render:renderDetailStage,toast:showToast,
+      save:async(d,event,remove)=>{
+        const updated=await DB.updateVolumeEvent(d.meta.case_id,event,remove,d.meta.volume_events||[]);
+        d.meta=updated;
+        await refreshCaseIndexFromDB();
+        maybeAutoSync();
+      }
+    });
     // Chart pointer & touch interactions
     bindChartInteractions('canvasDaily', 'daily');
     bindChartInteractions('canvasHigh', 'high');
@@ -1740,3 +1756,4 @@
 
   window.addEventListener('DOMContentLoaded', bootstrap);
 })();
+

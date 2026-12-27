@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./pattern-lab.css?v=1.1.2" />
+  <link rel="stylesheet" href="./pattern-lab.css?v=1.2.0" />
   <link rel="stylesheet" href="../trading-hub.css?v=1.0.0">
 </head>
 <body>
@@ -206,6 +206,7 @@
             <button type="button" class="pl-panel-tab is-active" data-panel-tab="meta">案例與分類</button>
             <button type="button" class="pl-panel-tab" data-panel-tab="notion">Notion 雙向</button>
             <button type="button" class="pl-panel-tab" data-panel-tab="similar">相似與特徵</button>
+            <button type="button" class="pl-panel-tab" data-panel-tab="volume">突兀量研究</button>
           </div>
 
           <!-- Tab 1: Case Metadata & Taxonomy -->
@@ -315,6 +316,31 @@
               <button type="button" id="recomputeFeaturesBtn" class="pl-btn pl-btn-sm pl-btn-ghost">重新計算索引</button>
             </div>
             <div id="similarList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+          <div id="panelVolume" class="pl-panel-body" hidden>
+            <div class="pl-honest-note">V1 手動標記 · V2 自動量能候選。先點圖上的 K 線，再標 T0；揭示行情後可設定多方進場及研究終點。</div>
+            <div class="vol-section">
+              <span class="pl-label">已選 K 線</span><div id="volSelection" class="mono"></div>
+              <div class="vol-buttons"><button id="volT0" class="pl-btn pl-btn-sm" type="button">新增 T0</button><button id="volT1" class="pl-btn pl-btn-sm" type="button">設 T1 進場</button><button id="volT2" class="pl-btn pl-btn-sm" type="button">設 T2 終點</button></div>
+              <label class="pl-label" for="volEvents">已收藏事件</label><select id="volEvents" class="pl-input"></select>
+            </div>
+            <div id="volEdit" class="vol-section" hidden>
+              <div id="volEventTimes" class="pl-honest-note"></div>
+              <label for="volCategory" class="pl-label">事件分類</label><select id="volCategory" class="pl-input"></select>
+              <div id="volRisk" class="vol-section" hidden>
+                <div class="pl-grid-2"><label class="pl-label">T1 進場價<input id="volEntry" class="pl-input" type="number" min="0" step="any"></label><label class="pl-label">SL 停損價<input id="volSL" class="pl-input" type="number" min="0" step="any"></label></div>
+                <button type="button" id="volRiskSave" class="pl-btn pl-btn-sm">儲存進場／停損</button>
+              </div>
+              <button id="volDelete" class="pl-btn pl-btn-sm pl-btn-ghost" type="button">刪除事件</button>
+            </div>
+            <div id="volMetrics"></div>
+            <div class="vol-section">
+              <span class="pl-label">V2 量能偵測</span>
+              <div class="vol-buttons"><select id="volScanTf" class="pl-input" aria-label="偵測週期"></select><button id="volScan" class="pl-btn pl-btn-sm" type="button">掃描已收盤 K 線</button></div>
+              <div id="volScanInfo" class="pl-honest-note"></div>
+              <div class="pl-honest-note">基準只使用事件前成交量；台美股盤中比對相同交易所當地時段。樣本不足顯示 —。點候選加入研究。</div>
+              <div id="volCandidates" class="vol-candidates"></div>
+            </div>
           </div>
         </aside>
       </div>
@@ -546,11 +572,14 @@
 
   <!-- Pattern Lab V1 Modular Scripts -->
   <script src="./js/pattern-taxonomy.js?v=1.1.1"></script>
-  <script src="./js/pattern-db.js?v=1.1.1"></script>
+  <script src="./js/pattern-volume.js?v=1.2.0"></script>
+  <script src="./js/pattern-db.js?v=1.2.0"></script>
   <script src="./js/pattern-features.js?v=1.0.0"></script>
-  <script src="./js/pattern-chart.js?v=1.1.2"></script>
-  <script src="./js/pattern-sync.js?v=1.1.1"></script>
-  <script src="./js/pattern-notion.js?v=1.0.0"></script>
-  <script src="./js/pattern-app.js?v=1.1.2"></script>
+  <script src="./js/pattern-chart.js?v=1.2.0"></script>
+  <script src="./js/pattern-sync.js?v=1.2.0"></script>
+  <script src="./js/pattern-notion.js?v=1.2.0"></script>
+  <script src="./js/pattern-volume-ui.js?v=1.2.0"></script>
+  <script src="./js/pattern-app.js?v=1.2.0"></script>
 </body>
 </html>
+

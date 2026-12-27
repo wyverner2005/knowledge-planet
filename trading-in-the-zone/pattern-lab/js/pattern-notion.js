@@ -56,7 +56,7 @@
   /**
    * Build a schema-compliant JSON payload for GPT / Gemini / Muse `/trade` or `/trade like` workflows.
    */
-  function buildAgentCaseContract(meta) {
+  function buildAgentCaseContract(meta, includeVolume = false) {
     return {
       schema_version: '1.0.0',
       record_type: 'pattern_lab_case_v1',
@@ -75,6 +75,7 @@
       actual_r: meta.actual_r,
       notion_url: meta.notion_url || '',
       notion_target_type: meta.notion_target_type || '',
+      ...(includeVolume ? {volume_events:meta.volume_events||[]} : {}),
       pattern_lab_url: getCanonicalCaseUrl(meta.case_id),
     };
   }
@@ -122,3 +123,4 @@
     validateAgentPayload,
   };
 }));
+
