@@ -146,10 +146,10 @@
           <div class="migrate" id="migrateBox" hidden></div>
           <div class="migrate" id="accMigrateBox" hidden></div>
 
-          <!-- 快速輸入：同時支援一般個人待辦與 Dot 指令（/talk、/med、/meeting、/todo） -->
+          <!-- 快速輸入：同時支援一般個人待辦與 Dot 指令（/talk、/med、/mt、/meeting、/todo） -->
           <form class="cmd-form" id="todoForm" autocomplete="off">
             <label class="sr-only" for="todoInput">新增待辦或輸入指令</label>
-            <input class="field" id="todoInput" type="text" maxlength="500" placeholder="輸入個人待辦，或直接下指令：/talk AG …、/med 主題、/meeting 主題、/todo 事項">
+            <input class="field" id="todoInput" type="text" maxlength="500" placeholder="輸入個人待辦，或直接下指令：/talk AG …、/med 主題、/mt 主題、/todo 事項">
             <select class="field select-compact" id="quickOwner" aria-label="負責人">
               <option value="eric">負責人：Eric</option>
               <option value="auto">AI 自動分派</option>
@@ -246,6 +246,6 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="./action-compass/app.js?v=20261227meeting"></script>
+  <script type="module" src="./action-compass/app.js?v=20261227mt"></script>
 </body>
 </html>
