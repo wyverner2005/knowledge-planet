@@ -28,6 +28,8 @@
   const SHARED_CAPTURE_STORE = 'captures';
   const LAB_DB = 'pattern_lab_v1';
   const LAB_DB_VERSION = 1;
+  const BACKUP_DB = 'pattern_lab_backups_v1';
+  const BACKUP_DB_VERSION = 1;
 
   function openSharedCaptureDB() {
     return new Promise((resolve, reject) => {
@@ -79,6 +81,73 @@
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error || new Error('無法開啟 Pattern Lab 資料庫'));
     });
+  }
+
+  function openBackupDB() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') {
+        reject(new Error('瀏覽器不支援 IndexedDB'));
+        return;
+      }
+      const req = indexedDB.open(BACKUP_DB, BACKUP_DB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('backups')) {
+          db.createObjectStore('backups', { keyPath: 'backup_id' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('無法開啟 Pattern Lab 備份資料庫'));
+    });
+  }
+
+  function defaultChannelSync() {
+    return { status: 'LOCAL_ONLY', error: '', owner_uid: '', file_id: '', doc_id: '', revision: '', synced_at: '' };
+  }
+
+  function normalizeChannelSync(ch, legacyFallback) {
+    const base = defaultChannelSync();
+    if (ch && typeof ch === 'object') {
+      return {
+        status: TAX.SYNC_STATUS[ch.status] ? ch.status : 'LOCAL_ONLY',
+        error: String(ch.error || ''),
+        owner_uid: String(ch.owner_uid || ''),
+        file_id: String(ch.file_id || ''),
+        doc_id: String(ch.doc_id || ''),
+        revision: String(ch.revision || ''),
+        synced_at: String(ch.synced_at || ''),
+      };
+    }
+    if (legacyFallback && typeof legacyFallback === 'object') {
+      return {
+        ...base,
+        status: TAX.SYNC_STATUS[legacyFallback.status] ? legacyFallback.status : 'LOCAL_ONLY',
+        error: String(legacyFallback.error || ''),
+        file_id: String(legacyFallback.file_id || ''),
+        revision: String(legacyFallback.revision || ''),
+        synced_at: String(legacyFallback.synced_at || ''),
+      };
+    }
+    return base;
+  }
+
+  function deriveCompositeSync(meta) {
+    const fb = normalizeChannelSync(meta.firebase_sync);
+    const dr = normalizeChannelSync(meta.drive_sync);
+    const errors = [];
+    if (fb.status === 'SYNC_FAILED' && fb.error) errors.push('[帳號同步] ' + fb.error);
+    if (dr.status === 'SYNC_FAILED' && dr.error) errors.push('[Drive 同步] ' + dr.error);
+    if (fb.status === 'SYNC_FAILED' || dr.status === 'SYNC_FAILED') {
+      return { sync_status: 'SYNC_FAILED', sync_error: errors.join('；') || meta.sync_error || '同步失敗' };
+    }
+    if (fb.status === 'PENDING_SYNC' || dr.status === 'PENDING_SYNC') {
+      const pendingMsg = fb.status === 'PENDING_SYNC' ? fb.error : dr.error;
+      return { sync_status: 'PENDING_SYNC', sync_error: pendingMsg || '' };
+    }
+    if (fb.status === 'CLOUD_SYNCED' || dr.status === 'CLOUD_SYNCED') {
+      return { sync_status: 'CLOUD_SYNCED', sync_error: '' };
+    }
+    return { sync_status: 'LOCAL_ONLY', sync_error: '' };
   }
 
   function idbReq(request) {
@@ -212,11 +281,25 @@
       data_integrity: TAX.computeDataIntegrity(record),
       triage_done: existingMeta ? existingMeta.triage_done : false,
       // Sync state (NEVER claim CLOUD_SYNCED for browser local storage!)
+      // Strictly separated per-channel states so Drive and Firebase never misreport each other.
       sync_status: existingMeta ? (existingMeta.sync_status || 'LOCAL_ONLY') : 'LOCAL_ONLY',
       sync_error: existingMeta ? (existingMeta.sync_error || '') : '',
       cloud_file_id: existingMeta ? (existingMeta.cloud_file_id || '') : '',
       cloud_revision: existingMeta ? (existingMeta.cloud_revision || '') : '',
       cloud_synced_at: existingMeta ? (existingMeta.cloud_synced_at || '') : '',
+      firebase_sync: normalizeChannelSync(existingMeta?.firebase_sync),
+      drive_sync: normalizeChannelSync(
+        existingMeta?.drive_sync,
+        existingMeta && existingMeta.cloud_file_id && !String(existingMeta.cloud_file_id).startsWith('firestore:')
+          ? {
+              status: existingMeta.sync_status,
+              error: existingMeta.sync_error,
+              file_id: existingMeta.cloud_file_id,
+              revision: existingMeta.cloud_revision,
+              synced_at: existingMeta.cloud_synced_at,
+            }
+          : null
+      ),
       created_at: (existingMeta && existingMeta.created_at) || record.captured_at_utc || nowIso,
       updated_at: existingMeta ? (existingMeta.updated_at || nowIso) : (record.captured_at_utc || nowIso),
       sort_ts: Number.isFinite(anchorMs) ? anchorMs : Date.now(),
@@ -306,6 +389,17 @@
     }
     if (patch.cloud_synced_at !== undefined) {
       meta.cloud_synced_at = String(patch.cloud_synced_at || '');
+    }
+    if (patch.firebase_sync !== undefined && patch.firebase_sync && typeof patch.firebase_sync === 'object') {
+      meta.firebase_sync = normalizeChannelSync({ ...normalizeChannelSync(meta.firebase_sync), ...patch.firebase_sync });
+    }
+    if (patch.drive_sync !== undefined && patch.drive_sync && typeof patch.drive_sync === 'object') {
+      meta.drive_sync = normalizeChannelSync({ ...normalizeChannelSync(meta.drive_sync), ...patch.drive_sync });
+    }
+    if (patch.firebase_sync !== undefined || patch.drive_sync !== undefined) {
+      const comp = deriveCompositeSync(meta);
+      meta.sync_status = comp.sync_status;
+      meta.sync_error = comp.sync_error;
     }
     if (touchTimestamp !== false) {
       meta.updated_at = new Date().toISOString();
@@ -407,8 +501,25 @@
         patch={...patch,volume_events:events.filter(e=>e.id!==id).concat(volumeOp.remove?[]:[volumeOp.event])};
       }
       applyMetaPatch(existing, patch, true);
-      if (markPendingSync && existing.sync_status === 'CLOUD_SYNCED') {
-        existing.sync_status = 'PENDING_SYNC';
+      if (markPendingSync) {
+        existing.firebase_sync = normalizeChannelSync(existing.firebase_sync);
+        existing.drive_sync = normalizeChannelSync(existing.drive_sync);
+        let changedChannel = false;
+        if (existing.firebase_sync.status === 'CLOUD_SYNCED') {
+          existing.firebase_sync.status = 'PENDING_SYNC';
+          changedChannel = true;
+        }
+        if (existing.drive_sync.status === 'CLOUD_SYNCED') {
+          existing.drive_sync.status = 'PENDING_SYNC';
+          changedChannel = true;
+        }
+        if (changedChannel) {
+          const comp = deriveCompositeSync(existing);
+          existing.sync_status = comp.sync_status;
+          existing.sync_error = comp.sync_error;
+        } else if (existing.sync_status === 'CLOUD_SYNCED') {
+          existing.sync_status = 'PENDING_SYNC';
+        }
       }
       store.put(existing);
       await txDone(tx);
@@ -690,6 +801,190 @@
     }
   }
 
+  async function listAllRawCaptures() {
+    const db = await openSharedCaptureDB();
+    try {
+      const tx = db.transaction(SHARED_CAPTURE_STORE, 'readonly');
+      return (await idbReq(tx.objectStore(SHARED_CAPTURE_STORE).getAll())) || [];
+    } finally {
+      db.close();
+    }
+  }
+
+  async function putLegacyCaseIfAbsent(record) {
+    if (!record || !record.case_id) return 'skipped';
+    const db = await openLabDB();
+    try {
+      const tx = db.transaction('legacy_cases', 'readwrite');
+      const store = tx.objectStore('legacy_cases');
+      const prev = await idbReq(store.get(record.case_id));
+      let status = 'added';
+      if (!prev) {
+        store.put({
+          ...record,
+          imported_at: record.imported_at || new Date().toISOString(),
+          data_integrity: 'LEGACY_STATIC_ONLY',
+        });
+      } else {
+        status = 'duplicate';
+      }
+      await txDone(tx);
+      return status;
+    } finally {
+      db.close();
+    }
+  }
+
+  // --- Pre-Sync Local Backup & Safe Restore (Non-destructive) ---
+
+  async function createPreSyncBackup(reason) {
+    const [cases, captures, legacyCases] = await Promise.all([
+      listCaseIndex(),
+      listAllRawCaptures(),
+      listLegacyCases(),
+    ]);
+    const signature = stableStringify({
+      cases: cases.map((c) => [c.case_id, c.capture_id, c.updated_at, c.sync_status, c.cloud_revision]),
+      captureIds: captures.map((c) => c.capture_id).sort(),
+      legacyIds: legacyCases.map((l) => l.case_id).sort(),
+    });
+    const db = await openBackupDB();
+    try {
+      const existing = await new Promise((resolve, reject) => {
+        const tx = db.transaction('backups', 'readonly');
+        const r = tx.objectStore('backups').getAll();
+        r.onsuccess = () => resolve(r.result || []);
+        r.onerror = () => reject(r.error);
+      });
+      existing.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+      if (existing.length && existing[0].state_signature === signature) {
+        return {
+          backup_id: existing[0].backup_id,
+          created_at: existing[0].created_at,
+          reason: existing[0].reason,
+          case_count: existing[0].case_count,
+          capture_count: existing[0].capture_count,
+          legacy_count: existing[0].legacy_count || 0,
+          reused: true,
+        };
+      }
+      const createdAt = new Date().toISOString();
+      const rand = Math.random().toString(36).slice(2, 8);
+      const backupId = `pl-backup-${createdAt.replace(/[:.]/g, '-')}-${rand}`;
+      const record = {
+        backup_id: backupId,
+        schema_version: TAX.SCHEMA_VERSION,
+        status: 'PRIVATE_LOCAL_PRE_SYNC_BACKUP',
+        created_at: createdAt,
+        reason: String(reason || 'pre_sync'),
+        state_signature: signature,
+        case_count: cases.length,
+        capture_count: captures.length,
+        legacy_count: legacyCases.length,
+        cases,
+        captures,
+        legacy_cases: legacyCases,
+      };
+      const tx = db.transaction('backups', 'readwrite');
+      const store = tx.objectStore('backups');
+      store.put(record);
+      // Keep the most recent 10 backups to prevent unbounded IndexedDB growth
+      for (const old of existing.slice(9)) {
+        if (old && old.backup_id) store.delete(old.backup_id);
+      }
+      await txDone(tx);
+      await appendSyncLog({
+        type: 'LOCAL_PRE_SYNC_BACKUP',
+        backup_id: backupId,
+        reason: record.reason,
+        case_count: cases.length,
+        capture_count: captures.length,
+      });
+      return {
+        backup_id: backupId,
+        created_at: createdAt,
+        reason: record.reason,
+        case_count: cases.length,
+        capture_count: captures.length,
+        legacy_count: legacyCases.length,
+        reused: false,
+      };
+    } finally {
+      db.close();
+    }
+  }
+
+  async function listBackups() {
+    const db = await openBackupDB();
+    try {
+      const tx = db.transaction('backups', 'readonly');
+      const all = (await idbReq(tx.objectStore('backups').getAll())) || [];
+      all.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+      return all.map((b) => ({
+        backup_id: b.backup_id,
+        created_at: b.created_at,
+        reason: b.reason,
+        case_count: b.case_count || 0,
+        capture_count: b.capture_count || 0,
+        legacy_count: b.legacy_count || 0,
+      }));
+    } finally {
+      db.close();
+    }
+  }
+
+  async function getBackup(backupId) {
+    if (!backupId) return null;
+    const db = await openBackupDB();
+    try {
+      const tx = db.transaction('backups', 'readonly');
+      return (await idbReq(tx.objectStore('backups').get(backupId))) || null;
+    } finally {
+      db.close();
+    }
+  }
+
+  async function restoreBackup(backupId) {
+    const backup = await getBackup(backupId);
+    if (!backup) throw new Error('找不到指定備份：' + backupId);
+    // Always snapshot current state before restoring so restore itself is reversible
+    const safety = await createPreSyncBackup('pre_restore');
+    let capturesAdded = 0;
+    for (const cap of (backup.captures || [])) {
+      if (!cap || !cap.capture_id) continue;
+      const st = await saveRawCaptureIfAbsent(cap);
+      if (st === 'added') capturesAdded++;
+    }
+    const db = await openLabDB();
+    try {
+      const tx = db.transaction(['case_index', 'legacy_cases'], 'readwrite');
+      const idxStore = tx.objectStore('case_index');
+      for (const m of (backup.cases || [])) {
+        if (m && m.case_id) idxStore.put(m);
+      }
+      const legStore = tx.objectStore('legacy_cases');
+      for (const l of (backup.legacy_cases || [])) {
+        if (l && l.case_id) legStore.put(l);
+      }
+      await txDone(tx);
+    } finally {
+      db.close();
+    }
+    await appendSyncLog({
+      type: 'LOCAL_BACKUP_RESTORED',
+      backup_id: backupId,
+      safety_backup_id: safety.backup_id,
+      cases_restored: (backup.cases || []).length,
+      captures_added: capturesAdded,
+    });
+    return {
+      backup_id: backupId,
+      safety_backup_id: safety.backup_id,
+      cases_restored: (backup.cases || []).length,
+      captures_added: capturesAdded,
+    };
+  }
+
   // --- Export Helpers ---
 
   async function exportSingleCaseBundle(caseId) {
@@ -721,6 +1016,8 @@
   return {
     SHARED_CAPTURE_DB,
     LAB_DB,
+    BACKUP_DB,
+    deriveCompositeSync,
     listRawCaptureKeys,
     getRawCapture,
     saveRawCaptureIfAbsent,
@@ -741,6 +1038,12 @@
     listAllFeatures,
     appendSyncLog,
     listSyncLog,
+    listAllRawCaptures,
+    putLegacyCaseIfAbsent,
+    createPreSyncBackup,
+    listBackups,
+    getBackup,
+    restoreBackup,
     exportSingleCaseBundle,
     exportAllIndexJson,
   };

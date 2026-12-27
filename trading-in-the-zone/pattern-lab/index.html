@@ -470,8 +470,29 @@
       <button type="button" class="pl-btn pl-btn-sm pl-btn-ghost" data-close-drawer>✕</button>
     </div>
     <div class="pl-drawer-body">
+      <!-- Section 0: Shared Firebase Account Auto Sync (Same Google Account as RS Scanner) -->
+      <div class="pl-field-group" id="accountSyncSection">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <span class="pl-label">0. 帳號雲端自動同步（與 RS Scanner 共用帳號）</span>
+          <span id="accountSyncBadge" class="pl-pill pl-pill-amber">未登入</span>
+        </div>
+        <div class="pl-honest-note">
+          手機與電腦登入同一個 Google 帳號後，自動安全合併並雙向同步收藏（寫入獨立路徑 <code class="mono">pattern-lab-sync-v1</code>，不影響 RS Scanner 資料）。首次合併前會先建立本機備份；衝突時保留雙方版本不覆蓋。
+        </div>
+        <div id="accountSyncEmail" class="mono" style="font-size:11.5px;color:var(--text-sub);">尚未登入雲端帳號（本機資料僅存於此瀏覽器）</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="accountSignInBtn" class="pl-btn pl-btn-primary pl-btn-sm">登入 Google 帳號同步</button>
+          <button type="button" id="accountConfirmBindBtn" class="pl-btn pl-btn-amber pl-btn-sm" hidden>確認綁定本機收藏並同步</button>
+          <button type="button" id="accountSyncNowBtn" class="pl-btn pl-btn-emerald pl-btn-sm" disabled>立即雙向同步</button>
+          <button type="button" id="accountBackupBtn" class="pl-btn pl-btn-sm">下載本機備份</button>
+          <button type="button" id="accountSignOutBtn" class="pl-btn pl-btn-ghost pl-btn-sm" hidden>登出</button>
+        </div>
+        <div id="accountSyncStatusText" style="font-size:11.5px;color:var(--text-sub);">尚未進行帳號雲端同步。</div>
+        <div id="accountBackupInfo" style="font-size:11px;color:var(--text-muted);"></div>
+      </div>
+
       <!-- Section A: Shared Local IndexedDB & Batch JSON Import -->
-      <div class="pl-field-group">
+      <div class="pl-field-group" style="border-top:1px solid var(--border);padding-top:12px;">
         <span class="pl-label">1. 本機共享與批次 JSON 匯入（不重複寫入）</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" id="syncSharedLocalBtn" class="pl-btn pl-btn-primary pl-btn-sm">一鍵匯入既有本機收藏</button>
@@ -581,13 +602,13 @@
   <!-- Pattern Lab V1 Modular Scripts -->
   <script src="./js/pattern-taxonomy.js?v=1.1.1"></script>
   <script src="./js/pattern-volume.js?v=1.2.0"></script>
-  <script src="./js/pattern-db.js?v=1.2.0"></script>
+  <script src="./js/pattern-db.js?v=1.3.1"></script>
   <script src="./js/pattern-features.js?v=1.0.0"></script>
   <script src="./js/pattern-chart.js?v=1.2.0"></script>
-  <script src="./js/pattern-sync.js?v=1.2.0"></script>
+  <script src="./js/pattern-sync.js?v=1.3.1"></script>
   <script src="./js/pattern-notion.js?v=1.2.0"></script>
   <script src="./js/pattern-volume-ui.js?v=1.2.0"></script>
-  <script src="./js/pattern-app.js?v=1.2.0"></script>
+  <script src="./js/pattern-app.js?v=1.3.1"></script>
 </body>
 </html>
 

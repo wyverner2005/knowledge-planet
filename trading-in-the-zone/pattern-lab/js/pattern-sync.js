@@ -17,11 +17,15 @@
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('./pattern-db.js'), require('./pattern-taxonomy.js'));
+    module.exports = factory(
+      require('./pattern-db.js'),
+      require('./pattern-taxonomy.js'),
+      require('../../rs-scanner-v2/dynamic-pattern-capture.js')
+    );
   } else {
-    root.PatternLabSync = factory(root.PatternLabDB, root.PatternLabTaxonomy);
+    root.PatternLabSync = factory(root.PatternLabDB, root.PatternLabTaxonomy, root.RSDynamicPattern);
   }
-}(typeof self !== 'undefined' ? self : this, function (DB, TAX) {
+}(typeof self !== 'undefined' ? self : this, function (DB, TAX, DP) {
   'use strict';
 
   const CONFIG_KEY = 'pattern_lab_drive_sync_config_v1';
@@ -317,11 +321,37 @@
     if(heads.some(r=>!equal(r.capture,first.capture)||!equal(editable(r.meta),editable(first.meta))))return null;
     return heads;
   }
-  async function markCloud(meta,revision){
-    await DB.updateCaseMeta(meta.case_id,{sync_status:'CLOUD_SYNCED',sync_error:'',cloud_file_id:revision.file.id,cloud_synced_at:revision.file.modifiedTime||new Date().toISOString(),cloud_revision:revision.id},false);
+  async function markDriveCloud(meta,revision){
+    const syncedAt=revision.file.modifiedTime||new Date().toISOString();
+    await DB.updateCaseMeta(meta.case_id,{
+      cloud_file_id:revision.file.id,
+      cloud_synced_at:syncedAt,
+      cloud_revision:revision.id,
+      drive_sync:{status:'CLOUD_SYNCED',error:'',file_id:revision.file.id,revision:revision.id,synced_at:syncedAt},
+    },false);
   }
-  async function markConflict(meta,reason){
-    if(meta)await DB.updateCaseMeta(meta.case_id,{sync_status:'SYNC_FAILED',sync_error:reason},false);
+  async function markDriveConflict(meta,reason){
+    if(meta)await DB.updateCaseMeta(meta.case_id,{
+      drive_sync:{status:'SYNC_FAILED',error:reason},
+    },false);
+  }
+  async function markFirebaseCloud(meta,info){
+    await DB.updateCaseMeta(meta.case_id,{
+      firebase_sync:{
+        status:'CLOUD_SYNCED',
+        error:'',
+        owner_uid:info.ownerUid||'',
+        doc_id:info.docId||'',
+        revision:info.revision||'',
+        synced_at:info.syncedAt||new Date().toISOString(),
+      },
+    },false);
+  }
+  async function markFirebaseConflict(meta,reason,ownerUid){
+    if(!meta)return;
+    const patch={status:'SYNC_FAILED',error:reason};
+    if(ownerUid)patch.owner_uid=ownerUid;
+    await DB.updateCaseMeta(meta.case_id,{firebase_sync:patch},false);
   }
   async function reconcileCloud(folders,onProgress){
     let added=0,updated=0,duplicates=0,skipped=0;
@@ -350,39 +380,40 @@
     for(const [captureId,revisions] of groups){
       let local=await DB.getCaseMeta(captureId);
       const heads=chooseHeads(revisions);
-      if(!heads){blocked.add(captureId);skipped++;await markConflict(local,'雲端存在不同版本，兩份均保留');continue;}
+      if(!heads){blocked.add(captureId);skipped++;await markDriveConflict(local,'雲端存在不同版本，兩份均保留');continue;}
       remote.set(captureId,heads);
       const head=heads[0];
       if(blocked.has(captureId))continue;
       if(onProgress)onProgress('合併 '+head.meta.symbol);
       const raw=await DB.getRawCapture(captureId);
       if(raw&&!equal(raw,head.capture)){
-        blocked.add(captureId);skipped++;await markConflict(local,'原始行情內容不同，保留兩端');continue;
+        blocked.add(captureId);skipped++;await markDriveConflict(local,'原始行情內容不同，保留兩端');continue;
       }
-      if(local&&local.case_id!==head.meta.case_id){blocked.add(captureId);skipped++;await markConflict(local,'案例 ID 衝突');continue;}
-      const prior=revisions.find(r=>r.id===local?.cloud_revision)
-        || revisions.find(r=>r.file.id===local?.cloud_file_id&&r.file.modifiedTime===local?.cloud_synced_at);
+      if(local&&local.case_id!==head.meta.case_id){blocked.add(captureId);skipped++;await markDriveConflict(local,'案例 ID 衝突');continue;}
+      const dSync=local?.drive_sync||{};
+      const prior=revisions.find(r=>r.id===(dSync.revision||local?.cloud_revision))
+        || revisions.find(r=>r.file.id===(dSync.file_id||local?.cloud_file_id)&&r.file.modifiedTime===(dSync.synced_at||local?.cloud_synced_at));
       if(local&&raw&&equal(editable(local),editable(head.meta))){
-        duplicates++;await markCloud(local,head);continue;
+        duplicates++;await markDriveCloud(local,head);continue;
       }
       const defaultLocal=raw&&DB.buildCaseMetaFromCapture(raw,null,null);
       const unchanged=local&&(prior?equal(editable(local),editable(prior.meta)):
-        (local.sync_status==='LOCAL_ONLY'&&defaultLocal&&equal(editable(local),editable(defaultLocal))));
+        (((local.drive_sync?.status||'LOCAL_ONLY')==='LOCAL_ONLY')&&defaultLocal&&equal(editable(local),editable(defaultLocal))));
       if(local&&!unchanged){
         if(prior&&heads.some(r=>r.id===prior.id)){
           // Only this device edited a known remote head. Upload a child below.
           continue;
         }
-        blocked.add(captureId);skipped++;await markConflict(local,'本機和雲端分類不同，保留兩端，請先備份再確認');continue;
+        blocked.add(captureId);skipped++;await markDriveConflict(local,'本機和雲端分類不同，保留兩端，請先備份再確認');continue;
       }
       try{
         const res=await DB.importJsonPayload(head.json,{fileName:head.file.name});
         if(res.conflicts)throw Error('原始資料衝突');
         local=await DB.getCaseMeta(captureId);
         if(!local)throw Error('案例未匯入');
-        await markCloud(local,head);
+        await markDriveCloud(local,head);
         if(raw)updated++;else added++;
-      }catch(err){blocked.add(captureId);skipped++;await markConflict(local,err.message);}
+      }catch(err){blocked.add(captureId);skipped++;await markDriveConflict(local,err.message);}
     }
     return {added,updated,duplicates,skipped,blocked,remote};
   }
@@ -391,7 +422,7 @@
     const cases=await DB.listCaseIndex();
     for(const meta of cases){
       if(pull.blocked.has(meta.capture_id))continue;
-      if(meta.sync_status==='CLOUD_SYNCED'&&pull.remote.has(meta.capture_id))continue;
+      if((meta.drive_sync?.status||'LOCAL_ONLY')==='CLOUD_SYNCED'&&pull.remote.has(meta.capture_id))continue;
       try{
         const bundle=await DB.exportSingleCaseBundle(meta.case_id);
         if(!bundle.cases[0].capture)throw Error('找不到原始行情');
@@ -402,9 +433,10 @@
         if(!uploaded.id)throw Error('Drive 未回傳檔案 ID');
         const latest=await DB.getCaseMeta(meta.case_id);
         const unchanged=equal(editable(latest),editable(bundle.cases[0].meta));
-        await DB.updateCaseMeta(meta.case_id,{sync_status:unchanged?'CLOUD_SYNCED':'PENDING_SYNC',sync_error:'',cloud_file_id:uploaded.id,cloud_synced_at:uploaded.modifiedTime||new Date().toISOString(),cloud_revision:id},false);
+        const syncedAt=uploaded.modifiedTime||new Date().toISOString();
+        await DB.updateCaseMeta(meta.case_id,{cloud_file_id:uploaded.id,cloud_synced_at:syncedAt,cloud_revision:id,drive_sync:{status:unchanged?'CLOUD_SYNCED':'PENDING_SYNC',error:'',file_id:uploaded.id,revision:id,synced_at:syncedAt}},false);
         synced++;
-      }catch(err){failed++;await markConflict(meta,err.message);}
+      }catch(err){failed++;await markDriveConflict(meta,err.message);}
     }
     // The feature index is a derived convenience file, never the source of truth.
     if(synced)await upsertJsonFile(folders['05_Feature_Index'],'pattern_lab_feature_index.json',await DB.exportAllIndexJson());
@@ -443,8 +475,1099 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  // =========================================================================
+  // Firebase Account Cloud Sync (v1.3.1 Hardened — Shared Google Auth with RS Scanner)
+  // - Reuses RS Scanner Firebase project (`web-app-885cf`, app `'rs-sync-v2'`)
+  // - Strict cross-account isolation: tracks bound UID, requires confirmation on
+  //   first bind when local unsynced cases exist, HARD-BLOCKS sync on UID switch.
+  // - Content-addressed immutable payload docs (`pl-case-<cid>--<sha16>[--pN]`)
+  //   written via atomic create-if-absent `runTransaction` (never blind overwrite).
+  // - Manifest capacity guard (750 KB soft / 900 KB hard < Firestore 1 MiB) +
+  //   post-write server read-back verification before marking CLOUD_SYNCED.
+  // - Strictly isolated `firebase_sync` channel (never touches `drive_sync`).
+  // =========================================================================
+
+  const FB_APP_NAME = 'rs-sync-v2';
+  const FB_CONFIG = Object.freeze({
+    apiKey: 'AIzaSyA8_Wk-3NerdBL0s7pYtuAT3pXIe30BHAg',
+    authDomain: 'web-app-885cf.firebaseapp.com',
+    projectId: 'web-app-885cf',
+    storageBucket: 'web-app-885cf.firebasestorage.app',
+    messagingSenderId: '440715285538',
+    appId: '1:440715285538:web:ff86f34d3e200c504c267b',
+    measurementId: 'G-ZQ3CD1TYNB',
+  });
+  const FB_MANIFEST_DOC = 'pattern-lab-sync-v1';
+  const FB_CASE_DOC_PREFIX = 'pl-case-';
+  const FB_CHUNK_MAX_CHARS = 600000;
+  const FB_MANIFEST_SOFT_LIMIT_BYTES = 750 * 1024;
+  const FB_MANIFEST_HARD_LIMIT_BYTES = 900 * 1024;
+  const DEVICE_ID_KEY = 'pattern_lab_device_id_v1';
+  const ACCOUNT_META_KEY = 'pattern_lab_account_sync_meta_v1';
+  const BOUND_OWNER_KEY = 'pattern_lab_account_owner_v1';
+
+  let customFbAdapter = null;
+  let fbApi = null;
+  let fbUser = null;
+  let fbAuthUnsub = null;
+  let fbSnapUnsub = null;
+  let fbSyncRunning = null;
+  let fbLastWriteToken = '';
+  let fbStateListeners = new Set();
+  let fbRemoteListeners = new Set();
+  let fbOnlineHandler = null;
+  let fbOfflineHandler = null;
+  let fbState = {
+    status: 'UNAUTHORIZED', // UNAUTHORIZED | CONFIRM_BIND | ACCOUNT_MISMATCH | SYNCING | SYNCED | OFFLINE | ERROR
+    authorized: false,
+    online: true,
+    uid: '',
+    email: '',
+    boundUid: '',
+    boundEmail: '',
+    pendingBinding: null,
+    syncing: false,
+    lastSyncedAt: '',
+    lastError: '',
+    lastBackupId: '',
+    lastSummary: null,
+    manifestBytes: 0,
+    manifestLimitBytes: FB_MANIFEST_HARD_LIMIT_BYTES,
+    manifestWarning: '',
+    cloudDocPath: '',
+  };
+
+  function utf8ByteLength(str) {
+    if (typeof TextEncoder !== 'undefined') {
+      return new TextEncoder().encode(String(str || '')).length;
+    }
+    return String(str || '').length * 2;
+  }
+
+  async function sha256Hex(str) {
+    const bytes = new TextEncoder().encode(String(str || ''));
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('');
+  }
+
+  function getDeviceId() {
+    try {
+      let id = localStorage.getItem(DEVICE_ID_KEY);
+      if (!id) {
+        id = 'pl-dev-' + randomUuid().slice(0, 12);
+        localStorage.setItem(DEVICE_ID_KEY, id);
+      }
+      return id;
+    } catch (_) {
+      return 'pl-dev-ephemeral';
+    }
+  }
+
+  function randomUuid() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    const rnd = () => Math.floor((1 + Math.random()) * 0x10000).toString(16).slice(1);
+    return `${rnd()}${rnd()}-${rnd()}-4${rnd().slice(1)}-a${rnd().slice(1)}-${rnd()}${rnd()}${rnd()}`;
+  }
+
+  function loadAccountMeta() {
+    try {
+      const raw = localStorage.getItem(ACCOUNT_META_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveAccountMeta(patch) {
+    try {
+      const next = { ...loadAccountMeta(), ...(patch || {}) };
+      localStorage.setItem(ACCOUNT_META_KEY, JSON.stringify(next));
+      return next;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function getBoundAccountOwner() {
+    try {
+      const raw = localStorage.getItem(BOUND_OWNER_KEY);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      return obj && obj.uid ? obj : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function setBoundAccountOwner(uid, email) {
+    const rec = { uid: String(uid || ''), email: String(email || ''), bound_at: new Date().toISOString() };
+    try { localStorage.setItem(BOUND_OWNER_KEY, JSON.stringify(rec)); } catch (_) {}
+    return rec;
+  }
+
+  function isDeviceOnline() {
+    if (customFbAdapter && typeof customFbAdapter.isOnline === 'function') {
+      return !!customFbAdapter.isOnline();
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+    return true;
+  }
+
+  function formatFirebaseError(err) {
+    const code = String(err?.code || '').toLowerCase();
+    const msg = String(err?.message || '');
+    if (code === 'permission-denied' || /permission[_-]?denied/i.test(msg)) {
+      return '雲端權限不足（permission-denied），請確認已登入正確帳號且 Firestore 允許讀寫 duelAccounts/{uid}/state';
+    }
+    if (code === 'unauthenticated' || /unauthenticated/i.test(msg)) {
+      return '尚未通過帳號授權（unauthenticated），請重新登入 Google 帳號';
+    }
+    if (code === 'unavailable' || code === 'auth/network-request-failed' || /offline|network/i.test(msg)) {
+      return '網路連線中斷或無法連線至雲端，本機資料已安全保留';
+    }
+    if (code === 'resource-exhausted') {
+      return '雲端配額暫時耗盡（resource-exhausted），請稍後再試';
+    }
+    if (code === 'auth/popup-closed-by-user') {
+      return '已取消 Google 登入視窗';
+    }
+    if (code === 'auth/popup-blocked') {
+      return '瀏覽器封鎖了登入彈窗，請允許彈窗或改用重新導向登入';
+    }
+    return msg || code || '雲端同步發生未知錯誤';
+  }
+
+  function emitAccountState(patch) {
+    const bound = getBoundAccountOwner();
+    fbState = {
+      ...fbState,
+      ...(patch || {}),
+      boundUid: bound?.uid || fbState.boundUid || '',
+      boundEmail: bound?.email || fbState.boundEmail || '',
+      online: isDeviceOnline(),
+    };
+    const snapshot = { ...fbState };
+    for (const fn of fbStateListeners) {
+      try { fn(snapshot); } catch (_) {}
+    }
+    return snapshot;
+  }
+
+  function getAccountSyncState() {
+    const bound = getBoundAccountOwner();
+    return {
+      ...fbState,
+      boundUid: bound?.uid || fbState.boundUid || '',
+      boundEmail: bound?.email || fbState.boundEmail || '',
+      online: isDeviceOnline(),
+    };
+  }
+
+  function isAccountAuthorized() {
+    return !!(fbUser && fbUser.uid);
+  }
+
+  function setFirebaseAdapter(adapter) {
+    stopAccountSync();
+    customFbAdapter = adapter || null;
+    fbApi = null;
+    fbUser = null;
+    fbLastWriteToken = '';
+    fbState = {
+      status: 'UNAUTHORIZED',
+      authorized: false,
+      online: isDeviceOnline(),
+      uid: '',
+      email: '',
+      boundUid: '',
+      boundEmail: '',
+      pendingBinding: null,
+      syncing: false,
+      lastSyncedAt: '',
+      lastError: '',
+      lastBackupId: '',
+      lastSummary: null,
+      manifestBytes: 0,
+      manifestLimitBytes: FB_MANIFEST_HARD_LIMIT_BYTES,
+      manifestWarning: '',
+      cloudDocPath: '',
+    };
+  }
+
+  async function ensureFirebaseApi() {
+    if (fbApi) return fbApi;
+    if (customFbAdapter) {
+      fbApi = await customFbAdapter.init();
+      return fbApi;
+    }
+    const appMod = await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js');
+    const authMod = await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js');
+    const fsMod = await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js');
+    const existing = appMod.getApps().find((a) => a.name === FB_APP_NAME);
+    const app = existing || appMod.initializeApp(FB_CONFIG, FB_APP_NAME);
+    const auth = authMod.getAuth(app);
+    const db = fsMod.getFirestore(app);
+    fbApi = { auth, db, authMod, fsMod };
+    return fbApi;
+  }
+
+  function manifestDocRef(api, uid) {
+    return api.fsMod.doc(api.db, 'duelAccounts', uid, 'state', FB_MANIFEST_DOC);
+  }
+
+  function payloadDocRef(api, uid, docId) {
+    return api.fsMod.doc(api.db, 'duelAccounts', uid, 'state', docId);
+  }
+
+  function chooseAccountHeads(revisions) {
+    if (!Array.isArray(revisions) || !revisions.length) return null;
+    const superseded = new Set(revisions.flatMap((r) => (Array.isArray(r.parents) ? r.parents : [])));
+    const heads = revisions.filter((r) => !superseded.has(r.id));
+    if (!heads.length) return null;
+    const first = heads[0];
+    if (heads.some((r) => !equal(editable(r.editable || {}), editable(first.editable || {})))) {
+      return null;
+    }
+    return heads;
+  }
+
+  async function readDocFresh(api, ref) {
+    const fn = api.fsMod.getDocFromServer || api.fsMod.getDoc;
+    return await fn(ref);
+  }
+
+  /**
+   * Cross-account isolation guard:
+   * - Checks BOTH localStorage bound owner AND IndexedDB per-case `firebase_sync.owner_uid`.
+   * - Never allows Account B to silently upload Account A's local cases!
+   * - On first bind with existing local cases, requires explicit confirmation (`confirmAccountBinding`).
+   */
+  async function evaluateAccountBinding(uid, email) {
+    const bound = getBoundAccountOwner();
+    const localCases = await DB.listCaseIndex();
+    const foreignOwners = new Set();
+    for (const c of localCases) {
+      const owner = c.firebase_sync?.owner_uid;
+      if (owner && owner !== uid) foreignOwners.add(owner);
+    }
+
+    if ((bound && bound.uid && bound.uid !== uid) || foreignOwners.size > 0) {
+      const prevLabel = bound?.email || bound?.uid || Array.from(foreignOwners)[0];
+      const curLabel = email || uid;
+      const msg = `偵測到帳號切換（本機收藏屬於 ${prevLabel}，目前登入為 ${curLabel}）。為避免跨帳號外洩，已暫停自動同步，不會將上一帳號的本機收藏上傳至新帳號。`;
+      return { ok: false, status: 'ACCOUNT_MISMATCH', message: msg, boundUid: bound?.uid || Array.from(foreignOwners)[0], localCaseCount: localCases.length };
+    }
+
+    if (!bound || !bound.uid) {
+      if (localCases.length > 0) {
+        const msg = `首次連結帳號（${email || uid}），本機已有 ${localCases.length} 筆既有收藏。請確認來源無誤後點擊「確認綁定並開始同步」，確認前不會自動上傳本機收藏。`;
+        return {
+          ok: false,
+          status: 'CONFIRM_BIND',
+          message: msg,
+          pendingBinding: { type: 'FIRST_BIND', uid, email: email || '', localCaseCount: localCases.length },
+        };
+      }
+      // Empty local DB: safe to auto-bind immediately
+      setBoundAccountOwner(uid, email || '');
+      return { ok: true, status: 'BOUND', boundUid: uid };
+    }
+
+    return { ok: true, status: 'BOUND', boundUid: bound.uid };
+  }
+
+  function attachAccountSnapshotListener(api, uid) {
+    if (fbSnapUnsub) {
+      try { fbSnapUnsub(); } catch (_) {}
+      fbSnapUnsub = null;
+    }
+    if (!api || !uid || typeof api.fsMod.onSnapshot !== 'function') return;
+    const mRef = manifestDocRef(api, uid);
+    fbSnapUnsub = api.fsMod.onSnapshot(mRef, (snap) => {
+      if (snap?.metadata?.hasPendingWrites) return;
+      const data = snap && typeof snap.data === 'function' ? snap.data() : null;
+      if (data && data.last_write_token && data.last_write_token === fbLastWriteToken) return;
+      if (!isDeviceOnline()) return;
+      syncAccountBoth().then((res) => {
+        for (const fn of fbRemoteListeners) { try { fn(res); } catch (_) {} }
+      }).catch(() => {});
+    }, (err) => {
+      emitAccountState({ status: 'ERROR', lastError: formatFirebaseError(err) });
+    });
+  }
+
+  async function confirmAccountBinding() {
+    if (!isAccountAuthorized()) {
+      throw new Error('尚未登入 Google 帳號，無法完成綁定');
+    }
+    const uid = fbUser.uid;
+    const email = fbUser.email || '';
+    const check = await evaluateAccountBinding(uid, email);
+    if (check.status === 'ACCOUNT_MISMATCH') {
+      emitAccountState({ status: 'ACCOUNT_MISMATCH', lastError: check.message, pendingBinding: null });
+      throw new Error(check.message);
+    }
+    await DB.createPreSyncBackup('pre_account_bind');
+    setBoundAccountOwner(uid, email);
+    const api = await ensureFirebaseApi();
+    attachAccountSnapshotListener(api, uid);
+    emitAccountState({
+      boundUid: uid,
+      boundEmail: email,
+      pendingBinding: null,
+      lastError: '',
+      status: isDeviceOnline() ? 'SYNCING' : 'OFFLINE',
+    });
+    return await syncAccountBoth();
+  }
+
+  /**
+   * Content-addressed immutable payload write with atomic create-if-absent transaction.
+   * Never blindly overwrites competing writes with different content!
+   */
+  async function writeCapturePayloadImmutable(api, uid, meta, capture) {
+    const serialized = JSON.stringify(capture);
+    const contentSha = capture.capture_sha256 || (await sha256Hex(serialized));
+    const shortHash = String(contentSha).slice(0, 16);
+    const baseDocId = `${FB_CASE_DOC_PREFIX}${capture.capture_id}--${shortHash}`;
+    const chunkMax = (customFbAdapter && Number(customFbAdapter.chunkMaxChars) > 0)
+      ? Number(customFbAdapter.chunkMaxChars)
+      : FB_CHUNK_MAX_CHARS;
+    const chunkCount = Math.max(1, Math.ceil(serialized.length / chunkMax));
+    const createdAt = new Date().toISOString();
+
+    for (let i = 0; i < chunkCount; i++) {
+      const partDocId = i === 0 ? baseDocId : `${baseDocId}--p${i}`;
+      const slice = serialized.slice(i * chunkMax, (i + 1) * chunkMax);
+      const body = i === 0
+        ? {
+            schema_version: TAX.SCHEMA_VERSION,
+            case_id: meta.case_id,
+            capture_id: capture.capture_id,
+            capture_sha256: contentSha,
+            immutable_version: shortHash,
+            chunk_count: chunkCount,
+            chunk_index: 0,
+            capture_json: slice,
+            created_at: createdAt,
+          }
+        : {
+            schema_version: TAX.SCHEMA_VERSION,
+            capture_id: capture.capture_id,
+            immutable_version: shortHash,
+            chunk_count: chunkCount,
+            chunk_index: i,
+            capture_json: slice,
+            created_at: createdAt,
+          };
+      const ref = payloadDocRef(api, uid, partDocId);
+      if (typeof api.fsMod.runTransaction === 'function') {
+        await api.fsMod.runTransaction(api.db, async (tx) => {
+          const existingSnap = await tx.get(ref);
+          const existingData = existingSnap && typeof existingSnap.data === 'function' ? existingSnap.data() : null;
+          if (existingData) {
+            if (existingData.capture_json === slice && (i > 0 || existingData.capture_sha256 === contentSha)) {
+              return; // Idempotent: identical immutable content already committed
+            }
+            throw new Error('不可變原始行情文件內容衝突，已拒絕覆寫：' + partDocId);
+          }
+          tx.set(ref, body);
+        });
+      } else {
+        const existingSnap = await readDocFresh(api, ref);
+        const existingData = existingSnap && typeof existingSnap.data === 'function' ? existingSnap.data() : null;
+        if (existingData) {
+          if (existingData.capture_json !== slice || (i === 0 && existingData.capture_sha256 !== contentSha)) {
+            throw new Error('不可變原始行情文件內容衝突，已拒絕覆寫：' + partDocId);
+          }
+        } else {
+          await api.fsMod.setDoc(ref, body, { merge: false });
+        }
+      }
+    }
+    return { payloadDocId: baseDocId, chunkCount, contentSha };
+  }
+
+  async function readCapturePayload(api, uid, remoteEntry) {
+    const baseDocId = remoteEntry.payload_doc_id || (FB_CASE_DOC_PREFIX + remoteEntry.capture_id);
+    const snap0 = await readDocFresh(api, payloadDocRef(api, uid, baseDocId));
+    const d0 = snap0 && typeof snap0.data === 'function' ? snap0.data() : null;
+    if (!d0 || typeof d0.capture_json !== 'string') {
+      throw new Error('雲端找不到原始行情檔案：' + baseDocId);
+    }
+    const chunkCount = Math.max(1, Number(d0.chunk_count || remoteEntry.chunk_count || 1));
+    const parts = [d0.capture_json];
+    for (let i = 1; i < chunkCount; i++) {
+      const sn = await readDocFresh(api, payloadDocRef(api, uid, `${baseDocId}--p${i}`));
+      const dn = sn && typeof sn.data === 'function' ? sn.data() : null;
+      if (!dn || typeof dn.capture_json !== 'string') {
+        throw new Error(`雲端原始行情分片缺失（${i + 1}/${chunkCount}）`);
+      }
+      parts.push(dn.capture_json);
+    }
+    const capture = JSON.parse(parts.join(''));
+    if (!capture || capture.capture_id !== remoteEntry.capture_id) {
+      throw new Error('雲端原始行情 capture_id 與索引不符');
+    }
+    if (DP && typeof DP.validateBackup === 'function') {
+      await DP.validateBackup({
+        schema_version: capture.schema_version || '0.1.0',
+        status: 'PRIVATE_LOCAL_REPLAY_NOT_PUBLISHABLE',
+        records: [capture],
+      }, Date.now());
+    }
+    if (TAX.buildStableCaseId(capture) !== remoteEntry.case_id) {
+      throw new Error('雲端案例穩定 ID 驗證不符');
+    }
+    return capture;
+  }
+
+  async function markLocalPendingWhenOffline(uid) {
+    const cases = await DB.listCaseIndex();
+    let pendingCount = 0;
+    for (const m of cases) {
+      const fbCh = m.firebase_sync || {};
+      if (fbCh.owner_uid && fbCh.owner_uid !== uid) continue;
+      if ((fbCh.status || 'LOCAL_ONLY') === 'LOCAL_ONLY') {
+        await DB.updateCaseMeta(m.case_id, {
+          firebase_sync: { status: 'PENDING_SYNC', error: '離線待同步（本機已保留）' },
+        }, false);
+        pendingCount++;
+      } else if (fbCh.status === 'PENDING_SYNC') {
+        pendingCount++;
+      }
+    }
+    return pendingCount;
+  }
+
+  function mergeManifestAdditive(baseDoc, patchCases, patchLegacy, writeToken, nowIso) {
+    const merged = {
+      schema_version: TAX.SCHEMA_VERSION,
+      updated_at: nowIso,
+      last_writer_device: getDeviceId(),
+      last_write_token: writeToken,
+      cases: { ...((baseDoc && baseDoc.cases) || {}) },
+      legacy_cases: { ...((baseDoc && baseDoc.legacy_cases) || {}) },
+    };
+    for (const [cid, patchEntry] of Object.entries(patchCases || {})) {
+      const prev = merged.cases[cid];
+      if (prev) {
+        if (prev.capture_sha256 && patchEntry.capture_sha256 && prev.capture_sha256 !== patchEntry.capture_sha256) {
+          throw new Error(`雲端並發衝突：案例 ${patchEntry.symbol || cid.slice(0, 8)} 原始行情雜湊不一致，已拒絕覆寫`);
+        }
+        merged.cases[cid] = {
+          ...prev,
+          case_id: prev.case_id || patchEntry.case_id,
+          capture_id: prev.capture_id || patchEntry.capture_id,
+          symbol: prev.symbol || patchEntry.symbol,
+          market: prev.market || patchEntry.market,
+          capture_sha256: prev.capture_sha256 || patchEntry.capture_sha256,
+          payload_doc_id: prev.payload_doc_id || patchEntry.payload_doc_id,
+          chunk_count: prev.chunk_count || patchEntry.chunk_count,
+          revisions: { ...(prev.revisions || {}), ...(patchEntry.revisions || {}) },
+        };
+      } else {
+        merged.cases[cid] = patchEntry;
+      }
+    }
+    for (const [lid, leg] of Object.entries(patchLegacy || {})) {
+      if (!merged.legacy_cases[lid]) merged.legacy_cases[lid] = leg;
+    }
+    return merged;
+  }
+
+  async function runAccountSync(push, onProgress) {
+    if (fbSyncRunning) return fbSyncRunning;
+    fbSyncRunning = (async () => {
+      await DB.syncFromSharedCaptures();
+
+      if (!isAccountAuthorized()) {
+        const msg = '尚未登入雲端帳號（請登入與 RS Scanner 相同的 Google 帳號）';
+        emitAccountState({ status: 'UNAUTHORIZED', authorized: false, syncing: false, lastError: msg });
+        throw new Error(msg);
+      }
+
+      const uid = fbUser.uid;
+      const email = fbUser.email || '';
+
+      // Step 0: Cross-account isolation & first-bind confirmation guard
+      const bindCheck = await evaluateAccountBinding(uid, email);
+      if (!bindCheck.ok) {
+        emitAccountState({
+          status: bindCheck.status,
+          syncing: false,
+          pendingBinding: bindCheck.pendingBinding || null,
+          lastError: bindCheck.message,
+        });
+        throw new Error(bindCheck.message);
+      }
+
+      if (!isDeviceOnline()) {
+        const pendingCount = await markLocalPendingWhenOffline(uid);
+        const msg = `目前離線，本機變更已保留（待同步 ${pendingCount} 筆），恢復連線後將自動同步`;
+        emitAccountState({ status: 'OFFLINE', syncing: false, lastError: msg });
+        return { offline: true, added: 0, updated: 0, duplicates: 0, synced: 0, failed: 0, skipped: 0, conflicts: 0, pending: pendingCount };
+      }
+
+      emitAccountState({ status: 'SYNCING', syncing: true, lastError: '', pendingBinding: null });
+      const api = await ensureFirebaseApi();
+      const mRef = manifestDocRef(api, uid);
+      const hardLimit = (customFbAdapter && Number(customFbAdapter.manifestHardLimitBytes) > 0)
+        ? Number(customFbAdapter.manifestHardLimitBytes)
+        : FB_MANIFEST_HARD_LIMIT_BYTES;
+      const softLimit = Math.min(FB_MANIFEST_SOFT_LIMIT_BYTES, Math.floor(hardLimit * 0.85));
+
+      // Step 1: Always create a non-destructive pre-sync local backup in separate `pattern_lab_backups_v1` DB
+      if (onProgress) onProgress('建立同步前本機備份…');
+      const backupInfo = await DB.createPreSyncBackup('pre_firebase_sync');
+      emitAccountState({ lastBackupId: backupInfo.backup_id });
+
+      // Step 2: Pull remote manifest
+      if (onProgress) onProgress('讀取雲端收藏清單…');
+      const snap = await readDocFresh(api, mRef);
+      const remoteDoc = (snap && typeof snap.data === 'function' ? snap.data() : null) || {};
+      const remoteCases = (remoteDoc.cases && typeof remoteDoc.cases === 'object') ? remoteDoc.cases : {};
+      const remoteLegacy = (remoteDoc.legacy_cases && typeof remoteDoc.legacy_cases === 'object') ? remoteDoc.legacy_cases : {};
+
+      let added = 0;
+      let updated = 0;
+      let duplicates = 0;
+      let skipped = 0;
+      let conflicts = 0;
+      let synced = 0;
+      let failed = 0;
+      const blocked = new Set();
+      const remoteHeads = new Map();
+      const conflictUploads = [];
+
+      // Step 3: Reconcile remote cases safely (using ONLY `firebase_sync` channel!)
+      for (const [captureId, entry] of Object.entries(remoteCases)) {
+        if (!entry || typeof entry !== 'object' || entry.capture_id !== captureId) {
+          skipped++;
+          continue;
+        }
+        const revMap = (entry.revisions && typeof entry.revisions === 'object') ? entry.revisions : {};
+        const revisions = Object.values(revMap).filter((r) => r && typeof r.id === 'string' && r.editable && typeof r.editable === 'object');
+        let local = await DB.getCaseMeta(captureId);
+        const fbCh = local?.firebase_sync || {};
+        const heads = chooseAccountHeads(revisions);
+
+        if (!heads) {
+          blocked.add(captureId);
+          skipped++;
+          conflicts++;
+          if (local) {
+            const localEd = editable(local);
+            const alreadyInCloud = revisions.some((r) => equal(editable(r.editable), localEd));
+            if (!alreadyInCloud) {
+              conflictUploads.push({
+                meta: local,
+                parents: fbCh.revision && revMap[fbCh.revision] ? [fbCh.revision] : [],
+              });
+            }
+            await markFirebaseConflict(local, '雲端存在多個衝突版本，已保留所有版本（不覆蓋）', uid);
+          }
+          continue;
+        }
+
+        remoteHeads.set(captureId, heads);
+        const head = heads[0];
+        if (onProgress) onProgress('比對 ' + (entry.symbol || captureId.slice(0, 8)));
+
+        const raw = await DB.getRawCapture(captureId);
+        if (local && local.case_id !== entry.case_id) {
+          blocked.add(captureId);
+          skipped++;
+          conflicts++;
+          await markFirebaseConflict(local, '案例穩定 ID 衝突，已保留兩端原資料（不覆蓋）', uid);
+          continue;
+        }
+
+        if (raw && entry.capture_sha256 && raw.capture_sha256 && raw.capture_sha256 !== entry.capture_sha256) {
+          blocked.add(captureId);
+          skipped++;
+          conflicts++;
+          await markFirebaseConflict(local, '原始行情內容不同，已保留兩端原資料（不覆蓋）', uid);
+          continue;
+        }
+
+        const prior = revisions.find((r) => r.id === fbCh.revision) || null;
+        if (local && raw && equal(editable(local), editable(head.editable))) {
+          duplicates++;
+          await markFirebaseCloud(local, {
+            ownerUid: uid,
+            docId: entry.payload_doc_id || (FB_CASE_DOC_PREFIX + captureId),
+            revision: head.id,
+            syncedAt: head.updated_at || new Date().toISOString(),
+          });
+          continue;
+        }
+
+        const defaultLocal = raw && DB.buildCaseMetaFromCapture(raw, null, null);
+        const unchanged = local && (prior
+          ? equal(editable(local), editable(prior.editable))
+          : ((fbCh.status || 'LOCAL_ONLY') === 'LOCAL_ONLY' && defaultLocal && equal(editable(local), editable(defaultLocal))));
+
+        if (local && !unchanged) {
+          if (prior && heads.some((r) => r.id === prior.id)) {
+            continue; // Only this device edited on top of current cloud head
+          }
+          blocked.add(captureId);
+          skipped++;
+          conflicts++;
+          conflictUploads.push({
+            meta: local,
+            parents: prior ? [prior.id] : [],
+          });
+          await markFirebaseConflict(local, '本機與雲端分類不同，已保留兩端版本（不覆蓋）', uid);
+          continue;
+        }
+
+        try {
+          let capture = raw;
+          if (!capture) {
+            capture = await readCapturePayload(api, uid, entry);
+            const saveSt = await DB.saveRawCaptureIfAbsent(capture);
+            if (saveSt === 'conflict') {
+              throw new Error('原始行情內容不同，已保留兩端原資料（不覆蓋）');
+            }
+          }
+          const nextMeta = DB.buildCaseMetaFromCapture(capture, local, {
+            ...editable(head.editable),
+            case_id: entry.case_id,
+            firebase_sync: {
+              status: 'CLOUD_SYNCED',
+              error: '',
+              owner_uid: uid,
+              doc_id: entry.payload_doc_id || (FB_CASE_DOC_PREFIX + captureId),
+              revision: head.id,
+              synced_at: head.updated_at || new Date().toISOString(),
+            },
+          });
+          await DB.putCaseMeta(nextMeta);
+          if (raw) updated++;
+          else added++;
+        } catch (err) {
+          blocked.add(captureId);
+          skipped++;
+          conflicts++;
+          await markFirebaseConflict(local, formatFirebaseError(err), uid);
+        }
+      }
+
+      // Step 3b: Union legacy static cases additively
+      for (const leg of Object.values(remoteLegacy)) {
+        if (leg && leg.case_id) {
+          await DB.putLegacyCaseIfAbsent(leg);
+        }
+      }
+
+      // Step 4: Push sibling conflict revisions & clean local additions/edits
+      const manifestCasesPatch = {};
+      const manifestLegacyPatch = {};
+      const pushedTargets = [];
+      const writeToken = `${getDeviceId()}:${Date.now()}:${randomUuid().slice(0, 8)}`;
+
+      if (push) {
+        for (const item of conflictUploads) {
+          try {
+            const meta = item.meta;
+            const capture = await DB.getRawCapture(meta.capture_id);
+            if (!capture) continue;
+            let payloadDocId = remoteCases[meta.capture_id]?.payload_doc_id || '';
+            let chunkCount = remoteCases[meta.capture_id]?.chunk_count || 1;
+            let contentSha = capture.capture_sha256 || '';
+            if (!remoteCases[meta.capture_id]) {
+              const up = await writeCapturePayloadImmutable(api, uid, meta, capture);
+              payloadDocId = up.payloadDocId;
+              chunkCount = up.chunkCount;
+              contentSha = up.contentSha;
+            }
+            const revId = randomUuid();
+            const nowIso = new Date().toISOString();
+            manifestCasesPatch[meta.capture_id] = {
+              case_id: meta.case_id,
+              capture_id: meta.capture_id,
+              symbol: meta.symbol,
+              market: meta.market,
+              capture_sha256: contentSha,
+              payload_doc_id: payloadDocId,
+              chunk_count: chunkCount,
+              revisions: {
+                [revId]: {
+                  id: revId,
+                  parents: item.parents,
+                  editable: editable(meta),
+                  updated_at: nowIso,
+                  device_id: getDeviceId(),
+                  conflict_branch: true,
+                },
+              },
+            };
+          } catch (_) {}
+        }
+
+        const localCases = await DB.listCaseIndex();
+        for (const meta of localCases) {
+          const fbCh = meta.firebase_sync || {};
+          if (fbCh.owner_uid && fbCh.owner_uid !== uid) continue; // Hard cross-account guard
+          if (blocked.has(meta.capture_id)) continue;
+          if (fbCh.status === 'CLOUD_SYNCED' && remoteHeads.has(meta.capture_id)) continue;
+          try {
+            const capture = await DB.getRawCapture(meta.capture_id);
+            if (!capture) throw new Error('找不到本機原始行情');
+            if (TAX.buildStableCaseId(capture) !== meta.case_id) {
+              throw new Error('案例穩定 ID 不符，已中止上傳');
+            }
+            if (onProgress) onProgress('上傳 ' + meta.symbol);
+            let payloadDocId = remoteCases[meta.capture_id]?.payload_doc_id || '';
+            let chunkCount = remoteCases[meta.capture_id]?.chunk_count || 1;
+            let contentSha = capture.capture_sha256 || '';
+            let isNewPayload = false;
+            if (!remoteCases[meta.capture_id]) {
+              const up = await writeCapturePayloadImmutable(api, uid, meta, capture);
+              payloadDocId = up.payloadDocId;
+              chunkCount = up.chunkCount;
+              contentSha = up.contentSha;
+              isNewPayload = true;
+            }
+            const revId = randomUuid();
+            const nowIso = new Date().toISOString();
+            const parents = (remoteHeads.get(meta.capture_id) || []).map((r) => r.id);
+            const snapEditable = editable(meta);
+            manifestCasesPatch[meta.capture_id] = {
+              case_id: meta.case_id,
+              capture_id: meta.capture_id,
+              symbol: meta.symbol,
+              market: meta.market,
+              capture_sha256: contentSha,
+              payload_doc_id: payloadDocId,
+              chunk_count: chunkCount,
+              revisions: {
+                [revId]: {
+                  id: revId,
+                  parents,
+                  editable: snapEditable,
+                  updated_at: nowIso,
+                  device_id: getDeviceId(),
+                },
+              },
+            };
+            pushedTargets.push({ meta, revId, payloadDocId, chunkCount, contentSha, isNewPayload, nowIso, snapEditable });
+          } catch (err) {
+            failed++;
+            await markFirebaseConflict(meta, formatFirebaseError(err), uid);
+          }
+        }
+
+        const localLegacy = await DB.listLegacyCases();
+        for (const leg of localLegacy) {
+          if (leg && leg.case_id && !remoteLegacy[leg.case_id]) {
+            manifestLegacyPatch[leg.case_id] = leg;
+          }
+        }
+
+        // Step 4d: Transactional manifest write with capacity guard + post-write server read-back verification!
+        let committedBytes = utf8ByteLength(JSON.stringify(remoteDoc));
+        if (Object.keys(manifestCasesPatch).length || Object.keys(manifestLegacyPatch).length) {
+          const commitIso = new Date().toISOString();
+          if (typeof api.fsMod.runTransaction === 'function') {
+            await api.fsMod.runTransaction(api.db, async (tx) => {
+              const latestSnap = await tx.get(mRef);
+              const latestDoc = (latestSnap && typeof latestSnap.data === 'function' ? latestSnap.data() : null) || {};
+              const merged = mergeManifestAdditive(latestDoc, manifestCasesPatch, manifestLegacyPatch, writeToken, commitIso);
+              committedBytes = utf8ByteLength(JSON.stringify(merged));
+              if (committedBytes > hardLimit) {
+                const capErr = new Error(`雲端索引文件容量已達安全上限（${Math.round(committedBytes / 1024)} KB > ${Math.round(hardLimit / 1024)} KB / Firestore 1 MiB 限制），為避免寫入失敗已暫停上傳並保留本機原資料`);
+                capErr.code = 'manifest-capacity-exceeded';
+                throw capErr;
+              }
+              tx.set(mRef, merged);
+            });
+          } else {
+            const merged = mergeManifestAdditive(remoteDoc, manifestCasesPatch, manifestLegacyPatch, writeToken, commitIso);
+            committedBytes = utf8ByteLength(JSON.stringify(merged));
+            if (committedBytes > hardLimit) {
+              const capErr = new Error(`雲端索引文件容量已達安全上限（${Math.round(committedBytes / 1024)} KB > ${Math.round(hardLimit / 1024)} KB / Firestore 1 MiB 限制），為避免寫入失敗已暫停上傳並保留本機原資料`);
+              capErr.code = 'manifest-capacity-exceeded';
+              throw capErr;
+            }
+            const patchBody = {
+              schema_version: TAX.SCHEMA_VERSION,
+              updated_at: commitIso,
+              last_writer_device: getDeviceId(),
+              last_write_token: writeToken,
+            };
+            if (Object.keys(manifestCasesPatch).length) patchBody.cases = manifestCasesPatch;
+            if (Object.keys(manifestLegacyPatch).length) patchBody.legacy_cases = manifestLegacyPatch;
+            await api.fsMod.setDoc(mRef, patchBody, { merge: true });
+          }
+
+          fbLastWriteToken = writeToken;
+
+          // Step 4e: Post-write read-back verification from server before marking ANY case CLOUD_SYNCED!
+          if (onProgress) onProgress('重讀雲端核實寫入…');
+          const verifySnap = await readDocFresh(api, mRef);
+          const verifiedDoc = (verifySnap && typeof verifySnap.data === 'function' ? verifySnap.data() : null) || {};
+          committedBytes = utf8ByteLength(JSON.stringify(verifiedDoc));
+
+          for (const t of pushedTargets) {
+            const remoteCase = verifiedDoc.cases?.[t.meta.capture_id];
+            const remoteRev = remoteCase?.revisions?.[t.revId];
+            let payloadVerified = true;
+            if (t.isNewPayload) {
+              const pSnap = await readDocFresh(api, payloadDocRef(api, uid, t.payloadDocId));
+              const pData = pSnap && typeof pSnap.data === 'function' ? pSnap.data() : null;
+              payloadVerified = !!(pData && pData.capture_sha256 === t.contentSha && Number(pData.chunk_count || 1) === t.chunkCount);
+            }
+            const revVerified = !!(remoteRev && equal(editable(remoteRev.editable || {}), t.snapEditable));
+            if (!revVerified || !payloadVerified) {
+              failed++;
+              await markFirebaseConflict(t.meta, '寫入後重讀核實失敗：雲端未確認保存此版本，本機資料已保留', uid);
+              continue;
+            }
+            const latest = await DB.getCaseMeta(t.meta.case_id);
+            const stillSame = latest && equal(editable(latest), t.snapEditable);
+            await DB.updateCaseMeta(t.meta.case_id, {
+              firebase_sync: {
+                status: stillSame ? 'CLOUD_SYNCED' : 'PENDING_SYNC',
+                error: '',
+                owner_uid: uid,
+                doc_id: t.payloadDocId,
+                revision: t.revId,
+                synced_at: t.nowIso,
+              },
+            }, false);
+            synced++;
+          }
+        }
+
+        const manifestWarning = committedBytes >= softLimit
+          ? `雲端索引已使用 ${Math.round(committedBytes / 1024)} KB / ${Math.round(hardLimit / 1024)} KB，接近單檔安全上限`
+          : '';
+        emitAccountState({ manifestBytes: committedBytes, manifestLimitBytes: hardLimit, manifestWarning });
+      }
+
+      const nowIso = new Date().toISOString();
+      const summary = {
+        offline: false,
+        added,
+        updated,
+        duplicates,
+        synced,
+        failed,
+        skipped,
+        conflicts,
+        backup_id: backupInfo.backup_id,
+        manifest_bytes: fbState.manifestBytes,
+      };
+      if (added || updated) {
+        try { localStorage.setItem('pl-cloud-change', Date.now().toString()); } catch (_) {}
+      }
+      await DB.appendSyncLog({
+        type: push ? 'FIREBASE_ACCOUNT_SYNC_BOTH' : 'FIREBASE_ACCOUNT_SYNC_PULL',
+        uid,
+        ...summary,
+      });
+
+      const hasIssues = conflicts > 0 || failed > 0 || skipped > 0;
+      const errNote = hasIssues
+        ? `同步完成但有 ${conflicts + failed + skipped} 筆衝突或待處理，兩端原資料均已保留`
+        : '';
+      saveAccountMeta({ lastSyncedAt: nowIso, lastError: errNote, lastBackupId: backupInfo.backup_id });
+      emitAccountState({
+        status: hasIssues ? 'ERROR' : 'SYNCED',
+        syncing: false,
+        lastSyncedAt: nowIso,
+        lastError: errNote,
+        lastSummary: summary,
+      });
+      return summary;
+    })().catch(async (err) => {
+      const formatted = formatFirebaseError(err);
+      const isBindWait = fbState.status === 'CONFIRM_BIND' || /首次連結帳號/.test(formatted);
+      const isMismatch = fbState.status === 'ACCOUNT_MISMATCH' || /偵測到帳號切換/.test(formatted);
+      const offlineErr = !isDeviceOnline() || /離線|網路|unavailable|offline/i.test(formatted);
+      const unauthErr = !isAccountAuthorized() || /unauthenticated|尚未登入|尚未通過帳號授權/i.test(formatted);
+      const nextStatus = isMismatch ? 'ACCOUNT_MISMATCH' : isBindWait ? 'CONFIRM_BIND' : unauthErr ? 'UNAUTHORIZED' : offlineErr ? 'OFFLINE' : 'ERROR';
+      if (nextStatus === 'ERROR' && isAccountAuthorized()) {
+        try {
+          const all = await DB.listCaseIndex();
+          for (const m of all) {
+            const fbCh = m.firebase_sync || {};
+            if (fbCh.owner_uid && fbCh.owner_uid !== fbUser.uid) continue;
+            if ((fbCh.status || 'LOCAL_ONLY') === 'PENDING_SYNC' || (fbCh.status || 'LOCAL_ONLY') === 'LOCAL_ONLY') {
+              await markFirebaseConflict(m, formatted, fbUser.uid);
+            }
+          }
+        } catch (_) {}
+      }
+      saveAccountMeta({ lastError: formatted });
+      emitAccountState({ status: nextStatus, syncing: false, lastError: formatted });
+      throw new Error(formatted);
+    }).finally(() => {
+      fbSyncRunning = null;
+    });
+    return fbSyncRunning;
+  }
+
+  async function initAccountSync(callbacks) {
+    if (callbacks?.onStateChange) fbStateListeners.add(callbacks.onStateChange);
+    if (callbacks?.onRemoteChange) fbRemoteListeners.add(callbacks.onRemoteChange);
+
+    const saved = loadAccountMeta();
+    if (saved.lastSyncedAt || saved.lastBackupId) {
+      fbState.lastSyncedAt = saved.lastSyncedAt || fbState.lastSyncedAt;
+      fbState.lastBackupId = saved.lastBackupId || fbState.lastBackupId;
+    }
+
+    if (typeof window !== 'undefined' && !fbOnlineHandler) {
+      fbOnlineHandler = () => {
+        emitAccountState({ online: true });
+        if (isAccountAuthorized() && fbState.status !== 'CONFIRM_BIND' && fbState.status !== 'ACCOUNT_MISMATCH') {
+          syncAccountBoth().then((res) => {
+            if (res && !res.offline) {
+              for (const fn of fbRemoteListeners) { try { fn(res); } catch (_) {} }
+            }
+          }).catch(() => {});
+        }
+      };
+      fbOfflineHandler = () => {
+        emitAccountState({
+          status: isAccountAuthorized() && fbState.status !== 'ACCOUNT_MISMATCH' && fbState.status !== 'CONFIRM_BIND' ? 'OFFLINE' : fbState.status,
+          online: false,
+          lastError: isAccountAuthorized() && fbState.status !== 'ACCOUNT_MISMATCH' ? '目前離線，本機變更已保留，恢復連線後將自動同步' : fbState.lastError,
+        });
+      };
+      window.addEventListener('online', fbOnlineHandler);
+      window.addEventListener('offline', fbOfflineHandler);
+    }
+
+    const api = await ensureFirebaseApi();
+    if (api.authMod.getRedirectResult) {
+      try { await api.authMod.getRedirectResult(api.auth); } catch (_) {}
+    }
+    if (fbAuthUnsub) return getAccountSyncState();
+
+    fbAuthUnsub = api.authMod.onAuthStateChanged(api.auth, async (user) => {
+      fbUser = user || null;
+      if (fbSnapUnsub) {
+        try { fbSnapUnsub(); } catch (_) {}
+        fbSnapUnsub = null;
+      }
+      if (fbUser && fbUser.uid) {
+        const mRef = manifestDocRef(api, fbUser.uid);
+        const path = `duelAccounts/${fbUser.uid}/state/${FB_MANIFEST_DOC}`;
+        const bindCheck = await evaluateAccountBinding(fbUser.uid, fbUser.email || '');
+        if (!bindCheck.ok) {
+          emitAccountState({
+            status: bindCheck.status,
+            authorized: true,
+            uid: fbUser.uid,
+            email: fbUser.email || '',
+            pendingBinding: bindCheck.pendingBinding || null,
+            cloudDocPath: path,
+            syncing: false,
+            lastError: bindCheck.message,
+          });
+          return; // Do NOT attach snapshot or auto-sync until bound/resolved!
+        }
+
+        emitAccountState({
+          status: isDeviceOnline() ? 'SYNCING' : 'OFFLINE',
+          authorized: true,
+          uid: fbUser.uid,
+          email: fbUser.email || '',
+          pendingBinding: null,
+          cloudDocPath: path,
+          lastError: isDeviceOnline() ? '' : '目前離線，本機變更已保留，恢復連線後將自動同步',
+        });
+        attachAccountSnapshotListener(api, fbUser.uid);
+        syncAccountBoth().then((res) => {
+          for (const fn of fbRemoteListeners) { try { fn(res); } catch (_) {} }
+        }).catch(() => {});
+      } else {
+        emitAccountState({
+          status: 'UNAUTHORIZED',
+          authorized: false,
+          uid: '',
+          email: '',
+          pendingBinding: null,
+          syncing: false,
+          cloudDocPath: '',
+          lastError: '',
+        });
+      }
+    });
+    return getAccountSyncState();
+  }
+
+  async function signInAccount() {
+    const api = await ensureFirebaseApi();
+    const provider = new api.authMod.GoogleAuthProvider();
+    try {
+      const cred = await api.authMod.signInWithPopup(api.auth, provider);
+      fbUser = cred?.user || api.auth.currentUser || fbUser;
+      return { authorized: isAccountAuthorized(), email: fbUser?.email || '', uid: fbUser?.uid || '' };
+    } catch (err) {
+      const code = String(err?.code || '');
+      if ((code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') && typeof api.authMod.signInWithRedirect === 'function') {
+        await api.authMod.signInWithRedirect(api.auth, provider);
+        return { redirected: true };
+      }
+      const msg = formatFirebaseError(err);
+      emitAccountState({ status: 'UNAUTHORIZED', authorized: false, lastError: msg });
+      throw new Error(msg);
+    }
+  }
+
+  async function signOutAccount() {
+    const api = await ensureFirebaseApi();
+    if (fbSnapUnsub) {
+      try { fbSnapUnsub(); } catch (_) {}
+      fbSnapUnsub = null;
+    }
+    await api.authMod.signOut(api.auth);
+    fbUser = null;
+    emitAccountState({
+      status: 'UNAUTHORIZED',
+      authorized: false,
+      uid: '',
+      email: '',
+      pendingBinding: null,
+      syncing: false,
+      cloudDocPath: '',
+      lastError: '',
+    });
+  }
+
+  function stopAccountSync() {
+    if (fbAuthUnsub) { try { fbAuthUnsub(); } catch (_) {} fbAuthUnsub = null; }
+    if (fbSnapUnsub) { try { fbSnapUnsub(); } catch (_) {} fbSnapUnsub = null; }
+    if (typeof window !== 'undefined' && fbOnlineHandler) {
+      window.removeEventListener('online', fbOnlineHandler);
+      window.removeEventListener('offline', fbOfflineHandler);
+      fbOnlineHandler = null;
+      fbOfflineHandler = null;
+    }
+    fbStateListeners.clear();
+    fbRemoteListeners.clear();
+    fbSyncRunning = null;
+  }
+
+  const syncAccountBoth = (onProgress) => runAccountSync(true, onProgress);
+  const syncAccountPull = (onProgress) => runAccountSync(false, onProgress);
+  const createManualBackup = (reason) => DB.createPreSyncBackup(reason || 'manual_backup');
+
   return {
     DRIVE_SUBDIRS,
+    FB_MANIFEST_DOC,
+    FB_CASE_DOC_PREFIX,
+    FB_CHUNK_MAX_CHARS,
+    FB_MANIFEST_SOFT_LIMIT_BYTES,
+    FB_MANIFEST_HARD_LIMIT_BYTES,
     syncBoth,
     loadConfig,
     saveConfig,
@@ -456,6 +1579,17 @@
     syncPushToDrive,
     syncPullFromDrive,
     downloadJsonFile,
+    initAccountSync,
+    signInAccount,
+    signOutAccount,
+    confirmAccountBinding,
+    getBoundAccountOwner,
+    getAccountSyncState,
+    isAccountAuthorized,
+    syncAccountBoth,
+    syncAccountPull,
+    createManualBackup,
+    stopAccountSync,
+    setFirebaseAdapter,
   };
 }));
-

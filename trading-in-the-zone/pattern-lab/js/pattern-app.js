@@ -1055,6 +1055,7 @@
     $('filterDrawer').hidden = drawerId !== 'filterDrawer';
     $('syncDrawer').hidden = drawerId !== 'syncDrawer';
     if (drawerId === 'syncDrawer') {
+      refreshAccountSyncUI();
       refreshDriveSyncUI();
       refreshLegacyListUI();
     }
@@ -1083,6 +1084,72 @@
       });
       box.append(btn);
     }
+  }
+
+  async function refreshAccountSyncUI() {
+    const st = SYNC.getAccountSyncState ? SYNC.getAccountSyncState() : null;
+    if (!st || !$('accountSyncBadge')) return;
+
+    const badge = $('accountSyncBadge');
+    const topBtn = $('importSyncBtn');
+    const statusMap = {
+      UNAUTHORIZED: { label: '未登入', cls: 'pl-pill pl-pill-amber', btnText: '同步<span class="hide-xs">／匯入</span>' },
+      CONFIRM_BIND: { label: '待確認綁定', cls: 'pl-pill pl-pill-amber', btnText: '待綁定<span class="hide-xs">同步</span>' },
+      ACCOUNT_MISMATCH: { label: '帳號不符（已暫停）', cls: 'pl-pill pl-pill-rose', btnText: '帳號!<span class="hide-xs">已隔離</span>' },
+      SYNCING: { label: '同步中…', cls: 'pl-pill pl-pill-amber', btnText: '同步中<span class="hide-xs">…</span>' },
+      SYNCED: { label: '已登入同步', cls: 'pl-pill pl-pill-emerald', btnText: '同步✓<span class="hide-xs">／匯入</span>' },
+      OFFLINE: { label: '離線待同步', cls: 'pl-pill pl-pill-amber', btnText: '離線<span class="hide-xs">待同步</span>' },
+      ERROR: { label: '同步失敗／衝突', cls: 'pl-pill pl-pill-rose', btnText: '同步!<span class="hide-xs">待處理</span>' },
+    };
+    const info = statusMap[st.status] || statusMap.UNAUTHORIZED;
+    badge.textContent = info.label;
+    badge.className = info.cls;
+    if (topBtn) {
+      topBtn.innerHTML = info.btnText;
+      topBtn.title = st.authorized
+        ? `帳號雲端同步：${st.email || st.uid}（${info.label}${st.lastError ? '：' + st.lastError : ''}）`
+        : '匯入 JSON、同步本機收藏與雲端帳號同步（尚未登入）';
+    }
+
+    $('accountSyncEmail').textContent = st.authorized
+      ? `已登入帳號：${st.email || st.uid}（路徑：${st.cloudDocPath || 'duelAccounts/{uid}/state/pattern-lab-sync-v1'}）`
+      : '尚未登入雲端帳號（請登入與 RS Scanner 相同的 Google 帳號；未登入前資料僅存於此瀏覽器）';
+
+    $('accountSignInBtn').hidden = !!st.authorized;
+    $('accountSignOutBtn').hidden = !st.authorized;
+    if ($('accountConfirmBindBtn')) {
+      $('accountConfirmBindBtn').hidden = st.status !== 'CONFIRM_BIND';
+      if (st.pendingBinding?.localCaseCount) {
+        $('accountConfirmBindBtn').textContent = `確認綁定本機 ${st.pendingBinding.localCaseCount} 筆收藏並同步`;
+      }
+    }
+    $('accountSyncNowBtn').disabled = !st.authorized || !!st.syncing || st.status === 'CONFIRM_BIND' || st.status === 'ACCOUNT_MISMATCH';
+
+    const statusEl = $('accountSyncStatusText');
+    if (st.lastError) {
+      statusEl.textContent = (st.lastSyncedAt ? `上次成功同步：${TAX.formatTaiwanDateTime(st.lastSyncedAt)}｜` : '') + st.lastError;
+      statusEl.style.color = (st.status === 'ERROR' || st.status === 'ACCOUNT_MISMATCH') ? 'var(--rose, #fca5a5)' : 'var(--amber, #fde68a)';
+    } else if (st.manifestWarning) {
+      statusEl.textContent = `上次雲端同步：${st.lastSyncedAt ? TAX.formatTaiwanDateTime(st.lastSyncedAt) : '完成'}｜${st.manifestWarning}`;
+      statusEl.style.color = 'var(--amber, #fde68a)';
+    } else if (st.lastSyncedAt) {
+      const s = st.lastSummary;
+      const detail = s ? `（新增 ${s.added}、更新 ${s.updated}、上傳 ${s.synced}、重複略過 ${s.duplicates}）` : '';
+      statusEl.textContent = `上次雲端同步：${TAX.formatTaiwanDateTime(st.lastSyncedAt)}${detail}`;
+      statusEl.style.color = 'var(--text-sub)';
+    } else {
+      statusEl.textContent = st.authorized ? '已登入，等待同步…' : '尚未進行帳號雲端同步。';
+      statusEl.style.color = 'var(--text-sub)';
+    }
+
+    try {
+      if (DB.listBackups) {
+        const backups = await DB.listBackups();
+        $('accountBackupInfo').textContent = backups.length
+          ? `已保留 ${backups.length} 份同步前本機安全備份（最新：${TAX.formatTaiwanDateTime(backups[0].created_at)}，${backups[0].case_count} 筆索引／${backups[0].capture_count} 筆原始走勢）`
+          : '首次雲端同步前將自動建立本機原始資料備份。';
+      }
+    } catch (_) {}
   }
 
   function refreshDriveSyncUI() {
@@ -1127,17 +1194,67 @@
     }
   }
 
+  function formatChannelSyncPill(m) {
+    const fb = m.firebase_sync?.status || 'LOCAL_ONLY';
+    const dr = m.drive_sync?.status || 'LOCAL_ONLY';
+    const info = TAX.SYNC_STATUS[m.sync_status || 'LOCAL_ONLY'] || TAX.SYNC_STATUS.LOCAL_ONLY;
+    const tags = [];
+    if (fb === 'CLOUD_SYNCED') tags.push('帳號');
+    if (dr === 'CLOUD_SYNCED') tags.push('Drive');
+    let label = info.label;
+    if (m.sync_status === 'CLOUD_SYNCED' && tags.length) {
+      label = `${info.label}（${tags.join('+')}）`;
+    } else if (m.sync_status === 'SYNC_FAILED') {
+      const ftags = [];
+      if (fb === 'SYNC_FAILED') ftags.push('帳號');
+      if (dr === 'SYNC_FAILED') ftags.push('Drive');
+      if (ftags.length) label = `${info.label}（${ftags.join('+')}）`;
+    }
+    const title = `帳號同步：${TAX.SYNC_STATUS[fb]?.label || fb}${m.firebase_sync?.error ? '（' + m.firebase_sync.error + '）' : ''}｜Drive 同步：${TAX.SYNC_STATUS[dr]?.label || dr}${m.drive_sync?.error ? '（' + m.drive_sync.error + '）' : ''}`;
+    return { label, tone: info.tone, title };
+  }
+
+  async function refreshCurrentDetailSyncPill() {
+    if (!state.detail) return;
+    const m = await DB.getCaseMeta(state.detail.meta.case_id);
+    if (!m) return;
+    state.detail.meta = m;
+    const p = formatChannelSyncPill(m);
+    const pill = $('detailSyncPill');
+    if (pill) {
+      pill.textContent = p.label;
+      pill.className = 'pl-pill' + (p.tone === 'emerald' ? ' pl-pill-emerald' : p.tone === 'amber' ? ' pl-pill-amber' : p.tone === 'rose' ? ' pl-pill-rose' : '');
+      pill.title = p.title;
+    }
+  }
+
   async function maybeAutoSync() {
+    const accSt = SYNC.getAccountSyncState ? SYNC.getAccountSyncState() : null;
+    if (SYNC.isAccountAuthorized && SYNC.isAccountAuthorized() && accSt?.status !== 'CONFIRM_BIND' && accSt?.status !== 'ACCOUNT_MISMATCH') {
+      try {
+        const res = await SYNC.syncAccountBoth();
+        await refreshCaseIndexFromDB();
+        await refreshCurrentDetailSyncPill();
+        refreshAccountSyncUI();
+        if (res && res.offline) {
+          showToast('目前離線：變更已保留於本機，恢復連線後將自動同步', 4000);
+        } else if (res && (res.conflicts || res.failed)) {
+          showToast(`雲端同步完成，但有 ${res.conflicts + res.failed} 筆衝突／待處理（兩端原資料均已保留）`, 5000);
+        }
+      } catch (err) {
+        await refreshCaseIndexFromDB();
+        await refreshCurrentDetailSyncPill();
+        refreshAccountSyncUI();
+        showToast('雲端同步失敗：' + err.message, 5000);
+      }
+    }
     const cfg = SYNC.loadConfig();
     if (cfg.autoSync && SYNC.isAuthorized()) {
       try {
         await SYNC.syncBoth();
         await refreshCaseIndexFromDB();
-        if (state.detail) {
-          const m=await DB.getCaseMeta(state.detail.meta.case_id);
-          if(m){const info=TAX.SYNC_STATUS[m.sync_status]||TAX.SYNC_STATUS.LOCAL_ONLY; $('detailSyncPill').textContent=info.label;}
-        }
-      } catch (err) { showToast('同步未完成：'+err.message,5000); }
+        await refreshCurrentDetailSyncPill();
+      } catch (err) { showToast('Google Drive 同步未完成：'+err.message,5000); }
     }
   }
 
@@ -1356,6 +1473,92 @@
       showToast('已匯出本機索引檔（此為本機檔案，非雲端同步）');
     });
 
+    // Firebase Account sync controls (shared Google account with RS Scanner)
+    if ($('accountSignInBtn')) {
+      $('accountSignInBtn').addEventListener('click', async () => {
+        $('accountSignInBtn').disabled = true;
+        try {
+          const res = await SYNC.signInAccount();
+          if (res?.redirected) {
+            showToast('正在前往 Google 登入授權…');
+            return;
+          }
+          refreshAccountSyncUI();
+          showToast(`已登入 ${res?.email || 'Google 帳號'}，正在自動合併並同步收藏…`);
+        } catch (err) {
+          refreshAccountSyncUI();
+          showToast('登入失敗：' + err.message, 4500);
+        } finally {
+          $('accountSignInBtn').disabled = false;
+        }
+      });
+    }
+    if ($('accountConfirmBindBtn')) {
+      $('accountConfirmBindBtn').addEventListener('click', async () => {
+        $('accountConfirmBindBtn').disabled = true;
+        try {
+          const res = await SYNC.confirmAccountBinding();
+          await refreshCaseIndexFromDB();
+          await refreshCurrentDetailSyncPill();
+          refreshAccountSyncUI();
+          showToast(`已完成帳號綁定與首次安全同步（新增 ${res.added}、上傳 ${res.synced}、重複 ${res.duplicates}）`);
+        } catch (err) {
+          refreshAccountSyncUI();
+          showToast('綁定同步失敗：' + err.message, 5000);
+        } finally {
+          $('accountConfirmBindBtn').disabled = false;
+        }
+      });
+    }
+    if ($('accountSignOutBtn')) {
+      $('accountSignOutBtn').addEventListener('click', async () => {
+        try {
+          await SYNC.signOutAccount();
+          refreshAccountSyncUI();
+          showToast('已登出雲端帳號（本機資料仍完整保留）');
+        } catch (err) {
+          showToast('登出失敗：' + err.message, 4000);
+        }
+      });
+    }
+    if ($('accountSyncNowBtn')) {
+      $('accountSyncNowBtn').addEventListener('click', async () => {
+        $('accountSyncNowBtn').disabled = true;
+        try {
+          const res = await SYNC.syncAccountBoth((msg) => {
+            if ($('accountSyncStatusText')) $('accountSyncStatusText').textContent = msg;
+          });
+          await refreshCaseIndexFromDB();
+          await refreshCurrentDetailSyncPill();
+          refreshLegacyListUI();
+          refreshAccountSyncUI();
+          if (res?.offline) {
+            showToast('目前離線，本機變更已保留，恢復連線後將自動同步', 4500);
+          } else {
+            showToast(`雲端同步完成：新增 ${res.added}、更新 ${res.updated}、上傳 ${res.synced}、衝突／失敗 ${(res.conflicts || 0) + (res.failed || 0)}`);
+          }
+        } catch (err) {
+          refreshAccountSyncUI();
+          showToast('雲端同步失敗：' + err.message, 5000);
+        } finally {
+          refreshAccountSyncUI();
+        }
+      });
+    }
+    if ($('accountBackupBtn')) {
+      $('accountBackupBtn').addEventListener('click', async () => {
+        try {
+          const info = await SYNC.createManualBackup('manual_download');
+          const full = await DB.getBackup(info.backup_id);
+          await SYNC.downloadJsonFile(full, `${info.backup_id}.json`);
+          refreshAccountSyncUI();
+          showToast(`已建立並下載本機原始資料備份（${info.case_count} 筆索引／${info.capture_count} 筆走勢）`);
+        } catch (err) {
+          showToast('備份失敗：' + err.message, 4000);
+        }
+      });
+    }
+
     // Google Drive sync controls
     $('driveSaveCfgBtn').addEventListener('click', () => {
       SYNC.saveConfig({
@@ -1437,6 +1640,7 @@
           showToast(`已收藏 ${meta.symbol}`);
           closeDrawers();
           navigateToCase(meta.case_id);
+          maybeAutoSync();
         } catch (err) {
           status.textContent = '抓取失敗：' + err.message;
         } finally {
@@ -1459,6 +1663,7 @@
           state.detail.meta = await DB.getCaseMeta(state.detail.meta.case_id);
           populateDetailMetadata();
         }
+        maybeAutoSync();
       } catch (err) {
         st.textContent = '格式或驗證錯誤：' + err.message;
       }
@@ -1721,9 +1926,28 @@
     }
     await refreshCaseIndexFromDB();
     await handleHashChange();
+    if (SYNC.initAccountSync) {
+      SYNC.initAccountSync({
+        onStateChange: () => {
+          refreshAccountSyncUI();
+        },
+        onRemoteChange: async (res) => {
+          await refreshCaseIndexFromDB();
+          await refreshCurrentDetailSyncPill();
+          refreshLegacyListUI();
+          refreshAccountSyncUI();
+          if (res && (res.added || res.updated)) {
+            showToast(`已從雲端同步 ${res.added + res.updated} 筆收藏變更`);
+          }
+        },
+      }).catch((err) => {
+        console.warn('Account sync init warning:', err);
+        refreshAccountSyncUI();
+      });
+    }
     if(new URLSearchParams(location.search).get('sync')==='1'){
       openDrawer('syncDrawer');
-      $('driveAuthBadge').scrollIntoView({block:'center'});
+      ($('accountSyncBadge') || $('driveAuthBadge')).scrollIntoView({block:'center'});
     }
     let refreshing=false;
     async function reconcile(){
@@ -1737,7 +1961,7 @@
     document.addEventListener('visibilitychange',reconcile);
     window.addEventListener('online',reconcile);
     // A still-authorized open Lab tab also checks remote changes.
-    setInterval(()=>{if(SYNC.loadConfig().autoSync&&SYNC.isAuthorized())reconcile()},60000);
+    setInterval(()=>{if((SYNC.isAccountAuthorized&&SYNC.isAccountAuthorized())||(SYNC.loadConfig().autoSync&&SYNC.isAuthorized()))reconcile()},60000);
   }
 
   window.__PATTERN_LAB__ = {

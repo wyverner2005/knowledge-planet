@@ -1,0 +1,926 @@
+/* Pattern Lab V1.3.1 — Isolated Multi-Device Account Sync & Security Hardening Tests
+ *
+ * Strictly uses synthetic/isolated test fixtures ONLY (zero real trading data,
+ * zero production Firebase calls). Simulates independent browser devices
+ * (Mobile & Desktop), each with its own isolated IndexedDB & localStorage,
+ * sharing a strict in-memory Firestore + Auth server that enforces:
+ * - Auth / permission-denied rules & cross-UID path isolation
+ * - Real `runTransaction` atomic read-check-write semantics
+ * - 1 MiB per-document Firestore size limit
+ * - Post-write read-back fault injection
+ * - Real-time `onSnapshot` push notifications
+ * - IndexedDB `VersionError` enforcement on downgrade open(name, olderVersion)
+ */
+'use strict';
+
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const { webcrypto } = require('node:crypto');
+
+if (!globalThis.crypto) globalThis.crypto = webcrypto;
+
+const LAB_DIR = path.resolve(__dirname, '..');
+const RS_DIR = path.resolve(LAB_DIR, '../rs-scanner-v2');
+
+// --- Strict In-Memory IndexedDB Shim (enforces real VersionError on downgrade!) ---
+function createFakeIndexedDB() {
+  const databases = new Map();
+
+  function makeReq(executor) {
+    const req = { result: undefined, error: null, onsuccess: null, onerror: null, onupgradeneeded: null };
+    queueMicrotask(() => {
+      try {
+        executor(req);
+      } catch (err) {
+        req.error = err;
+        if (typeof req.onerror === 'function') req.onerror({ target: req });
+      }
+    });
+    return req;
+  }
+
+  function makeStoreHandle(storeData, tx) {
+    function wrap(op) {
+      const req = { result: undefined, error: null, onsuccess: null, onerror: null };
+      tx._pending++;
+      queueMicrotask(() => {
+        try {
+          req.result = op();
+          if (typeof req.onsuccess === 'function') req.onsuccess({ target: req });
+        } catch (err) {
+          req.error = err;
+          tx.error = err;
+          if (typeof req.onerror === 'function') req.onerror({ target: req });
+          if (typeof tx.onerror === 'function') tx.onerror({ target: tx });
+        } finally {
+          tx._pending--;
+          if (tx._pending === 0 && !tx.error && !tx._completed) {
+            setTimeout(() => {
+              if (tx._pending === 0 && !tx.error && !tx._completed) {
+                tx._completed = true;
+                if (typeof tx.oncomplete === 'function') tx.oncomplete({ target: tx });
+              }
+            }, 0);
+          }
+        }
+      });
+      return req;
+    }
+
+    return {
+      get: (key) => wrap(() => {
+        const v = storeData.rows.get(key);
+        return v === undefined ? undefined : structuredClone(v);
+      }),
+      getAll: () => wrap(() => Array.from(storeData.rows.values()).map((v) => structuredClone(v))),
+      getAllKeys: () => wrap(() => Array.from(storeData.rows.keys())),
+      add: (val) => wrap(() => {
+        const copy = structuredClone(val);
+        let k;
+        if (storeData.autoIncrement) {
+          k = ++storeData.seq;
+          if (storeData.keyPath) copy[storeData.keyPath] = k;
+        } else {
+          k = copy[storeData.keyPath];
+        }
+        if (storeData.rows.has(k)) throw new Error('ConstraintError: key already exists: ' + k);
+        storeData.rows.set(k, copy);
+        return k;
+      }),
+      put: (val) => wrap(() => {
+        const copy = structuredClone(val);
+        let k;
+        if (storeData.autoIncrement && copy[storeData.keyPath] == null) {
+          k = ++storeData.seq;
+          if (storeData.keyPath) copy[storeData.keyPath] = k;
+        } else {
+          k = copy[storeData.keyPath];
+        }
+        storeData.rows.set(k, copy);
+        return k;
+      }),
+      delete: (key) => wrap(() => {
+        storeData.rows.delete(key);
+        return undefined;
+      }),
+      index: (idxName) => {
+        const idxDef = storeData.indexes.get(idxName);
+        if (!idxDef) throw new Error('Index not found: ' + idxName);
+        return {
+          get: (val) => wrap(() => {
+            for (const row of storeData.rows.values()) {
+              if (row[idxDef.keyPath] === val) return structuredClone(row);
+            }
+            return undefined;
+          }),
+        };
+      },
+    };
+  }
+
+  return {
+    _databases: databases,
+    open(name, version = 1) {
+      return makeReq((req) => {
+        let dbState = databases.get(name);
+        if (dbState && version < dbState.version) {
+          const err = new Error(`VersionError: The requested version (${version}) is less than the existing version (${dbState.version}).`);
+          err.name = 'VersionError';
+          throw err;
+        }
+        const oldVer = dbState ? dbState.version : 0;
+        if (!dbState) {
+          dbState = { name, version, stores: new Map() };
+          databases.set(name, dbState);
+        }
+        const dbApi = {
+          name,
+          version,
+          objectStoreNames: {
+            contains: (s) => dbState.stores.has(s),
+          },
+          createObjectStore(storeName, opts = {}) {
+            const st = {
+              keyPath: opts.keyPath || null,
+              autoIncrement: !!opts.autoIncrement,
+              seq: 0,
+              rows: new Map(),
+              indexes: new Map(),
+            };
+            dbState.stores.set(storeName, st);
+            return {
+              createIndex(idxName, keyPath, idxOpts) {
+                st.indexes.set(idxName, { keyPath, ...(idxOpts || {}) });
+              },
+            };
+          },
+          transaction(storeNames) {
+            const names = Array.isArray(storeNames) ? storeNames : [storeNames];
+            const tx = { _pending: 0, _completed: false, error: null, oncomplete: null, onerror: null, onabort: null };
+            tx.objectStore = (sn) => {
+              if (!names.includes(sn)) throw new Error('Store not in tx: ' + sn);
+              const st = dbState.stores.get(sn);
+              if (!st) throw new Error('Store missing: ' + sn);
+              return makeStoreHandle(st, tx);
+            };
+            return tx;
+          },
+          close() {},
+        };
+        req.result = dbApi;
+        if (oldVer < version) {
+          dbState.version = version;
+          if (typeof req.onupgradeneeded === 'function') {
+            req.onupgradeneeded({ target: req, oldVersion: oldVer, newVersion: version });
+          }
+        }
+        if (typeof req.onsuccess === 'function') req.onsuccess({ target: req });
+      });
+    },
+  };
+}
+
+function createFakeLocalStorage() {
+  const m = new Map();
+  return {
+    getItem: (k) => (m.has(k) ? m.get(k) : null),
+    setItem: (k, v) => { m.set(String(k), String(v)); },
+    removeItem: (k) => { m.delete(String(k)); },
+    clear: () => { m.clear(); },
+  };
+}
+
+// --- Strict In-Memory Firestore + Auth Cloud Server (with runTransaction & fault injection) ---
+function deepMerge(target, patch) {
+  const out = (target && typeof target === 'object' && !Array.isArray(target)) ? structuredClone(target) : {};
+  for (const [k, v] of Object.entries(patch || {})) {
+    if (v && typeof v === 'object' && !Array.isArray(v) && out[k] && typeof out[k] === 'object' && !Array.isArray(out[k])) {
+      out[k] = deepMerge(out[k], v);
+    } else {
+      out[k] = structuredClone(v);
+    }
+  }
+  return out;
+}
+
+function createCloudServer() {
+  const docs = new Map();
+  const watchers = new Map();
+  const accessLog = [];
+  let denyMode = null; // null | 'permission-denied' | 'unavailable'
+  let dropNextManifestWrite = false; // simulates silent server write loss to test read-back verification
+  let txQueue = Promise.resolve();
+
+  function checkPermissions(op, docPath, uid) {
+    accessLog.push({ op, path: docPath, uid });
+    if (denyMode === 'permission-denied') {
+      const err = new Error('Missing or insufficient permissions.');
+      err.code = 'permission-denied';
+      throw err;
+    }
+    if (denyMode === 'unavailable') {
+      const err = new Error('Failed to get document because the client is offline.');
+      err.code = 'unavailable';
+      throw err;
+    }
+    if (!uid) {
+      const err = new Error('Unauthenticated');
+      err.code = 'unauthenticated';
+      throw err;
+    }
+    const prefix = `duelAccounts/${uid}/state/`;
+    if (!docPath.startsWith(prefix)) {
+      const err = new Error('Permission denied for path: ' + docPath);
+      err.code = 'permission-denied';
+      throw err;
+    }
+  }
+
+  function enforceSizeLimit(docPath, obj) {
+    const bytes = Buffer.byteLength(JSON.stringify(obj), 'utf8');
+    if (bytes > 1048576) {
+      const err = new Error(`Document ${docPath} exceeds Firestore 1 MiB limit (${bytes} bytes)`);
+      err.code = 'invalid-argument';
+      throw err;
+    }
+  }
+
+  function notifyWatchers(docPath, sourceClientId) {
+    const set = watchers.get(docPath);
+    if (!set) return;
+    const data = docs.has(docPath) ? structuredClone(docs.get(docPath)) : undefined;
+    for (const w of set) {
+      queueMicrotask(() => {
+        if (!w.isOnline()) return;
+        w.cb({
+          exists: () => data !== undefined,
+          data: () => (data === undefined ? undefined : structuredClone(data)),
+          metadata: { hasPendingWrites: w.clientId === sourceClientId },
+        });
+      });
+    }
+  }
+
+  return {
+    docs,
+    accessLog,
+    setDenyMode(mode) { denyMode = mode; },
+    setDropNextManifestWrite(v) { dropNextManifestWrite = !!v; },
+    createDeviceAdapter(clientId, persistedAuthHolder) {
+      let online = true;
+      const authListeners = new Set();
+
+      const authObj = {
+        get currentUser() { return persistedAuthHolder.user; },
+      };
+
+      const adapter = {
+        isOnline: () => online,
+        setOnline(v) { online = !!v; },
+        async init() {
+          return {
+            auth: authObj,
+            db: { __server: true },
+            authMod: {
+              GoogleAuthProvider: function GoogleAuthProvider() {},
+              onAuthStateChanged(_auth, cb) {
+                authListeners.add(cb);
+                queueMicrotask(() => cb(persistedAuthHolder.user));
+                return () => authListeners.delete(cb);
+              },
+              async signInWithPopup() {
+                if (!online) {
+                  const err = new Error('Network request failed');
+                  err.code = 'auth/network-request-failed';
+                  throw err;
+                }
+                persistedAuthHolder.user = persistedAuthHolder.loginUser || { uid: 'test-uid-001', email: 'accountA.test@example.invalid' };
+                for (const cb of authListeners) cb(persistedAuthHolder.user);
+                return { user: persistedAuthHolder.user };
+              },
+              async signOut() {
+                persistedAuthHolder.user = null;
+                for (const cb of authListeners) cb(null);
+              },
+            },
+            fsMod: {
+              doc(_db, ...segments) {
+                return { path: segments.join('/') };
+              },
+              async getDocFromServer(ref) {
+                if (!online) {
+                  const err = new Error('Client is offline');
+                  err.code = 'unavailable';
+                  throw err;
+                }
+                checkPermissions('get', ref.path, persistedAuthHolder.user?.uid || '');
+                const d = docs.get(ref.path);
+                return {
+                  exists: () => d !== undefined,
+                  data: () => (d === undefined ? undefined : structuredClone(d)),
+                };
+              },
+              async getDoc(ref) {
+                return this.getDocFromServer(ref);
+              },
+              async setDoc(ref, data, opts = {}) {
+                if (!online) {
+                  const err = new Error('Client is offline');
+                  err.code = 'unavailable';
+                  throw err;
+                }
+                checkPermissions('set', ref.path, persistedAuthHolder.user?.uid || '');
+                if (dropNextManifestWrite && ref.path.endsWith('/pattern-lab-sync-v1')) {
+                  dropNextManifestWrite = false;
+                  return; // Simulate dropped write on server
+                }
+                const next = opts.merge
+                  ? deepMerge(docs.get(ref.path), data)
+                  : structuredClone(data);
+                enforceSizeLimit(ref.path, next);
+                docs.set(ref.path, next);
+                notifyWatchers(ref.path, clientId);
+              },
+              async runTransaction(_db, updateFn) {
+                if (!online) {
+                  const err = new Error('Client is offline');
+                  err.code = 'unavailable';
+                  throw err;
+                }
+                const run = async () => {
+                  const stagedWrites = [];
+                  const tx = {
+                    async get(ref) {
+                      checkPermissions('tx_get', ref.path, persistedAuthHolder.user?.uid || '');
+                      const d = docs.get(ref.path);
+                      return {
+                        exists: () => d !== undefined,
+                        data: () => (d === undefined ? undefined : structuredClone(d)),
+                      };
+                    },
+                    set(ref, data, opts = {}) {
+                      checkPermissions('tx_set', ref.path, persistedAuthHolder.user?.uid || '');
+                      const next = opts.merge
+                        ? deepMerge(docs.get(ref.path), data)
+                        : structuredClone(data);
+                      enforceSizeLimit(ref.path, next);
+                      stagedWrites.push({ path: ref.path, next });
+                    },
+                  };
+                  const res = await updateFn(tx);
+                  for (const w of stagedWrites) {
+                    if (dropNextManifestWrite && w.path.endsWith('/pattern-lab-sync-v1')) {
+                      dropNextManifestWrite = false;
+                      continue; // Simulate dropped write on server
+                    }
+                    docs.set(w.path, w.next);
+                    notifyWatchers(w.path, clientId);
+                  }
+                  return res;
+                };
+                // Serialize transactions cleanly like Firestore optimistic locking
+                const p = txQueue.then(run, run);
+                txQueue = p.catch(() => {});
+                return await p;
+              },
+              onSnapshot(ref, onNext) {
+                if (!watchers.has(ref.path)) watchers.set(ref.path, new Set());
+                const entry = { clientId, cb: onNext, isOnline: () => online };
+                watchers.get(ref.path).add(entry);
+                return () => watchers.get(ref.path)?.delete(entry);
+              },
+            },
+          };
+        },
+      };
+      return adapter;
+    },
+  };
+}
+
+// --- Isolated Browser-Like Device Sandbox ---
+function createDeviceInstance(name, server, persistentState) {
+  const state = persistentState || {
+    indexedDB: createFakeIndexedDB(),
+    localStorage: createFakeLocalStorage(),
+    authHolder: { user: null, loginUser: { uid: 'test-uid-001', email: 'accountA.test@example.invalid' } },
+  };
+  const listeners = new Map();
+  const sandbox = {
+    console,
+    Date,
+    Math,
+    JSON,
+    Map,
+    Set,
+    Array,
+    Object,
+    Promise,
+    Error,
+    Number,
+    String,
+    Boolean,
+    RegExp,
+    Uint8Array,
+    TextEncoder,
+    TextDecoder,
+    URL,
+    structuredClone,
+    setTimeout,
+    clearTimeout,
+    queueMicrotask,
+    crypto: webcrypto,
+    indexedDB: state.indexedDB,
+    localStorage: state.localStorage,
+    navigator: { onLine: true },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(fn);
+    },
+    removeEventListener(type, fn) {
+      listeners.get(type)?.delete(fn);
+    },
+    dispatchEvent(type) {
+      for (const fn of (listeners.get(type) || [])) fn();
+    },
+  };
+  sandbox.self = sandbox;
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+
+  const ctx = vm.createContext(sandbox);
+  const loadScript = (filePath) => {
+    const code = fs.readFileSync(filePath, 'utf8');
+    vm.runInContext(code, ctx, { filename: filePath });
+  };
+
+  loadScript(path.join(RS_DIR, 'pattern_replay_core.js'));
+  loadScript(path.join(RS_DIR, 'dynamic-pattern-capture.js'));
+  loadScript(path.join(LAB_DIR, 'js/pattern-taxonomy.js'));
+  loadScript(path.join(LAB_DIR, 'js/pattern-volume.js'));
+  loadScript(path.join(LAB_DIR, 'js/pattern-db.js'));
+  loadScript(path.join(LAB_DIR, 'js/pattern-sync.js'));
+
+  const adapter = server.createDeviceAdapter(name, state.authHolder);
+  sandbox.PatternLabSync.setFirebaseAdapter(adapter);
+
+  return {
+    name,
+    state,
+    sandbox,
+    adapter,
+    DB: sandbox.PatternLabDB,
+    SYNC: sandbox.PatternLabSync,
+    TAX: sandbox.PatternLabTaxonomy,
+    DP: sandbox.RSDynamicPattern,
+    setOnline(v) {
+      sandbox.navigator.onLine = !!v;
+      adapter.setOnline(!!v);
+      sandbox.dispatchEvent(v ? 'online' : 'offline');
+    },
+    reload() {
+      sandbox.PatternLabSync.stopAccountSync();
+      return createDeviceInstance(name, server, state);
+    },
+  };
+}
+
+// --- Synthetic Isolated Test Capture Factory (Zero real trading data) ---
+const H = 14400000;
+const L = 1800000;
+const BASE_NOW = Date.UTC(2026, 11, 26, 12, 0, 0);
+
+function makeSyntheticBars(count, dt, startPrice) {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const time = BASE_NOW - count * dt + i * dt;
+    const base = startPrice * (1 + i * 0.0015);
+    const open = base;
+    const close = base * (i % 4 === 0 ? 0.999 : 1.002);
+    const high = Math.max(open, close) * 1.0025;
+    const low = Math.min(open, close) * 0.9975;
+    const volume = 1000 + (i % 6) * 120;
+    out.push({ time, closeTime: time + dt, actualCloseTime: time + dt, open, high, low, close, volume });
+  }
+  return out;
+}
+
+async function makeSyntheticCapture(DP, symbolBase, startPrice, anchorOffset = 25, note = '') {
+  const high = DP.normalize({ candles: makeSyntheticBars(100, H, startPrice) }, '4h', 'CRYPTO', BASE_NOW + 1000);
+  const low = DP.normalize({ candles: makeSyntheticBars(280, L, startPrice) }, '30m', 'CRYPTO', BASE_NOW + 1000);
+  const times = DP.timeline(high, low);
+  const anchor = times[times.length - anchorOffset];
+  const start = times[times.length - 55];
+  const end = times[times.length - 1];
+  const item = {
+    marketCode: 'CRYPTO',
+    defaultMarket: 'BN-FUT',
+    apiSymbol: symbolBase + 'USDT',
+    raw: `BINANCE:${symbolBase}USDT.P`,
+    displaySymbol: `${symbolBase}USDT.P`,
+  };
+  return await DP.makeRecord(DP.instrument(item), high, low, anchor, start, end, 'OTHER', note, BASE_NOW + 1000, false);
+}
+
+async function flushAsync(ms = 50) {
+  await new Promise((r) => setTimeout(r, ms));
+}
+
+let __allTestsCompleted = false;
+process.on('beforeExit', () => {
+  if (!__allTestsCompleted) {
+    console.error('TEST FAILED: Event loop drained before all tests completed (dangling promise)!');
+    process.exit(1);
+  }
+});
+
+(async () => {
+  const server = createCloudServer();
+  let mobile = createDeviceInstance('mobile', server);
+  let desktop = createDeviceInstance('desktop', server);
+
+  const capMobileOnly = await makeSyntheticCapture(mobile.DP, 'TESTMBL', 1.2, 24, 'mobile synthetic');
+  const capDesktopOnly = await makeSyntheticCapture(desktop.DP, 'TESTDSK', 2.4, 22, 'desktop synthetic');
+  const capShared = await makeSyntheticCapture(mobile.DP, 'TESTSHR', 3.6, 20, '');
+  const capOfflineNew = await makeSyntheticCapture(mobile.DP, 'TESTOFF', 4.8, 18, 'offline synthetic');
+
+  await mobile.DB.saveRawCaptureIfAbsent(capMobileOnly);
+  await mobile.DB.saveRawCaptureIfAbsent(capShared);
+  await mobile.DB.syncFromSharedCaptures();
+
+  await desktop.DB.saveRawCaptureIfAbsent(capDesktopOnly);
+  await desktop.DB.saveRawCaptureIfAbsent(capShared);
+  await desktop.DB.syncFromSharedCaptures();
+
+  // =========================================================================
+  // TEST 1: Unauthorized state handling (before login)
+  // =========================================================================
+  await mobile.SYNC.initAccountSync();
+  await flushAsync();
+  assert.equal(mobile.SYNC.getAccountSyncState().status, 'UNAUTHORIZED');
+  assert.equal(mobile.SYNC.isAccountAuthorized(), false);
+  await assert.rejects(() => mobile.SYNC.syncAccountBoth(), /尚未登入雲端帳號/);
+  const mobilePreLoginCases = await mobile.DB.listCaseIndex();
+  assert.equal(mobilePreLoginCases.length, 2);
+  assert.ok(mobilePreLoginCases.every((c) => c.sync_status === 'LOCAL_ONLY'));
+  console.log('PASS [1/15]: Unauthorized state correctly displayed and never falsely marked CLOUD_SYNCED');
+
+  // =========================================================================
+  // TEST 2: First-bind confirmation + pre-sync backup + safe merge + stable ID dedupe
+  // =========================================================================
+  await mobile.SYNC.signInAccount();
+  await flushAsync(80);
+  // Because Mobile has 2 existing unsynced local cases, it MUST pause in CONFIRM_BIND and NOT auto-upload!
+  assert.equal(mobile.SYNC.getAccountSyncState().status, 'CONFIRM_BIND', 'First login with existing local cases must require explicit binding confirmation');
+  assert.equal(server.docs.size, 0, 'Zero cloud writes allowed before explicit first-bind confirmation');
+  await assert.rejects(() => mobile.SYNC.syncAccountBoth(), /首次連結帳號/);
+
+  // User confirms binding on Mobile -> creates pre-sync backup and syncs!
+  await mobile.SYNC.confirmAccountBinding();
+  await flushAsync(80);
+  assert.equal(mobile.SYNC.getAccountSyncState().status, 'SYNCED');
+  const mobileBackups = await mobile.DB.listBackups();
+  assert.ok(mobileBackups.length >= 1, 'Mobile must create a pre-sync local backup before first sync');
+
+  await desktop.SYNC.initAccountSync();
+  await desktop.SYNC.signInAccount();
+  await flushAsync(80);
+  assert.equal(desktop.SYNC.getAccountSyncState().status, 'CONFIRM_BIND', 'Desktop with existing local cases must also require explicit binding confirmation');
+  await desktop.SYNC.confirmAccountBinding();
+  await flushAsync(100);
+  await mobile.SYNC.syncAccountBoth();
+  await desktop.SYNC.syncAccountBoth();
+
+  const mCasesAfterMerge = await mobile.DB.listCaseIndex();
+  const dCasesAfterMerge = await desktop.DB.listCaseIndex();
+  assert.equal(mCasesAfterMerge.length, 3);
+  assert.equal(dCasesAfterMerge.length, 3);
+  assert.deepEqual(mCasesAfterMerge.map((c) => c.case_id).sort(), dCasesAfterMerge.map((c) => c.case_id).sort());
+  assert.ok(mCasesAfterMerge.every((c) => c.firebase_sync.status === 'CLOUD_SYNCED' && c.firebase_sync.owner_uid === 'test-uid-001'));
+  console.log('PASS [2/15]: First-bind confirmation enforced, pre-sync backup created, stable ID dedupe merged to 3 exact cases');
+
+  // =========================================================================
+  // TEST 3: Bidirectional metadata sync (Mobile <-> Desktop)
+  // =========================================================================
+  const sharedCaseId = mobile.TAX.buildStableCaseId(capShared);
+  const desktopCaseId = desktop.TAX.buildStableCaseId(capDesktopOnly);
+
+  await mobile.DB.updateCaseMeta(sharedCaseId, {
+    pattern_types: ['A', 'B'],
+    collect_reason: '手機端新增分類 A+B',
+    triage_done: true,
+  }, true);
+  await mobile.SYNC.syncAccountBoth();
+  await flushAsync(80);
+
+  const dSharedAfter = await desktop.DB.getCaseMeta(sharedCaseId);
+  assert.deepEqual(dSharedAfter.pattern_types, ['A', 'B']);
+  assert.equal(dSharedAfter.collect_reason, '手機端新增分類 A+B');
+  assert.equal(dSharedAfter.firebase_sync.status, 'CLOUD_SYNCED');
+
+  await desktop.DB.updateCaseMeta(desktopCaseId, {
+    super_move: true,
+    collect_reason: '電腦端標記超級大單',
+  }, true);
+  await desktop.SYNC.syncAccountBoth();
+  await flushAsync(80);
+
+  const mDeskAfter = await mobile.DB.getCaseMeta(desktopCaseId);
+  assert.equal(mDeskAfter.super_move, true);
+  assert.equal(mDeskAfter.collect_reason, '電腦端標記超級大單');
+  console.log('PASS [3/15]: Bidirectional sync (Mobile <-> Desktop) propagated edits cleanly in both directions');
+
+  // =========================================================================
+  // TEST 4: Full page reload persistence on both devices
+  // =========================================================================
+  mobile = mobile.reload();
+  desktop = desktop.reload();
+  await mobile.SYNC.initAccountSync();
+  await desktop.SYNC.initAccountSync();
+  await flushAsync(100);
+
+  assert.equal((await mobile.DB.listCaseIndex()).length, 3);
+  assert.equal((await desktop.DB.listCaseIndex()).length, 3);
+  assert.equal((await mobile.DB.getCaseMeta(desktopCaseId)).super_move, true);
+  assert.deepEqual((await desktop.DB.getCaseMeta(sharedCaseId)).pattern_types, ['A', 'B']);
+  assert.ok((await mobile.DB.listBackups()).length >= 1);
+  console.log('PASS [4/15]: Reload persistence verified on both Mobile & Desktop with zero duplicates');
+
+  // =========================================================================
+  // TEST 5: Offline editing & automatic sync on reconnect
+  // =========================================================================
+  mobile.setOnline(false);
+  await mobile.DB.saveRawCaptureIfAbsent(capOfflineNew);
+  await mobile.DB.syncFromSharedCaptures();
+  const offlineCaseId = mobile.TAX.buildStableCaseId(capOfflineNew);
+  await mobile.DB.updateCaseMeta(sharedCaseId, { collect_reason: '離線時手機更新備註' }, true);
+
+  const offlineRes = await mobile.SYNC.syncAccountBoth();
+  assert.equal(offlineRes.offline, true);
+  assert.equal(mobile.SYNC.getAccountSyncState().status, 'OFFLINE');
+  assert.equal((await mobile.DB.getCaseMeta(offlineCaseId)).firebase_sync.status, 'PENDING_SYNC');
+  assert.equal((await mobile.DB.getCaseMeta(sharedCaseId)).firebase_sync.status, 'PENDING_SYNC');
+
+  mobile.setOnline(true);
+  await flushAsync(120);
+  await desktop.SYNC.syncAccountBoth();
+
+  assert.equal(mobile.SYNC.getAccountSyncState().status, 'SYNCED');
+  assert.equal((await mobile.DB.getCaseMeta(offlineCaseId)).firebase_sync.status, 'CLOUD_SYNCED');
+  assert.equal((await desktop.DB.getCaseMeta(sharedCaseId)).collect_reason, '離線時手機更新備註');
+  console.log('PASS [5/15]: Offline edits preserved as PENDING_SYNC and auto-synced upon reconnect');
+
+  // =========================================================================
+  // TEST 6: Concurrent divergent metadata conflict — MUST NOT OVERWRITE either side!
+  // =========================================================================
+  const conflictTargetId = mobile.TAX.buildStableCaseId(capMobileOnly);
+  mobile.setOnline(false);
+  desktop.setOnline(false);
+
+  await mobile.DB.updateCaseMeta(conflictTargetId, { pattern_types: ['C'], collect_reason: '手機離線衝突版本' }, true);
+  await desktop.DB.updateCaseMeta(conflictTargetId, { pattern_types: ['G'], collect_reason: '電腦離線衝突版本' }, true);
+
+  desktop.setOnline(true);
+  await flushAsync(100);
+  assert.equal((await desktop.DB.getCaseMeta(conflictTargetId)).firebase_sync.status, 'CLOUD_SYNCED');
+
+  mobile.setOnline(true);
+  await flushAsync(120);
+
+  const mConflict = await mobile.DB.getCaseMeta(conflictTargetId);
+  assert.equal(mConflict.firebase_sync.status, 'SYNC_FAILED');
+  assert.equal(mConflict.collect_reason, '手機離線衝突版本');
+
+  await desktop.SYNC.syncAccountBoth();
+  const dConflict = await desktop.DB.getCaseMeta(conflictTargetId);
+  assert.equal(dConflict.firebase_sync.status, 'SYNC_FAILED');
+  assert.equal(dConflict.collect_reason, '電腦離線衝突版本');
+
+  const manifestPath = 'duelAccounts/test-uid-001/state/pattern-lab-sync-v1';
+  const manifestDoc = server.docs.get(manifestPath);
+  const revValues = Object.values(manifestDoc.cases[capMobileOnly.capture_id].revisions);
+  assert.ok(revValues.some((r) => r.editable.collect_reason === '電腦離線衝突版本'));
+  assert.ok(revValues.some((r) => r.editable.collect_reason === '手機離線衝突版本'));
+  console.log('PASS [6/15]: Divergent concurrent conflict preserved BOTH versions locally and in cloud without overwriting');
+
+  // =========================================================================
+  // TEST 7: Raw OHLCV capture mismatch conflict — MUST NOT OVERWRITE raw capture
+  // =========================================================================
+  const tamperedEntry = manifestDoc.cases[capDesktopOnly.capture_id];
+  const origSha = tamperedEntry.capture_sha256;
+  tamperedEntry.capture_sha256 = 'deadbeef'.repeat(8);
+  await mobile.SYNC.syncAccountBoth();
+  assert.equal((await mobile.DB.getCaseMeta(desktopCaseId)).firebase_sync.status, 'SYNC_FAILED');
+  assert.equal((await mobile.DB.getRawCapture(capDesktopOnly.capture_id)).capture_sha256, origSha);
+  tamperedEntry.capture_sha256 = origSha;
+  console.log('PASS [7/15]: Raw OHLCV hash mismatch blocked safely without overwriting local raw capture');
+
+  // =========================================================================
+  // TEST 8: Permission-denied / Firestore failure honest UI state
+  // =========================================================================
+  server.setDenyMode('permission-denied');
+  await mobile.DB.updateCaseMeta(offlineCaseId, { collect_reason: '權限測試修改' }, true);
+  await assert.rejects(() => mobile.SYNC.syncAccountBoth(), /權限不足|permission-denied/);
+  assert.equal(mobile.SYNC.getAccountSyncState().status, 'ERROR');
+  assert.equal((await mobile.DB.getCaseMeta(offlineCaseId)).firebase_sync.status, 'SYNC_FAILED');
+  server.setDenyMode(null);
+  console.log('PASS [8/15]: Firestore permission-denied surfaced honest ERROR/SYNC_FAILED state while preserving local data');
+
+  // =========================================================================
+  // TEST 9: Multi-chunk capture splitting & reassembly (under 1 MiB per doc)
+  // =========================================================================
+  const capLarge = await makeSyntheticCapture(mobile.DP, 'TESTBIG', 9.9, 16, 'chunked valid payload');
+  mobile.adapter.chunkMaxChars = 15000;
+  await mobile.DB.saveRawCaptureIfAbsent(capLarge);
+  await mobile.DB.syncFromSharedCaptures();
+  await mobile.SYNC.syncAccountBoth();
+  delete mobile.adapter.chunkMaxChars;
+
+  const largeDocBase = `duelAccounts/test-uid-001/state/pl-case-${capLarge.capture_id}--${capLarge.capture_sha256.slice(0, 16)}`;
+  assert.ok(server.docs.has(largeDocBase), 'Content-addressed chunk 0 doc must exist');
+  assert.ok(server.docs.has(largeDocBase + '--p1'), 'Content-addressed chunk 1 doc must exist');
+
+  await desktop.SYNC.syncAccountBoth();
+  const dLargeRaw = await desktop.DB.getRawCapture(capLarge.capture_id);
+  assert.ok(dLargeRaw && dLargeRaw.capture_sha256 === capLarge.capture_sha256);
+  console.log(`PASS [9/15]: Content-addressed multi-chunk payload (${server.docs.get(largeDocBase).chunk_count} chunks) reassembled byte-for-byte on Desktop`);
+
+  // =========================================================================
+  // TEST 10: Backup restore (Rollback) & Strict RS Scanner isolation check
+  // =========================================================================
+  const backupsBeforeRestore = await mobile.DB.listBackups();
+  const earliestBackup = backupsBeforeRestore[backupsBeforeRestore.length - 1];
+  const restoreRes = await mobile.DB.restoreBackup(earliestBackup.backup_id);
+  assert.ok(restoreRes.safety_backup_id);
+  const touchedRsDocs = server.accessLog.filter((a) => /\/state\/rs-sync(-v2)?$/.test(a.path));
+  assert.equal(touchedRsDocs.length, 0);
+  console.log('PASS [10/15]: Local backup rollback verified & strict isolation from RS Scanner docs confirmed');
+
+  // =========================================================================
+  // TEST 11 (Hardening #1): Cross-Account Isolation (Account A -> Account B UID switch)
+  // =========================================================================
+  await desktop.SYNC.signOutAccount();
+  desktop.state.authHolder.loginUser = { uid: 'test-uid-002', email: 'accountB.test@example.invalid' };
+  await desktop.SYNC.signInAccount();
+  await flushAsync(80);
+
+  assert.equal(desktop.SYNC.getAccountSyncState().status, 'ACCOUNT_MISMATCH', 'Switching from UID A to UID B MUST trigger ACCOUNT_MISMATCH');
+  await assert.rejects(() => desktop.SYNC.syncAccountBoth(), /偵測到帳號切換/);
+  await assert.rejects(() => desktop.SYNC.confirmAccountBinding(), /偵測到帳號切換/);
+
+  // Verify ZERO documents were written to Account B's Firestore namespace!
+  const uidBDocs = Array.from(server.docs.keys()).filter((k) => k.startsWith('duelAccounts/test-uid-002/'));
+  assert.equal(uidBDocs.length, 0, 'Account B Firestore MUST NOT receive any of Account A local collections');
+
+  // Even if localStorage bound owner key is wiped, per-case `firebase_sync.owner_uid` in IndexedDB MUST still block UID B!
+  desktop.state.localStorage.removeItem('pattern_lab_account_owner_v1');
+  await assert.rejects(() => desktop.SYNC.syncAccountBoth(), /偵測到帳號切換/);
+  assert.equal(Array.from(server.docs.keys()).filter((k) => k.startsWith('duelAccounts/test-uid-002/')).length, 0);
+  console.log('PASS [11/15]: Cross-account UID A/B switch hard-blocked (both localStorage & IndexedDB owner_uid), zero cross-account upload');
+
+  // =========================================================================
+  // TEST 12 (Hardening #2): IndexedDB v1 Backward-Compatible Rollback (Zero VersionError!)
+  // =========================================================================
+  assert.equal(mobile.state.indexedDB._databases.get('pattern_lab_v1').version, 1, 'pattern_lab_v1 MUST stay at version 1');
+  assert.equal(mobile.state.indexedDB._databases.get('rs_dynamic_patterns_v1').version, 1, 'rs_dynamic_patterns_v1 MUST stay at version 1');
+  assert.equal(mobile.state.indexedDB._databases.get('pattern_lab_backups_v1').version, 1, 'backups MUST live in separate pattern_lab_backups_v1');
+
+  // Simulate git revert opening pattern_lab_v1 at version 1
+  const revertedDb = await new Promise((resolve, reject) => {
+    const req = mobile.state.indexedDB.open('pattern_lab_v1', 1);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  assert.equal(revertedDb.version, 1);
+  console.log('PASS [12/15]: IndexedDB rollback compatibility verified (pattern_lab_v1 stayed v1, zero VersionError on git revert)');
+
+  // =========================================================================
+  // TEST 13 (Hardening #3): Concurrent Same-Case Write Protection (Transaction + Content-Addressed)
+  // =========================================================================
+  const devC1 = createDeviceInstance('race-1', server);
+  const devC2 = createDeviceInstance('race-2', server);
+  devC1.state.authHolder.loginUser = { uid: 'test-uid-003', email: 'race.test@example.invalid' };
+  devC2.state.authHolder.loginUser = { uid: 'test-uid-003', email: 'race.test@example.invalid' };
+  await devC1.SYNC.initAccountSync();
+  await devC2.SYNC.initAccountSync();
+  await devC1.SYNC.signInAccount();
+  await devC2.SYNC.signInAccount();
+  await flushAsync(60);
+
+  const capRace = await makeSyntheticCapture(devC1.DP, 'TESTRACE', 7.7, 20, 'concurrent same case');
+  await devC1.DB.saveRawCaptureIfAbsent(capRace);
+  await devC2.DB.saveRawCaptureIfAbsent(structuredClone(capRace));
+  await devC1.DB.syncFromSharedCaptures();
+  await devC2.DB.syncFromSharedCaptures();
+
+  // 13a: Simultaneous identical-content push from two devices -> both succeed cleanly via atomic transaction
+  const [r1, r2] = await Promise.all([devC1.SYNC.syncAccountBoth(), devC2.SYNC.syncAccountBoth()]);
+  assert.equal(r1.failed, 0);
+  assert.equal(r2.failed, 0);
+  const racePayloadKey = `duelAccounts/test-uid-003/state/pl-case-${capRace.capture_id}--${capRace.capture_sha256.slice(0, 16)}`;
+  assert.ok(server.docs.has(racePayloadKey), 'Content-addressed immutable payload committed cleanly');
+
+  // 13b: Competing write with DIFFERENT raw hash for same capture_id -> manifest transaction rejects overwrite!
+  const devTamper = createDeviceInstance('race-tamper', server);
+  devTamper.state.authHolder.loginUser = { uid: 'test-uid-003', email: 'race.test@example.invalid' };
+  await devTamper.SYNC.initAccountSync();
+  await devTamper.SYNC.signInAccount();
+  await flushAsync(60);
+  const tamperedCap = structuredClone(capRace);
+  tamperedCap.capture_sha256 = '11223344'.repeat(8); // mismatched raw hash
+  // Inject directly into tamper device's shared DB
+  await devTamper.DB.saveRawCaptureIfAbsent(tamperedCap);
+  const origPayloadBefore = structuredClone(server.docs.get(racePayloadKey));
+  await devTamper.SYNC.syncAccountBoth();
+  assert.deepEqual(server.docs.get(racePayloadKey), origPayloadBefore, 'Committed immutable payload MUST NOT be overwritten');
+  devC1.SYNC.stopAccountSync();
+  devC2.SYNC.stopAccountSync();
+  devTamper.SYNC.stopAccountSync();
+  console.log('PASS [13/15]: Concurrent same-case transaction & content-addressed immutable payload prevented overwrite');
+
+  // =========================================================================
+  // TEST 14 (Hardening #4): Manifest Capacity Limit Guard + Post-Write Read-Back Verification
+  // =========================================================================
+  const devCap = createDeviceInstance('cap-test', server);
+  devCap.state.authHolder.loginUser = { uid: 'test-uid-004', email: 'cap.test@example.invalid' };
+  await devCap.SYNC.initAccountSync();
+  await devCap.SYNC.signInAccount();
+  await flushAsync(60);
+
+  const capBig1 = await makeSyntheticCapture(devCap.DP, 'TESTCAPA', 5.1, 20, 'capacity test 1');
+  const capBig2 = await makeSyntheticCapture(devCap.DP, 'TESTCAPB', 6.2, 20, 'capacity test 2');
+  await devCap.DB.saveRawCaptureIfAbsent(capBig1);
+  await devCap.DB.syncFromSharedCaptures();
+
+  // 14a: Simulate manifest hard limit exceeded -> refused cleanly BEFORE write, marked SYNC_FAILED (never CLOUD_SYNCED)
+  devCap.adapter.manifestHardLimitBytes = 100; // tiny hard limit to deterministically trigger guard
+  await assert.rejects(() => devCap.SYNC.syncAccountBoth(), /雲端索引文件容量已達安全上限/);
+  assert.equal(devCap.SYNC.getAccountSyncState().status, 'ERROR');
+  assert.equal((await devCap.DB.getCaseMeta(capBig1.capture_id)).firebase_sync.status, 'SYNC_FAILED');
+  assert.equal(server.docs.has('duelAccounts/test-uid-004/state/pattern-lab-sync-v1'), false, 'Oversized manifest must not be written');
+  delete devCap.adapter.manifestHardLimitBytes;
+
+  // 14b: Simulate dropped server write -> post-write read-back verifier MUST catch it and refuse CLOUD_SYNCED!
+  await devCap.DB.saveRawCaptureIfAbsent(capBig2);
+  await devCap.DB.syncFromSharedCaptures();
+  server.setDropNextManifestWrite(true);
+  await devCap.SYNC.syncAccountBoth();
+  assert.equal((await devCap.DB.getCaseMeta(capBig2.capture_id)).firebase_sync.status, 'SYNC_FAILED', 'Unverified write MUST be marked SYNC_FAILED');
+  assert.match((await devCap.DB.getCaseMeta(capBig2.capture_id)).firebase_sync.error, /寫入後重讀核實失敗/);
+  assert.equal(devCap.SYNC.getAccountSyncState().status, 'ERROR');
+
+  // Retry cleanly without fault -> read-back verifies and marks CLOUD_SYNCED!
+  await devCap.SYNC.syncAccountBoth();
+  assert.equal((await devCap.DB.getCaseMeta(capBig2.capture_id)).firebase_sync.status, 'CLOUD_SYNCED');
+  assert.equal(devCap.SYNC.getAccountSyncState().status, 'SYNCED');
+  devCap.SYNC.stopAccountSync();
+  console.log('PASS [14/15]: Manifest capacity guard & post-write server read-back verification caught oversized/dropped writes honestly');
+
+  // =========================================================================
+  // TEST 15 (Hardening #5): Google Drive vs. Firebase Sync Channel Isolation
+  // =========================================================================
+  const devCh = createDeviceInstance('channel-iso', server);
+  devCh.state.authHolder.loginUser = { uid: 'test-uid-005', email: 'channel.test@example.invalid' };
+  await devCh.SYNC.initAccountSync();
+  await devCh.SYNC.signInAccount();
+  await flushAsync(60);
+
+  const capCh = await makeSyntheticCapture(devCh.DP, 'TESTCHAN', 8.8, 20, 'channel isolation');
+  await devCh.DB.saveRawCaptureIfAbsent(capCh);
+  await devCh.DB.syncFromSharedCaptures();
+  await devCh.SYNC.syncAccountBoth();
+
+  const chId = devCh.TAX.buildStableCaseId(capCh);
+  let chMeta = await devCh.DB.getCaseMeta(chId);
+  assert.equal(chMeta.firebase_sync.status, 'CLOUD_SYNCED');
+  assert.equal(chMeta.drive_sync.status, 'LOCAL_ONLY', 'Firebase sync MUST NOT falsely mark Drive channel as CLOUD_SYNCED');
+
+  // Simulate Google Drive failure on the same case -> Drive fails, Firebase remains CLOUD_SYNCED!
+  await devCh.DB.updateCaseMeta(chId, {
+    drive_sync: { status: 'SYNC_FAILED', error: 'Drive OAuth 權杖過期' },
+  }, false);
+  chMeta = await devCh.DB.getCaseMeta(chId);
+  assert.equal(chMeta.drive_sync.status, 'SYNC_FAILED');
+  assert.equal(chMeta.firebase_sync.status, 'CLOUD_SYNCED', 'Drive failure MUST NOT overwrite Firebase synced state');
+  assert.match(chMeta.sync_error, /\[Drive 同步\]/);
+
+  // Subsequent Firebase sync still recognizes its own revision cleanly with zero false conflict!
+  const reRes = await devCh.SYNC.syncAccountBoth();
+  assert.equal(reRes.conflicts, 0);
+  assert.equal(reRes.failed, 0);
+  chMeta = await devCh.DB.getCaseMeta(chId);
+  assert.equal(chMeta.firebase_sync.status, 'CLOUD_SYNCED');
+  assert.equal(chMeta.drive_sync.status, 'SYNC_FAILED', 'Firebase sync MUST NOT erase Drive failure status');
+  devCh.SYNC.stopAccountSync();
+  console.log('PASS [15/15]: Google Drive & Firebase sync channels strictly isolated with zero cross-channel misreporting');
+
+  mobile.SYNC.stopAccountSync();
+  desktop.SYNC.stopAccountSync();
+  __allTestsCompleted = true;
+  console.log('\nALL 15 ISOLATED MULTI-DEVICE ACCOUNT SYNC & SECURITY HARDENING TESTS PASSED.');
+})().catch((err) => {
+  console.error('TEST FAILED:', err);
+  process.exit(1);
+});
