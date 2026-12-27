@@ -1,8 +1,8 @@
 /* Dynamic Pattern Library P1. Private, browser-local; no requests except caller's market-data adapter. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports) module.exports=factory(require('./pattern_replay_core.js'));
-  else root.RSDynamicPattern=factory(root.RSPatternReplayCore);
-})(typeof self!=='undefined'?self:this,function(PR){
+  if(typeof module==='object'&&module.exports) module.exports=factory(require('./pattern_replay_core.js'),require('./replay-timeframes.js'));
+  else root.RSDynamicPattern=factory(root.RSPatternReplayCore,root.RSReplayTimeframes);
+})(typeof self!=='undefined'?self:this,function(PR,TF){
   'use strict';
   const STEPS={'30m':1800000,'4h':14400000,'1h':3600000,'1d':86400000};
   const VERSION='0.1.0', KEY='rs_dynamic_patterns_v1';
@@ -205,10 +205,13 @@
   function setup(){
     if(dialog)return dialog;
     dialog=document.createElement('dialog');dialog.id='rsDynamicDialog';
-    dialog.innerHTML='<div class="dp-head"><strong>動態走勢資料庫</strong><span data-title></span><a class="dp-link" data-pattern-lab href="'+labPath+'" target="_blank" rel="noopener">前往 Pattern Lab ↗</a><a class="dp-link" href="'+labPath+'?sync=1" data-cloud-sync target="_blank" rel="noopener">跨裝置同步</a><button data-library>我的收藏</button><button data-close aria-label="關閉">✕</button></div><div class="dp-body"><p data-status role="status"></p><div data-list hidden></div><div data-work hidden><canvas data-background aria-label="1D 背景回放圖" hidden></canvas><div class="dp-charts"><canvas data-high aria-label="高週期回放圖"></canvas><canvas data-low aria-label="低週期回放圖"></canvas></div><p data-time></p><input data-slider type="range" min="0" value="0" aria-label="回放時間軸"><div class="dp-tools"><button data-prev>上一根</button><button data-play>播放</button><button data-next>下一根</button><button data-jump>回錨點</button><button data-anchor>設為錨點</button><button data-reveal>揭示錨點後行情</button><label>速度 <select data-speed><option value="1000">1×</option><option value="500">2×</option><option value="250">4×</option></select></label></div><div class="dp-tools"><button data-reset>重設區間</button><button data-start>從此棒開始</button><button data-end>至此棒結束</button><span data-range></span></div><div class="dp-tools"><label>事件 <select data-event><option value="OTHER">其他 / 喜歡走勢</option><option value="BREAKOUT">突破</option><option value="RETEST">回踩</option><option value="RECLAIM">收復</option><option value="EXTENSION">趨勢延伸</option></select></label><label>私有備註 <input data-note placeholder="可留空" maxlength="1000"></label><button data-save>收藏此區間</button><a class="dp-link dp-open-case" data-open-case href="'+labPath+'" target="_blank" rel="noopener" hidden>在 Pattern Lab 開啟 ↗</a></div><div class="dp-tools" data-similar-hint hidden></div></div></div>';
+    dialog.innerHTML='<div class="dp-head"><strong>動態走勢資料庫</strong><span data-title></span><a class="dp-link" data-pattern-lab href="'+labPath+'" target="_blank" rel="noopener">前往 Pattern Lab ↗</a><a class="dp-link" href="'+labPath+'?sync=1" data-cloud-sync target="_blank" rel="noopener">跨裝置同步</a><button data-library>我的收藏</button><button data-close aria-label="關閉">✕</button></div><div class="dp-body"><p data-status role="status"></p><div data-list hidden></div><div data-work hidden><canvas data-background aria-label="1D 背景回放圖" hidden></canvas><div class="dp-tools dp-timeframes"><label>大週期 <select data-high-tf aria-label="大週期"><option value="1d">1D</option><option value="4h">4H</option></select></label><label>小週期 <select data-low-tf aria-label="小週期"><option value="1h">1H</option><option value="30m">30M</option></select></label><span data-tf-info></span></div><div class="dp-charts"><canvas data-high aria-label="高週期回放圖"></canvas><canvas data-low aria-label="低週期回放圖"></canvas></div><p data-time></p><input data-slider type="range" min="0" value="0" aria-label="回放時間軸"><div class="dp-tools"><button data-prev>上一根</button><button data-play>播放</button><button data-next>下一根</button><button data-jump>回錨點</button><button data-anchor>設為錨點</button><button data-reveal>揭示錨點後行情</button><label>速度 <select data-speed><option value="1000">1×</option><option value="500">2×</option><option value="250">4×</option></select></label></div><div class="dp-tools"><button data-reset>重設區間</button><button data-start>從此棒開始</button><button data-end>至此棒結束</button><span data-range></span></div><div class="dp-tools"><label>事件 <select data-event><option value="OTHER">其他 / 喜歡走勢</option><option value="BREAKOUT">突破</option><option value="RETEST">回踩</option><option value="RECLAIM">收復</option><option value="EXTENSION">趨勢延伸</option></select></label><label>私有備註 <input data-note placeholder="可留空" maxlength="1000"></label><button data-save>收藏此區間</button><a class="dp-link dp-open-case" data-open-case href="'+labPath+'" target="_blank" rel="noopener" hidden>在 Pattern Lab 開啟 ↗</a></div><div class="dp-tools" data-similar-hint hidden></div></div></div>';
     const style=document.createElement('style');style.textContent='#rsDynamicDialog{color:#dae5ef;background:#18232f;border:1px solid #3a4a59;border-radius:14px;padding:0;width:min(1100px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;font:14px system-ui}#rsDynamicDialog::backdrop{background:#000b}#rsDynamicDialog .dp-head{position:sticky;top:0;background:#1b2a39;padding:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;z-index:1;border-bottom:1px solid #354657}#rsDynamicDialog .dp-head [data-title]{flex:1;color:#a6c4df}#rsDynamicDialog .dp-body{padding:14px}#rsDynamicDialog button,#rsDynamicDialog select,#rsDynamicDialog input:not([type=range]),#rsDynamicDialog a.dp-link{background:#243749;color:#dae5ef;border:1px solid #476078;border-radius:7px;padding:7px 10px;text-decoration:none;display:inline-flex;align-items:center;font-size:13px}#rsDynamicDialog a.dp-link{color:#bae6fd;border-color:#38bdf870;background:#0f293c}#rsDynamicDialog a.dp-open-case{color:#a7f3d0;border-color:#4c947a;background:#143c34;font-weight:600}#rsDynamicDialog button:disabled{opacity:.45;cursor:not-allowed}#rsDynamicDialog [data-save][data-saved="true"]{opacity:1;color:#a7f3d0;background:#143c34;border-color:#4c947a;font-weight:600}#rsDynamicDialog input[type=range]{width:100%;accent-color:#56b6d6}#rsDynamicDialog .dp-charts{display:grid;grid-template-columns:1fr 1fr;gap:9px}#rsDynamicDialog canvas{width:100%;height:290px;border-radius:6px}#rsDynamicDialog canvas[data-background]{height:180px;margin-bottom:8px}#rsDynamicDialog .dp-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0}#rsDynamicDialog [data-status]{color:#e1c489;margin:5px 0 12px}#rsDynamicDialog [data-list] button,#rsDynamicDialog [data-list] a.dp-link{margin:4px}#rsDynamicDialog [hidden]{display:none!important}@media(max-width:720px){#rsDynamicDialog .dp-charts{grid-template-columns:1fr}#rsDynamicDialog canvas{height:215px}}';
     document.head.appendChild(style);document.body.appendChild(dialog);
     const q=s=>dialog.querySelector(s),on=(s,fn)=>q(s).addEventListener('click',fn);
+    for(const [selector,key] of [['[data-high-tf]','highTf'],['[data-low-tf]','lowTf']]){
+      q(selector).addEventListener('change',e=>{if(!session||!session.tfSeries?.[e.target.value])return;stop();session[key]=e.target.value;render();});
+    }
     q('[data-slider]').addEventListener('input',e=>{stop();session.cursor=session.visible[Number(e.target.value)];render();});
     on('[data-close]',()=>dialog.close());dialog.addEventListener('close',()=>{gen++;stop();session=null;});
     dialog.addEventListener('keydown',e=>e.stopPropagation());
@@ -258,10 +261,18 @@
     s.visible=s.times.filter(t=>t>=s.start&&t<=(s.revealed?s.end:s.anchor));
     if(!s.visible.includes(s.cursor))s.cursor=s.visible.at(-1);
     Q('[data-slider]').max=Math.max(0,s.visible.length-1);Q('[data-slider]').value=s.visible.indexOf(s.cursor);
-    const z=slice(s.high,s.low,s.cursor),[h,l]=timeframes(s.meta.market);
-    draw(Q('[data-high]'),z.high,h,s.meta.market);draw(Q('[data-low]'),z.low,l,s.meta.market);
-    const bg=Q('[data-background]');bg.hidden=!s.meta.background;
-    if(s.meta.background){const daily=s.meta.background.bars;const d=PR.sliceDualTimeframeAsOf(daily,daily,s.cursor,'SMA',90);draw(bg,d.high,'1d',s.meta.market);}
+    const [h,l]=timeframes(s.meta.market);
+    if(!s.tfSeries&&TF)s.tfSeries=TF.build(s.meta,s.high,s.low);
+    const series=s.tfSeries||{[h]:{bars:s.high},[l]:{bars:s.low}};
+    const highTf=s.highTf||h,lowTf=s.lowTf||l;
+    for(const [selector,tf] of [['[data-high-tf]',highTf],['[data-low-tf]',lowTf]]){
+      const sel=Q(selector);sel.value=tf;[...sel.options].forEach(opt=>{opt.disabled=!series[opt.value];opt.textContent=opt.value.toUpperCase()+(opt.disabled?'（未收藏）':'');});
+    }
+    Q('[data-tf-info]').textContent=TF?highTf.toUpperCase()+' '+TF.description(series[highTf],s.cursor)+' ｜ '+lowTf.toUpperCase()+' '+TF.description(series[lowTf],s.cursor):'';
+    const z=PR.sliceDualTimeframeAsOf(series[highTf].bars,series[lowTf].bars,s.cursor,'SMA',90);
+    draw(Q('[data-high]'),z.high,highTf,s.meta.market);draw(Q('[data-low]'),z.low,lowTf,s.meta.market);
+    const bg=Q('[data-background]');bg.hidden=!s.meta.background||highTf==='1d';
+    if(!bg.hidden){const daily=s.meta.background.bars;const d=PR.sliceDualTimeframeAsOf(daily,daily,s.cursor,'SMA',90);draw(bg,d.high,'1d',s.meta.market);}
     Q('[data-time]').textContent='游標 '+fmt(s.cursor)+' TST · '+iso(s.cursor)+' | '+(s.meta.market==='CRYPTO'?'實際閉合時間':'保守可知時間（非確切收盤）')+' · '+(s.revealed?'已揭示錨點後':'未來已隱藏');
     Q('[data-range]').textContent='開始 '+fmt(s.start)+' · '+(s.meta.range_request?'區間起點（非進場）':'錨點')+' '+fmt(s.anchor)+' · '+(s.revealed?'結束 '+fmt(s.end):'結束：錨點後隱藏');
     Q('[data-reveal]').textContent=s.revealed?'隱藏錨點後行情':'揭示錨點後行情';

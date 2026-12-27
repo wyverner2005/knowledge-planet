@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./pattern-lab.css?v=1.1.1" />
+  <link rel="stylesheet" href="./pattern-lab.css?v=1.1.2" />
 </head>
 <body>
   <!-- Sticky Minimal Research Header -->
@@ -118,12 +118,32 @@
           </div>
 
           <div class="pl-charts-dual">
-            <div class="pl-canvas-wrap" data-chart-wrap="high">
-              <canvas id="canvasHigh" aria-label="高週期走勢圖"></canvas>
-            </div>
-            <div class="pl-canvas-wrap" data-chart-wrap="low">
-              <canvas id="canvasLow" aria-label="低週期走勢圖"></canvas>
-            </div>
+            <section class="pl-tf-panel">
+              <div class="pl-tf-toolbar">
+                <span class="pl-label">大週期</span>
+                <div id="detailHighTf" class="pl-seg" role="group" aria-label="大週期">
+                  <button type="button" class="pl-seg-btn" data-tf="1d">1D</button>
+                  <button type="button" class="pl-seg-btn" data-tf="4h">4H</button>
+                </div>
+              </div>
+              <div class="pl-tf-info" id="detailHighTfInfo"></div>
+              <div class="pl-canvas-wrap" data-chart-wrap="high">
+                <canvas id="canvasHigh" aria-label="高週期走勢圖"></canvas>
+              </div>
+            </section>
+            <section class="pl-tf-panel">
+              <div class="pl-tf-toolbar">
+                <span class="pl-label">小週期</span>
+                <div id="detailLowTf" class="pl-seg" role="group" aria-label="小週期">
+                  <button type="button" class="pl-seg-btn" data-tf="1h">1H</button>
+                  <button type="button" class="pl-seg-btn" data-tf="30m">30M</button>
+                </div>
+              </div>
+              <div class="pl-tf-info" id="detailLowTfInfo"></div>
+              <div class="pl-canvas-wrap" data-chart-wrap="low">
+                <canvas id="canvasLow" aria-label="低週期走勢圖"></canvas>
+              </div>
+            </section>
           </div>
 
           <div class="pl-replay-meta">
@@ -516,15 +536,16 @@
   <script src="../rs-scanner-v2/market_structure.js?v=20261225_smc1"></script>
   <script src="../rs-scanner-v2/pattern_replay_core.js?v=1.0.0"></script>
   <script src="../rs-scanner-v2/range-pattern-source.js?v=0.1.0"></script>
-  <script src="../rs-scanner-v2/dynamic-pattern-capture.js?v=0.2.1"></script>
+  <script src="../rs-scanner-v2/replay-timeframes.js?v=1.0.0"></script>
+  <script src="../rs-scanner-v2/dynamic-pattern-capture.js?v=0.2.2"></script>
 
   <!-- Pattern Lab V1 Modular Scripts -->
   <script src="./js/pattern-taxonomy.js?v=1.1.1"></script>
   <script src="./js/pattern-db.js?v=1.1.1"></script>
   <script src="./js/pattern-features.js?v=1.0.0"></script>
-  <script src="./js/pattern-chart.js?v=1.1.1"></script>
+  <script src="./js/pattern-chart.js?v=1.1.2"></script>
   <script src="./js/pattern-sync.js?v=1.1.1"></script>
   <script src="./js/pattern-notion.js?v=1.0.0"></script>
-  <script src="./js/pattern-app.js?v=1.1.1"></script>
+  <script src="./js/pattern-app.js?v=1.1.2"></script>
 </body>
 </html>

@@ -1002,3 +1002,11 @@ body{font-size:15px;line-height:1.5}
  .pl-search-wrap{min-width:106px}
 }
 @media(max-width:365px){.pl-tab-n{display:none}.pl-top-actions{width:100%;justify-content:space-between}}
+
+/* Each replay pane selects its timeframe independently; no extra chart height. */
+.pl-tf-panel{min-width:0;display:flex;flex-direction:column;gap:4px}
+.pl-tf-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pl-tf-toolbar .pl-seg-btn{font-family:var(--font-mono);font-size:15px;min-width:52px}
+.pl-tf-toolbar .pl-seg-btn:disabled{opacity:.38;cursor:not-allowed}
+.pl-tf-info{font-size:12px;line-height:1.5;color:var(--text-sub);min-height:18px}
+@media(max-width:600px){.pl-tf-toolbar .pl-seg-btn{min-height:36px;min-width:56px}.pl-tf-panel{gap:3px}}

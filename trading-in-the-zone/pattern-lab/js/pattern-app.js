@@ -16,6 +16,7 @@
   const SYNC = window.PatternLabSync;
   const NOTION = window.PatternLabNotion;
   const DP = window.RSDynamicPattern;
+  const TF = window.RSReplayTimeframes;
 
   const SETTINGS_KEY = 'pattern_lab_chart_settings_v1';
   const PAGE_SIZE = 24;
@@ -175,7 +176,7 @@
     const mode = wrap.dataset.previewMode;
     if (!caseId || !captureId) return;
 
-    const thumbVersion = `v1_${state.chartSettings.maType}_${state.chartSettings.mult1}_${state.chartSettings.mult2}_${state.chartSettings.showSuddenVol ? 1 : 0}_${state.chartSettings.showStructure ? 1 : 0}`;
+    const thumbVersion = `v2_${state.chartSettings.maType}_${state.chartSettings.mult1}_${state.chartSettings.mult2}_${state.chartSettings.showSuddenVol ? 1 : 0}_${state.chartSettings.showStructure ? 1 : 0}`;
     const cacheKey = `${caseId}:${mode}:${thumbVersion}`;
 
     let dataUrl = state.thumbMemory.get(cacheKey);
@@ -195,7 +196,7 @@
         wrap.innerHTML = '<div class="pl-card-placeholder">缺少本機 K 線</div>';
         return;
       }
-      if(mode==='daily' && capture.high_tf!=='1d' && !capture.background?.bars?.length){
+      if(mode==='daily' && !window.RSReplayTimeframes?.build(capture)['1d']?.bars?.length){
         wrap.innerHTML='<div class="pl-card-placeholder">尚無日線資料</div>';return;
       }
       dataUrl = CHART.renderThumbnailToDataUrl(capture, mode, state.chartSettings, 420, 265);
@@ -505,6 +506,7 @@
 
     const highAll = capture.frozen.high.concat(capture.continuation.high);
     const lowAll = capture.frozen.low.concat(capture.continuation.low);
+    const tfSeries = TF.build(capture,highAll,lowAll);
     const dailyBars = capture.background?.bars || null;
     const allTimes = DP.timeline(highAll, lowAll);
     const anchorMs = Date.parse(capture.anchor_utc);
@@ -518,6 +520,9 @@
       highAll,
       lowAll,
       dailyBars,
+      tfSeries,
+      highTf: meta.super_move && tfSeries['1d'] ? '1d' : capture.high_tf,
+      lowTf: capture.low_tf,
       showDailyBg: !!(dailyBars && dailyBars.length),
       allTimes,
       anchorMs,
@@ -580,11 +585,21 @@
 
     // Daily background visibility (Crypto 1D)
     const hasDaily = !!(d.dailyBars && d.dailyBars.length);
-    $('dailyBgContainer').hidden = !(hasDaily && d.showDailyBg);
-    $('showDailyBgBtn').hidden = !(hasDaily && !d.showDailyBg);
+    const backgroundSeparate=hasDaily&&d.highTf!=='1d';
+    $('dailyBgContainer').hidden = !(backgroundSeparate && d.showDailyBg);
+    $('showDailyBgBtn').hidden = !(backgroundSeparate && !d.showDailyBg);
+    for(const [id,tf,info] of [['detailHighTf',d.highTf,'detailHighTfInfo'],['detailLowTf',d.lowTf,'detailLowTfInfo']]){
+      $(id).querySelectorAll('[data-tf]').forEach(btn=>{
+        const available=!!d.tfSeries[btn.dataset.tf];
+        btn.disabled=!available;btn.title=available?'切換至 '+btn.textContent:'原始收藏沒有此週期，無法可靠合成';
+        btn.classList.toggle('is-active',btn.dataset.tf===tf);
+        btn.setAttribute('aria-pressed',String(btn.dataset.tf===tf));
+      });
+      $(info).textContent=TF.description(d.tfSeries[tf],d.cursorMs);
+    }
 
     // Draw all synchronized charts strictly at d.cursorMs
-    if (hasDaily && d.showDailyBg) {
+    if (backgroundSeparate && d.showDailyBg) {
       d.geometries.daily = CHART.renderChart($('canvasDaily'), {
         candles: d.dailyBars,
         asOfMs: d.cursorMs,
@@ -598,9 +613,9 @@
       });
     }
     d.geometries.high = CHART.renderChart($('canvasHigh'), {
-      candles: d.highAll,
+      candles: d.tfSeries[d.highTf]?.bars || [],
       asOfMs: d.cursorMs,
-      tf: d.capture.high_tf,
+      tf: d.highTf,
       market: d.capture.market,
       settings: state.chartSettings,
       visibleBars: d.visibleBars,
@@ -609,9 +624,9 @@
       crosshair: d.crosshair,
     });
     d.geometries.low = CHART.renderChart($('canvasLow'), {
-      candles: d.lowAll,
+      candles: d.tfSeries[d.lowTf]?.bars || [],
       asOfMs: d.cursorMs,
-      tf: d.capture.low_tf,
+      tf: d.lowTf,
       market: d.capture.market,
       settings: state.chartSettings,
       visibleBars: d.visibleBars,
@@ -664,7 +679,7 @@
       const d = state.detail;
       if (!d) return '';
       if (slotKey === 'daily') return '1d';
-      return slotKey === 'high' ? d.capture.high_tf : d.capture.low_tf;
+      return slotKey === 'high' ? d.highTf : d.lowTf;
     };
 
     const updateCrosshair = (clientX, clientY) => {
@@ -1482,6 +1497,15 @@
         setTimeout(() => renderDetailStage(), 60);
       }
     });
+
+    for(const [id,key] of [['detailHighTf','highTf'],['detailLowTf','lowTf']]){
+      $(id).addEventListener('click',e=>{
+        const btn=e.target.closest('[data-tf]'),d=state.detail;
+        if(!d||!btn||btn.disabled||!d.tfSeries[btn.dataset.tf])return;
+        stopPlayback();d[key]=btn.dataset.tf;d.panOffset=0;d.crosshair=null;
+        renderDetailStage();
+      });
+    }
 
     // Daily background toggle
     $('toggleDailyBgBtn').addEventListener('click', () => { if (state.detail) { state.detail.showDailyBg = false; renderDetailStage(); } });
