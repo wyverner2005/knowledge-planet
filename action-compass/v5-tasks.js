@@ -121,7 +121,7 @@ export function createTaskCenter(ctx) {
     }
     const items = filteredTasks();
     if (!items.length) {
-      box.append(h('p', { class: 'todo-empty', text: filter.tab === 'history' ? '目前沒有已完成或取消的任務。' : '目前沒有符合條件的任務。可在上方新增個人待辦或輸入 /talk、/med、/roundtable 指令。' }));
+      box.append(h('p', { class: 'todo-empty', text: filter.tab === 'history' ? '目前沒有已完成或取消的任務。' : '目前沒有符合條件的任務。可在上方新增個人待辦或輸入 /talk、/med、/meeting 指令。' }));
       return;
     }
     for (const t of items) {
@@ -335,14 +335,20 @@ export function createTaskCenter(ctx) {
     } catch (e) { toast(`讀取詳情失敗：${e.message}`); }
   }
 
-  /** 處理快速輸入列（同時支援一般個人待辦與 Dot 斜線指令 /talk、/med、/roundtable、/todo、/status） */
+  /** 處理快速輸入列（同時支援一般個人待辦與 Dot 斜線指令 /talk、/med、/meeting、/todo、/status） */
   async function handleQuickSubmit(rawText, owner, priority) {
     const text = String(rawText || '').trim();
     if (!text) return false;
     if (acc.getState().state !== 'connected') return false; // 交回原 Firestore 待辦作為離線備援
 
     if (text.startsWith('/')) {
-      const res = await acc.post('/v1/commands/execute', { command: text, event_id: eid('cmd') });
+      if (/^\/(meeting|roundtable)$/i.test(text)) {
+        toast('請輸入會議主題，例如 /meeting AI 協作測試');
+        return true;
+      }
+      // 相容已部署的 ACC V5.1；後端支援 /meeting 後仍可使用原指令。
+      const command = text.replace(/^\/meeting(?=\s|$)/i, '/roundtable');
+      const res = await acc.post('/v1/commands/execute', { command, event_id: eid('cmd') });
       if (res.command === 'status') {
         toast(`目前任務 ${res.tasks?.length || 0} 筆、圓桌會議 ${res.meetings?.length || 0} 場`);
       } else if (res.meeting_id) {
