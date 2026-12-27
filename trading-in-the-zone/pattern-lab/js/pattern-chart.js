@@ -588,7 +588,11 @@
       showInternal: false,
     };
 
-    if (mode === 'high') {
+    if (mode === 'daily') {
+      const bars=capture.high_tf==='1d'?highAll:(capture.background?.bars||[]);
+      if(!bars.length)return null;
+      renderChart(canvas,{candles:bars,asOfMs,tf:'1d',market:capture.market,settings:thumbSettings,visibleBars:90,anchorMs,compact:true,explicitWidth:w,explicitHeight:h});
+    } else if (mode === 'high') {
       renderChart(canvas, {
         candles: highAll,
         asOfMs,

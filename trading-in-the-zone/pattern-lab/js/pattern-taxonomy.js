@@ -67,6 +67,7 @@
 
   const BUCKETS = Object.freeze([
     { code: 'all', label: '收藏走勢' },
+    { code: 'super_move', label: '超級大單' },
     { code: 'actual_trade', label: '實際交易' },
     { code: 'failure_sample', label: '失敗樣本' },
     { code: 'needs_triage', label: '待整理' },
@@ -217,6 +218,7 @@
     const isFailure = meta.trade_result === 'LOSS' || meta.trade_result === 'FAILED_SAMPLE' || patterns.some((p) => FAILURE_PATTERN_CODES.has(p));
     const isTriage = meta.triage_done === false || (meta.triage_done !== true && patterns.length === 0);
 
+    if (bucket === 'super_move') return meta.super_move === true;
     if (bucket === 'actual_trade') return isTrade;
     if (bucket === 'failure_sample') return isFailure;
     if (bucket === 'needs_triage') return isTriage;

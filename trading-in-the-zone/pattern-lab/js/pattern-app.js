@@ -195,6 +195,9 @@
         wrap.innerHTML = '<div class="pl-card-placeholder">缺少本機 K 線</div>';
         return;
       }
+      if(mode==='daily' && capture.high_tf!=='1d' && !capture.background?.bars?.length){
+        wrap.innerHTML='<div class="pl-card-placeholder">尚無日線資料</div>';return;
+      }
       dataUrl = CHART.renderThumbnailToDataUrl(capture, mode, state.chartSettings, 420, 265);
       if (dataUrl) {
         rememberThumb(cacheKey, dataUrl);
@@ -317,7 +320,7 @@
       chartBox.dataset.captureId = c.capture_id;
       chartBox.dataset.symbol = c.symbol;
       chartBox.dataset.previewMode = state.previewMode;
-      chartBox.innerHTML = `<div class="pl-card-placeholder">${escHtml((state.previewMode === 'high' ? c.high_tf : c.low_tf).toUpperCase())}</div>`;
+      chartBox.innerHTML = `<div class="pl-card-placeholder">${escHtml((state.previewMode === 'daily' ? '1D' : state.previewMode === 'high' ? c.high_tf : c.low_tf).toUpperCase())}</div>`;
 
       // Minimal footer: ONLY Symbol + Date + at most 1 Primary Pattern!
       const foot = document.createElement('div');
@@ -326,7 +329,7 @@
       idRow.className = 'pl-card-id';
       const symEl = document.createElement('span');
       symEl.className = 'pl-card-sym';
-      symEl.textContent = c.symbol.replace(/\.P$/, '');
+      symEl.textContent = c.market==='CRYPTO'?c.symbol.replace(/USDT(?:\.P)?$/, ''):c.symbol; symEl.title=c.symbol;
       const dateEl = document.createElement('span');
       dateEl.className = 'pl-card-date';
       dateEl.textContent = TAX.formatCompactDate(c.range_start_utc || c.anchor_utc || c.collected_date);
@@ -778,6 +781,7 @@
       panelNotion.href = m.notion_url;
     }
 
+    $('metaSuperMove').checked = m.super_move===true;
     $('metaSourceType').value = m.source_type || 'RS_SCANNER';
     $('metaTraded').value = m.traded === true ? 'true' : m.traded === false ? 'false' : '';
     $('metaTradeResult').value = m.trade_result || '';
@@ -853,6 +857,7 @@
         primary_pattern: d.meta.primary_pattern || '',
         user_overridden_patterns: true,
         source_type: $('metaSourceType').value,
+        super_move: $('metaSuperMove').checked,
         traded: tradedRaw === 'true' ? true : tradedRaw === 'false' ? false : null,
         trade_result: $('metaTradeResult').value,
         max_r: $('metaMaxR').value === '' ? null : Number($('metaMaxR').value),
@@ -1106,13 +1111,13 @@
     const cfg = SYNC.loadConfig();
     if (cfg.autoSync && SYNC.isAuthorized()) {
       try {
-        await SYNC.syncPushToDrive();
+        await SYNC.syncBoth();
         await refreshCaseIndexFromDB();
         if (state.detail) {
-          state.detail.meta = await DB.getCaseMeta(state.detail.meta.case_id);
-          populateDetailMetadata();
+          const m=await DB.getCaseMeta(state.detail.meta.case_id);
+          if(m){const info=TAX.SYNC_STATUS[m.sync_status]||TAX.SYNC_STATUS.LOCAL_ONLY; $('detailSyncPill').textContent=info.label;}
         }
-      } catch (_) {}
+      } catch (err) { showToast('同步未完成：'+err.message,5000); }
     }
   }
 
@@ -1240,6 +1245,10 @@
       const btn = e.target.closest('[data-bucket]');
       if (!btn) return;
       state.bucket = btn.dataset.bucket;
+      if(state.bucket==='super_move'){
+        state.previewMode='daily';
+        $('previewModeSwitch').querySelectorAll('[data-preview]').forEach(b=>b.classList.toggle('is-active',b.dataset.preview==='daily'));
+      }
       state.page = 1;
       $('bucketTabs').querySelectorAll('[data-bucket]').forEach((b) => b.classList.toggle('is-active', b === btn));
       applyFiltersAndRender();
@@ -1314,6 +1323,7 @@
       const msg = `已同步共享本機收藏（rs_dynamic_patterns_v1）：共 ${res.total} 筆，本次新增 ${res.added} 筆，已有 ${res.existing} 筆。`;
       $('importResultText').textContent = msg;
       showToast(msg);
+      await maybeAutoSync();
     });
     $('batchJsonBtn').addEventListener('click', () => $('batchJsonInput').click());
     $('batchJsonInput').addEventListener('change', async (e) => {
@@ -1345,7 +1355,7 @@
         });
         await SYNC.signInGoogleDrive();
         refreshDriveSyncUI();
-        showToast('Google Drive 登入授權成功');
+        showToast('Google Drive 登入授權成功'); $('drivePushBtn').click();
       } catch (err) {
         showToast('授權失敗：' + err.message, 4500);
       }
@@ -1353,10 +1363,10 @@
     $('drivePushBtn').addEventListener('click', async () => {
       $('drivePushBtn').disabled = true;
       try {
-        const res = await SYNC.syncPushToDrive((msg) => { $('driveSyncStatusText').textContent = msg; });
+        const res = await SYNC.syncBoth((msg) => { $('driveSyncStatusText').textContent = msg; });
         await refreshCaseIndexFromDB();
         refreshDriveSyncUI();
-        showToast(`雲端上傳完成：成功 ${res.synced}、失敗 ${res.failed}`);
+        showToast(`同步完成：下載新增 ${res.added}、上傳 ${res.synced}、失敗 ${res.failed}、待處理 ${res.skipped}`);
       } catch (err) {
         $('driveSyncStatusText').textContent = '同步失敗：' + err.message;
         showToast('同步失敗：' + err.message, 4500);
@@ -1371,7 +1381,7 @@
         await refreshCaseIndexFromDB();
         refreshLegacyListUI();
         refreshDriveSyncUI();
-        showToast(`雲端拉取完成：新增 ${res.added}、更新 ${res.updated}、重複略過 ${res.duplicates}`);
+        showToast(`雲端拉取完成：新增 ${res.added}、更新 ${res.updated}、重複 ${res.duplicates}、待處理 ${res.skipped}`);
       } catch (err) {
         $('driveSyncStatusText').textContent = '拉取失敗：' + err.message;
         showToast('拉取失敗：' + err.message, 4500);
@@ -1671,6 +1681,23 @@
     }
     await refreshCaseIndexFromDB();
     await handleHashChange();
+    if(new URLSearchParams(location.search).get('sync')==='1'){
+      openDrawer('syncDrawer');
+      $('driveAuthBadge').scrollIntoView({block:'center'});
+    }
+    let refreshing=false;
+    async function reconcile(){
+      if(document.hidden||refreshing)return;
+      refreshing=true;
+      try{await DB.syncFromSharedCaptures(); await refreshCaseIndexFromDB(); await maybeAutoSync();}
+      catch(err){showToast(err.message);}
+      finally{refreshing=false;}
+    }
+    window.addEventListener('storage',e=>{if(e.key==='pl-capture-change')reconcile()});
+    document.addEventListener('visibilitychange',reconcile);
+    window.addEventListener('online',reconcile);
+    // A still-authorized open Lab tab also checks remote changes.
+    setInterval(()=>{if(SYNC.loadConfig().autoSync&&SYNC.isAuthorized())reconcile()},60000);
   }
 
   window.__PATTERN_LAB__ = {

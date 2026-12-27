@@ -201,6 +201,7 @@
       ai_suggested_patterns: existingMeta ? [...(existingMeta.ai_suggested_patterns || [])] : [],
       user_overridden_patterns: existingMeta ? !!existingMeta.user_overridden_patterns : false,
       traded: existingMeta ? existingMeta.traded : null,
+      super_move: existingMeta ? existingMeta.super_move === true : false,
       trade_result: existingMeta ? (existingMeta.trade_result || '') : '',
       max_r: existingMeta ? existingMeta.max_r : null,
       actual_r: existingMeta ? existingMeta.actual_r : null,
@@ -213,6 +214,7 @@
       sync_status: existingMeta ? (existingMeta.sync_status || 'LOCAL_ONLY') : 'LOCAL_ONLY',
       sync_error: existingMeta ? (existingMeta.sync_error || '') : '',
       cloud_file_id: existingMeta ? (existingMeta.cloud_file_id || '') : '',
+      cloud_revision: existingMeta ? (existingMeta.cloud_revision || '') : '',
       cloud_synced_at: existingMeta ? (existingMeta.cloud_synced_at || '') : '',
       created_at: (existingMeta && existingMeta.created_at) || record.captured_at_utc || nowIso,
       updated_at: existingMeta ? (existingMeta.updated_at || nowIso) : (record.captured_at_utc || nowIso),
@@ -253,6 +255,7 @@
     if (patch.user_overridden_patterns !== undefined) {
       meta.user_overridden_patterns = !!patch.user_overridden_patterns;
     }
+    if (patch.super_move !== undefined) meta.super_move=patch.super_move===true;
     if (patch.traded !== undefined) {
       meta.traded = patch.traded === true ? true : patch.traded === false ? false : null;
     }
@@ -295,6 +298,7 @@
     if (patch.sync_error !== undefined) {
       meta.sync_error = String(patch.sync_error || '');
     }
+    if (patch.cloud_revision !== undefined) meta.cloud_revision=String(patch.cloud_revision||'');
     if (patch.cloud_file_id !== undefined) {
       meta.cloud_file_id = String(patch.cloud_file_id || '');
     }
@@ -482,7 +486,7 @@
           const st = await saveRawCaptureIfAbsent(validCap);
           if (st === 'added') added++;
           else if (st === 'duplicate') duplicates++;
-          else conflicts++;
+          else {conflicts++;continue;}
           const existing = await getCaseMeta(validCap.capture_id) || await getCaseMeta(metaIn.case_id);
           const merged = buildCaseMetaFromCapture(validCap, existing, metaIn);
           await putCaseMeta(merged);

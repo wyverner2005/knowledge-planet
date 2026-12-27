@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./pattern-lab.css?v=1.0.0" />
+  <link rel="stylesheet" href="./pattern-lab.css?v=1.1.1" />
 </head>
 <body>
   <!-- Sticky Minimal Research Header -->
@@ -22,7 +22,7 @@
         <div class="pl-top-actions">
           <a href="../rs_30m_4h_1d.html" class="pl-btn pl-btn-ghost" title="返回 RS Scanner 掃盤工具">RS Scanner</a>
           <button type="button" id="compareModeBtn" class="pl-btn" title="選擇兩筆案例並排比較">並排<span class="hide-xs">比較</span></button>
-          <button type="button" id="importSyncBtn" class="pl-btn pl-btn-primary" title="匯入 JSON、同步本機收藏與 Google Drive 私有同步">匯入<span class="hide-xs">／同步</span></button>
+          <button type="button" id="importSyncBtn" class="pl-btn pl-btn-primary" title="匯入 JSON、同步本機收藏與 Google Drive 私有同步">同步<span class="hide-xs">／匯入</span></button>
           <button type="button" id="filterDrawerBtn" class="pl-btn" title="篩選條件">
             篩選 <span id="filterActiveCount" class="pl-badge-count" hidden>0</span>
           </button>
@@ -48,6 +48,7 @@
         <div class="pl-row-tabs">
           <div class="pl-bucket-tabs" id="bucketTabs" role="tablist" aria-label="案例分類">
             <button type="button" role="tab" class="pl-tab is-active" data-bucket="all">收藏走勢 <span class="pl-tab-n" data-count="all">0</span></button>
+            <button type="button" role="tab" class="pl-tab" data-bucket="super_move">超級大單 <span class="pl-tab-n" data-count="super_move">0</span></button>
             <button type="button" role="tab" class="pl-tab" data-bucket="actual_trade">實際交易 <span class="pl-tab-n" data-count="actual_trade">0</span></button>
             <button type="button" role="tab" class="pl-tab" data-bucket="failure_sample">失敗樣本 <span class="pl-tab-n" data-count="failure_sample">0</span></button>
             <button type="button" role="tab" class="pl-tab" data-bucket="needs_triage">待整理 <span class="pl-tab-n" data-count="needs_triage">0</span></button>
@@ -55,6 +56,7 @@
           <div class="pl-seg" id="previewModeSwitch" role="group" aria-label="縮圖週期預覽">
             <button type="button" class="pl-seg-btn is-active" data-preview="low" title="加密 30M／股票 1H">低週期</button>
             <button type="button" class="pl-seg-btn" data-preview="high" title="加密 4H／股票 1D">高週期</button>
+            <button type="button" class="pl-seg-btn" data-preview="daily">日線</button>
             <button type="button" class="pl-seg-btn" data-preview="dual" title="高低雙週期預覽">雙週期</button>
           </div>
         </div>
@@ -191,6 +193,7 @@
               <div id="patternChipList" class="pl-chip-grid"></div>
             </div>
 
+            <label class="pl-toggle"><input id="metaSuperMove" type="checkbox" /> 超級大單（歷史強勢走勢研究）</label>
             <div class="pl-grid-2">
               <label class="pl-field-group">
                 <span class="pl-label">資料來源</span>
@@ -427,7 +430,7 @@
           <span id="driveAuthBadge" class="pl-pill">未登入授權</span>
         </div>
         <div class="pl-honest-note">
-          本機瀏覽器收藏與檔案下載均屬「本機已收藏」，唯有完成 Google Drive 登入授權並成功寫入雲端後，才會標示為「雲端已同步」。設定僅存於此瀏覽器，絕不提交至公開 GitHub。
+          手機與電腦請使用相同 Google 帳號及同一個私人資料夾。本機收藏僅限此瀏覽器，唯有完成 Google Drive 登入授權並成功寫入雲端後，才會標示為「雲端已同步」。設定僅存於此瀏覽器，絕不提交至公開 GitHub。
         </div>
         <label class="pl-field-group">
           <span class="pl-label">Google OAuth 2.0 Web Client ID（僅存本機）</span>
@@ -438,13 +441,13 @@
           <input type="text" id="driveFolderInput" class="pl-input mono" placeholder="https://drive.google.com/drive/folders/..." />
         </label>
         <label class="pl-toggle" style="font-size:12px;">
-          <input type="checkbox" id="driveAutoSyncChk" /> 授權登入後自動同步變更
+          <input type="checkbox" id="driveAutoSyncChk" /> 授權後自動同步（含其他裝置收藏）
         </label>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" id="driveSaveCfgBtn" class="pl-btn pl-btn-sm">儲存設定</button>
           <button type="button" id="driveSignInBtn" class="pl-btn pl-btn-primary pl-btn-sm">登入 Google 授權</button>
-          <button type="button" id="drivePushBtn" class="pl-btn pl-btn-emerald pl-btn-sm" disabled>手動上傳同步</button>
-          <button type="button" id="drivePullBtn" class="pl-btn pl-btn-sm" disabled>從雲端拉取合併</button>
+          <button type="button" id="drivePushBtn" class="pl-btn pl-btn-emerald pl-btn-sm" disabled>立即雙向同步</button>
+          <button type="button" id="drivePullBtn" class="pl-btn pl-btn-sm" disabled>只下載合併</button>
         </div>
         <div id="driveMissingAuthBox" style="font-size:11px;color:var(--amber);"></div>
         <div id="driveSyncStatusText" style="font-size:11.5px;color:var(--text-sub);"></div>
@@ -513,15 +516,15 @@
   <script src="../rs-scanner-v2/market_structure.js?v=20261225_smc1"></script>
   <script src="../rs-scanner-v2/pattern_replay_core.js?v=1.0.0"></script>
   <script src="../rs-scanner-v2/range-pattern-source.js?v=0.1.0"></script>
-  <script src="../rs-scanner-v2/dynamic-pattern-capture.js?v=0.2.0"></script>
+  <script src="../rs-scanner-v2/dynamic-pattern-capture.js?v=0.2.1"></script>
 
   <!-- Pattern Lab V1 Modular Scripts -->
-  <script src="./js/pattern-taxonomy.js?v=1.0.0"></script>
-  <script src="./js/pattern-db.js?v=1.0.0"></script>
+  <script src="./js/pattern-taxonomy.js?v=1.1.1"></script>
+  <script src="./js/pattern-db.js?v=1.1.1"></script>
   <script src="./js/pattern-features.js?v=1.0.0"></script>
-  <script src="./js/pattern-chart.js?v=1.0.0"></script>
-  <script src="./js/pattern-sync.js?v=1.0.0"></script>
+  <script src="./js/pattern-chart.js?v=1.1.1"></script>
+  <script src="./js/pattern-sync.js?v=1.1.1"></script>
   <script src="./js/pattern-notion.js?v=1.0.0"></script>
-  <script src="./js/pattern-app.js?v=1.0.0"></script>
+  <script src="./js/pattern-app.js?v=1.1.1"></script>
 </body>
 </html>
