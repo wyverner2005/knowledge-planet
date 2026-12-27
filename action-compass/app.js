@@ -9,7 +9,7 @@
 
 import { firebaseConfig, LEGACY } from './firebase-config.js';
 import { createAccClient } from './acc-client.js';
-import { createTaskCenter } from './v5-tasks.js';
+import { createTaskCenter } from './v5-tasks.js?v=20261227v52';
 import { createRoundtableUI } from './v5-roundtable.js';
 import { createCollabAndSettings } from './v5-collab.js';
 
@@ -305,13 +305,14 @@ function renderOverviewPanel(ov) {
         }),
       ));
     }
-    for (const t of (ov.recent_handoffs || []).slice(0, 4)) {
+    const activeRecent = (ov.recent_handoffs || []).filter(t => !t.done && !['COMPLETED', 'CANCELLED', 'FAILED', 'EXPIRED'].includes(t.status));
+    for (const t of activeRecent.slice(0, 4)) {
       c1.append(h('div', { class: 'mini-row' },
         h('span', { text: `${t.title}` }),
         h('span', { class: 'chip', text: `${t.owner || t.recipients?.[0] || '—'} · ${t.status}` }),
       ));
     }
-    if (!pendingAprs.length && !(ov.recent_handoffs || []).length) {
+    if (!pendingAprs.length && !activeRecent.length) {
       c1.append(h('p', { class: 'muted', text: '尚無進行中任務。' }));
     }
 

@@ -8,6 +8,9 @@ const STATUS_TONE = {
   REVIEW: 'lav', QUEUED: 'gold', BLOCKED: 'copper', FAILED: 'rust', EXPIRED: 'rust', CANCELLED: '',
 };
 
+const isHistory = (t) => Boolean(t.done || ['COMPLETED', 'CANCELLED'].includes(t.status));
+const canCancel = (t) => !['COMPLETED', 'CANCELLED', 'FAILED', 'EXPIRED'].includes(t.status) && !t.done;
+const isPersonalTask = (t) => t.task_kind === 'personal' || t.owner === 'eric';
 const eid = (p = 'ac') => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
 export function createTaskCenter(ctx) {
@@ -52,13 +55,14 @@ export function createTaskCenter(ctx) {
     if (!bar) return;
     bar.replaceChildren();
     const tabs = [
-      ['all', '全部'],
+      ['all', '進行中'],
       ['personal', '個人 (Eric)'],
       ['ai', 'AI 任務'],
       ['multi_ai', '多 AI'],
       ['recurring', '定期'],
       ['confirm', '待確認'],
       ['alert', '異常'],
+      ['history', '已完成／取消'],
       ['schedules', `統一排程 (${schedules.length})`],
     ];
     for (const [id, label] of tabs) {
@@ -81,6 +85,7 @@ export function createTaskCenter(ctx) {
 
   function filteredTasks() {
     return accTasks.filter((t) => {
+      if (filter.tab === 'history' ? !isHistory(t) : isHistory(t)) return false;
       if (filter.tab === 'personal' && t.task_kind !== 'personal' && t.owner !== 'eric') return false;
       if (filter.tab === 'ai' && t.task_kind !== 'ai') return false;
       if (filter.tab === 'multi_ai' && t.task_kind !== 'multi_ai') return false;
@@ -116,12 +121,13 @@ export function createTaskCenter(ctx) {
     }
     const items = filteredTasks();
     if (!items.length) {
-      box.append(h('p', { class: 'todo-empty', text: '目前沒有符合條件的任務。可在上方直接新增個人待辦或輸入 /talk、/med、/roundtable 指令。' }));
+      box.append(h('p', { class: 'todo-empty', text: filter.tab === 'history' ? '目前沒有已完成或取消的任務。' : '目前沒有符合條件的任務。可在上方新增個人待辦或輸入 /talk、/med、/roundtable 指令。' }));
       return;
     }
     for (const t of items) {
       const isDone = Boolean(t.done || t.status === 'COMPLETED');
-      const cb = h('input', { type: 'checkbox', 'aria-label': `完成：${t.title}` });
+      const cb = h('input', { type: 'checkbox', 'aria-label': `完成：${t.title}`, disabled: !isPersonalTask(t) || t.status === 'CANCELLED' });
+      if (cb.disabled) cb.title = 'AI 任務透過成果審核完成；取消任務不可直接重新開啟';
       cb.checked = isDone;
       cb.addEventListener('change', async () => {
         try {
@@ -145,8 +151,12 @@ export function createTaskCenter(ctx) {
       );
 
       const actions = h('div', { class: 'task-actions' },
-        h('button', { type: 'button', class: 'btn btn-xs', text: '詳情 / 交接', onclick: () => openTaskDetailModal(t.task_id) }),
+        h('button', { type: 'button', class: 'btn btn-xs', text: '編輯 / 交接', onclick: () => openTaskDetailModal(t.task_id) }),
       );
+      if (canCancel(t)) actions.append(h('button', {
+        type: 'button', class: 'btn btn-xs btn-danger', text: '取消任務',
+        onclick: () => confirmCancel(t),
+      }));
       if (t.status === 'REVIEW') {
         actions.append(h('button', {
           type: 'button', class: 'btn btn-xs btn-sage', text: '核准成果',
@@ -167,7 +177,7 @@ export function createTaskCenter(ctx) {
         actions.append(h('a', { class: 'btn btn-xs', href: t.result_ref, target: '_blank', rel: 'noopener noreferrer', text: '檢視成果' }));
       }
 
-      const card = h('article', { class: `task-card${isDone ? ' done' : ''}` },
+      const card = h('article', { class: `task-card${isDone || t.status === 'CANCELLED' ? ' done' : ''}` },
         h('div', { class: 'task-top' },
           h('label', { class: 'check' }, cb, h('span', { html: '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.2 4L19 7"/></svg>' })),
           h('div', { class: 'task-main' },
@@ -180,6 +190,27 @@ export function createTaskCenter(ctx) {
       );
       box.append(card);
     }
+  }
+
+  function confirmCancel(t) {
+    const body = h('div', { class: 'form-col' },
+      h('p', { text: `確定取消「${t.title}」？` }),
+      h('p', { class: 'muted', text: '取消後停止 ACC 後續派送並移入歷史紀錄；子任務也會取消。已執行的外部操作不會自動撤回。原始資料與稽核紀錄皆保留。' }),
+    );
+    const cancelBtn = h('button', {
+      type: 'button', class: 'btn btn-danger', text: '確認取消',
+      onclick: async () => {
+        cancelBtn.disabled = true;
+        try {
+          await acc.post(`/v1/tasks/${encodeURIComponent(t.task_id)}/cancel`, { event_id: eid('cancel'), reason: '使用者於行動羅盤取消' });
+          toast('已取消任務，保留於歷史紀錄');
+          closeModal();
+          await onRefreshAll();
+        } catch (e) { toast(`取消失敗：${e.message}`); cancelBtn.disabled = false; }
+      },
+    });
+    openModal('取消任務（保留紀錄）', body, h('div', { class: 'modal-foot' },
+      h('button', { type: 'button', class: 'btn', text: '返回', onclick: closeModal }), cancelBtn));
   }
 
   async function reviewQuick(taskId, decision, notes = '') {
@@ -222,7 +253,12 @@ export function createTaskCenter(ctx) {
       }
 
       // 編輯欄位（個人待辦或更新成果連結／截止日／負責人）
-      const ownerSel = h('select', { class: 'field' },
+      const titleIn = h('input', { class: 'field', value: t.title || '', maxLength: 200 });
+      const summaryIn = h('textarea', { class: 'field', maxLength: 1000 });
+      summaryIn.value = t.summary || '';
+      const prioSel = h('select', { class: 'field' }, ...['P0','P1','P2','P3'].map(p =>
+        h('option', { value: p, selected: p === t.priority, text: p })));
+      const ownerSel = h('select', { class: 'field', disabled: true },
         ...['eric', 'dot', 'chatgpt', 'gemini', 'muse', 'antigravity', 'grok'].map((a) =>
           h('option', { value: a, selected: (t.owner || '') === a, text: a === 'eric' ? 'Eric（本人）' : a })),
       );
@@ -232,8 +268,11 @@ export function createTaskCenter(ctx) {
       resSumIn.value = t.result_summary || '';
 
       body.append(
+        h('label', { class: 'form-label', text: '任務標題' }, titleIn),
+        h('label', { class: 'form-label', text: '任務摘要' }, summaryIn),
+        h('label', { class: 'form-label', text: '優先級' }, prioSel),
         h('div', { class: 'form-row-2' },
-          h('label', { class: 'form-label', text: '負責人' }, ownerSel),
+          h('label', { class: 'form-label', text: '負責人（建立時指定）' }, ownerSel),
           h('label', { class: 'form-label', text: '截止日期' }, dueIn),
         ),
         h('label', { class: 'form-label', text: '成果連結 (result_ref)' }, resRefIn),
@@ -261,7 +300,7 @@ export function createTaskCenter(ctx) {
           type: 'button', class: 'btn btn-xs btn-danger', text: '退回重作',
           onclick: async () => { await reviewQuick(taskId, 'reject', '請補強證據或內容'); closeModal(); },
         }) : null,
-        !['COMPLETED', 'CANCELLED'].includes(t.status) ? h('button', {
+        canCancel(t) ? h('button', {
           type: 'button', class: 'btn btn-xs', text: t.paused ? '恢復' : '暫停',
           onclick: async () => {
             await acc.post(`/v1/admin/tasks/${encodeURIComponent(taskId)}/${t.paused ? 'resume' : 'pause'}`, {});
@@ -269,13 +308,19 @@ export function createTaskCenter(ctx) {
             closeModal(); await onRefreshAll();
           },
         }) : null,
+        canCancel(t) ? h('button', {
+          type: 'button', class: 'btn btn-xs btn-danger', text: '取消任務',
+          onclick: () => confirmCancel(t),
+        }) : null,
         h('button', {
           type: 'button', class: 'btn btn-xs btn-gold', text: '儲存更新',
           onclick: async () => {
             try {
+              if (!titleIn.value.trim()) return toast('請填寫任務標題');
               await acc.patch(`/v1/tasks/${encodeURIComponent(taskId)}`, {
-                owner: ownerSel.value,
-                task_kind: ownerSel.value === 'eric' ? 'personal' : (t.task_kind === 'personal' ? 'ai' : t.task_kind),
+                title: titleIn.value.trim(),
+                summary: summaryIn.value.trim(),
+                priority: prioSel.value,
                 due_at: dueIn.value ? `${dueIn.value}T23:59:00+08:00` : null,
                 result_ref: resRefIn.value.trim() || null,
                 result_summary: resSumIn.value.trim() || null,
