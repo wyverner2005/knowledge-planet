@@ -9,8 +9,8 @@
 
 import { firebaseConfig, LEGACY } from './firebase-config.js';
 import { createAccClient } from './acc-client.js';
-import { createTaskCenter } from './v5-tasks.js?v=20261227v52';
-import { createRoundtableUI } from './v5-roundtable.js';
+import { createTaskCenter } from './v5-tasks.js?v=20261227meeting';
+import { createRoundtableUI } from './v5-roundtable.js?v=20261227meeting';
 import { createCollabAndSettings } from './v5-collab.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.4.0';
@@ -325,7 +325,7 @@ function renderOverviewPanel(ov) {
     );
     const rts = ov.recent_meetings || [];
     if (!rts.length) {
-      c2.append(h('p', { class: 'muted', text: '尚無圓桌會議，可點擊「+ 建立圓桌會議」或輸入 /roundtable。' }));
+      c2.append(h('p', { class: 'muted', text: '尚無圓桌會議，可點擊「+ 建立圓桌會議」或輸入 /meeting。' }));
     } else {
       for (const m of rts.slice(0, 4)) {
         c2.append(h('div', { class: 'mini-row', style: 'cursor:pointer;', onclick: () => { switchTab('roundtable'); roundtableUI.openMeeting(m.meeting_id); } },
