@@ -9,18 +9,23 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./pattern-lab.css?v=1.1.2" />
+  <link rel="stylesheet" href="../trading-hub.css?v=1.0.0">
 </head>
 <body>
   <!-- Sticky Minimal Research Header -->
   <header class="pl-header">
     <div class="pl-header-inner">
+      <nav class="trading-hub" aria-label="交易研究網站切換">
+  <a class="trading-hub-item trading-hub-scanner" href="https://wyverner2005.github.io/knowledge-planet/trading-in-the-zone/rs_30m_4h_1d.html" title="前往 RS Scanner｜掃盤與結構"><span class="trading-hub-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19.5h18M5.5 13v4M5.5 9.5V11M11.5 8v8M18 3.5v10"/><rect x="3.8" y="11" width="3.4" height="4.8" rx=".8" fill="currentColor" stroke="none"/><rect x="9.8" y="10" width="3.4" height="4.6" rx=".8" fill="currentColor" stroke="none"/><rect x="16.3" y="5.5" width="3.4" height="5.7" rx=".8" fill="currentColor" stroke="none"/></svg></span><span class="trading-hub-label">RS Scanner</span></a>
+  <a class="trading-hub-item trading-hub-radar" href="https://wyverner2005.github.io/market-radar/" title="前往 Market Radar｜市場與板塊"><span class="trading-hub-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.3" opacity=".65"/><path d="M12 12 18.4 5.6M12 3v2M21 12h-2M12 21v-2M3 12h2"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="15.6" cy="8.4" r="1.8" fill="currentColor" stroke="none"/></svg></span><span class="trading-hub-label">Market Radar</span></a>
+  <span class="trading-hub-item trading-hub-lab" aria-current="page"><span class="trading-hub-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="15" height="14" rx="2.5" opacity=".55"/><path d="M6.5 13.2 9.5 9.8l2.8 2.1 3-4M6.5 15.5h4"/><circle cx="16.3" cy="15.8" r="4.2" fill="#392b1b"/><path d="m19.4 18.9 2.3 2.3"/></svg></span><span class="trading-hub-label">Pattern Lab</span></span>
+</nav>
       <div class="pl-row-top">
         <a href="#gallery" id="brandHomeLink" class="pl-brand" aria-label="Pattern Lab 首頁">
           <h1><span class="pl-brand-dot" aria-hidden="true"></span>Pattern Lab</h1>
           <span class="pl-brand-sub">走勢研究室</span>
         </a>
         <div class="pl-top-actions">
-          <a href="../rs_30m_4h_1d.html" class="pl-btn pl-btn-ghost" title="返回 RS Scanner 掃盤工具">RS Scanner</a>
           <button type="button" id="compareModeBtn" class="pl-btn" title="選擇兩筆案例並排比較">並排<span class="hide-xs">比較</span></button>
           <button type="button" id="importSyncBtn" class="pl-btn pl-btn-primary" title="匯入 JSON、同步本機收藏與 Google Drive 私有同步">同步<span class="hide-xs">／匯入</span></button>
           <button type="button" id="filterDrawerBtn" class="pl-btn" title="篩選條件">
