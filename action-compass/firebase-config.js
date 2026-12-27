@@ -22,3 +22,10 @@ export const LEGACY = {
   quotaUrl: 'https://rs-stock-proxy.wyverner2005.workers.dev/quota',
   todoUrl: 'https://rs-stock-proxy.wyverner2005.workers.dev/todo',
 };
+
+// AI Command Center (ACC) 後端設定：
+// 僅設定公開 Worker 網址；身分驗證全程使用 Firebase ID Token，絕不在前端存放任何金鑰。
+export const ACC = {
+  baseUrl: 'https://ai-command-center.wyverner2005.workers.dev',
+  fallbackDashboardUrl: 'https://ai-command-center.wyverner2005.workers.dev/',
+};

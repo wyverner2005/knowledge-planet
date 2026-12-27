@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap">
-  <link rel="stylesheet" href="./action-compass/compass.css?v=20261209b">
+  <link rel="stylesheet" href="./action-compass/compass.css?v=20261227v5">
 </head>
 <body data-state="gate">
   <header class="cover">
@@ -42,97 +42,210 @@
 
     <!-- 授權通過後才顯示的私人工作台（DOM 初始完全空白，不內嵌私人資料） -->
     <div id="app" hidden>
-      <!-- 2. 五個網站快捷標籤 -->
-      <nav class="sites" id="siteLinks" aria-label="我的網站"></nav>
+      <!-- 1. 既有五個（含自訂）網站快捷標籤 + 編輯入口 -->
+      <div class="sites-bar">
+        <nav class="sites" id="siteLinks" aria-label="我的網站"></nav>
+      </div>
 
-      <!-- 3. 行動工具（獨立區塊，位於 AI 資源監控上方） -->
-      <section class="panel tools-panel" aria-labelledby="toolsHeading">
-        <div class="tools-row">
-          <h2 class="panel-title" id="toolsHeading">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7 6.3 21l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.5 2.5-2.4-.6-.6-2.4Z"/>
-              <path d="m15 15 5.5 5.5M13 17l2-2"/>
-            </svg>
-            行動工具
-          </h2>
-          <div class="tool-list" id="toolList"></div>
-        </div>
-      </section>
+      <!-- 2. V5 統一工作台單行膠囊導覽（手機版優先、低干擾） -->
+      <nav class="compass-tabs" id="compassTabs" aria-label="工作台分頁">
+        <button class="tab-btn active" type="button" data-tab="overview">總覽</button>
+        <button class="tab-btn" type="button" data-tab="tasks">任務中心 <span class="tab-badge" id="badgeTasks" hidden>0</span></button>
+        <button class="tab-btn" type="button" data-tab="roundtable">圓桌會議 <span class="tab-badge" id="badgeMeetings" hidden>0</span></button>
+        <button class="tab-btn" type="button" data-tab="collab">AI 協作</button>
+        <button class="tab-btn" type="button" data-tab="quota">額度與設定</button>
+      </nav>
 
-      <!-- 4. AI 資源監控 -->
-      <section class="panel" aria-labelledby="quotaHeading">
-        <div class="panel-head">
-          <h2 class="panel-title" id="quotaHeading">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m12 3 9 5-9 5-9-5Z"/>
-              <path d="m3 12.5 9 5 9-5M3 16.5l9 5 9-5"/>
-            </svg>
-            AI 資源監控
-          </h2>
-          <p class="panel-sub">主要 AI 平台每週額度與重置時間</p>
-          <div class="panel-actions">
-            <button class="btn" id="refreshBtn" type="button">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/>
-              </svg>
-              重新整理
-            </button>
-            <div class="meta-line">
-              <span id="quotaUpdated"></span>
-              <span id="quotaSource"></span>
+      <!-- ========== TAB 1: 首頁總覽 ========== -->
+      <div class="tab-view" id="view-overview">
+        <!-- 精簡總覽狀態列 -->
+        <section class="panel overview-panel" aria-labelledby="overviewHeading">
+          <div class="panel-head">
+            <h2 class="panel-title" id="overviewHeading">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+              今日總覽
+            </h2>
+            <p class="panel-sub" id="accConnLabel">正在連接 AI Command Center…</p>
+            <div class="panel-actions">
+              <button class="btn" id="editSitesBtn" type="button">編輯捷徑</button>
+              <button class="btn btn-gold" id="quickCmdFocusBtn" type="button">快速派工 / 待辦</button>
             </div>
           </div>
-        </div>
-        <div class="quota-grid" id="quotaGrid"></div>
-        <p class="quota-note">
-          Muse：每週額度，Muse 查詢更新。Gemini：gemini.google.com 用量限制頁（每週上限，5 小時用量附註）。
-          Antigravity：遠端版 Settings → Models，分列 Gemini 與 Claude/GPT 每週額度。數字由 Muse 定期查看後更新，非即時 API。
-        </p>
-      </section>
+          <div class="kpi-strip" id="overviewKpis"></div>
+          <div id="overviewAlerts" class="overview-alerts" hidden></div>
+          <div id="overviewFocus" class="overview-focus"></div>
+        </section>
 
-      <!-- 5. 待辦計畫 -->
-      <section class="panel" aria-labelledby="todoHeading">
-        <div class="panel-head">
-          <h2 class="panel-title" id="todoHeading">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="5" y="4.5" width="14" height="17" rx="2"/>
-              <path d="M9 4.5V3h6v1.5M9 3.5h6v2.5H9Z"/>
-              <path d="m8.5 12 1.5 1.5 3-3M8.5 17l1.5 1.5 3-3M15 12.5h1.5M15 17.5h1.5"/>
-            </svg>
-            待辦計畫
-          </h2>
-          <p class="panel-sub">跨裝置雲端同步・勾選、編輯、刪除可復原</p>
-          <div class="panel-actions">
-            <button class="btn btn-gold" id="newTaskBtn" type="button">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              新增計畫
-            </button>
+        <!-- 既有行動工具（完整保留：RS 掃圖 v2、Butterfly × Civilization 及既有自訂工具） -->
+        <section class="panel tools-panel" aria-labelledby="toolsHeading">
+          <div class="tools-row">
+            <h2 class="panel-title" id="toolsHeading">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7 6.3 21l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.5 2.5-2.4-.6-.6-2.4Z"/>
+                <path d="m15 15 5.5 5.5M13 17l2-2"/>
+              </svg>
+              行動工具
+            </h2>
+            <div class="tool-list" id="toolList"></div>
           </div>
-        </div>
+        </section>
 
-        <div class="migrate" id="migrateBox" hidden></div>
+        <!-- 首頁額度精簡預覽（完整保留既有 AI 資源監控，點擊可切至「額度與設定」手動更新或看歷史） -->
+        <section class="panel" aria-labelledby="quotaHeading">
+          <div class="panel-head">
+            <h2 class="panel-title" id="quotaHeading">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m12 3 9 5-9 5-9-5Z"/>
+                <path d="m3 12.5 9 5 9-5M3 16.5l9 5 9-5"/>
+              </svg>
+              AI 資源監控
+            </h2>
+            <p class="panel-sub">主要 AI 平台每週額度與重置時間</p>
+            <div class="panel-actions">
+              <button class="btn" id="manualQuotaBtn" type="button">手動更新</button>
+              <button class="btn" id="refreshBtn" type="button">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/>
+                </svg>
+                重新整理
+              </button>
+              <div class="meta-line">
+                <span id="quotaUpdated"></span>
+                <span id="quotaSource"></span>
+              </div>
+            </div>
+          </div>
+          <div class="quota-grid" id="quotaGrid"></div>
+          <p class="quota-note">
+            保留原有訂閱額度、重置日期與歷史紀錄（來源區分：官方已驗證／人工紀錄／Muse 定期查詢／系統推估，不虛構剩餘額度）。
+          </p>
+        </section>
+      </div>
 
-        <form class="todo-add" id="todoForm" autocomplete="off">
-          <label class="sr-only" for="todoInput">新增待辦事項</label>
-          <input class="field" id="todoInput" type="text" maxlength="500" placeholder="輸入新的待辦計畫，按 Enter 新增">
-          <button class="btn btn-gold" id="todoAddBtn" type="submit">新增</button>
-        </form>
+      <!-- ========== TAB 2: 統一任務中心（合併既有個人待辦 + ACC AI 任務） ========== -->
+      <div class="tab-view" id="view-tasks" hidden>
+        <section class="panel" aria-labelledby="todoHeading">
+          <div class="panel-head">
+            <h2 class="panel-title" id="todoHeading">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="5" y="4.5" width="14" height="17" rx="2"/>
+                <path d="M9 4.5V3h6v1.5M9 3.5h6v2.5H9Z"/>
+                <path d="m8.5 12 1.5 1.5 3-3M8.5 17l1.5 1.5 3-3M15 12.5h1.5M15 17.5h1.5"/>
+              </svg>
+              統一任務中心
+            </h2>
+            <p class="panel-sub">個人待辦（Eric）× 單一 AI × 多 AI 協作 × 定期任務</p>
+            <div class="panel-actions">
+              <button class="btn btn-gold" id="newTaskBtn" type="button">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                進階建立任務
+              </button>
+            </div>
+          </div>
 
-        <ul class="todo-list" id="todoList"></ul>
+          <div class="migrate" id="migrateBox" hidden></div>
+          <div class="migrate" id="accMigrateBox" hidden></div>
 
-        <div class="todo-foot">
-          <span class="save-state" id="saveState" aria-live="polite"></span>
-          <span class="spacer"></span>
-          <button class="link-btn" id="exportBtn" type="button">匯出 JSON 備份</button>
-          <button class="link-btn" id="importBtn" type="button">從備份還原</button>
-          <input id="importFile" type="file" accept="application/json,.json" hidden>
-        </div>
-      </section>
+          <!-- 快速輸入：同時支援一般個人待辦與 Dot 指令（/talk、/med、/roundtable、/todo） -->
+          <form class="cmd-form" id="todoForm" autocomplete="off">
+            <label class="sr-only" for="todoInput">新增待辦或輸入指令</label>
+            <input class="field" id="todoInput" type="text" maxlength="500" placeholder="輸入個人待辦，或直接下指令：/talk AG …、/med 主題、/roundtable 主題、/todo 事項">
+            <select class="field select-compact" id="quickOwner" aria-label="負責人">
+              <option value="eric">負責人：Eric</option>
+              <option value="auto">AI 自動分派</option>
+              <option value="dot">Dot</option>
+              <option value="chatgpt">GPT</option>
+              <option value="gemini">Gemini</option>
+              <option value="muse">Muse</option>
+              <option value="antigravity">AG</option>
+              <option value="grok">Grok（備援）</option>
+            </select>
+            <select class="field select-compact" id="quickPrio" aria-label="優先程度">
+              <option value="P2">P2 一般</option>
+              <option value="P1">P1 高</option>
+              <option value="P0">P0 緊急</option>
+              <option value="P3">P3 背景</option>
+            </select>
+            <button class="btn btn-gold" id="todoAddBtn" type="submit">新增</button>
+          </form>
+
+          <div class="filter-bar" id="taskFilterBar"></div>
+          <div id="unifiedTaskList" class="task-stack"></div>
+
+          <!-- 既有 Firestore 備份檢視（確保未遷移前或 ACC 離線時 100% 完整可操作） -->
+          <details class="legacy-fold" id="firestoreTodoFold">
+            <summary id="firestoreTodoSummary">既有行動羅盤雲端待辦（Firestore 原始備份）</summary>
+            <ul class="todo-list" id="todoList"></ul>
+          </details>
+
+          <div class="todo-foot">
+            <span class="save-state" id="saveState" aria-live="polite"></span>
+            <span class="spacer"></span>
+            <button class="link-btn" id="exportBtn" type="button">匯出 Firestore 備份</button>
+            <button class="link-btn" id="importBtn" type="button">從備份還原</button>
+            <input id="importFile" type="file" accept="application/json,.json" hidden>
+          </div>
+        </section>
+      </div>
+
+      <!-- ========== TAB 3: AI 圓桌會議 V1 ========== -->
+      <div class="tab-view" id="view-roundtable" hidden>
+        <section class="panel" aria-labelledby="rtHeading">
+          <div class="panel-head">
+            <h2 class="panel-title" id="rtHeading">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="4" r="1.6"/><circle cx="19" cy="16" r="1.6"/><circle cx="5" cy="16" r="1.6"/></svg>
+              AI 圓桌會議
+            </h2>
+            <p class="panel-sub">第 1 輪獨立盲研 → 第 2 輪交叉審查 → 共識與分歧報告（第 3 輪需本人確認）</p>
+            <div class="panel-actions">
+              <button class="btn btn-gold" id="newMeetingBtn" type="button">+ 建立圓桌會議</button>
+            </div>
+          </div>
+          <div id="roundtableRoot" class="rt-root"></div>
+        </section>
+      </div>
+
+      <!-- ========== TAB 4: AI 協作中心 ========== -->
+      <div class="tab-view" id="view-collab" hidden>
+        <section class="panel" aria-labelledby="collabHeading">
+          <div class="panel-head">
+            <h2 class="panel-title" id="collabHeading">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.5 3-5.5 6-5.5s6 2 6 5.5"/><path d="M15 14.5c2.5.4 5 2 5 5.5"/></svg>
+              AI 協作中心
+            </h2>
+            <p class="panel-sub">成員專長、真實連線狀態、收件匣、派工交接與失敗重試</p>
+            <div class="panel-actions">
+              <button class="btn" id="collabRefreshBtn" type="button">重新整理狀態</button>
+            </div>
+          </div>
+          <div id="collabRoot"></div>
+        </section>
+      </div>
+
+      <!-- ========== TAB 5: 額度與設定（完整保留既有 AI 額度歷史 + ACC 安全與備援） ========== -->
+      <div class="tab-view" id="view-quota" hidden>
+        <section class="panel" aria-labelledby="quotaDetailHeading">
+          <div class="panel-head">
+            <h2 class="panel-title" id="quotaDetailHeading">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 12.5 9 5 9-5M3 16.5l9 5 9-5"/></svg>
+              AI 額度紀錄與系統設定
+            </h2>
+            <p class="panel-sub">區分「官方已驗證」「人工紀錄」「系統推估」，絕不虛構剩餘額度</p>
+            <div class="panel-actions">
+              <button class="btn btn-gold" id="quotaEditBtn2" type="button">手動更新額度</button>
+            </div>
+          </div>
+          <div id="quotaSettingsRoot"></div>
+        </section>
+      </div>
     </div>
   </main>
 
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal-sheet" id="modalSheet" role="dialog" aria-modal="true"></div>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="./action-compass/app.js?v=20261223rs"></script>
+  <script type="module" src="./action-compass/app.js?v=20261227v5"></script>
 </body>
 </html>
