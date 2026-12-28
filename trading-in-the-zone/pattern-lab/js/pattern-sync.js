@@ -267,8 +267,8 @@
 
   // Immutable case revisions: competing edits never overwrite the capture or
   // each other in Drive. The revision chain is separate from user metadata.
-  const editableKeys=['collect_reason','pattern_types','primary_pattern','ai_suggested_patterns','user_overridden_patterns','traded','trade_result','max_r','actual_r','notion_url','notion_target_type','source_type','triage_done','super_move','volume_events'];
-  const defaults={collect_reason:'',pattern_types:[],primary_pattern:'',ai_suggested_patterns:[],user_overridden_patterns:false,traded:null,trade_result:'',max_r:null,actual_r:null,notion_url:'',notion_target_type:'',source_type:'RS_SCANNER',triage_done:false,super_move:false,volume_events:[]};
+  const editableKeys=['collect_reason','pattern_types','primary_pattern','ai_suggested_patterns','user_overridden_patterns','traded','trade_result','max_r','actual_r','notion_url','notion_target_type','source_type','triage_done','super_move','volume_events','is_failure_sample','execution_environment','holding_high','holding_low','holding_price_source','sop_score','min_r','entry_price','exit_price','stop_loss','entry_zone'];
+  const defaults={collect_reason:'',pattern_types:[],primary_pattern:'',ai_suggested_patterns:[],user_overridden_patterns:false,traded:null,trade_result:'',max_r:null,actual_r:null,notion_url:'',notion_target_type:'',source_type:'RS_SCANNER',triage_done:false,super_move:false,volume_events:[],is_failure_sample:null,execution_environment:null,holding_high:null,holding_low:null,holding_price_source:null,sop_score:null,min_r:null,entry_price:null,exit_price:null,stop_loss:null,entry_zone:null};
   function stable(v){
     if(Array.isArray(v))return v.map(stable);
     if(v&&typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])]));
@@ -276,6 +276,8 @@
   }
   const equal=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
   function editable(meta){return Object.fromEntries(editableKeys.map(k=>[k,meta[k]??defaults[k]]))}
+  // Legacy V1 gateway revisions stored these fields outside editable.
+  function revisionEditable(rev){return editable({...rev.gateway_ext,...rev.editable});}
   async function requirePrivateFolder(id){
     const f=await (await driveFetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?fields=id,shared,trashed,mimeType')).json();
     if(f.shared||f.trashed||f.mimeType!=='application/vnd.google-apps.folder')throw Error('同步只支援未共用的私人資料夾');
@@ -727,7 +729,7 @@
     const heads = revisions.filter((r) => !superseded.has(r.id));
     if (!heads.length) return null;
     const first = heads[0];
-    if (heads.some((r) => !equal(editable(r.editable || {}), editable(first.editable || {})))) {
+    if (heads.some((r) => !equal(revisionEditable(r), revisionEditable(first)))) {
       return null;
     }
     return heads;
@@ -898,16 +900,23 @@
       throw new Error('雲端找不到原始行情檔案：' + baseDocId);
     }
     const chunkCount = Math.max(1, Number(d0.chunk_count || remoteEntry.chunk_count || 1));
+    if (!Number.isInteger(chunkCount) || chunkCount>100 || (remoteEntry.chunk_count && Number(remoteEntry.chunk_count)!==chunkCount)) throw new Error('雲端分片數量不符');
     const parts = [d0.capture_json];
     for (let i = 1; i < chunkCount; i++) {
       const sn = await readDocFresh(api, payloadDocRef(api, uid, `${baseDocId}--p${i}`));
       const dn = sn && typeof sn.data === 'function' ? sn.data() : null;
-      if (!dn || typeof dn.capture_json !== 'string') {
+      if (!dn || typeof dn.capture_json !== 'string' || (dn.chunk_index != null && Number(dn.chunk_index)!==i) || (dn.capture_id && dn.capture_id!==remoteEntry.capture_id)) {
         throw new Error(`雲端原始行情分片缺失（${i + 1}/${chunkCount}）`);
       }
       parts.push(dn.capture_json);
     }
-    const capture = JSON.parse(parts.join(''));
+    const serialized=parts.join('');
+    if(remoteEntry.full_payload_sha256){
+      const raw=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(serialized));
+      const hash=Array.from(new Uint8Array(raw),b=>b.toString(16).padStart(2,'0')).join('');
+      if(hash!==remoteEntry.full_payload_sha256) throw new Error('雲端原始行情完整雜湊驗證不符');
+    }
+    const capture = JSON.parse(serialized);
     if (!capture || capture.capture_id !== remoteEntry.capture_id) {
       throw new Error('雲端原始行情 capture_id 與索引不符');
     }
@@ -1060,7 +1069,7 @@
           conflicts++;
           if (local) {
             const localEd = editable(local);
-            const alreadyInCloud = revisions.some((r) => equal(editable(r.editable), localEd));
+            const alreadyInCloud = revisions.some((r) => equal(revisionEditable(r), localEd));
             if (!alreadyInCloud) {
               conflictUploads.push({
                 meta: local,
@@ -1094,7 +1103,7 @@
         }
 
         const prior = revisions.find((r) => r.id === fbCh.revision) || null;
-        if (local && raw && equal(editable(local), editable(head.editable))) {
+        if (local && raw && equal(editable(local), revisionEditable(head))) {
           duplicates++;
           await markFirebaseCloud(local, {
             ownerUid: uid,
@@ -1107,7 +1116,7 @@
 
         const defaultLocal = raw && DB.buildCaseMetaFromCapture(raw, null, null);
         const unchanged = local && (prior
-          ? equal(editable(local), editable(prior.editable))
+          ? equal(editable(local), revisionEditable(prior))
           : ((fbCh.status || 'LOCAL_ONLY') === 'LOCAL_ONLY' && defaultLocal && equal(editable(local), editable(defaultLocal))));
 
         if (local && !unchanged) {
@@ -1135,7 +1144,7 @@
             }
           }
           const nextMeta = DB.buildCaseMetaFromCapture(capture, local, {
-            ...editable(head.editable),
+            ...revisionEditable(head),
             case_id: entry.case_id,
             firebase_sync: {
               status: 'CLOUD_SYNCED',
@@ -1322,7 +1331,7 @@
               const pData = pSnap && typeof pSnap.data === 'function' ? pSnap.data() : null;
               payloadVerified = !!(pData && pData.capture_sha256 === t.contentSha && Number(pData.chunk_count || 1) === t.chunkCount);
             }
-            const revVerified = !!(remoteRev && equal(editable(remoteRev.editable || {}), t.snapEditable));
+            const revVerified = !!(remoteRev && equal(revisionEditable(remoteRev), t.snapEditable));
             if (!revVerified || !payloadVerified) {
               failed++;
               await markFirebaseConflict(t.meta, '寫入後重讀核實失敗：雲端未確認保存此版本，本機資料已保留', uid);
@@ -1593,3 +1602,4 @@
     setFirebaseAdapter,
   };
 }));
+

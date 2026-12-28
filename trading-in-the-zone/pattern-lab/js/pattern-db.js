@@ -273,6 +273,18 @@
       super_move: existingMeta ? existingMeta.super_move === true : false,
       volume_events: VOL.normalizeEvents(existingMeta?.volume_events || []),
       trade_result: existingMeta ? (existingMeta.trade_result || '') : '',
+      is_failure_sample: existingMeta?.is_failure_sample ?? null,
+      execution_environment: existingMeta?.execution_environment ?? null,
+      holding_high: existingMeta?.holding_high ?? null,
+      holding_low: existingMeta?.holding_low ?? null,
+      holding_price_source: existingMeta?.holding_price_source ?? null,
+      sop_score: existingMeta?.sop_score ?? null,
+      min_r: existingMeta?.min_r ?? null,
+      entry_price: existingMeta?.entry_price ?? null,
+      exit_price: existingMeta?.exit_price ?? null,
+      stop_loss: existingMeta?.stop_loss ?? null,
+      entry_zone: existingMeta?.entry_zone ?? null,
+
       max_r: existingMeta ? existingMeta.max_r : null,
       actual_r: existingMeta ? existingMeta.actual_r : null,
       notion_url: existingMeta ? (existingMeta.notion_url || '') : '',
@@ -349,6 +361,13 @@
       const v = String(patch.trade_result || '').trim().toUpperCase();
       if (allowed.has(v)) meta.trade_result = v;
     }
+    if (patch.is_failure_sample !== undefined) meta.is_failure_sample = typeof patch.is_failure_sample === 'boolean' ? patch.is_failure_sample : null;
+    if (patch.execution_environment !== undefined) meta.execution_environment = ['DESKTOP','MOBILE_AWAY','OTHER'].includes(patch.execution_environment) ? patch.execution_environment : null;
+    if (patch.holding_price_source !== undefined) meta.holding_price_source = ['FILL','OHLCV_ESTIMATE','USER_CONFIRMED'].includes(patch.holding_price_source) ? patch.holding_price_source : null;
+    for (const k of ['holding_high','holding_low','sop_score','min_r','entry_price','exit_price','stop_loss']) {
+      if (patch[k] !== undefined) meta[k] = patch[k] === null ? null : Number.isFinite(patch[k]) ? patch[k] : meta[k];
+    }
+    if (patch.entry_zone !== undefined) meta.entry_zone = patch.entry_zone === null ? null : String(patch.entry_zone).slice(0,300);
     if (patch.max_r !== undefined) {
       meta.max_r = (patch.max_r === '' || patch.max_r === null) ? null : (Number.isFinite(Number(patch.max_r)) ? Number(patch.max_r) : meta.max_r);
     }
@@ -1048,4 +1067,5 @@
     exportAllIndexJson,
   };
 }));
+
 

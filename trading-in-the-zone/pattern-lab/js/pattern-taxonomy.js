@@ -215,7 +215,7 @@
     if (!bucket || bucket === 'all') return true;
     const patterns = Array.isArray(meta.pattern_types) ? meta.pattern_types : [];
     const isTrade = meta.traded === true || meta.source_type === 'TRADE' || meta.notion_target_type === 'TRADE_JOURNAL';
-    const isFailure = meta.trade_result === 'LOSS' || meta.trade_result === 'FAILED_SAMPLE' || patterns.some((p) => FAILURE_PATTERN_CODES.has(p));
+    const isFailure = typeof meta.is_failure_sample === 'boolean' ? meta.is_failure_sample : (meta.trade_result === 'LOSS' || meta.trade_result === 'FAILED_SAMPLE' || patterns.some((p) => FAILURE_PATTERN_CODES.has(p)));
     const isTriage = meta.triage_done === false || (meta.triage_done !== true && patterns.length === 0);
 
     if (bucket === 'super_move') return meta.super_move === true;
@@ -250,3 +250,4 @@
     matchesBucket,
   };
 }));
+
