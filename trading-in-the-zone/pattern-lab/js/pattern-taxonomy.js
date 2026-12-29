@@ -33,14 +33,14 @@
 
   const SOURCE_TYPES = Object.freeze({
     RS_SCANNER: { code: 'RS_SCANNER', label: 'RS Scanner 收藏' },
-    TRADE: { code: 'TRADE', label: '/trade' },
-    TRADE_LIKE: { code: 'TRADE_LIKE', label: '/trade like' },
+    TRADE: { code: 'TRADE', label: '實際交易' },
+    TRADE_LIKE: { code: 'TRADE_LIKE', label: '未進場' },
     HISTORY_IMPORT: { code: 'HISTORY_IMPORT', label: '歷史案例匯入' },
   });
 
   const NOTION_TARGET_TYPES = Object.freeze({
-    TRADE_JOURNAL: { code: 'TRADE_JOURNAL', label: '/trade｜實際交易紀錄' },
-    TRADE_LIKE_GALLERY: { code: 'TRADE_LIKE_GALLERY', label: '/trade like｜喜歡的走勢（未進場圖庫）' },
+    TRADE_JOURNAL: { code: 'TRADE_JOURNAL', label: '實際交易紀錄' },
+    TRADE_LIKE_GALLERY: { code: 'TRADE_LIKE_GALLERY', label: '未進場圖庫' },
   });
 
   const SYNC_STATUS = Object.freeze({
@@ -69,6 +69,7 @@
     { code: 'all', label: '收藏走勢' },
     { code: 'super_move', label: '超級大單' },
     { code: 'actual_trade', label: '實際交易' },
+    { code: 'untraded', label: '未進場' },
     { code: 'failure_sample', label: '失敗樣本' },
     { code: 'needs_triage', label: '待整理' },
   ]);
@@ -314,6 +315,7 @@
 
     if (bucket === 'super_move') return meta.super_move === true;
     if (bucket === 'actual_trade') return isTrade;
+    if (bucket === 'untraded') return !isTrade && (meta.traded === false || meta.source_type === 'TRADE_LIKE' || meta.notion_target_type === 'TRADE_LIKE_GALLERY');
     if (bucket === 'failure_sample') return isFailure;
     if (bucket === 'needs_triage') return isTriage;
     return true;
