@@ -514,6 +514,9 @@
   let fbAuthUnsub = null;
   let fbSnapUnsub = null;
   let fbSyncRunning = null;
+  let fbSyncQueued = false;
+  let fbSyncQueuedPush = false;
+  let fbSyncQueuedPromise = null;
   let fbLastWriteToken = '';
   let fbStateListeners = new Set();
   let fbRemoteListeners = new Set();
@@ -849,7 +852,8 @@
    */
   async function writeCapturePayloadImmutable(api, uid, meta, capture) {
     const serialized = JSON.stringify(capture);
-    const contentSha = capture.capture_sha256 || (await sha256Hex(serialized));
+    const fullPayloadSha = await sha256Hex(serialized);
+    const contentSha = capture.capture_sha256 || fullPayloadSha;
     const shortHash = String(contentSha).slice(0, 16);
     const baseDocId = `${FB_CASE_DOC_PREFIX}${capture.capture_id}--${shortHash}`;
     const chunkMax = (customFbAdapter && Number(customFbAdapter.chunkMaxChars) > 0)
@@ -867,6 +871,7 @@
             case_id: meta.case_id,
             capture_id: capture.capture_id,
             capture_sha256: contentSha,
+            full_payload_sha256: fullPayloadSha,
             immutable_version: shortHash,
             chunk_count: chunkCount,
             chunk_index: 0,
@@ -907,7 +912,7 @@
         }
       }
     }
-    return { payloadDocId: baseDocId, chunkCount, contentSha };
+    return { payloadDocId: baseDocId, chunkCount, contentSha, fullPayloadSha };
   }
 
   async function readCapturePayload(api, uid, remoteEntry) {
@@ -969,6 +974,14 @@
     return pendingCount;
   }
 
+  function getUnSupersededHeads(revMap) {
+    const list = Object.values((revMap && typeof revMap === 'object') ? revMap : {})
+      .filter((r) => r && typeof r.id === 'string');
+    if (!list.length) return [];
+    const sup = new Set(list.flatMap((r) => (Array.isArray(r.parents) ? r.parents : [])));
+    return list.filter((r) => !sup.has(r.id));
+  }
+
   function mergeManifestAdditive(baseDoc, patchCases, patchLegacy, writeToken, nowIso) {
     const merged = {
       schema_version: TAX.SCHEMA_VERSION,
@@ -991,6 +1004,7 @@
           symbol: prev.symbol || patchEntry.symbol,
           market: prev.market || patchEntry.market,
           capture_sha256: prev.capture_sha256 || patchEntry.capture_sha256,
+          full_payload_sha256: prev.full_payload_sha256 || patchEntry.full_payload_sha256 || '',
           payload_doc_id: prev.payload_doc_id || patchEntry.payload_doc_id,
           chunk_count: prev.chunk_count || patchEntry.chunk_count,
           revisions: { ...(prev.revisions || {}), ...(patchEntry.revisions || {}) },
@@ -1005,8 +1019,29 @@
     return merged;
   }
 
-  async function runAccountSync(push, onProgress) {
-    if (fbSyncRunning) return fbSyncRunning;
+  function runAccountSync(push, onProgress) {
+    if (fbSyncRunning) {
+      fbSyncQueued = true;
+      fbSyncQueuedPush = fbSyncQueuedPush || !!push;
+      if (!fbSyncQueuedPromise) {
+        fbSyncQueuedPromise = fbSyncRunning
+          .catch(() => null)
+          .then(() => {
+            const nextPush = fbSyncQueuedPush;
+            fbSyncQueued = false;
+            fbSyncQueuedPush = false;
+            fbSyncQueuedPromise = null;
+            return runAccountSyncInternal(nextPush, onProgress, 0);
+          });
+      }
+      return fbSyncQueuedPromise;
+    }
+    return runAccountSyncInternal(push, onProgress, 0);
+  }
+
+  function runAccountSyncInternal(push, onProgress, drainDepth) {
+    if (fbSyncRunning) return runAccountSync(push, onProgress);
+    let needsFollowUpPush = false;
     fbSyncRunning = (async () => {
       await DB.syncFromSharedCaptures();
 
@@ -1162,6 +1197,17 @@
           if (prior && heads.some((r) => r.id === prior.id)) {
             continue; // Only this device edited on top of current cloud head
           }
+          // Same-device linear continuation guard: if the single cloud head belongs to THIS EXACT device
+          // (e.g., rapid sequential edits or local revision lagged after a prior commit on the same browser),
+          // continue linearly on top of `head` instead of creating an orphan self-conflict branch.
+          // True cross-device conflicts (head.device_id !== thisDevId) ALWAYS preserve both versions!
+          const thisDevId = getDeviceId();
+          const sameDeviceSingleHead = heads.length === 1
+            && head.device_id === thisDevId
+            && (!prior || isRevisionAncestor(prior.id, head.id, revMap));
+          if (sameDeviceSingleHead) {
+            continue;
+          }
           blocked.add(captureId);
           skipped++;
           conflicts++;
@@ -1274,12 +1320,14 @@
             let payloadDocId = remoteCases[meta.capture_id]?.payload_doc_id || '';
             let chunkCount = remoteCases[meta.capture_id]?.chunk_count || 1;
             let contentSha = capture.capture_sha256 || '';
+            let fullPayloadSha = remoteCases[meta.capture_id]?.full_payload_sha256 || '';
             let isNewPayload = false;
             if (!remoteCases[meta.capture_id]) {
               const up = await writeCapturePayloadImmutable(api, uid, meta, capture);
               payloadDocId = up.payloadDocId;
               chunkCount = up.chunkCount;
               contentSha = up.contentSha;
+              fullPayloadSha = up.fullPayloadSha;
               isNewPayload = true;
             }
             const revId = randomUuid();
@@ -1288,12 +1336,13 @@
             const fallbackParent = fbCh.revision && remoteCases[meta.capture_id]?.revisions?.[fbCh.revision] ? [fbCh.revision] : [];
             const parents = knownHeads.length ? knownHeads : fallbackParent;
             const snapEditable = editable(meta);
-            manifestCasesPatch[meta.capture_id] = {
+            const entryPatch = {
               case_id: meta.case_id,
               capture_id: meta.capture_id,
               symbol: meta.symbol,
               market: meta.market,
               capture_sha256: contentSha,
+              ...(fullPayloadSha ? { full_payload_sha256: fullPayloadSha } : {}),
               payload_doc_id: payloadDocId,
               chunk_count: chunkCount,
               revisions: {
@@ -1306,7 +1355,20 @@
                 },
               },
             };
-            pushedTargets.push({ meta, revId, payloadDocId, chunkCount, contentSha, isNewPayload, nowIso, snapEditable });
+            manifestCasesPatch[meta.capture_id] = entryPatch;
+            pushedTargets.push({
+              meta,
+              revId,
+              payloadDocId,
+              chunkCount,
+              contentSha,
+              fullPayloadSha,
+              isNewPayload,
+              nowIso,
+              snapEditable,
+              knownHeadIds: knownHeads,
+              entryPatch,
+            });
           } catch (err) {
             failed++;
             await markFirebaseConflict(meta, formatFirebaseError(err), uid);
@@ -1320,78 +1382,140 @@
           }
         }
 
-        // Step 4d: Transactional manifest write with capacity guard + post-write server read-back verification!
+        // Step 4d: Transactional manifest write with fresh-head verification, capacity guard & post-write read-back!
         let committedBytes = utf8ByteLength(JSON.stringify(remoteDoc));
+        const txRacedTargets = new Set();
+        const txTargetByCid = new Map(pushedTargets.map((t) => [t.meta.capture_id, t]));
+        const thisDevId = getDeviceId();
+        let didWriteManifest = false;
         if (Object.keys(manifestCasesPatch).length || Object.keys(manifestLegacyPatch).length) {
           const commitIso = new Date().toISOString();
-          if (typeof api.fsMod.runTransaction === 'function') {
-            await api.fsMod.runTransaction(api.db, async (tx) => {
-              const latestSnap = await tx.get(mRef);
-              const latestDoc = (latestSnap && typeof latestSnap.data === 'function' ? latestSnap.data() : null) || {};
-              const merged = mergeManifestAdditive(latestDoc, manifestCasesPatch, manifestLegacyPatch, writeToken, commitIso);
+          const prevWriteToken = fbLastWriteToken;
+          // Set write token BEFORE commit so immediate onSnapshot self-echoes never trigger a race sync!
+          fbLastWriteToken = writeToken;
+          try {
+            if (typeof api.fsMod.runTransaction === 'function') {
+              await api.fsMod.runTransaction(api.db, async (tx) => {
+                txRacedTargets.clear();
+                didWriteManifest = false;
+                const latestSnap = await tx.get(mRef);
+                const latestDoc = (latestSnap && typeof latestSnap.data === 'function' ? latestSnap.data() : null) || {};
+                const txCasesPatch = {};
+                for (const [cid, patchEntry] of Object.entries(manifestCasesPatch)) {
+                  const target = txTargetByCid.get(cid);
+                  if (!target) {
+                    // Explicit conflict branch upload: always preserve additively
+                    txCasesPatch[cid] = patchEntry;
+                    continue;
+                  }
+                  const latestEntry = latestDoc.cases?.[cid];
+                  const latestHeads = getUnSupersededHeads(latestEntry?.revisions);
+                  const knownSet = new Set(target.knownHeadIds || []);
+                  const unexpectedHeads = latestHeads.filter((h) => !knownSet.has(h.id));
+                  if (unexpectedHeads.length > 0) {
+                    const allSameDevice = unexpectedHeads.every((h) => h.device_id === thisDevId);
+                    if (!allSameDevice) {
+                      // Another device committed a new head between Step 2 and Step 4d!
+                      // Do NOT overwrite or silently fork: defer this case to an immediate follow-up reconcile pass.
+                      txRacedTargets.add(cid);
+                      continue;
+                    }
+                  }
+                  const liveParents = latestHeads.length
+                    ? latestHeads.map((h) => h.id)
+                    : (patchEntry.revisions?.[target.revId]?.parents || []);
+                  txCasesPatch[cid] = {
+                    ...patchEntry,
+                    revisions: {
+                      [target.revId]: {
+                        ...patchEntry.revisions[target.revId],
+                        parents: liveParents,
+                      },
+                    },
+                  };
+                }
+                if (!Object.keys(txCasesPatch).length && !Object.keys(manifestLegacyPatch).length) {
+                  committedBytes = utf8ByteLength(JSON.stringify(latestDoc));
+                  return;
+                }
+                const merged = mergeManifestAdditive(latestDoc, txCasesPatch, manifestLegacyPatch, writeToken, commitIso);
+                committedBytes = utf8ByteLength(JSON.stringify(merged));
+                if (committedBytes > hardLimit) {
+                  const capErr = new Error(`雲端索引文件容量已達安全上限（${Math.round(committedBytes / 1024)} KB > ${Math.round(hardLimit / 1024)} KB / Firestore 1 MiB 限制），為避免寫入失敗已暫停上傳並保留本機原資料`);
+                  capErr.code = 'manifest-capacity-exceeded';
+                  throw capErr;
+                }
+                tx.set(mRef, merged);
+                didWriteManifest = true;
+              });
+            } else {
+              const merged = mergeManifestAdditive(remoteDoc, manifestCasesPatch, manifestLegacyPatch, writeToken, commitIso);
               committedBytes = utf8ByteLength(JSON.stringify(merged));
               if (committedBytes > hardLimit) {
                 const capErr = new Error(`雲端索引文件容量已達安全上限（${Math.round(committedBytes / 1024)} KB > ${Math.round(hardLimit / 1024)} KB / Firestore 1 MiB 限制），為避免寫入失敗已暫停上傳並保留本機原資料`);
                 capErr.code = 'manifest-capacity-exceeded';
                 throw capErr;
               }
-              tx.set(mRef, merged);
-            });
-          } else {
-            const merged = mergeManifestAdditive(remoteDoc, manifestCasesPatch, manifestLegacyPatch, writeToken, commitIso);
-            committedBytes = utf8ByteLength(JSON.stringify(merged));
-            if (committedBytes > hardLimit) {
-              const capErr = new Error(`雲端索引文件容量已達安全上限（${Math.round(committedBytes / 1024)} KB > ${Math.round(hardLimit / 1024)} KB / Firestore 1 MiB 限制），為避免寫入失敗已暫停上傳並保留本機原資料`);
-              capErr.code = 'manifest-capacity-exceeded';
-              throw capErr;
+              const patchBody = {
+                schema_version: TAX.SCHEMA_VERSION,
+                updated_at: commitIso,
+                last_writer_device: getDeviceId(),
+                last_write_token: writeToken,
+              };
+              if (Object.keys(manifestCasesPatch).length) patchBody.cases = manifestCasesPatch;
+              if (Object.keys(manifestLegacyPatch).length) patchBody.legacy_cases = manifestLegacyPatch;
+              await api.fsMod.setDoc(mRef, patchBody, { merge: true });
+              didWriteManifest = true;
             }
-            const patchBody = {
-              schema_version: TAX.SCHEMA_VERSION,
-              updated_at: commitIso,
-              last_writer_device: getDeviceId(),
-              last_write_token: writeToken,
-            };
-            if (Object.keys(manifestCasesPatch).length) patchBody.cases = manifestCasesPatch;
-            if (Object.keys(manifestLegacyPatch).length) patchBody.legacy_cases = manifestLegacyPatch;
-            await api.fsMod.setDoc(mRef, patchBody, { merge: true });
+          } catch (txErr) {
+            fbLastWriteToken = prevWriteToken;
+            throw txErr;
           }
 
-          fbLastWriteToken = writeToken;
+          if (txRacedTargets.size > 0) {
+            needsFollowUpPush = true;
+          }
 
           // Step 4e: Post-write read-back verification from server before marking ANY case CLOUD_SYNCED!
-          if (onProgress) onProgress('重讀雲端核實寫入…');
-          const verifySnap = await readDocFresh(api, mRef);
-          const verifiedDoc = (verifySnap && typeof verifySnap.data === 'function' ? verifySnap.data() : null) || {};
-          committedBytes = utf8ByteLength(JSON.stringify(verifiedDoc));
+          const committedTargets = pushedTargets.filter((t) => !txRacedTargets.has(t.meta.capture_id));
+          if (didWriteManifest && committedTargets.length > 0) {
+            if (onProgress) onProgress('重讀雲端核實寫入…');
+            const verifySnap = await readDocFresh(api, mRef);
+            const verifiedDoc = (verifySnap && typeof verifySnap.data === 'function' ? verifySnap.data() : null) || {};
+            committedBytes = utf8ByteLength(JSON.stringify(verifiedDoc));
 
-          for (const t of pushedTargets) {
-            const remoteCase = verifiedDoc.cases?.[t.meta.capture_id];
-            const remoteRev = remoteCase?.revisions?.[t.revId];
-            let payloadVerified = true;
-            if (t.isNewPayload) {
-              const pSnap = await readDocFresh(api, payloadDocRef(api, uid, t.payloadDocId));
-              const pData = pSnap && typeof pSnap.data === 'function' ? pSnap.data() : null;
-              payloadVerified = !!(pData && pData.capture_sha256 === t.contentSha && Number(pData.chunk_count || 1) === t.chunkCount);
+            for (const t of committedTargets) {
+              const remoteCase = verifiedDoc.cases?.[t.meta.capture_id];
+              const remoteRev = remoteCase?.revisions?.[t.revId];
+              let payloadVerified = true;
+              if (t.isNewPayload) {
+                const pSnap = await readDocFresh(api, payloadDocRef(api, uid, t.payloadDocId));
+                const pData = pSnap && typeof pSnap.data === 'function' ? pSnap.data() : null;
+                payloadVerified = !!(pData && pData.capture_sha256 === t.contentSha && Number(pData.chunk_count || 1) === t.chunkCount);
+              }
+              const revVerified = !!(remoteRev && equal(revisionEditable(remoteRev), t.snapEditable));
+              if (!revVerified || !payloadVerified) {
+                failed++;
+                await markFirebaseConflict(t.meta, '寫入後重讀核實失敗：雲端未確認保存此版本，本機資料已保留', uid);
+                continue;
+              }
+              const latest = await DB.getCaseMeta(t.meta.case_id);
+              const stillSame = latest && equal(editable(latest), t.snapEditable);
+              await DB.updateCaseMeta(t.meta.case_id, {
+                firebase_sync: {
+                  status: stillSame ? 'CLOUD_SYNCED' : 'PENDING_SYNC',
+                  error: '',
+                  owner_uid: uid,
+                  doc_id: t.payloadDocId,
+                  revision: t.revId,
+                  synced_at: t.nowIso,
+                },
+              }, false);
+              if (!stillSame) {
+                needsFollowUpPush = true;
+              }
+              synced++;
             }
-            const revVerified = !!(remoteRev && equal(revisionEditable(remoteRev), t.snapEditable));
-            if (!revVerified || !payloadVerified) {
-              failed++;
-              await markFirebaseConflict(t.meta, '寫入後重讀核實失敗：雲端未確認保存此版本，本機資料已保留', uid);
-              continue;
-            }
-            const latest = await DB.getCaseMeta(t.meta.case_id);
-            const stillSame = latest && equal(editable(latest), t.snapEditable);
-            await DB.updateCaseMeta(t.meta.case_id, {
-              firebase_sync: {
-                status: stillSame ? 'CLOUD_SYNCED' : 'PENDING_SYNC',
-                error: '',
-                owner_uid: uid,
-                doc_id: t.payloadDocId,
-                revision: t.revId,
-                synced_at: t.nowIso,
-              },
-            }, false);
-            synced++;
           }
         }
 
@@ -1462,7 +1586,24 @@
     }).finally(() => {
       fbSyncRunning = null;
     });
-    return fbSyncRunning;
+
+    if (!push) return fbSyncRunning;
+    return fbSyncRunning.then(async (firstSummary) => {
+      if (needsFollowUpPush && drainDepth < 4 && isAccountAuthorized() && isDeviceOnline()) {
+        const nextRes = await runAccountSyncInternal(true, onProgress, drainDepth + 1);
+        return {
+          ...nextRes,
+          added: (firstSummary?.added || 0) + (nextRes?.added || 0),
+          updated: (firstSummary?.updated || 0) + (nextRes?.updated || 0),
+          duplicates: (firstSummary?.duplicates || 0) + (nextRes?.duplicates || 0),
+          synced: (firstSummary?.synced || 0) + (nextRes?.synced || 0),
+          failed: (firstSummary?.failed || 0) + (nextRes?.failed || 0),
+          skipped: (firstSummary?.skipped || 0) + (nextRes?.skipped || 0),
+          conflicts: (firstSummary?.conflicts || 0) + (nextRes?.conflicts || 0),
+        };
+      }
+      return firstSummary;
+    });
   }
 
   async function initAccountSync(callbacks) {
@@ -1607,6 +1748,9 @@
     fbStateListeners.clear();
     fbRemoteListeners.clear();
     fbSyncRunning = null;
+    fbSyncQueued = false;
+    fbSyncQueuedPush = false;
+    fbSyncQueuedPromise = null;
   }
 
   const syncAccountBoth = (onProgress) => runAccountSync(true, onProgress);

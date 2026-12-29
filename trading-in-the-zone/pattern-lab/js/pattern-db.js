@@ -534,6 +534,7 @@
       }
       applyMetaPatch(existing, patch, true);
       if (markPendingSync) {
+        existing.local_edit_seq = (Number(existing.local_edit_seq) || 0) + 1;
         existing.firebase_sync = normalizeChannelSync(existing.firebase_sync);
         existing.drive_sync = normalizeChannelSync(existing.drive_sync);
         let changedChannel = false;
@@ -565,7 +566,29 @@
     const db = await openLabDB();
     try {
       const tx = db.transaction('case_index', 'readwrite');
-      tx.objectStore('case_index').put(meta);
+      const store = tx.objectStore('case_index');
+      const prev = meta && meta.case_id ? await idbReq(store.get(meta.case_id)) : null;
+      if (prev && prev.firebase_sync && prev.firebase_sync.revision) {
+        const nextFb = normalizeChannelSync(meta.firebase_sync);
+        if (!nextFb.revision) {
+          // Never accidentally drop a committed firebase_sync.revision on full-object re-puts.
+          meta.firebase_sync = normalizeChannelSync({
+            ...prev.firebase_sync,
+            ...nextFb,
+            revision: prev.firebase_sync.revision,
+            owner_uid: nextFb.owner_uid || prev.firebase_sync.owner_uid,
+            doc_id: nextFb.doc_id || prev.firebase_sync.doc_id,
+            synced_at: nextFb.synced_at || prev.firebase_sync.synced_at,
+          });
+          const comp = deriveCompositeSync(meta);
+          meta.sync_status = comp.sync_status;
+          meta.sync_error = comp.sync_error;
+        }
+      }
+      if (prev && Number(prev.local_edit_seq) > Number(meta.local_edit_seq || 0)) {
+        meta.local_edit_seq = Number(prev.local_edit_seq);
+      }
+      store.put(meta);
       await txDone(tx);
       return meta;
     } finally {

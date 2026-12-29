@@ -999,12 +999,144 @@ process.on('beforeExit', () => {
   assert.equal(convMeta.open_time_utc, '2026-12-26T10:52:03Z');
   assert.equal(convMeta.notion_url, 'https://app.notion.com/p/443976ce173f813ca5a5c4f3c208d14d');
   devMerge.SYNC.stopAccountSync();
-  console.log('PASS [16/16]: Ancestor-subsumption lossless fast-forward converged SYNC_FAILED device onto Gateway merge head with 0 conflicts');
+  console.log('PASS [16/19]: Ancestor-subsumption lossless fast-forward converged SYNC_FAILED device onto Gateway merge head with 0 conflicts');
+
+  // =========================================================================
+  // TEST 17 (P1): Exact MAGMA 5-step rapid sequential edits on same device
+  // 1. Collect -> 2. AI suggestions -> 3. Patterns B,C,D,E,G,H -> 4. Super Move + Unentered -> 5. Notion link
+  // All with overlapping syncAccountBoth() calls -> MUST produce SINGLE linear head, ZERO parents:[] forks!
+  // =========================================================================
+  const devMagmaA = createDeviceInstance('magma-desktop', server);
+  const devMagmaB = createDeviceInstance('magma-mobile', server);
+  devMagmaA.state.authHolder.loginUser = { uid: 'test-uid-p1', email: 'p1.test@example.invalid' };
+  devMagmaB.state.authHolder.loginUser = { uid: 'test-uid-p1', email: 'p1.test@example.invalid' };
+  await devMagmaA.SYNC.initAccountSync();
+  await devMagmaB.SYNC.initAccountSync();
+  await devMagmaA.SYNC.signInAccount();
+  await devMagmaB.SYNC.signInAccount();
+  await flushAsync(60);
+
+  const capMagma = await makeSyntheticCapture(devMagmaA.DP, 'MAGMA', 0.45, 20, 'MAGMA P1 seq');
+  await devMagmaA.DB.saveRawCaptureIfAbsent(capMagma);
+  const magmaMetaInit = devMagmaA.DB.buildCaseMetaFromCapture(capMagma, null, null);
+  await devMagmaA.DB.putCaseMeta(magmaMetaInit);
+  const magmaId = magmaMetaInit.case_id;
+
+  // Fire overlapping sync calls exactly like rapid UI saves (do NOT await between steps!)
+  const pSync1 = devMagmaA.SYNC.syncAccountBoth();
+  // Step 2: AI feature suggestions arrive mid-sync
+  await devMagmaA.DB.updateCaseMeta(magmaId, { ai_suggested_patterns: ['F', 'G', 'H', 'J'] }, true);
+  const pSync2 = devMagmaA.SYNC.syncAccountBoth();
+  // Step 3: User sets patterns B (primary) + C,D,E,G,H
+  await devMagmaA.DB.updateCaseMeta(magmaId, {
+    pattern_types: ['B', 'C', 'D', 'E', 'G', 'H'],
+    primary_pattern: 'B',
+    user_overridden_patterns: true,
+    triage_done: true,
+  }, true);
+  const pSync3 = devMagmaA.SYNC.syncAccountBoth();
+  // Step 4: User sets super_move=true & TRADE_LIKE / traded=false
+  await devMagmaA.DB.updateCaseMeta(magmaId, {
+    source_type: 'TRADE_LIKE',
+    traded: false,
+    super_move: true,
+    is_failure_sample: false,
+  }, true);
+  const pSync4 = devMagmaA.SYNC.syncAccountBoth();
+  // Step 5: User saves Notion bidirectional link
+  await devMagmaA.DB.updateCaseMeta(magmaId, {
+    notion_url: 'https://app.notion.com/p/445976ce173f816782b8f6c57fc76c75',
+    notion_target_type: 'TRADE_LIKE_GALLERY',
+  }, true);
+  const pSync5 = devMagmaA.SYNC.syncAccountBoth();
+
+  const seqResults = await Promise.all([pSync1, pSync2, pSync3, pSync4, pSync5]);
+  for (const sr of seqResults) {
+    assert.equal(sr.conflicts, 0, 'Rapid same-device edits must NEVER create self-conflicts');
+    assert.equal(sr.failed, 0, 'Rapid same-device edits must NEVER fail');
+  }
+  const p1Doc = server.docs.get('duelAccounts/test-uid-p1/state/pattern-lab-sync-v1');
+  const p1Entry = p1Doc.cases[capMagma.capture_id];
+  assert.ok(p1Entry.full_payload_sha256 && p1Entry.full_payload_sha256.length === 64, 'Browser upload must record full_payload_sha256');
+  const p1Revs = Object.values(p1Entry.revisions);
+  const p1Sup = new Set(p1Revs.flatMap((r) => r.parents || []));
+  const p1Heads = p1Revs.filter((r) => !p1Sup.has(r.id));
+  assert.equal(p1Heads.length, 1, `Expected exactly 1 head after 5 rapid edits, got ${p1Heads.length}`);
+  // Ensure NO orphan parents:[] roots beyond the very first revision!
+  const p1Roots = p1Revs.filter((r) => !r.parents || r.parents.length === 0);
+  assert.equal(p1Roots.length, 1, `Expected exactly 1 root revision (zero orphan forks), got ${p1Roots.length}`);
+  assert.equal(p1Heads[0].editable.super_move, true);
+  assert.equal(p1Heads[0].editable.traded, false);
+  assert.equal(p1Heads[0].editable.primary_pattern, 'B');
+  assert.deepEqual(p1Heads[0].editable.pattern_types, ['B', 'C', 'D', 'E', 'G', 'H']);
+  assert.equal(p1Heads[0].editable.notion_url, 'https://app.notion.com/p/445976ce173f816782b8f6c57fc76c75');
+
+  // Verify second device (Mobile) pulls MAGMA cleanly with 0 conflicts!
+  const mobPull = await devMagmaB.SYNC.syncAccountBoth();
+  assert.equal(mobPull.conflicts, 0);
+  assert.equal(mobPull.failed, 0);
+  const mobMagma = await devMagmaB.DB.getCaseMeta(magmaId);
+  assert.ok(mobMagma, 'Mobile device must receive MAGMA');
+  assert.equal(mobMagma.super_move, true);
+  assert.equal(mobMagma.traded, false);
+  assert.equal(mobMagma.source_type, 'TRADE_LIKE');
+  assert.equal(mobMagma.primary_pattern, 'B');
+  assert.equal(mobMagma.notion_url, 'https://app.notion.com/p/445976ce173f816782b8f6c57fc76c75');
+  assert.equal(mobMagma.firebase_sync.status, 'CLOUD_SYNCED');
+  console.log(`PASS [17/19]: MAGMA 5-step rapid sequential edits serialized into 1 single head (${p1Revs.length} linear revs, 0 orphan roots, 0 conflicts) & synced cleanly to Mobile`);
+
+  // =========================================================================
+  // TEST 18 (P1): Mid-sync edit auto-drain + putCaseMeta revision preservation
+  // =========================================================================
+  // Simulate putCaseMeta called without firebase_sync.revision -> MUST preserve committed revision!
+  const beforePut = await devMagmaA.DB.getCaseMeta(magmaId);
+  const committedRevBeforePut = beforePut.firebase_sync.revision;
+  assert.ok(committedRevBeforePut, 'Committed revision must be present');
+  const reBuilt = devMagmaA.DB.buildCaseMetaFromCapture(capMagma, { ...beforePut, firebase_sync: { status: 'LOCAL_ONLY', revision: '' } }, null);
+  await devMagmaA.DB.putCaseMeta(reBuilt);
+  const afterPut = await devMagmaA.DB.getCaseMeta(magmaId);
+  assert.equal(afterPut.firebase_sync.revision, committedRevBeforePut, 'putCaseMeta MUST preserve existing firebase_sync.revision');
+
+  // Simulate same-device revision lag (as if browser crashed after commit before writing IDB revision)
+  await devMagmaA.DB.updateCaseMeta(magmaId, {
+    collect_reason: '同裝置重整後續編輯（revision 延遲情境）',
+    firebase_sync: { status: 'PENDING_SYNC', revision: '' },
+  }, false);
+  const lagRes = await devMagmaA.SYNC.syncAccountBoth();
+  assert.equal(lagRes.conflicts, 0, 'Same-device lagged revision MUST continue linearly without fake conflict');
+  assert.equal(lagRes.failed, 0);
+  const afterLagEntry = server.docs.get('duelAccounts/test-uid-p1/state/pattern-lab-sync-v1').cases[capMagma.capture_id];
+  const afterLagRevs = Object.values(afterLagEntry.revisions);
+  const afterLagHeads = afterLagRevs.filter((r) => !new Set(afterLagRevs.flatMap((x) => x.parents || [])).has(r.id));
+  assert.equal(afterLagHeads.length, 1, 'Same-device lagged continuation must maintain single head');
+  assert.ok(afterLagHeads[0].parents.includes(committedRevBeforePut), 'New revision MUST link previous same-device head as parent');
+  console.log('PASS [18/19]: putCaseMeta preserved revision & same-device lagged edit continued linearly with single head');
+
+  // =========================================================================
+  // TEST 19 (P1): True cross-device concurrent conflict STILL strictly preserved (zero last-write-wins!)
+  // =========================================================================
+  await devMagmaB.SYNC.syncAccountBoth(); // Mobile catches up to latest head first
+  // Now BOTH Desktop and Mobile edit different fields offline / concurrently without syncing in between
+  await devMagmaA.DB.updateCaseMeta(magmaId, { collect_reason: '桌機獨立研究結論 A', primary_pattern: 'C' }, true);
+  await devMagmaB.DB.updateCaseMeta(magmaId, { collect_reason: '手機獨立研究結論 B', primary_pattern: 'D' }, true);
+  const resDesk = await devMagmaA.SYNC.syncAccountBoth();
+  assert.equal(resDesk.conflicts, 0);
+  const resMobConf = await devMagmaB.SYNC.syncAccountBoth();
+  assert.ok(resMobConf.conflicts >= 1, 'True cross-device concurrent edits MUST report conflict, never silently overwrite!');
+  const confEntry = server.docs.get('duelAccounts/test-uid-p1/state/pattern-lab-sync-v1').cases[capMagma.capture_id];
+  const confRevs = Object.values(confEntry.revisions);
+  const confHeads = confRevs.filter((r) => !new Set(confRevs.flatMap((x) => x.parents || [])).has(r.id));
+  assert.equal(confHeads.length, 2, 'True cross-device conflict MUST preserve BOTH heads in cloud');
+  const headReasons = confHeads.map((h) => h.editable.collect_reason).sort();
+  assert.deepEqual(headReasons, ['手機獨立研究結論 B', '桌機獨立研究結論 A'], 'Both cross-device edits preserved verbatim');
+  devMagmaA.SYNC.stopAccountSync();
+  devMagmaB.SYNC.stopAccountSync();
+  console.log('PASS [19/19]: True cross-device concurrent conflict strictly preserved BOTH versions with zero last-write-wins');
 
   mobile.SYNC.stopAccountSync();
   desktop.SYNC.stopAccountSync();
   __allTestsCompleted = true;
-  console.log('\nALL 16 ISOLATED MULTI-DEVICE ACCOUNT SYNC & SECURITY HARDENING TESTS PASSED.');
+  console.log('\nALL 19 ISOLATED MULTI-DEVICE ACCOUNT SYNC & SECURITY HARDENING TESTS PASSED.');
 })().catch((err) => {
   console.error('TEST FAILED:', err);
   process.exit(1);

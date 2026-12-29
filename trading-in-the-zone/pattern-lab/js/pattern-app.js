@@ -1072,9 +1072,14 @@
       await DB.putFeatureVector(feat);
       // Record AI quantitative suggestions without overwriting user choices!
       if (!meta.user_overridden_patterns && feat.suggested_patterns?.length) {
-        const prev = (meta.ai_suggested_patterns || []).join(',');
-        if (prev !== feat.suggested_patterns.join(',')) {
-          await DB.updateCaseMeta(meta.case_id, { ai_suggested_patterns: feat.suggested_patterns }, false);
+        const freshMeta = (await DB.getCaseMeta(meta.case_id)) || meta;
+        const prev = (freshMeta.ai_suggested_patterns || []).join(',');
+        if (!freshMeta.user_overridden_patterns && prev !== feat.suggested_patterns.join(',')) {
+          const updatedMeta = await DB.updateCaseMeta(meta.case_id, { ai_suggested_patterns: feat.suggested_patterns }, true);
+          if (state.detail && state.detail.meta.case_id === meta.case_id) {
+            state.detail.meta = updatedMeta;
+          }
+          maybeAutoSync();
         }
       }
     }
