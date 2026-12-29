@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./pattern-lab.css?v=1.2.1" />
+  <link rel="stylesheet" href="./pattern-lab.css?v=1.2.2" />
   <link rel="stylesheet" href="../trading-hub.css?v=1.2.0">
 </head>
 <body>
@@ -56,6 +56,7 @@
             <button type="button" role="tab" class="pl-tab is-active" data-bucket="all">收藏走勢 <span class="pl-tab-n" data-count="all">0</span></button>
             <button type="button" role="tab" class="pl-tab" data-bucket="super_move">超級大單 <span class="pl-tab-n" data-count="super_move">0</span></button>
             <button type="button" role="tab" class="pl-tab" data-bucket="actual_trade">實際交易 <span class="pl-tab-n" data-count="actual_trade">0</span></button>
+            <button type="button" role="tab" class="pl-tab" data-bucket="untraded">未進場 <span class="pl-tab-n" data-count="untraded">0</span></button>
             <button type="button" role="tab" class="pl-tab" data-bucket="failure_sample">失敗樣本 <span class="pl-tab-n" data-count="failure_sample">0</span></button>
             <button type="button" role="tab" class="pl-tab" data-bucket="needs_triage">待整理 <span class="pl-tab-n" data-count="needs_triage">0</span></button>
           </div>
@@ -65,6 +66,10 @@
             <button type="button" class="pl-seg-btn" data-preview="daily">日線</button>
             <button type="button" class="pl-seg-btn" data-preview="dual" title="高低雙週期預覽">雙週期</button>
           </div>
+        </div>
+        <div class="pl-pattern-quick-row">
+          <span class="pl-pattern-quick-label">型態</span>
+          <div id="quickPatternChips" class="pl-pattern-quick" role="group" aria-label="型態分類快速篩選"></div>
         </div>
       </div>
     </div>
@@ -237,8 +242,8 @@
                 <span class="pl-label">資料來源</span>
                 <select id="metaSourceType" class="pl-select">
                   <option value="RS_SCANNER">RS Scanner 收藏</option>
-                  <option value="TRADE">/trade（實際交易）</option>
-                  <option value="TRADE_LIKE">/trade like（未進場）</option>
+                  <option value="TRADE">實際交易</option>
+                  <option value="TRADE_LIKE">未進場</option>
                   <option value="HISTORY_IMPORT">歷史案例匯入</option>
                 </select>
               </label>
@@ -337,11 +342,11 @@
           <!-- Tab 2: Notion Bidirectional Link -->
           <div id="panelNotion" class="pl-panel-body" hidden>
             <div class="pl-field-group">
-              <span class="pl-label">Notion 歸屬（/trade 與 /trade like 嚴格區分）</span>
+              <span class="pl-label">Notion 歸屬</span>
               <select id="notionTargetType" class="pl-select">
                 <option value="">尚未指定</option>
-                <option value="TRADE_JOURNAL">/trade｜實際交易紀錄</option>
-                <option value="TRADE_LIKE_GALLERY">/trade like｜喜歡的走勢（未進場圖庫）</option>
+                <option value="TRADE_JOURNAL">實際交易紀錄</option>
+                <option value="TRADE_LIKE_GALLERY">未進場圖庫</option>
               </select>
             </div>
             <label class="pl-field-group">
@@ -474,8 +479,8 @@
         <select id="filterSource" class="pl-select">
           <option value="ALL">全部來源</option>
           <option value="RS_SCANNER">RS Scanner 收藏</option>
-          <option value="TRADE">/trade（實際交易）</option>
-          <option value="TRADE_LIKE">/trade like（未進場）</option>
+          <option value="TRADE">實際交易</option>
+          <option value="TRADE_LIKE">未進場</option>
           <option value="HISTORY_IMPORT">歷史案例匯入</option>
         </select>
       </label>
@@ -673,7 +678,7 @@
   <script src="../rs-scanner-v2/dynamic-pattern-capture.js?v=0.2.2"></script>
 
   <!-- Pattern Lab V1 Modular Scripts -->
-  <script src="./js/pattern-taxonomy.js?v=1.1.3"></script>
+  <script src="./js/pattern-taxonomy.js?v=1.1.4"></script>
   <script src="./js/pattern-volume.js?v=1.2.0"></script>
   <script src="./js/pattern-db.js?v=1.3.3"></script>
   <script src="./js/pattern-features.js?v=1.0.0"></script>
@@ -681,7 +686,7 @@
   <script src="./js/pattern-sync.js?v=1.3.3"></script>
   <script src="./js/pattern-notion.js?v=1.2.0"></script>
   <script src="./js/pattern-volume-ui.js?v=1.2.0"></script>
-  <script src="./js/pattern-app.js?v=1.3.2"></script>
+  <script src="./js/pattern-app.js?v=1.3.3"></script>
 </body>
 </html>
 
