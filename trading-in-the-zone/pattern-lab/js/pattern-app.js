@@ -300,12 +300,8 @@
       badge.textContent = String(activeCount);
     }
 
-    const filtered = baseScope.filter((c) => {
+    const patternScope = baseScope.filter((c) => {
       if (!TAX.matchesBucket(c, state.bucket)) return false;
-      if (state.filters.patterns.size > 0) {
-        const pts = c.pattern_types || [];
-        if (!pts.some((p) => state.filters.patterns.has(p))) return false;
-      }
       if (state.filters.source !== 'ALL' && c.source_type !== state.filters.source) return false;
       if (state.filters.execEnv !== 'ALL') {
         const envCode = (c.execution_environment && TAX.EXECUTION_ENVIRONMENTS?.[c.execution_environment]) ? c.execution_environment : 'UNSET';
@@ -324,6 +320,8 @@
       return true;
     });
 
+    const filtered = patternScope.filter((c) => !state.filters.patterns.size || (c.pattern_types || []).some((p) => state.filters.patterns.has(p)));
+    renderQuickPatternChips(patternScope);
     const sort = state.filters.sort;
     filtered.sort((a, b) => {
       if (sort === 'anchor_desc') return (b.sort_ts || 0) - (a.sort_ts || 0);
@@ -1028,7 +1026,7 @@
       let tradedUpdate = d.meta.traded;
       if (targetType === 'TRADE_JOURNAL') {
         if (sourceUpdate === 'TRADE_LIKE') {
-          throw new Error('此案例標記為 /trade like（未進場），請勿與「實際交易紀錄」混淆；如需變更請先調整資料來源');
+          throw new Error('此案例標記為未進場，請勿與「實際交易紀錄」混淆；如需變更請先調整資料來源');
         }
         tradedUpdate = true;
         if (sourceUpdate === 'RS_SCANNER') sourceUpdate = 'TRADE';
@@ -1185,6 +1183,46 @@
     $('syncDrawer').hidden = true;
   }
 
+  function togglePatternFilter(code) {
+    if (code === 'ALL') state.filters.patterns.clear();
+    else if (state.filters.patterns.has(code)) state.filters.patterns.delete(code);
+    else state.filters.patterns.add(code);
+    state.page = 1;
+    renderFilterPatternChips();
+    applyFiltersAndRender();
+  }
+
+  function renderQuickPatternChips(scope) {
+    const box = $('quickPatternChips');
+    if (!box) return;
+    const scroll = box.scrollLeft;
+    const activeCode = box.contains(document.activeElement) ? document.activeElement.dataset.pattern : null;
+    box.replaceChildren();
+    const counts = new Map(TAX.PATTERN_CATEGORIES.map((cat) => [cat.code, 0]));
+    for (const c of scope) {
+      for (const code of new Set(c.pattern_types || [])) {
+        if (counts.has(code)) counts.set(code, counts.get(code) + 1);
+      }
+    }
+    for (const cat of [{ code: 'ALL', name: '全部', short: '全部' }, ...TAX.PATTERN_CATEGORIES]) {
+      const btn = document.createElement('button');
+      const active = cat.code === 'ALL' ? !state.filters.patterns.size : state.filters.patterns.has(cat.code);
+      btn.type = 'button';
+      btn.dataset.pattern = cat.code;
+      btn.className = 'pl-chip' + (active ? ' is-active' : '');
+      btn.setAttribute('aria-pressed', String(active));
+      btn.title = cat.name;
+      btn.textContent = (cat.code === 'ALL' ? cat.name : cat.code + ' ' + cat.name) + ' ' + (cat.code === 'ALL' ? scope.length : counts.get(cat.code));
+      btn.addEventListener('click', () => togglePatternFilter(cat.code));
+      box.append(btn);
+    }
+    if (activeCode) {
+      const active = Array.from(box.children).find((btn) => btn.dataset.pattern === activeCode);
+      if (active) active.focus({ preventScroll: true });
+    }
+    box.scrollLeft = scroll;
+  }
+
   function renderFilterPatternChips() {
     const box = $('filterPatternChips');
     box.replaceChildren();
@@ -1193,13 +1231,8 @@
       btn.type = 'button';
       btn.className = 'pl-chip' + (state.filters.patterns.has(cat.code) ? ' is-active' : '');
       btn.textContent = `${cat.code}. ${cat.name}`;
-      btn.addEventListener('click', () => {
-        if (state.filters.patterns.has(cat.code)) state.filters.patterns.delete(cat.code);
-        else state.filters.patterns.add(cat.code);
-        state.page = 1;
-        renderFilterPatternChips();
-        applyFiltersAndRender();
-      });
+      btn.setAttribute('aria-pressed', String(state.filters.patterns.has(cat.code)));
+      btn.addEventListener('click', () => togglePatternFilter(cat.code));
       box.append(btn);
     }
   }
