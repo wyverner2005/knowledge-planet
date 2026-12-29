@@ -916,10 +916,95 @@ process.on('beforeExit', () => {
   devCh.SYNC.stopAccountSync();
   console.log('PASS [15/15]: Google Drive & Firebase sync channels strictly isolated with zero cross-channel misreporting');
 
+  // =========================================================================
+  // TEST 16 (Gateway V1.1.1): Lossless ancestor-subsumption fast-forward after Gateway merge
+  // =========================================================================
+  const devMerge = createDeviceInstance('merge-conv', server);
+  devMerge.state.authHolder.loginUser = { uid: 'test-uid-006', email: 'merge.test@example.invalid' };
+  await devMerge.SYNC.initAccountSync();
+  await devMerge.SYNC.signInAccount();
+  await flushAsync(60);
+
+  const capMerge = await makeSyntheticCapture(devMerge.DP, 'TESTMRG', 2.5, 20, 'merge conv');
+  await devMerge.DB.saveRawCaptureIfAbsent(capMerge);
+  await devMerge.DB.syncFromSharedCaptures();
+  const mrgId = devMerge.TAX.buildStableCaseId(capMerge);
+  await devMerge.DB.updateCaseMeta(mrgId, {
+    source_type: 'TRADE',
+    traded: true,
+    trade_result: 'LOSS',
+    max_r: 0,
+    actual_r: -1.07252,
+    pattern_types: ['K', 'J'],
+    primary_pattern: 'J',
+    triage_done: true,
+    notion_target_type: 'TRADE_JOURNAL',
+    collect_reason: '失敗樣本｜原始本機備註',
+  }, true);
+  await devMerge.SYNC.syncAccountBoth();
+
+  // Simulate earlier divergent 3-head state in cloud + SYNC_FAILED local state with empty fbCh.revision,
+  // followed by Gateway writing a single-head merge revision whose parents include the device's prior rev.
+  const mrgManifestPath = 'duelAccounts/test-uid-006/state/pattern-lab-sync-v1';
+  const mrgDoc = server.docs.get(mrgManifestPath);
+  const mrgEntry = mrgDoc.cases[capMerge.capture_id];
+  const origRevId = Object.keys(mrgEntry.revisions)[0];
+  const altRevId = '11111111-1111-4111-8111-111111111111';
+  const gwMergeRevId = '22222222-2222-4222-8222-222222222222';
+  mrgEntry.revisions[altRevId] = {
+    id: altRevId,
+    parents: [],
+    editable: { ...mrgEntry.revisions[origRevId].editable, collect_reason: '較舊衝突分支' },
+    updated_at: '2026-12-27T16:29:50.000Z',
+    device_id: 'old-dev',
+  };
+  mrgEntry.revisions[gwMergeRevId] = {
+    id: gwMergeRevId,
+    parents: [origRevId, altRevId],
+    editable: {
+      ...mrgEntry.revisions[origRevId].editable,
+      is_failure_sample: true,
+      execution_environment: 'MOBILE_AWAY',
+      sop_score: 4,
+      holding_high: 0.001525,
+      holding_low: 0.001445,
+      stop_loss: 0.00145,
+      notion_url: 'https://app.notion.com/p/443976ce173f813ca5a5c4f3c208d14d',
+      collect_reason: '失敗樣本｜合併後備註（娘家）',
+    },
+    gateway_ext: {
+      open_time_utc: '2026-12-26T10:52:03Z',
+      direction: 'LONG',
+    },
+    updated_at: '2026-12-28T16:00:00.000Z',
+    device_id: 'acc-pattern-lab-gateway-v1',
+  };
+  await devMerge.DB.updateCaseMeta(mrgId, {
+    firebase_sync: { status: 'SYNC_FAILED', error: '雲端存在多個衝突版本', owner_uid: 'test-uid-006', revision: '' },
+  }, false);
+
+  const convRes = await devMerge.SYNC.syncAccountBoth();
+  assert.equal(convRes.conflicts, 0, 'Ancestor-subsumed device must converge with 0 conflicts');
+  assert.equal(convRes.failed, 0);
+  assert.equal(convRes.skipped, 0);
+  const convMeta = await devMerge.DB.getCaseMeta(mrgId);
+  assert.equal(convMeta.firebase_sync.status, 'CLOUD_SYNCED');
+  assert.equal(convMeta.firebase_sync.revision, gwMergeRevId);
+  assert.equal(convMeta.is_failure_sample, true);
+  assert.equal(convMeta.execution_environment, 'MOBILE_AWAY');
+  assert.equal(convMeta.sop_score, 4);
+  assert.equal(convMeta.holding_high, 0.001525);
+  assert.equal(convMeta.holding_low, 0.001445);
+  assert.equal(convMeta.stop_loss, 0.00145);
+  assert.equal(convMeta.open_time_utc, '2026-12-26T10:52:03Z');
+  assert.equal(convMeta.notion_url, 'https://app.notion.com/p/443976ce173f813ca5a5c4f3c208d14d');
+  devMerge.SYNC.stopAccountSync();
+  console.log('PASS [16/16]: Ancestor-subsumption lossless fast-forward converged SYNC_FAILED device onto Gateway merge head with 0 conflicts');
+
   mobile.SYNC.stopAccountSync();
   desktop.SYNC.stopAccountSync();
   __allTestsCompleted = true;
-  console.log('\nALL 15 ISOLATED MULTI-DEVICE ACCOUNT SYNC & SECURITY HARDENING TESTS PASSED.');
+  console.log('\nALL 16 ISOLATED MULTI-DEVICE ACCOUNT SYNC & SECURITY HARDENING TESTS PASSED.');
 })().catch((err) => {
   console.error('TEST FAILED:', err);
   process.exit(1);

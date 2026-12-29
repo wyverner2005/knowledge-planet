@@ -138,7 +138,35 @@ function makeSmoothUptrendBars(count, dt, startPrice, spikeIdx) {
     notion_url: 'https://app.notion.com/p/00000000000000000000000000000000',
   }), true);
 
-  console.log('PASS: Pattern Lab V1 core unit tests (taxonomy, honest buckets, deterministic case_id parity, strict anti-lookahead features, similarity ranking, Notion /trade vs /trade like separation)');
+  // 7. Execution environment & failure-sample vs ordinary-loss separation
+  assert.equal(TAX.getExecutionEnvLabel('DESKTOP'), '電腦前');
+  assert.equal(TAX.getExecutionEnvLabel('MOBILE_AWAY'), '戶外（手機）');
+  assert.equal(TAX.getExecutionEnvLabel('OTHER'), '其他');
+  assert.equal(TAX.getExecutionEnvLabel(null), '未填寫');
+
+  const sampleCases = [
+    { source_type: 'TRADE', traded: true, trade_result: 'LOSS', is_failure_sample: false, execution_environment: 'DESKTOP', actual_r: -1, sop_score: 5, pattern_types: ['E'] },
+    { source_type: 'TRADE', traded: true, trade_result: 'LOSS', is_failure_sample: true, execution_environment: 'MOBILE_AWAY', actual_r: -1.07252, sop_score: 4, pattern_types: ['K', 'J'] },
+    { source_type: 'TRADE_LIKE', traded: false, trade_result: '', is_failure_sample: false, execution_environment: null, actual_r: null, sop_score: null, pattern_types: ['A', 'B'] },
+  ];
+  assert.equal(TAX.matchesBucket(sampleCases[0], 'failure_sample'), false);
+  assert.equal(TAX.isOrdinaryLossCase(sampleCases[0]), true);
+  assert.equal(TAX.matchesBucket(sampleCases[1], 'failure_sample'), true);
+  assert.equal(TAX.matchesBucket(sampleCases[1], 'actual_trade'), true);
+  assert.equal(TAX.isOrdinaryLossCase(sampleCases[1]), false);
+  const envStats = TAX.computeEnvironmentAndFailureStats(sampleCases);
+  assert.equal(envStats.total_trades, 2);
+  assert.equal(envStats.total_ordinary_losses, 1);
+  assert.equal(envStats.total_failure_samples, 1);
+  const mobRow = envStats.by_environment.find((r) => r.code === 'MOBILE_AWAY');
+  const dskRow = envStats.by_environment.find((r) => r.code === 'DESKTOP');
+  assert.equal(mobRow.failure_samples, 1);
+  assert.equal(mobRow.total_r, -1.07252);
+  assert.equal(mobRow.avg_sop, 4);
+  assert.equal(dskRow.ordinary_losses, 1);
+  assert.equal(dskRow.failure_samples, 0);
+
+  console.log('PASS: Pattern Lab V1 core unit tests (taxonomy, honest buckets, deterministic case_id parity, strict anti-lookahead features, similarity ranking, Notion /trade vs /trade like separation, execution_environment & failure-sample stats)');
 })().catch((e) => {
   console.error(e);
   process.exit(1);

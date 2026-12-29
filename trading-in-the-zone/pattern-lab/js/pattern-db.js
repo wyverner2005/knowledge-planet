@@ -284,6 +284,10 @@
       exit_price: existingMeta?.exit_price ?? null,
       stop_loss: existingMeta?.stop_loss ?? null,
       entry_zone: existingMeta?.entry_zone ?? null,
+      open_time_utc: existingMeta?.open_time_utc || '',
+      close_time_utc: existingMeta?.close_time_utc || '',
+      direction: existingMeta?.direction || '',
+      failure_sample_reason: existingMeta?.failure_sample_reason || '',
 
       max_r: existingMeta ? existingMeta.max_r : null,
       actual_r: existingMeta ? existingMeta.actual_r : null,
@@ -368,6 +372,15 @@
       if (patch[k] !== undefined) meta[k] = patch[k] === null ? null : Number.isFinite(patch[k]) ? patch[k] : meta[k];
     }
     if (patch.entry_zone !== undefined) meta.entry_zone = patch.entry_zone === null ? null : String(patch.entry_zone).slice(0,300);
+    if (patch.open_time_utc !== undefined) meta.open_time_utc = patch.open_time_utc ? String(patch.open_time_utc).slice(0, 64) : '';
+    if (patch.close_time_utc !== undefined) meta.close_time_utc = patch.close_time_utc ? String(patch.close_time_utc).slice(0, 64) : '';
+    if (patch.direction !== undefined) {
+      const dir = String(patch.direction || '').trim().toUpperCase();
+      meta.direction = (dir === 'LONG' || dir === 'SHORT') ? dir : '';
+    }
+    if (patch.failure_sample_reason !== undefined) {
+      meta.failure_sample_reason = patch.failure_sample_reason ? String(patch.failure_sample_reason).slice(0, 500) : '';
+    }
     if (patch.max_r !== undefined) {
       meta.max_r = (patch.max_r === '' || patch.max_r === null) ? null : (Number.isFinite(Number(patch.max_r)) ? Number(patch.max_r) : meta.max_r);
     }

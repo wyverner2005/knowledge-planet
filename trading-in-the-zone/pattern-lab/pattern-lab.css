@@ -1024,3 +1024,16 @@ body{font-size:15px;line-height:1.5}
 #panelVolume #volSelection {font-size:12px;overflow-wrap:anywhere;}
 #panelVolume .pl-kv strong {text-align:right;}
 @media(max-width:500px){.pl-panel-tab{font-size:11px;}}
+
+/* Execution Environment & Failure Sample Stats (Drawer + Detail) */
+.pl-subdetails { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 9px; background: rgba(13, 17, 23, 0.45); }
+.pl-env-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.pl-env-summary .pl-pill { font-size: 10.5px; }
+.pl-stats-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.pl-stats-table th, .pl-stats-table td { padding: 5px 4px; border-bottom: 1px solid var(--border); text-align: right; font-variant-numeric: tabular-nums; }
+.pl-stats-table th:first-child, .pl-stats-table td:first-child { text-align: left; }
+.pl-stats-table th { color: var(--text-muted); font-weight: 600; font-size: 10px; }
+.pl-stats-table tbody tr { cursor: pointer; transition: background .12s ease; }
+.pl-stats-table tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
+.pl-stats-table tbody tr.is-active { background: rgba(56, 189, 248, 0.16); color: #E2F3FF; }
+

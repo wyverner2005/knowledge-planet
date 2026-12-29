@@ -80,6 +80,8 @@
     filters: {
       patterns: new Set(),
       source: 'ALL',
+      execEnv: 'ALL',
+      failureMode: 'ALL',
       sync: 'ALL',
       notion: 'ALL',
       sort: 'updated_desc',
@@ -221,9 +223,55 @@
   function computeActiveFilterCount() {
     let n = state.filters.patterns.size;
     if (state.filters.source !== 'ALL') n++;
+    if (state.filters.execEnv !== 'ALL') n++;
+    if (state.filters.failureMode !== 'ALL') n++;
     if (state.filters.sync !== 'ALL') n++;
     if (state.filters.notion !== 'ALL') n++;
     return n;
+  }
+
+  function renderDrawerEnvStats(scopeCases) {
+    const box = $('drawerEnvStatsBox');
+    if (!box || typeof TAX.computeEnvironmentAndFailureStats !== 'function') return;
+    const stats = TAX.computeEnvironmentAndFailureStats(scopeCases || state.cases);
+    const fmtR = (v, cnt) => (cnt ? `${v >= 0 ? '+' : ''}${Number(v.toFixed(2))}R` : '—');
+    const fmtSop = (v) => (v != null ? `${v}/5` : '—');
+
+    const summaryHtml = `
+      <div class="pl-env-summary">
+        <span class="pl-pill mono">實際交易 ${stats.total_trades}</span>
+        <span class="pl-pill mono">一般虧損 ${stats.total_ordinary_losses}</span>
+        <span class="pl-pill pl-pill-rose mono">失敗樣本 ${stats.total_failure_samples}</span>
+      </div>`;
+
+    const rowsHtml = stats.by_environment.map((row) => {
+      const isActive = state.filters.execEnv === row.code;
+      return `<tr data-env-filter="${escHtml(row.code)}" class="${isActive ? 'is-active' : ''}" title="點擊篩選：${escHtml(row.label)}">
+        <td>${escHtml(row.label)}</td>
+        <td class="mono">${row.trades}/${row.total}</td>
+        <td class="mono">${row.failure_samples}</td>
+        <td class="mono">${fmtR(row.total_r, row.r_count)}</td>
+        <td class="mono">${fmtSop(row.avg_sop)}</td>
+      </tr>`;
+    }).join('');
+
+    box.innerHTML = `${summaryHtml}
+      <table class="pl-stats-table" aria-label="做單處與失敗樣本統計">
+        <thead>
+          <tr><th>做單處</th><th>交易/總</th><th>失敗樣本</th><th>合計 R</th><th>均 SOP</th></tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>`;
+
+    box.querySelectorAll('tr[data-env-filter]').forEach((tr) => {
+      tr.addEventListener('click', () => {
+        const code = tr.dataset.envFilter;
+        state.filters.execEnv = state.filters.execEnv === code ? 'ALL' : code;
+        if ($('filterExecEnv')) $('filterExecEnv').value = state.filters.execEnv;
+        state.page = 1;
+        applyFiltersAndRender();
+      });
+    });
   }
 
   function applyFiltersAndRender() {
@@ -232,7 +280,8 @@
     const baseScope = state.cases.filter((c) => {
       if (state.market !== 'ALL' && c.market !== state.market) return false;
       if (q) {
-        const hay = `${c.symbol} ${c.instrument_id} ${c.case_id} ${c.exchange} ${c.collect_reason || ''}`.toLowerCase();
+        const envLabel = TAX.getExecutionEnvLabel ? TAX.getExecutionEnvLabel(c.execution_environment) : '';
+        const hay = `${c.symbol} ${c.instrument_id} ${c.case_id} ${c.exchange} ${c.collect_reason || ''} ${envLabel}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -258,6 +307,17 @@
         if (!pts.some((p) => state.filters.patterns.has(p))) return false;
       }
       if (state.filters.source !== 'ALL' && c.source_type !== state.filters.source) return false;
+      if (state.filters.execEnv !== 'ALL') {
+        const envCode = (c.execution_environment && TAX.EXECUTION_ENVIRONMENTS?.[c.execution_environment]) ? c.execution_environment : 'UNSET';
+        if (envCode !== state.filters.execEnv) return false;
+      }
+      if (state.filters.failureMode !== 'ALL') {
+        const isFail = TAX.isFailureSampleCase ? TAX.isFailureSampleCase(c) : false;
+        const isOrdLoss = TAX.isOrdinaryLossCase ? TAX.isOrdinaryLossCase(c) : false;
+        if (state.filters.failureMode === 'FAILURE_SAMPLE' && !isFail) return false;
+        if (state.filters.failureMode === 'ORDINARY_LOSS' && !isOrdLoss) return false;
+        if (state.filters.failureMode === 'NON_FAILURE' && isFail) return false;
+      }
       if (state.filters.sync !== 'ALL' && (c.sync_status || 'LOCAL_ONLY') !== state.filters.sync) return false;
       if (state.filters.notion === 'LINKED' && !c.notion_url) return false;
       if (state.filters.notion === 'UNLINKED' && c.notion_url) return false;
@@ -276,6 +336,7 @@
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     if (state.page > totalPages) state.page = totalPages;
 
+    renderDrawerEnvStats(baseScope);
     renderGalleryPage();
   }
 
@@ -801,13 +862,38 @@
       panelNotion.href = m.notion_url;
     }
 
-    $('metaSuperMove').checked = m.super_move===true;
+    $('metaSuperMove').checked = m.super_move === true;
+    if ($('metaFailureSample')) {
+      $('metaFailureSample').checked = TAX.isFailureSampleCase ? TAX.isFailureSampleCase(m) : (m.is_failure_sample === true);
+    }
     $('metaSourceType').value = m.source_type || 'RS_SCANNER';
     $('metaTraded').value = m.traded === true ? 'true' : m.traded === false ? 'false' : '';
     $('metaTradeResult').value = m.trade_result || '';
     $('metaMaxR').value = m.max_r != null ? String(m.max_r) : '';
     $('metaActualR').value = m.actual_r != null ? String(m.actual_r) : '';
+    if ($('metaExecEnv')) $('metaExecEnv').value = m.execution_environment || '';
+    if ($('metaSopScore')) $('metaSopScore').value = m.sop_score != null ? String(m.sop_score) : '';
+    if ($('metaMinR')) $('metaMinR').value = m.min_r != null ? String(m.min_r) : '';
+    if ($('metaStopLoss')) $('metaStopLoss').value = m.stop_loss != null ? String(m.stop_loss) : '';
+    if ($('metaEntryPrice')) $('metaEntryPrice').value = m.entry_price != null ? String(m.entry_price) : '';
+    if ($('metaExitPrice')) $('metaExitPrice').value = m.exit_price != null ? String(m.exit_price) : '';
+    if ($('metaHoldingHigh')) $('metaHoldingHigh').value = m.holding_high != null ? String(m.holding_high) : '';
+    if ($('metaHoldingLow')) $('metaHoldingLow').value = m.holding_low != null ? String(m.holding_low) : '';
+    if ($('metaTradePriceDetails')) {
+      const hasAnyPrice = [m.min_r, m.stop_loss, m.entry_price, m.exit_price, m.holding_high, m.holding_low].some((v) => v != null);
+      $('metaTradePriceDetails').open = hasAnyPrice;
+    }
     $('metaTriageDone').checked = !!m.triage_done;
+
+    const jumpOpenBtn = $('jumpOpenTimeBtn');
+    if (jumpOpenBtn) {
+      const openMs = m.open_time_utc ? Date.parse(m.open_time_utc) : NaN;
+      const canJump = Number.isFinite(openMs) && openMs >= d.origStart && openMs <= d.origEnd && Math.abs(openMs - d.anchorMs) > 60000;
+      jumpOpenBtn.hidden = !canJump;
+      if (canJump) {
+        jumpOpenBtn.title = `跳至實際開倉時間 ${TAX.formatTaiwanDateTime(openMs)} TST（不變更原始 Capture 錨點）`;
+      }
+    }
 
     $('notionTargetType').value = m.notion_target_type || '';
     $('notionUrlInput').value = m.notion_url || '';
@@ -815,12 +901,24 @@
 
     renderDetailPatternChips();
 
+    const isFailSample = TAX.isFailureSampleCase ? TAX.isFailureSampleCase(m) : (m.is_failure_sample === true);
+    const isOrdLoss = TAX.isOrdinaryLossCase ? TAX.isOrdinaryLossCase(m) : false;
+    const failLabel = isFailSample ? '是（失敗樣本）' : (isOrdLoss ? '否（一般虧損）' : '否');
+    const envLabel = TAX.getExecutionEnvLabel ? TAX.getExecutionEnvLabel(m.execution_environment) : (m.execution_environment || '未填寫');
+
     const kv = $('caseMetaKv');
     const rows = [
       ['案例 ID', m.case_id],
       ['Capture ID', m.capture_id.slice(0, 16) + '…'],
+      ['做單處', envLabel],
+      ['失敗樣本', failLabel],
+      ...(m.sop_score != null ? [['SOP 分數', `${m.sop_score}/5`]] : []),
+      ...(m.holding_high != null || m.holding_low != null || m.stop_loss != null
+        ? [['持倉高／低／SL', `${m.holding_high ?? '—'} / ${m.holding_low ?? '—'} / SL ${m.stop_loss ?? '—'}`]]
+        : []),
       ['收藏日期', m.collected_date || '—'],
-      ['錨點時間 (TST)', TAX.formatTaiwanDateTime(m.anchor_utc)],
+      [m.is_range_capture ? '回放錨點（區間起點）' : '錨點時間 (TST)', TAX.formatTaiwanDateTime(m.anchor_utc)],
+      ...(m.open_time_utc ? [['實際開倉時間 (TST)', TAX.formatTaiwanDateTime(m.open_time_utc)]] : []),
       ['K 棒數', `${m.high_tf.toUpperCase()} ${m.bar_counts?.high || 0} / ${m.low_tf.toUpperCase()} ${m.bar_counts?.low || 0}${m.bar_counts?.daily ? ` / 1D ${m.bar_counts.daily}` : ''}`],
       ['回放時間點', `${m.bar_counts?.replay_steps || d.allTimes.length} 步`],
       ['建立時間', TAX.formatTaiwanDateTime(m.created_at)],
@@ -871,17 +969,37 @@
     const d = state.detail;
     if (!d) return;
     try {
+      const numOrNull = (id) => {
+        const el = $(id);
+        if (!el || el.value === '') return null;
+        const n = Number(el.value);
+        return Number.isFinite(n) ? n : null;
+      };
       const tradedRaw = $('metaTraded').value;
+      const envVal = $('metaExecEnv') ? $('metaExecEnv').value : '';
+      const sopRaw = numOrNull('metaSopScore');
+      if (sopRaw != null && (!Number.isInteger(sopRaw) || sopRaw < 0 || sopRaw > 5)) {
+        throw new Error('SOP 分數需為 0 至 5 的整數');
+      }
       const patch = {
         pattern_types: d.meta.pattern_types || [],
         primary_pattern: d.meta.primary_pattern || '',
         user_overridden_patterns: true,
         source_type: $('metaSourceType').value,
         super_move: $('metaSuperMove').checked,
+        is_failure_sample: $('metaFailureSample') ? $('metaFailureSample').checked : d.meta.is_failure_sample,
+        execution_environment: envVal || null,
+        sop_score: sopRaw,
         traded: tradedRaw === 'true' ? true : tradedRaw === 'false' ? false : null,
         trade_result: $('metaTradeResult').value,
-        max_r: $('metaMaxR').value === '' ? null : Number($('metaMaxR').value),
-        actual_r: $('metaActualR').value === '' ? null : Number($('metaActualR').value),
+        max_r: numOrNull('metaMaxR'),
+        actual_r: numOrNull('metaActualR'),
+        min_r: numOrNull('metaMinR'),
+        stop_loss: numOrNull('metaStopLoss'),
+        entry_price: numOrNull('metaEntryPrice'),
+        exit_price: numOrNull('metaExitPrice'),
+        holding_high: numOrNull('metaHoldingHigh'),
+        holding_low: numOrNull('metaHoldingLow'),
         triage_done: $('metaTriageDone').checked,
       };
       // Only overwrite collect_reason if not blind-masked
@@ -1448,6 +1566,8 @@
 
     // Filter controls
     $('filterSource').addEventListener('change', (e) => { state.filters.source = e.target.value; state.page = 1; applyFiltersAndRender(); });
+    if ($('filterExecEnv')) $('filterExecEnv').addEventListener('change', (e) => { state.filters.execEnv = e.target.value; state.page = 1; applyFiltersAndRender(); });
+    if ($('filterFailureMode')) $('filterFailureMode').addEventListener('change', (e) => { state.filters.failureMode = e.target.value; state.page = 1; applyFiltersAndRender(); });
     $('filterSync').addEventListener('change', (e) => { state.filters.sync = e.target.value; state.page = 1; applyFiltersAndRender(); });
     $('filterNotion').addEventListener('change', (e) => { state.filters.notion = e.target.value; state.page = 1; applyFiltersAndRender(); });
     $('filterSort').addEventListener('change', (e) => { state.filters.sort = e.target.value; state.page = 1; applyFiltersAndRender(); });
@@ -1763,6 +1883,29 @@
       d.panOffset = 0;
       renderDetailStage();
     });
+    if ($('jumpOpenTimeBtn')) {
+      $('jumpOpenTimeBtn').addEventListener('click', () => {
+        stopPlayback();
+        const d = state.detail;
+        if (!d || !d.meta?.open_time_utc) return;
+        const openMs = Date.parse(d.meta.open_time_utc);
+        if (!Number.isFinite(openMs)) return;
+        if (openMs > d.anchorMs) d.revealed = true;
+        const upperBound = d.revealed ? d.rangeEnd : Math.min(d.rangeEnd, d.anchorMs);
+        const lowerBound = Math.min(d.rangeStart, upperBound);
+        const pool = d.allTimes.filter((t) => t >= lowerBound && t <= upperBound);
+        if (!pool.length) return;
+        let target = pool[0];
+        for (const t of pool) {
+          if (t <= openMs) target = t;
+          else break;
+        }
+        d.cursorMs = target;
+        d.panOffset = 0;
+        renderDetailStage();
+        showToast(`已跳至開倉前最新閉合 K 棒（${TAX.formatTaiwanDateTime(target)} TST；未改動原始 Capture 錨點）`, 3600);
+      });
+    }
     $('toggleFutureBtn').addEventListener('click', () => {
       stopPlayback();
       const d = state.detail;
@@ -1901,10 +2044,14 @@
     state.bucket = 'all';
     state.filters.patterns.clear();
     state.filters.source = 'ALL';
+    state.filters.execEnv = 'ALL';
+    state.filters.failureMode = 'ALL';
     state.filters.sync = 'ALL';
     state.filters.notion = 'ALL';
     state.filters.sort = 'updated_desc';
     $('filterSource').value = 'ALL';
+    if ($('filterExecEnv')) $('filterExecEnv').value = 'ALL';
+    if ($('filterFailureMode')) $('filterFailureMode').value = 'ALL';
     $('filterSync').value = 'ALL';
     $('filterNotion').value = 'ALL';
     $('filterSort').value = 'updated_desc';

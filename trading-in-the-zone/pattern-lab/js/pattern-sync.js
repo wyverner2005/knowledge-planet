@@ -735,6 +735,24 @@
     return heads;
   }
 
+  function isRevisionAncestor(ancestorId, headId, revMap) {
+    if (!ancestorId || !headId || ancestorId === headId || !revMap) return false;
+    const visited = new Set();
+    const stack = [headId];
+    while (stack.length) {
+      const curId = stack.pop();
+      if (!curId || visited.has(curId)) continue;
+      visited.add(curId);
+      const rev = revMap[curId];
+      const parents = Array.isArray(rev?.parents) ? rev.parents : [];
+      for (const pid of parents) {
+        if (pid === ancestorId) return true;
+        if (!visited.has(pid) && revMap[pid]) stack.push(pid);
+      }
+    }
+    return false;
+  }
+
   async function readDocFresh(api, ref) {
     const fn = api.fsMod.getDocFromServer || api.fsMod.getDoc;
     return await fn(ref);
@@ -1103,8 +1121,18 @@
         }
 
         const prior = revisions.find((r) => r.id === fbCh.revision) || null;
+        const headExt = (head.gateway_ext && typeof head.gateway_ext === 'object') ? head.gateway_ext : {};
+        const extMetaPatch = {};
+        if (headExt.open_time_utc !== undefined) extMetaPatch.open_time_utc = headExt.open_time_utc || '';
+        if (headExt.close_time_utc !== undefined) extMetaPatch.close_time_utc = headExt.close_time_utc || '';
+        if (headExt.direction !== undefined) extMetaPatch.direction = headExt.direction || '';
+        if (headExt.failure_sample_reason !== undefined) extMetaPatch.failure_sample_reason = headExt.failure_sample_reason || '';
+
         if (local && raw && equal(editable(local), revisionEditable(head))) {
           duplicates++;
+          if (Object.keys(extMetaPatch).length) {
+            await DB.updateCaseMeta(local.case_id, extMetaPatch, false);
+          }
           await markFirebaseCloud(local, {
             ownerUid: uid,
             docId: entry.payload_doc_id || (FB_CASE_DOC_PREFIX + captureId),
@@ -1115,9 +1143,20 @@
         }
 
         const defaultLocal = raw && DB.buildCaseMetaFromCapture(raw, null, null);
-        const unchanged = local && (prior
-          ? equal(editable(local), revisionEditable(prior))
-          : ((fbCh.status || 'LOCAL_ONLY') === 'LOCAL_ONLY' && defaultLocal && equal(editable(local), editable(defaultLocal))));
+        // Lossless ancestor-subsumption: if this device's local editable state is 100% equal to
+        // an existing ancestor revision of the new single cloud head (for example, after Gateway
+        // merged prior divergent heads into a single head), fast-forwarding loses zero local edits.
+        const subsumedByCloud = local && revisions.some((r) =>
+          r.id !== head.id
+          && isRevisionAncestor(r.id, head.id, revMap)
+          && equal(editable(local), revisionEditable(r))
+        );
+        const unchanged = local && (
+          subsumedByCloud
+          || (prior
+            ? equal(editable(local), revisionEditable(prior))
+            : ((fbCh.status || 'LOCAL_ONLY') === 'LOCAL_ONLY' && defaultLocal && equal(editable(local), editable(defaultLocal))))
+        );
 
         if (local && !unchanged) {
           if (prior && heads.some((r) => r.id === prior.id)) {
@@ -1145,6 +1184,7 @@
           }
           const nextMeta = DB.buildCaseMetaFromCapture(capture, local, {
             ...revisionEditable(head),
+            ...extMetaPatch,
             case_id: entry.case_id,
             firebase_sync: {
               status: 'CLOUD_SYNCED',
@@ -1244,7 +1284,9 @@
             }
             const revId = randomUuid();
             const nowIso = new Date().toISOString();
-            const parents = (remoteHeads.get(meta.capture_id) || []).map((r) => r.id);
+            const knownHeads = (remoteHeads.get(meta.capture_id) || []).map((r) => r.id);
+            const fallbackParent = fbCh.revision && remoteCases[meta.capture_id]?.revisions?.[fbCh.revision] ? [fbCh.revision] : [];
+            const parents = knownHeads.length ? knownHeads : fallbackParent;
             const snapEditable = editable(meta);
             manifestCasesPatch[meta.capture_id] = {
               case_id: meta.case_id,
@@ -1382,8 +1424,9 @@
       });
 
       const hasIssues = conflicts > 0 || failed > 0 || skipped > 0;
+      const issueCount = Math.max(conflicts, skipped) + failed;
       const errNote = hasIssues
-        ? `同步完成但有 ${conflicts + failed + skipped} 筆衝突或待處理，兩端原資料均已保留`
+        ? `同步完成但有 ${issueCount} 筆衝突或待處理，兩端原資料均已保留`
         : '';
       saveAccountMeta({ lastSyncedAt: nowIso, lastError: errNote, lastBackupId: backupInfo.backup_id });
       emitAccountState({

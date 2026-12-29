@@ -207,6 +207,100 @@
     return 'RS_SCANNER';
   }
 
+  const EXECUTION_ENVIRONMENTS = Object.freeze({
+    DESKTOP: { code: 'DESKTOP', label: '電腦前' },
+    MOBILE_AWAY: { code: 'MOBILE_AWAY', label: '戶外（手機）' },
+    OTHER: { code: 'OTHER', label: '其他' },
+  });
+
+  function getExecutionEnvLabel(code) {
+    if (!code) return '未填寫';
+    return EXECUTION_ENVIRONMENTS[code]?.label || String(code);
+  }
+
+  function isFailureSampleCase(meta) {
+    if (!meta) return false;
+    if (typeof meta.is_failure_sample === 'boolean') return meta.is_failure_sample;
+    const patterns = Array.isArray(meta.pattern_types) ? meta.pattern_types : [];
+    return meta.trade_result === 'FAILED_SAMPLE' || patterns.some((p) => FAILURE_PATTERN_CODES.has(p));
+  }
+
+  function isOrdinaryLossCase(meta) {
+    if (!meta) return false;
+    return meta.trade_result === 'LOSS' && !isFailureSampleCase(meta);
+  }
+
+  function computeEnvironmentAndFailureStats(cases) {
+    const list = Array.isArray(cases) ? cases : [];
+    const envOrder = ['DESKTOP', 'MOBILE_AWAY', 'OTHER', 'UNSET'];
+    const buckets = Object.fromEntries(envOrder.map((code) => [code, {
+      code,
+      label: code === 'UNSET' ? '未填寫' : EXECUTION_ENVIRONMENTS[code].label,
+      total: 0,
+      trades: 0,
+      wins: 0,
+      ordinary_losses: 0,
+      failure_samples: 0,
+      total_r: 0,
+      r_count: 0,
+      avg_r: null,
+      sop_sum: 0,
+      sop_count: 0,
+      avg_sop: null,
+    }]));
+
+    let totalTrades = 0;
+    let totalWins = 0;
+    let totalOrdinaryLosses = 0;
+    let totalFailureSamples = 0;
+
+    for (const c of list) {
+      if (!c) continue;
+      const isTrade = c.traded === true || c.source_type === 'TRADE' || c.notion_target_type === 'TRADE_JOURNAL';
+      const isFail = isFailureSampleCase(c);
+      const isOrdLoss = isOrdinaryLossCase(c);
+      const isWin = c.trade_result === 'WIN';
+      if (isTrade) totalTrades++;
+      if (isWin) totalWins++;
+      if (isOrdLoss) totalOrdinaryLosses++;
+      if (isFail) totalFailureSamples++;
+
+      // Environment stats focus on actual trades or cases that explicitly specify execution_environment
+      const envCode = EXECUTION_ENVIRONMENTS[c.execution_environment] ? c.execution_environment : 'UNSET';
+      const b = buckets[envCode];
+      b.total++;
+      if (isTrade) b.trades++;
+      if (isWin) b.wins++;
+      if (isOrdLoss) b.ordinary_losses++;
+      if (isFail) b.failure_samples++;
+      if (typeof c.actual_r === 'number' && Number.isFinite(c.actual_r)) {
+        b.total_r += c.actual_r;
+        b.r_count++;
+      }
+      if (typeof c.sop_score === 'number' && Number.isFinite(c.sop_score)) {
+        b.sop_sum += c.sop_score;
+        b.sop_count++;
+      }
+    }
+
+    const by_environment = envOrder.map((code) => {
+      const b = buckets[code];
+      b.total_r = b.r_count ? Math.round(b.total_r * 100000) / 100000 : 0;
+      b.avg_r = b.r_count ? Math.round((b.total_r / b.r_count) * 1000) / 1000 : null;
+      b.avg_sop = b.sop_count ? Math.round((b.sop_sum / b.sop_count) * 100) / 100 : null;
+      return b;
+    });
+
+    return {
+      total_cases: list.length,
+      total_trades: totalTrades,
+      total_wins: totalWins,
+      total_ordinary_losses: totalOrdinaryLosses,
+      total_failure_samples: totalFailureSamples,
+      by_environment,
+    };
+  }
+
   /**
    * Honest bucket matching. Never classifies a collected pattern as a winning trade!
    */
@@ -235,10 +329,15 @@
     SYNC_STATUS,
     DATA_INTEGRITY,
     TRADE_RESULTS,
+    EXECUTION_ENVIRONMENTS,
     BUCKETS,
     normalizePatternCodes,
     normalizeSinglePatternCode,
     getPatternLabel,
+    getExecutionEnvLabel,
+    isFailureSampleCase,
+    isOrdinaryLossCase,
+    computeEnvironmentAndFailureStats,
     validateNotionUrl,
     formatTaiwanDate,
     formatTaiwanDateTime,
