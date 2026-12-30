@@ -3834,7 +3834,7 @@
     // rs-sync-v2 (fill-missing, V1-timestamped, tombstone-safe) and local V1
     // settings seed the synced settingsEntry only when V2 has none. The V1 doc
     // and v1 legacy page keep working untouched for rollback.
-    let fbApi = null, fbRef = null, fbRefV1 = null, fbUser = null, syncPushTimer = null, syncBusy = false;
+    let fbApi = null, fbRef = null, fbRefV1 = null, fbUser = null, syncPushTimer = null, syncBusy = false, syncPushPending = false, syncRetryCount = 0;
     let fbInitialSyncPromise = null, fbUnsub = null;
     function getSyncBase() { try { return Number(localStorage.getItem(STORAGE_V2_SYNC_BASE_KEY) || 0) || 0; } catch (e) { return 0; } }
     function setSyncBase(v) { try { localStorage.setItem(STORAGE_V2_SYNC_BASE_KEY, String(v)); } catch (e) {} }
@@ -3920,7 +3920,7 @@
               setSyncBase(d.updatedAt);
               refreshAfterSyncMerge();
             }
-          }, e => console.warn('rs-sync-v2 snapshot error', e));
+          }, e => { console.warn('rs-sync-v2 snapshot error', e); setTimeout(() => syncPull(), 5000); });
           fbInitialSyncPromise = syncPull();
         } else {
           fbRef = null; fbRefV1 = null; fbInitialSyncPromise = null;
@@ -3932,22 +3932,23 @@
     }
 
     async function syncPushNow() {
-      if (syncBusy) return;
+      if (syncBusy) { syncPushPending = true; return; }
       try { await ensureFirebase(); } catch (e) { return; }
       if (!fbRef) return;
       // Never push before the initial pull+migration finishes, or a fresh
       // device could overwrite rs-sync-v2 with its empty local state.
       if (fbInitialSyncPromise && !state._fbInitialSyncDone) {
         try { await fbInitialSyncPromise; } catch (e) {}
-        if (syncBusy) return;
+        if (syncBusy) { syncPushPending = true; return; }
       }
-      syncBusy = true;
+      syncBusy = true; syncPushPending = false;
       try {
         const updatedAt = Date.now();
         await fbApi.fsMod.setDoc(fbRef, { state: state.v2UserState, updatedAt }, { merge: true });
-        setSyncBase(updatedAt);
-      } catch (e) { console.warn('v2 sync push error', e); }
+        setSyncBase(updatedAt); syncRetryCount = 0;
+      } catch (e) { console.warn('v2 sync push error', e); syncPushPending = true; }
       syncBusy = false;
+      if (syncPushPending) { syncPushPending = false; syncRetryCount++; setTimeout(syncPushNow, Math.min(30000, 1000 * syncRetryCount)); }
     }
     function scheduleSyncPush() { clearTimeout(syncPushTimer); syncPushTimer = setTimeout(syncPushNow, 800); }
 
@@ -7369,7 +7370,7 @@
       syncRemoteWatchlists(true);
       ensureFirebase().then(() => syncPull()).catch(() => {});
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') { syncPull(); checkForegroundFreshness(); }
+        if (document.visibilityState === 'visible') { syncPull().then(() => scheduleSyncPush()); checkForegroundFreshness(); }
       });
       window.addEventListener('pageshow', (e) => {
         if (e.persisted) { syncPull(); checkForegroundFreshness(); }
