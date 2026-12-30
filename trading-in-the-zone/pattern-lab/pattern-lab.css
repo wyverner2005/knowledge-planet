@@ -1052,3 +1052,38 @@ body{font-size:15px;line-height:1.5}
 .pl-pattern-quick .pl-chip { flex: 0 0 auto; min-height: 28px; white-space: nowrap; }
 .pl-pattern-quick .pl-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 @media (max-width:600px) { .pl-pattern-quick .pl-chip { min-height: 32px; } }
+
+/* Delete Case Confirmation Modal */
+.pl-btn-danger-solid {
+  background: #B91C1C;
+  border-color: #DC2626;
+  color: #FFF1F2;
+  font-weight: 600;
+}
+.pl-btn-danger-solid:hover { background: #DC2626; border-color: #F87171; }
+.pl-btn-danger-solid:disabled { opacity: 0.55; cursor: wait; }
+.pl-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(3, 7, 13, 0.72);
+}
+.pl-modal {
+  width: min(440px, 100%);
+  background: var(--surface-elev);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  padding: 18px;
+}
+.pl-modal-title { margin: 0 0 12px; font-size: 15px; line-height: 1.4; color: var(--text); }
+.pl-modal-body { color: var(--text-sub); font-size: 12.5px; }
+.pl-modal-body p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.pl-modal-body span { color: var(--text); }
+.pl-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.pl-modal-actions .pl-btn { min-width: 84px; }
+.pl-modal-actions .pl-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

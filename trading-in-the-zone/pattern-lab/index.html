@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./pattern-lab.css?v=1.3.5" />
+  <link rel="stylesheet" href="./pattern-lab.css?v=1.3.6" />
   <link rel="stylesheet" href="../trading-hub.css?v=1.2.0">
 </head>
 <body>
@@ -670,6 +670,23 @@
     </div>
   </aside>
 
+  <!-- Delete Case Confirmation (in-page modal; native confirm is auto-dismissed by some browsers) -->
+  <div id="deleteConfirmOverlay" class="pl-modal-overlay" hidden>
+    <div class="pl-modal" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle" aria-describedby="deleteConfirmDesc">
+      <h3 id="deleteConfirmTitle" class="pl-modal-title">確定要刪除此案例嗎？此操作不可復原。</h3>
+      <div id="deleteConfirmDesc" class="pl-modal-body">
+        <p>標的：<span id="deleteConfirmSymbol"></span></p>
+        <p>區間：<span id="deleteConfirmRange"></span>（台灣時間）</p>
+        <p>Case ID：<span id="deleteConfirmCaseId" class="mono"></span></p>
+        <p>本機收藏與雲端同步資料將被刪除，其他已更新裝置同步後也會移除。</p>
+      </div>
+      <div class="pl-modal-actions">
+        <button type="button" id="deleteConfirmCancelBtn" class="pl-btn">取消</button>
+        <button type="button" id="deleteConfirmOkBtn" class="pl-btn pl-btn-danger-solid">確定刪除</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="pl-toast" role="status" aria-live="polite" hidden></div>
 
   <!-- Reuse Existing RS Scanner Core Engines (ZERO duplicated calculation logic) -->
@@ -682,13 +699,13 @@
   <!-- Pattern Lab V1 Modular Scripts -->
   <script src="./js/pattern-taxonomy.js?v=1.1.4"></script>
   <script src="./js/pattern-volume.js?v=1.2.0"></script>
-  <script src="./js/pattern-db.js?v=1.3.5"></script>
+  <script src="./js/pattern-db.js?v=1.3.6"></script>
   <script src="./js/pattern-features.js?v=1.0.0"></script>
   <script src="./js/pattern-chart.js?v=1.2.0"></script>
-  <script src="./js/pattern-sync.js?v=1.3.5"></script>
+  <script src="./js/pattern-sync.js?v=1.3.6"></script>
   <script src="./js/pattern-notion.js?v=1.2.0"></script>
   <script src="./js/pattern-volume-ui.js?v=1.2.0"></script>
-  <script src="./js/pattern-app.js?v=1.3.5"></script>
+  <script src="./js/pattern-app.js?v=1.3.6"></script>
 </body>
 </html>
 

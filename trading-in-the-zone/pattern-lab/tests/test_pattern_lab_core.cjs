@@ -166,6 +166,23 @@ function makeSmoothUptrendBars(count, dt, startPrice, spikeIdx) {
   assert.equal(dskRow.ordinary_losses, 1);
   assert.equal(dskRow.failure_samples, 0);
 
+  // 8. Delete confirmation is an in-page modal (native confirm is auto-dismissed by some browsers)
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const appJs = fs.readFileSync(path.join(__dirname, '..', 'js', 'pattern-app.js'), 'utf8');
+  assert.ok(indexHtml.includes('id="deleteConfirmOverlay"'));
+  assert.ok(indexHtml.includes('role="dialog"'));
+  assert.ok(indexHtml.includes('aria-modal="true"'));
+  assert.ok(indexHtml.includes('aria-labelledby="deleteConfirmTitle"'));
+  assert.ok(indexHtml.includes('id="deleteConfirmCancelBtn"'));
+  assert.ok(indexHtml.includes('>取消</button>'));
+  assert.ok(indexHtml.includes('id="deleteConfirmOkBtn"'));
+  assert.ok(indexHtml.includes('>確定刪除</button>'));
+  assert.ok(!appJs.includes('window.confirm('));
+  assert.ok(appJs.includes("$('deleteConfirmCancelBtn').focus()"));
+  assert.ok(appJs.includes("e.key === 'Escape'"));
+
   console.log('PASS: Pattern Lab V1 core unit tests (taxonomy, honest buckets, deterministic case_id parity, strict anti-lookahead features, similarity ranking, Notion /trade vs /trade like separation, execution_environment & failure-sample stats)');
 })().catch((e) => {
   console.error(e);

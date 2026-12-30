@@ -1846,24 +1846,66 @@
       await SYNC.downloadJsonFile(bundle, `${state.detail.meta.case_id}.json`);
       showToast('已匯出單一案例私有 JSON');
     });
-    $('detailDeleteBtn').addEventListener('click', async () => {
-      if (!state.detail) return;
+    // Delete confirmation uses an in-page modal: some browsers/automation
+    // auto-dismiss the native confirm dialog, silently cancelling deletion.
+    let pendingDeleteMeta = null;
+    let deleteInProgress = false;
+    const closeDeleteConfirm = () => {
+      if (deleteInProgress) return;
+      $('deleteConfirmOverlay').hidden = true;
+      pendingDeleteMeta = null;
+      $('detailDeleteBtn').focus();
+    };
+    $('detailDeleteBtn').addEventListener('click', () => {
+      if (!state.detail || deleteInProgress) return;
       const meta = state.detail.meta;
-      const rangeText = `${TAX.formatTaiwanDateTime(meta.range_start_utc)} – ${TAX.formatTaiwanDateTime(meta.range_end_utc)}`;
-      const ok = window.confirm(
-        '確定要刪除此案例嗎？此操作不可復原。\n\n'
-        + `標的：${meta.symbol}\n`
-        + `區間：${rangeText}（台灣時間）\n`
-        + `Case ID：${meta.case_id}\n\n`
-        + '本機收藏與雲端同步資料將被刪除，其他已更新裝置同步後也會移除。'
-      );
-      if (!ok) return;
+      pendingDeleteMeta = meta;
+      $('deleteConfirmSymbol').textContent = meta.symbol;
+      $('deleteConfirmRange').textContent = `${TAX.formatTaiwanDateTime(meta.range_start_utc)} – ${TAX.formatTaiwanDateTime(meta.range_end_utc)}`;
+      $('deleteConfirmCaseId').textContent = meta.case_id;
+      $('deleteConfirmOverlay').hidden = false;
+      $('deleteConfirmCancelBtn').focus();
+    });
+    $('deleteConfirmCancelBtn').addEventListener('click', closeDeleteConfirm);
+    $('deleteConfirmOverlay').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeDeleteConfirm();
+    });
+    $('deleteConfirmOverlay').addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeDeleteConfirm();
+      } else if (e.key === 'Tab') {
+        const focusables = [$('deleteConfirmCancelBtn'), $('deleteConfirmOkBtn')].filter((b) => !b.disabled);
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
+    $('deleteConfirmOkBtn').addEventListener('click', async () => {
+      if (!pendingDeleteMeta || deleteInProgress) return;
+      const meta = pendingDeleteMeta;
+      deleteInProgress = true;
       const btn = $('detailDeleteBtn');
+      const okBtn = $('deleteConfirmOkBtn');
+      const cancelBtn = $('deleteConfirmCancelBtn');
       btn.disabled = true;
       btn.textContent = '刪除中…';
+      okBtn.disabled = true;
+      okBtn.textContent = '刪除中…';
+      cancelBtn.disabled = true;
       try {
         const res = await SYNC.deleteCase(meta.case_id);
         state.cases = await DB.listCaseIndex();
+        deleteInProgress = false;
+        $('deleteConfirmOverlay').hidden = true;
+        pendingDeleteMeta = null;
         navigateToGallery();
         if (res.cloudDeleted) {
           showToast(`已刪除案例 ${res.symbol}（本機與雲端）`, 4200);
@@ -1873,10 +1915,18 @@
           showToast(`已刪除本機案例 ${res.symbol}；${res.error || '雲端刪除待下次登入同步套用'}`, 6000);
         }
       } catch (err) {
+        deleteInProgress = false;
+        $('deleteConfirmOverlay').hidden = true;
+        pendingDeleteMeta = null;
         showToast('刪除失敗：' + err.message, 6000);
+        btn.focus();
       } finally {
+        deleteInProgress = false;
         btn.disabled = false;
         btn.textContent = '刪除案例';
+        okBtn.disabled = false;
+        okBtn.textContent = '確定刪除';
+        cancelBtn.disabled = false;
       }
     });
     $('detailFullscreenBtn').addEventListener('click', () => {
