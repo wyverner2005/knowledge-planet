@@ -20,5 +20,52 @@ assert.notEqual(r.capture_id,(await D.makeRecord(meta,high,low,anchor,start,end,
 const stock=bars(80,3600000).map(({closeTime,...b})=>b);stock[2].volume=0;const s=D.normalize({candles:stock},'1h','TW',now);
 assert.equal(s.length,78);assert.equal(s[0].actualCloseTime,null);assert.equal(s[0].closeTime,stock[1].time);assert.ok(!s.some(b=>b.time===stock.at(-1).time));
 assert.throws(()=>D.normalize({candles:[...bars(4,H).slice(0,2),bars(4,H).at(-1)]},'4h','CRYPTO',now));
-console.log('PASS: closed bars, strict time cutoff, future poison immunity, instrument gate, duplicate ID, stock conservative bound, gaps; import validation, duplicate, conflict, checksum, future rejection');
+// Range-request replay (P0): pure historical interval starts revealed over the
+// whole interval, cursor on the first valid closed bar; event anchors stay blind.
+assert.equal(D.isRangeRequest({range_request:{anchor_kind:'FIRST_AVAILABLE_BAR_NOT_TRADE'}}),true);
+assert.equal(D.isRangeRequest({range_request:{start_utc:'2026-12-20T00:00:00Z',end_utc:'2026-12-21T00:00:00Z'}}),true);
+assert.equal(D.isRangeRequest({range_request:null}),false);
+assert.equal(D.isRangeRequest({}),false);
+const rangeInitial=D.initialReplay({times,start:times.at(-40),end,anchor:times.at(-40),rangeRequest:true});
+assert.equal(rangeInitial.revealed,true);
+assert.deepEqual(rangeInitial.visible,times.slice(-40));
+assert.equal(rangeInitial.cursor,times.at(-40));
+assert.equal(rangeInitial.canPlay,true);assert.equal(rangeInitial.playDisabledReason,'');
+// Stepping is still asOf=cursor: the first cursor sees no later bar, the next sees exactly one more low bar.
+const step0=D.slice(high,low,rangeInitial.visible[0]),step1=D.slice(high,low,rangeInitial.visible[1]);
+assert.ok(step0.low.candles.every(b=>b.closeTime<=rangeInitial.visible[0]));
+assert.equal(step1.low.candles.length,step0.low.candles.length+1);
+// Non-range blind default: capped at anchor, cursor on anchor; reveal opens the rest.
+const blindInitial=D.initialReplay({times,start,end,anchor,rangeRequest:false});
+assert.equal(blindInitial.revealed,false);assert.equal(blindInitial.cursor,anchor);
+assert.equal(blindInitial.visible.at(-1),anchor);assert.ok(!blindInitial.visible.includes(times.at(-1)));
+assert.deepEqual(D.replayView({times,start,end,anchor,revealed:true}).visible,times.slice(-30));
+// Explicitly hiding a range again (blind toggle) caps at its first bar and explains why play is off.
+const rangeHidden=D.replayView({times,start:times.at(-40),end,anchor:times.at(-40),revealed:false,rangeRequest:true});
+assert.deepEqual(rangeHidden.visible,[times.at(-40)]);assert.equal(rangeHidden.canPlay,false);
+assert.match(rangeHidden.playDisabledReason,/尚未揭示/);
+// timeline<=1 never pretends to play, with an explicit reason.
+const single=D.initialReplay({times:[end],start:end,end,anchor:end,rangeRequest:true});
+assert.equal(single.canPlay,false);assert.match(single.playDisabledReason,/只有 1 個/);
+const empty=D.initialReplay({times:[],start,end,anchor:start,rangeRequest:true});
+assert.equal(empty.canPlay,false);assert.match(empty.playDisabledReason,/只有 0 個/);
+// Unsorted/duplicate/non-finite times are sanitized to a sorted unique timeline.
+assert.deepEqual(D.replayView({times:[end,start,start,NaN,anchor],start,end,anchor,revealed:true}).visible,[start,anchor,end]);
+// End-to-end makeRangeRecord: anchor is the first interval bar, frozen ends
+// there, continuation carries the rest, and initial replay covers it all.
+const dailyEnd=Date.UTC(2026,11,26),daily=Array.from({length:80},(_,i)=>{const time=dailyEnd-(80-i)*86400000;return {time,closeTime:time+86400000,open:100,high:102,low:99,close:101,volume:10+i};});
+const rangeRec=await D.makeRangeRecord(
+  {market:'CRYPTO',provider:'TESTUSDT',symbol:'TESTUSDT',start:times.at(-40),end},
+  {high:{candles:bars(100,H)},low:{candles:bars(320,L)},daily:{candles:daily},exchange:'BINANCE',currency:'USDT'},
+  'range fixture',now);
+assert.equal(Date.parse(rangeRec.anchor_utc),times.at(-40));
+assert.equal(Date.parse(rangeRec.range_start_utc),times.at(-40));
+assert.equal(Date.parse(rangeRec.range_end_utc),end);
+assert.ok(rangeRec.frozen.low.every(b=>b.closeTime<=times.at(-40)));
+assert.ok(rangeRec.continuation.low.length>0&&rangeRec.continuation.low.every(b=>b.closeTime>times.at(-40)&&b.closeTime<=end));
+const recTimes=D.timeline(rangeRec.frozen.high.concat(rangeRec.continuation.high),rangeRec.frozen.low.concat(rangeRec.continuation.low));
+const recInitial=D.initialReplay({times:recTimes,start:Date.parse(rangeRec.range_start_utc),end:Date.parse(rangeRec.range_end_utc),anchor:Date.parse(rangeRec.anchor_utc),rangeRequest:D.isRangeRequest(rangeRec)});
+assert.deepEqual(recInitial.visible,times.slice(-40));
+assert.equal(recInitial.cursor,times.at(-40));assert.equal(recInitial.canPlay,true);
+console.log('PASS: closed bars, strict time cutoff, future poison immunity, instrument gate, duplicate ID, stock conservative bound, gaps; import validation, duplicate, conflict, checksum, future rejection; range-request full-interval initial replay, blind anchor cap, timeline<=1 play reason');
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -183,6 +183,24 @@ function makeSmoothUptrendBars(count, dt, startPrice, spikeIdx) {
   assert.ok(appJs.includes("$('deleteConfirmCancelBtn').focus()"));
   assert.ok(appJs.includes("e.key === 'Escape'"));
 
+  // 9. Range-request replay P0 wiring: initial state and timeline come from
+  // the shared RSDynamicPattern helpers (full interval + first-bar cursor for
+  // range_request, blind anchor cap otherwise), play is disabled with a
+  // visible reason at timeline<=1, and cache-bust versions are bumped.
+  assert.ok(appJs.includes('DP.isRangeRequest(capture)'));
+  assert.ok(appJs.includes('DP.initialReplay({ times: allTimes, start: origStart, end: origEnd, anchor: anchorMs, rangeRequest: isRangeRequest })'));
+  assert.ok(appJs.includes('cursorMs: initialReplay.cursor'));
+  assert.ok(appJs.includes('revealed: initialReplay.revealed'));
+  assert.ok(appJs.includes('DP.replayView({ times: d.allTimes, start: d.rangeStart, end: d.rangeEnd, anchor: d.anchorMs, revealed: d.revealed, rangeRequest: d.isRangeRequest })'));
+  assert.ok(appJs.includes('playBtn.disabled = !replay.canPlay'));
+  assert.ok(appJs.includes('d.playDisabledReason'));
+  assert.ok(!appJs.includes('if (!d.visibleTimes.length) d.visibleTimes = [d.anchorMs];'));
+  assert.ok(indexHtml.includes('./pattern-lab.css?v=1.3.7'));
+  assert.ok(indexHtml.includes('./js/pattern-app.js?v=1.3.7'));
+  assert.ok(indexHtml.includes('../rs-scanner-v2/dynamic-pattern-capture.js?v=0.2.3'));
+  const rsHtml = fs.readFileSync(path.join(__dirname, '..', '..', 'rs_30m_4h_1d.html'), 'utf8');
+  assert.ok(rsHtml.includes('./rs-scanner-v2/dynamic-pattern-capture.js?v=0.2.3'));
+
   console.log('PASS: Pattern Lab V1 core unit tests (taxonomy, honest buckets, deterministic case_id parity, strict anti-lookahead features, similarity ranking, Notion /trade vs /trade like separation, execution_environment & failure-sample stats)');
 })().catch((e) => {
   console.error(e);

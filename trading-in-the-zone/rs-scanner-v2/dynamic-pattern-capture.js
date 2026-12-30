@@ -38,6 +38,38 @@
   function timeframes(m){return m==='CRYPTO'?['4h','30m']:['1d','1h'];}
   function timeline(high,low){return low.filter(c=>asOf(high,c.closeTime).length>=60&&asOf(low,c.closeTime).length>=60).map(c=>c.closeTime);}
   function slice(high,low,t){return PR.sliceDualTimeframeAsOf(asOf(high,t),asOf(low,t),t,'SMA',90);}
+  // A range_request is a pure historical-interval review, not a blind event:
+  // its anchor is merely the first available bar in the interval. It must
+  // therefore start revealed over the whole interval (cursor on the first
+  // valid closed bar), while charts still draw strictly asOf=cursor so
+  // stepping forward never shows bars after the cursor. Event anchors keep
+  // the blind default: timeline capped at the anchor until revealed.
+  // Presence of the range_request object is the marker (as elsewhere in
+  // Pattern Lab); validateBackup still enforces anchor_kind on import, but
+  // display must not strand legacy/imported range cases missing that field.
+  const isRangeRequest=record=>!!(record&&record.range_request&&typeof record.range_request==='object');
+  function replayView({times,start,end,anchor,revealed=false,rangeRequest=false}={}){
+    const clean=[...new Set((Array.isArray(times)?times:[]).filter(Number.isFinite))].sort((a,b)=>a-b);
+    const rangeStart=Number.isFinite(start)?start:clean[0];
+    const rangeEnd=Number.isFinite(end)?end:clean.at(-1);
+    const anchorMs=Number.isFinite(anchor)?anchor:rangeStart;
+    const upperBound=revealed?rangeEnd:Math.min(rangeEnd,anchorMs);
+    const lowerBound=Math.min(rangeStart,upperBound);
+    const visible=clean.filter(t=>t>=lowerBound&&t<=upperBound);
+    let playDisabledReason='';
+    if(visible.length<=1){
+      playDisabledReason=(!revealed&&Number.isFinite(rangeEnd)&&Number.isFinite(anchorMs)&&rangeEnd>anchorMs)
+        ?'無法播放：未來行情尚未揭示，目前時間軸只有 '+visible.length+' 個閉合時間點；請先按「揭示後續行情」。'
+        :'無法播放：指定區間內只有 '+visible.length+' 個可回放的閉合時間點（需至少 2 個；雙週期各需 60 根暖身棒），請確認區間起訖與 OHLCV 是否完整。';
+    }
+    return {visible,visibleTimes:visible,lowerBound,upperBound,canPlay:visible.length>1,playDisabledReason,isRangeRequest:!!rangeRequest};
+  }
+  function initialReplay({times,start,end,anchor,rangeRequest=false}={}){
+    const revealed=!!rangeRequest;
+    const view=replayView({times,start,end,anchor,revealed,rangeRequest});
+    const cursor=rangeRequest?(view.visible[0]??anchor):anchor;
+    return {...view,revealed,cursor,initialCursor:cursor};
+  }
   const iso=t=>new Date(t).toISOString();
   async function hash(v){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(v)));return Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');}
   function instrument(item){
@@ -219,7 +251,7 @@
     on('[data-library]',library);
     on('[data-prev]',()=>{stop();step(-1);});on('[data-next]',()=>{stop();step(1);});
     on('[data-jump]',()=>{stop();session.cursor=session.anchor;render();});
-    on('[data-play]',()=>{if(timer){stop();return;}if(session.cursor>=session.visible.at(-1))return;q('[data-play]').textContent='暫停';timer=setInterval(()=>{if(!step(1))stop();},+q('[data-speed]').value);});
+    on('[data-play]',()=>{if(timer){stop();return;}if(!session||!session.canPlay){q('[data-status]').textContent=session?.playDisabledReason||'無法播放：目前沒有可回放的時間軸。';return;}if(session.cursor>=session.visible.at(-1)){session.cursor=session.visible[0];render();}q('[data-play]').textContent='暫停';timer=setInterval(()=>{if(!step(1))stop();},+q('[data-speed]').value);});
     on('[data-anchor]',()=>{stop();if(session.saved)return;session.anchorChosen=true;if(session.cursor<session.anchor)session.everRevealed=true;session.anchor=session.cursor;session.start=Math.min(session.start,session.anchor);session.end=Math.max(session.end,session.anchor);render();});
     on('[data-reveal]',()=>{stop();session.revealed=!session.revealed;session.everRevealed ||= session.revealed;if(!session.revealed&&session.cursor>session.anchor)session.cursor=session.anchor;render();});
     on('[data-reset]',()=>{if(session.saved)return;stop();session.start=timeline(asOf(session.high,session.anchor).slice(-240),asOf(session.low,session.anchor).slice(-240))[0]||session.anchor;session.end=session.times.at(-1);render();});
@@ -243,7 +275,8 @@
           if(session!==s)return;
           if(!stored)throw Error('找不到原收藏紀錄，請重新開啟我的收藏');
           const high=stored.frozen.high.concat(stored.continuation.high),low=stored.frozen.low.concat(stored.continuation.low),anchor=Date.parse(stored.anchor_utc);
-          display({meta:stored,captureId:stored.capture_id,caseId:caseIdOf(stored),high,low,times:timeline(high,low),anchor,start:Date.parse(stored.range_start_utc),end:Date.parse(stored.range_end_utc),cursor:anchor,revealed:false,everRevealed:stored.feedback.future_revealed,saved:true,eventType:stored.event_type,note:stored.feedback.note});
+          const storedTimes=timeline(high,low),storedStart=Date.parse(stored.range_start_utc),storedEnd=Date.parse(stored.range_end_utc),storedInitial=initialReplay({times:storedTimes,start:storedStart,end:storedEnd,anchor,rangeRequest:isRangeRequest(stored)});
+          display({meta:stored,captureId:stored.capture_id,caseId:caseIdOf(stored),high,low,times:storedTimes,anchor,start:storedStart,end:storedEnd,cursor:storedInitial.cursor,revealed:storedInitial.revealed,everRevealed:stored.feedback.future_revealed,saved:true,eventType:stored.event_type,note:stored.feedback.note});
           q('[data-status]').textContent='相同標的、事件與錨點已收藏；未覆寫，顯示原收藏區間。';
         }
       }catch(e){if(session===s)q('[data-status]').textContent='收藏失敗：'+e.message;}
@@ -258,9 +291,12 @@
   function step(d){const i=session.visible.indexOf(session.cursor),n=i+d;if(n<0||n>=session.visible.length)return false;session.cursor=session.visible[n];render();return n<session.visible.length-1;}
   function render(){
     const s=session;if(!s)return;
-    s.visible=s.times.filter(t=>t>=s.start&&t<=(s.revealed?s.end:s.anchor));
-    if(!s.visible.includes(s.cursor))s.cursor=s.visible.at(-1);
-    Q('[data-slider]').max=Math.max(0,s.visible.length-1);Q('[data-slider]').value=s.visible.indexOf(s.cursor);
+    const view=replayView({times:s.times,start:s.start,end:s.end,anchor:s.anchor,revealed:s.revealed,rangeRequest:isRangeRequest(s.meta)});
+    s.visible=view.visible;s.canPlay=view.canPlay;s.playDisabledReason=view.playDisabledReason;
+    if(s.visible.length&&!s.visible.includes(s.cursor))s.cursor=s.visible.at(-1);
+    if(!s.visible.length&&!Number.isFinite(s.cursor))s.cursor=s.anchor;
+    Q('[data-slider]').max=Math.max(0,s.visible.length-1);Q('[data-slider]').value=Math.max(0,s.visible.indexOf(s.cursor));
+    const playBtn=Q('[data-play]');playBtn.disabled=!s.canPlay&&!timer;playBtn.title=s.playDisabledReason||'播放回放（圖表只顯示游標前的閉合 K 線）';if(!timer)playBtn.textContent='播放';
     const [h,l]=timeframes(s.meta.market);
     if(!s.tfSeries&&TF)s.tfSeries=TF.build(s.meta,s.high,s.low);
     const series=s.tfSeries||{[h]:{bars:s.high},[l]:{bars:s.low}};
@@ -273,9 +309,11 @@
     draw(Q('[data-high]'),z.high,highTf,s.meta.market);draw(Q('[data-low]'),z.low,lowTf,s.meta.market);
     const bg=Q('[data-background]');bg.hidden=!s.meta.background||highTf==='1d';
     if(!bg.hidden){const daily=s.meta.background.bars;const d=PR.sliceDualTimeframeAsOf(daily,daily,s.cursor,'SMA',90);draw(bg,d.high,'1d',s.meta.market);}
-    Q('[data-time]').textContent='游標 '+fmt(s.cursor)+' TST · '+iso(s.cursor)+' | '+(s.meta.market==='CRYPTO'?'實際閉合時間':'保守可知時間（非確切收盤）')+' · '+(s.revealed?'已揭示錨點後':'未來已隱藏');
-    Q('[data-range]').textContent='開始 '+fmt(s.start)+' · '+(s.meta.range_request?'區間起點（非進場）':'錨點')+' '+fmt(s.anchor)+' · '+(s.revealed?'結束 '+fmt(s.end):'結束：錨點後隱藏');
-    Q('[data-reveal]').textContent=s.revealed?'隱藏錨點後行情':'揭示錨點後行情';
+    const rangeCase=isRangeRequest(s.meta);
+    Q('[data-time]').textContent='游標 '+fmt(s.cursor)+' TST · '+iso(s.cursor)+' | '+(s.meta.market==='CRYPTO'?'實際閉合時間':'保守可知時間（非確切收盤）')+' · '+(s.revealed?(rangeCase?'指定區間回顧（游標後 K 線未顯示）':'已揭示錨點後'):'未來已隱藏');
+    Q('[data-range]').textContent='開始 '+fmt(s.start)+' · '+(rangeCase?'區間起點（非進場）':'錨點')+' '+fmt(s.anchor)+' · '+(s.revealed?'結束 '+fmt(s.end):'結束：錨點後隱藏')+(s.playDisabledReason?' · '+s.playDisabledReason:'');
+    Q('[data-reveal]').textContent=rangeCase?(s.revealed?'改盲測（隱藏區間後段）':'揭示完整區間'):(s.revealed?'隱藏錨點後行情':'揭示錨點後行情');
+    Q('[data-jump]').textContent=rangeCase?'回區間起點':'回錨點';
     const locked=!!(s.saved||s.saving),saveBtn=Q('[data-save]');
     Q('[data-reset]').disabled=Q('[data-anchor]').disabled=Q('[data-start]').disabled=Q('[data-end]').disabled=saveBtn.disabled=locked;
     saveBtn.textContent=s.saved?'✓ 已收藏':s.saving?'收藏中…':'收藏此區間';saveBtn.dataset.saved=String(!!s.saved);
@@ -288,8 +326,10 @@
   function configure(options){stockProxyProvider=options?.stockProxyProvider||null;chartSettingsProvider=options?.chartSettingsProvider||null;}
   function showRangeRecord(r){
     const high=r.frozen.high.concat(r.continuation.high),low=r.frozen.low.concat(r.continuation.low),anchor=Date.parse(r.anchor_utc);
-    display({meta:r,captureId:r.capture_id,caseId:caseIdOf(r),high,low,times:timeline(high,low),anchor,start:Date.parse(r.range_start_utc),end:Date.parse(r.range_end_utc),cursor:anchor,revealed:false,everRevealed:true,saved:true,eventType:r.event_type,note:r.feedback.note});
-    Q('[data-status]').textContent='指定區間已收藏。研究起點非進場訊號；按「揭示錨點後行情」播放，或點「在 Pattern Lab 開啟」研究。'+(r.market==='CRYPTO'?'日線背景與雙週期同步。'+(r.background.bars.filter(c=>c.closeTime<=anchor).length<60?' 1D 前置 SMA60 不足，僅顯示實際可得行情。':''):'股票採下一根已觀測棒的開盤作保守可知時間（非確切收盤），末段可能延後至區間外而未顯示。');
+    const times=timeline(high,low),start=Date.parse(r.range_start_utc),end=Date.parse(r.range_end_utc);
+    const initial=initialReplay({times,start,end,anchor,rangeRequest:isRangeRequest(r)});
+    display({meta:r,captureId:r.capture_id,caseId:caseIdOf(r),high,low,times,anchor,start,end,cursor:initial.cursor,revealed:initial.revealed,everRevealed:true,saved:true,eventType:r.event_type,note:r.feedback.note});
+    Q('[data-status]').textContent='指定區間已收藏。研究起點非進場訊號；完整區間可直接播放，圖表只顯示游標前的閉合 K 線，或點「在 Pattern Lab 開啟」研究。'+(r.market==='CRYPTO'?'日線背景與雙週期同步。'+(r.background.bars.filter(c=>c.closeTime<=anchor).length<60?' 1D 前置 SMA60 不足，僅顯示實際可得行情。':''):'股票採下一根已觀測棒的開盤作保守可知時間（非確切收盤），末段可能延後至區間外而未顯示。');
   }
   function mountRange(parent,token){
     const box=document.createElement('details');box.style.cssText='padding:10px;border:1px solid #395268;border-radius:9px;margin:0 0 12px;box-sizing:border-box;';
@@ -316,5 +356,5 @@
     setup();if(!dialog.open)dialog.showModal();const token=++gen;stop();session=null;Q('[data-title]').textContent=item.displaySymbol;Q('[data-library]').hidden=false;Q('[data-work]').hidden=true;Q('[data-list]').hidden=true;Q('[data-status]').textContent='讀取雙週期行情…';
     try{const meta=instrument(item),[h,l]=timeframes(meta.market),[rh,rl]=await Promise.all([fetcher(item,h),fetcher(item,l)]);if(token!==gen)return;if(meta.market!=='CRYPTO'){if(rh?.market!==rl?.market||rh?.currency!==rl?.currency||!rh?.market||rh?.currency!==(meta.market==='TW'?'TWD':'USD'))throw Error('股票雙週期交易所或幣別不一致');meta.observed_exchange=rh.market;meta.currency=rh.currency;}else{meta.observed_exchange='BINANCE';meta.currency='USDT';}const now=Date.now(),high=normalize(rh,h,meta.market,now),low=normalize(rl,l,meta.market,now),times=timeline(high,low);if(!times.length||!timeline(high.slice(-240),low.slice(-240)).length)throw Error('雙週期不足 60 根已知棒，暫不能回放');const anchor=times.at(-1),start=timeline(high.slice(-240),low.slice(-240))[0];display({meta,high,low,times,anchor,start,end:anchor,cursor:anchor,revealed:false,everRevealed:false,saved:false});}catch(e){if(token===gen)Q('[data-status]').textContent='待確認：'+e.message;}
   }
-  return {normalize,asOf,timeline,slice,makeRecord,makeRangeRecord,instrument,validateBackup,importBackup,caseIdOf,patternLabUrl,open,library,configure};
+  return {normalize,asOf,timeline,slice,isRangeRequest,replayView,initialReplay,makeRecord,makeRangeRecord,instrument,validateBackup,importBackup,caseIdOf,patternLabUrl,open,library,configure};
 });

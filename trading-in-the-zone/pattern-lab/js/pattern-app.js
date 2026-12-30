@@ -571,6 +571,12 @@
     const anchorMs = Date.parse(capture.anchor_utc);
     const origStart = Date.parse(capture.range_start_utc);
     const origEnd = Date.parse(capture.range_end_utc);
+    // range_request = pure historical-interval review: start revealed over
+    // the whole interval with the cursor on the first valid closed bar.
+    // Charts still draw strictly asOfMs=cursorMs, so stepping forward does
+    // not leak bars after the cursor. Event anchors keep the blind default.
+    const isRangeRequest = DP.isRangeRequest ? DP.isRangeRequest(capture) : !!capture.range_request;
+    const initialReplay = DP.initialReplay({ times: allTimes, start: origStart, end: origEnd, anchor: anchorMs, rangeRequest: isRangeRequest });
 
     state.view = 'detail';
     state.detail = {
@@ -589,9 +595,11 @@
       origEnd,
       rangeStart: origStart,
       rangeEnd: origEnd,
-      cursorMs: anchorMs,
-      revealed: false, // STRICT anti-lookahead default: future hidden!
-      visibleTimes: [],
+      isRangeRequest,
+      cursorMs: initialReplay.cursor,
+      revealed: initialReplay.revealed, // blind for event anchors; full interval for range_request
+      visibleTimes: initialReplay.visible,
+      playDisabledReason: initialReplay.playDisabledReason,
       visibleBars: 90,
       panOffset: 0,
       crosshair: null,
@@ -628,14 +636,20 @@
     const d = state.detail;
     if (!d) return;
 
-    // Strictly cap visible replay timeline at anchorMs while future is hidden!
-    const upperBound = d.revealed ? d.rangeEnd : Math.min(d.rangeEnd, d.anchorMs);
-    const lowerBound = Math.min(d.rangeStart, upperBound);
-    d.visibleTimes = d.allTimes.filter((t) => t >= lowerBound && t <= upperBound);
-    if (!d.visibleTimes.length) d.visibleTimes = [d.anchorMs];
-    if (!d.visibleTimes.includes(d.cursorMs)) {
+    // Blind/event cases cap the timeline at anchorMs until revealed;
+    // range_request cases start revealed over the whole specified interval.
+    // Either way charts below draw strictly asOfMs=cursorMs.
+    const replay = DP.replayView({ times: d.allTimes, start: d.rangeStart, end: d.rangeEnd, anchor: d.anchorMs, revealed: d.revealed, rangeRequest: d.isRangeRequest });
+    d.visibleTimes = replay.visible;
+    d.playDisabledReason = replay.playDisabledReason;
+    if (d.visibleTimes.length && !d.visibleTimes.includes(d.cursorMs)) {
       d.cursorMs = d.visibleTimes[d.visibleTimes.length - 1];
     }
+    if (!replay.canPlay && playTimer) stopPlayback();
+    const playBtn = $('playPauseBtn');
+    playBtn.disabled = !replay.canPlay && !playTimer;
+    playBtn.title = replay.playDisabledReason || '播放回放（圖表只顯示游標前的閉合 K 線）';
+    if (!playTimer) playBtn.textContent = '▶ 播放';
 
     const curIdx = d.visibleTimes.indexOf(d.cursorMs);
     const slider = $('replaySlider');
@@ -698,10 +712,13 @@
     });
 
     const basisLabel = d.capture.market === 'CRYPTO' ? '精確閉合' : '保守可知';
-    const futLabel = d.revealed ? '已揭示後續行情' : '未來行情已隱藏';
+    const futLabel = d.revealed ? (d.isRangeRequest ? '指定區間回顧（游標後 K 線未顯示）' : '已揭示後續行情') : '未來行情已隱藏';
     $('replayTimeLabel').textContent = `游標 ${TAX.formatTaiwanDateTime(d.cursorMs)} TST (${curIdx + 1}/${d.visibleTimes.length}) · ${basisLabel} · ${futLabel}`;
-    $('replayRangeLabel').textContent = `起 ${TAX.formatTaiwanDateTime(d.rangeStart)} → ${d.revealed ? '迄 ' + TAX.formatTaiwanDateTime(d.rangeEnd) : '錨點 ' + TAX.formatTaiwanDateTime(d.anchorMs) + '（後續隱藏）'}`;
-    $('toggleFutureBtn').textContent = d.revealed ? '隱藏未來行情' : '揭示後續行情';
+    $('replayRangeLabel').textContent = `起 ${TAX.formatTaiwanDateTime(d.rangeStart)} → ${d.revealed ? '迄 ' + TAX.formatTaiwanDateTime(d.rangeEnd) : '錨點 ' + TAX.formatTaiwanDateTime(d.anchorMs) + '（後續隱藏）'}${d.playDisabledReason ? ' · ' + d.playDisabledReason : ''}`;
+    $('toggleFutureBtn').textContent = d.isRangeRequest
+      ? (d.revealed ? '改盲測（隱藏區間後段）' : '揭示完整區間')
+      : (d.revealed ? '隱藏未來行情' : '揭示後續行情');
+    $('jumpAnchorBtn').textContent = d.isRangeRequest ? '回到區間起點' : '回到收藏錨點';
     $('toggleFutureBtn').classList.toggle('pl-btn-amber', !d.revealed);
 
     // Respect blind-test note masking when post-outcome note hasn't been revealed yet
@@ -1980,6 +1997,10 @@
       const d = state.detail;
       if (!d) return;
       if (playTimer) { stopPlayback(); return; }
+      if (d.visibleTimes.length <= 1) {
+        showToast(d.playDisabledReason || '無法播放：目前時間軸只有 ' + d.visibleTimes.length + ' 個閉合時間點（需至少 2 個）。', 4200);
+        return;
+      }
       if (d.cursorMs >= d.visibleTimes[d.visibleTimes.length - 1]) {
         d.cursorMs = d.visibleTimes[0];
         renderDetailStage();
@@ -2012,9 +2033,7 @@
         const openMs = Date.parse(d.meta.open_time_utc);
         if (!Number.isFinite(openMs)) return;
         if (openMs > d.anchorMs) d.revealed = true;
-        const upperBound = d.revealed ? d.rangeEnd : Math.min(d.rangeEnd, d.anchorMs);
-        const lowerBound = Math.min(d.rangeStart, upperBound);
-        const pool = d.allTimes.filter((t) => t >= lowerBound && t <= upperBound);
+        const pool = DP.replayView({ times: d.allTimes, start: d.rangeStart, end: d.rangeEnd, anchor: d.anchorMs, revealed: d.revealed, rangeRequest: d.isRangeRequest }).visible;
         if (!pool.length) return;
         let target = pool[0];
         for (const t of pool) {
