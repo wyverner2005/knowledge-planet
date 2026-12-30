@@ -165,6 +165,143 @@
     });
   }
 
+  // --- Case deletion tombstones (anti-resurrection) ---
+  // Stored in localStorage (NOT a new IndexedDB store) so pattern_lab_v1 stays
+  // at schema v1 and older cached builds can still open the database.
+  // Shape: { [capture_id]: { capture_id, case_id, deleted_at, device_id,
+  //          pending_cloud, owner_uid, payload_doc_id, chunk_count } }
+  const TOMBSTONE_KEY = 'pattern_lab_tombstones_v1';
+
+  function loadTombstones() {
+    try {
+      if (typeof localStorage === 'undefined') return {};
+      const raw = localStorage.getItem(TOMBSTONE_KEY);
+      const obj = raw ? JSON.parse(raw) : {};
+      return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveTombstones(map) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(TOMBSTONE_KEY, JSON.stringify(map || {}));
+      }
+    } catch (_) {}
+  }
+
+  function listTombstones() {
+    return loadTombstones();
+  }
+
+  function getTombstone(captureId) {
+    if (!captureId) return null;
+    return loadTombstones()[captureId] || null;
+  }
+
+  function isTombstoned(captureId) {
+    return !!getTombstone(captureId);
+  }
+
+  function isCaseTombstoned(caseId) {
+    if (!caseId) return false;
+    return Object.values(loadTombstones()).some((t) => t && t.case_id === caseId);
+  }
+
+  function recordTombstone(tombstone) {
+    if (!tombstone || !tombstone.capture_id) return null;
+    const map = loadTombstones();
+    const prev = map[tombstone.capture_id] || {};
+    const next = {
+      capture_id: tombstone.capture_id,
+      case_id: tombstone.case_id || prev.case_id || '',
+      deleted_at: prev.deleted_at || tombstone.deleted_at || new Date().toISOString(),
+      device_id: tombstone.device_id || prev.device_id || '',
+      // Once cloud-applied it stays applied; a fresh local delete re-pends only
+      // when the caller explicitly says the cloud side is not yet updated.
+      pending_cloud: tombstone.pending_cloud !== undefined
+        ? !!tombstone.pending_cloud
+        : !!prev.pending_cloud,
+      owner_uid: tombstone.owner_uid || prev.owner_uid || '',
+      payload_doc_id: tombstone.payload_doc_id || prev.payload_doc_id || '',
+      chunk_count: Number(tombstone.chunk_count || prev.chunk_count || 0) || 0,
+    };
+    map[tombstone.capture_id] = next;
+    saveTombstones(map);
+    return next;
+  }
+
+  function markTombstoneCloudApplied(captureId) {
+    const map = loadTombstones();
+    if (map[captureId]) {
+      map[captureId] = { ...map[captureId], pending_cloud: false };
+      saveTombstones(map);
+    }
+    return map[captureId] || null;
+  }
+
+  // Delete every local active record for one case. Tombstone recording is the
+  // caller's job and must happen BEFORE this runs, so a crash mid-delete still
+  // blocks resurrection via syncFromSharedCaptures / import / sync pull.
+  async function deleteLocalCaseRecords(caseId, captureId) {
+    const labDb = await openLabDB();
+    try {
+      const thumbKeys = await new Promise((resolve, reject) => {
+        const tx = labDb.transaction('thumbnails', 'readonly');
+        const r = tx.objectStore('thumbnails').getAllKeys();
+        r.onsuccess = () => resolve((r.result || []).filter(
+          (k) => caseId && String(k).startsWith(caseId + ':')
+        ));
+        r.onerror = () => reject(r.error);
+      });
+      const tx = labDb.transaction(
+        ['case_index', 'features', 'thumbnails', 'legacy_cases'], 'readwrite'
+      );
+      if (caseId) {
+        tx.objectStore('case_index').delete(caseId);
+        tx.objectStore('features').delete(caseId);
+        tx.objectStore('legacy_cases').delete(caseId);
+      }
+      const thumbStore = tx.objectStore('thumbnails');
+      for (const k of thumbKeys) thumbStore.delete(k);
+      await txDone(tx);
+    } finally {
+      labDb.close();
+    }
+    if (captureId) {
+      const capDb = await openSharedCaptureDB();
+      try {
+        const tx = capDb.transaction(SHARED_CAPTURE_STORE, 'readwrite');
+        tx.objectStore(SHARED_CAPTURE_STORE).delete(captureId);
+        await txDone(tx);
+      } finally {
+        capDb.close();
+      }
+    }
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('pl-capture-change', Date.now().toString());
+        localStorage.setItem('pl-cloud-change', Date.now().toString());
+      }
+    } catch (_) {}
+  }
+
+  // Record (or refresh) a tombstone and remove the local case it targets.
+  // Used for local deletes and for applying cloud tombstones on other devices.
+  async function applyTombstoneLocal(tombstone) {
+    const recorded = recordTombstone(tombstone);
+    if (!recorded) return null;
+    let caseId = recorded.case_id;
+    if (!caseId) {
+      const meta = await getCaseMeta(recorded.capture_id);
+      caseId = meta ? meta.case_id : '';
+      if (caseId) recordTombstone({ ...recorded, case_id: caseId });
+    }
+    await deleteLocalCaseRecords(caseId, recorded.capture_id);
+    return recorded;
+  }
+
   // --- Shared rs_dynamic_patterns_v1 non-destructive access ---
 
   async function listRawCaptureKeys() {
@@ -189,6 +326,7 @@
   }
 
   async function saveRawCaptureIfAbsent(record) {
+    if (record && isTombstoned(record.capture_id)) return 'tombstoned';
     const db = await openSharedCaptureDB();
     try {
       const tx = db.transaction(SHARED_CAPTURE_STORE, 'readwrite');
@@ -444,6 +582,18 @@
    * Uses cursor iteration so we never hold all OHLCV records in RAM at once!
    */
   async function syncFromSharedCaptures() {
+    // Deleted cases must never come back: apply every local tombstone first
+    // (covers offline deletes and cloud tombstones learned on a prior sync).
+    let tombstonedRemoved = 0;
+    for (const tomb of Object.values(loadTombstones())) {
+      if (!tomb || !tomb.capture_id) continue;
+      const meta = await getCaseMeta(tomb.capture_id);
+      const raw = await getRawCapture(tomb.capture_id);
+      if (meta || raw) {
+        await deleteLocalCaseRecords(tomb.case_id || (meta && meta.case_id) || '', tomb.capture_id);
+        tombstonedRemoved++;
+      }
+    }
     const [capDb, labDb] = await Promise.all([openSharedCaptureDB(), openLabDB()]);
     let added = 0;
     let existing = 0;
@@ -466,7 +616,7 @@
         r.onerror = () => reject(r.error);
       });
 
-      const missingKeys = keys.filter((k) => !indexByCapture.has(k));
+      const missingKeys = keys.filter((k) => !indexByCapture.has(k) && !isTombstoned(k));
       existing = keys.length - missingKeys.length;
 
       for (const cid of missingKeys) {
@@ -483,7 +633,7 @@
         await txDone(wtx);
         added++;
       }
-      return { total: keys.length, added, existing };
+      return { total: keys.length, added, existing, tombstonedRemoved };
     } finally {
       capDb.close();
       labDb.close();
@@ -563,6 +713,9 @@
   }
 
   async function putCaseMeta(meta) {
+    if (meta && isTombstoned(meta.capture_id)) {
+      throw new Error('案例已刪除（tombstone），拒絕重新建立：' + (meta.case_id || meta.capture_id));
+    }
     const db = await openLabDB();
     try {
       const tx = db.transaction('case_index', 'readwrite');
@@ -620,9 +773,10 @@
       let conflicts = 0;
       const importedCaseIds = [];
       for (const rec of validated) {
+        if (isTombstoned(rec.capture_id)) { duplicates++; continue; }
         const st = await saveRawCaptureIfAbsent(rec);
         if (st === 'added') added++;
-        else if (st === 'duplicate') duplicates++;
+        else if (st === 'duplicate' || st === 'tombstoned') duplicates++;
         else conflicts++;
 
         const existing = await getCaseMeta(rec.capture_id);
@@ -659,15 +813,17 @@
             records: [cap],
           };
           const [validCap] = await DP.validateBackup(singleEnvelope, opts.now || Date.now());
+          if (isTombstoned(validCap.capture_id)) { duplicates++; continue; }
           const st = await saveRawCaptureIfAbsent(validCap);
           if (st === 'added') added++;
-          else if (st === 'duplicate') duplicates++;
+          else if (st === 'duplicate' || st === 'tombstoned') duplicates++;
           else {conflicts++;continue;}
           const existing = await getCaseMeta(validCap.capture_id) || await getCaseMeta(metaIn.case_id);
           const merged = buildCaseMetaFromCapture(validCap, existing, metaIn);
           await putCaseMeta(merged);
           caseIds.push(merged.case_id);
         } else if (metaIn && (metaIn.case_id || metaIn.capture_id)) {
+          if (isTombstoned(metaIn.capture_id) || isCaseTombstoned(metaIn.case_id)) { duplicates++; continue; }
           const existing = await getCaseMeta(metaIn.case_id) || await getCaseMeta(metaIn.capture_id);
           if (existing) {
             await updateCaseMeta(existing.case_id, metaIn, true);
@@ -684,6 +840,10 @@
     if (payload.record_type === 'pattern_lab_case_v1') {
       const targetId = payload.case_id || payload.capture_id;
       if (!targetId) throw new Error('案例更新需提供 case_id 或 capture_id');
+      if (isTombstoned(payload.capture_id) || isCaseTombstoned(payload.case_id)
+        || (payload.capture && isTombstoned(payload.capture.capture_id))) {
+        throw new Error('此案例已刪除（tombstone），拒絕重新建立：' + targetId);
+      }
       let existing = await getCaseMeta(targetId);
       if (!existing && payload.capture) {
         const [validCap] = await DP.validateBackup({
@@ -724,6 +884,7 @@
         const store = tx.objectStore('legacy_cases');
         for (const r of payload.records) {
           if (!r || !r.case_id) continue;
+          if (isCaseTombstoned(r.case_id)) { duplicates++; continue; }
           const prev = await idbReq(store.get(r.case_id));
           if (!prev) {
             store.put({
@@ -868,6 +1029,7 @@
 
   async function putLegacyCaseIfAbsent(record) {
     if (!record || !record.case_id) return 'skipped';
+    if (isCaseTombstoned(record.case_id)) return 'tombstoned';
     const db = await openLabDB();
     try {
       const tx = db.transaction('legacy_cases', 'readwrite');
@@ -1007,19 +1169,26 @@
     let capturesAdded = 0;
     for (const cap of (backup.captures || [])) {
       if (!cap || !cap.capture_id) continue;
+      if (isTombstoned(cap.capture_id)) continue; // deleted cases stay deleted
       const st = await saveRawCaptureIfAbsent(cap);
       if (st === 'added') capturesAdded++;
     }
+    const restorableCases = (backup.cases || []).filter(
+      (m) => m && m.case_id && !isTombstoned(m.capture_id) && !isCaseTombstoned(m.case_id)
+    );
+    const restorableLegacy = (backup.legacy_cases || []).filter(
+      (l) => l && l.case_id && !isCaseTombstoned(l.case_id)
+    );
     const db = await openLabDB();
     try {
       const tx = db.transaction(['case_index', 'legacy_cases'], 'readwrite');
       const idxStore = tx.objectStore('case_index');
-      for (const m of (backup.cases || [])) {
-        if (m && m.case_id) idxStore.put(m);
+      for (const m of restorableCases) {
+        idxStore.put(m);
       }
       const legStore = tx.objectStore('legacy_cases');
-      for (const l of (backup.legacy_cases || [])) {
-        if (l && l.case_id) legStore.put(l);
+      for (const l of restorableLegacy) {
+        legStore.put(l);
       }
       await txDone(tx);
     } finally {
@@ -1029,13 +1198,13 @@
       type: 'LOCAL_BACKUP_RESTORED',
       backup_id: backupId,
       safety_backup_id: safety.backup_id,
-      cases_restored: (backup.cases || []).length,
+      cases_restored: restorableCases.length,
       captures_added: capturesAdded,
     });
     return {
       backup_id: backupId,
       safety_backup_id: safety.backup_id,
-      cases_restored: (backup.cases || []).length,
+      cases_restored: restorableCases.length,
       captures_added: capturesAdded,
     };
   }
@@ -1101,6 +1270,14 @@
     restoreBackup,
     exportSingleCaseBundle,
     exportAllIndexJson,
+    listTombstones,
+    getTombstone,
+    isTombstoned,
+    isCaseTombstoned,
+    recordTombstone,
+    markTombstoneCloudApplied,
+    deleteLocalCaseRecords,
+    applyTombstoneLocal,
   };
 }));
 

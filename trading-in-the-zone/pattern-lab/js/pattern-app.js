@@ -1846,6 +1846,39 @@
       await SYNC.downloadJsonFile(bundle, `${state.detail.meta.case_id}.json`);
       showToast('已匯出單一案例私有 JSON');
     });
+    $('detailDeleteBtn').addEventListener('click', async () => {
+      if (!state.detail) return;
+      const meta = state.detail.meta;
+      const rangeText = `${TAX.formatTaiwanDateTime(meta.range_start_utc)} – ${TAX.formatTaiwanDateTime(meta.range_end_utc)}`;
+      const ok = window.confirm(
+        '確定要刪除此案例嗎？此操作不可復原。\n\n'
+        + `標的：${meta.symbol}\n`
+        + `區間：${rangeText}（台灣時間）\n`
+        + `Case ID：${meta.case_id}\n\n`
+        + '本機收藏與雲端同步資料將被刪除，其他已更新裝置同步後也會移除。'
+      );
+      if (!ok) return;
+      const btn = $('detailDeleteBtn');
+      btn.disabled = true;
+      btn.textContent = '刪除中…';
+      try {
+        const res = await SYNC.deleteCase(meta.case_id);
+        state.cases = await DB.listCaseIndex();
+        navigateToGallery();
+        if (res.cloudDeleted) {
+          showToast(`已刪除案例 ${res.symbol}（本機與雲端）`, 4200);
+        } else if (res.cloudError) {
+          showToast(`本機已刪除 ${res.symbol}，但雲端刪除失敗：${res.error}（待同步重試）`, 6000);
+        } else {
+          showToast(`已刪除本機案例 ${res.symbol}；${res.error || '雲端刪除待下次登入同步套用'}`, 6000);
+        }
+      } catch (err) {
+        showToast('刪除失敗：' + err.message, 6000);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '刪除案例';
+      }
+    });
     $('detailFullscreenBtn').addEventListener('click', () => {
       const el = $('detailView');
       const entering = !el.classList.contains('is-fullscreen');

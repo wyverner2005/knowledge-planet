@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./pattern-lab.css?v=1.2.2" />
+  <link rel="stylesheet" href="./pattern-lab.css?v=1.3.5" />
   <link rel="stylesheet" href="../trading-hub.css?v=1.2.0">
 </head>
 <body>
@@ -117,6 +117,7 @@
           <button type="button" id="detailCopyLinkBtn" class="pl-btn pl-btn-sm">複製連結</button>
           <button type="button" id="detailCompareBtn" class="pl-btn pl-btn-sm">加入比較</button>
           <button type="button" id="detailExportBtn" class="pl-btn pl-btn-sm">匯出 JSON</button>
+          <button type="button" id="detailDeleteBtn" class="pl-btn pl-btn-sm pl-btn-danger">刪除案例</button>
           <button type="button" id="detailFullscreenBtn" class="pl-btn pl-btn-sm">全螢幕</button>
         </div>
       </div>
@@ -663,6 +664,7 @@
       <!-- Section E: Legacy Static Catalog Viewer (strictly separated from OHLCV replays) -->
       <details style="border-top:1px solid var(--border);padding-top:10px;">
         <summary class="pl-label" style="cursor:pointer;">5. 舊圖庫靜態索引（<span id="legacyCountBadge">0</span> 筆）</summary>
+        <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">靜態索引不支援在此刪除；案例刪除請在案例詳情頁使用「刪除案例」。</div>
         <div id="legacyListBox" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
       </details>
     </div>
@@ -680,13 +682,13 @@
   <!-- Pattern Lab V1 Modular Scripts -->
   <script src="./js/pattern-taxonomy.js?v=1.1.4"></script>
   <script src="./js/pattern-volume.js?v=1.2.0"></script>
-  <script src="./js/pattern-db.js?v=1.3.4"></script>
+  <script src="./js/pattern-db.js?v=1.3.5"></script>
   <script src="./js/pattern-features.js?v=1.0.0"></script>
   <script src="./js/pattern-chart.js?v=1.2.0"></script>
-  <script src="./js/pattern-sync.js?v=1.3.4"></script>
+  <script src="./js/pattern-sync.js?v=1.3.5"></script>
   <script src="./js/pattern-notion.js?v=1.2.0"></script>
   <script src="./js/pattern-volume-ui.js?v=1.2.0"></script>
-  <script src="./js/pattern-app.js?v=1.3.4"></script>
+  <script src="./js/pattern-app.js?v=1.3.5"></script>
 </body>
 </html>
 

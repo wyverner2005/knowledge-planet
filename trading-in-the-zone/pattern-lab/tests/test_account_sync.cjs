@@ -343,6 +343,16 @@ function createCloudServer() {
                 docs.set(ref.path, next);
                 notifyWatchers(ref.path, clientId);
               },
+              async deleteDoc(ref) {
+                if (!online) {
+                  const err = new Error('Client is offline');
+                  err.code = 'unavailable';
+                  throw err;
+                }
+                checkPermissions('delete', ref.path, persistedAuthHolder.user?.uid || '');
+                docs.delete(ref.path);
+                notifyWatchers(ref.path, clientId);
+              },
               async runTransaction(_db, updateFn) {
                 if (!online) {
                   const err = new Error('Client is offline');
@@ -1133,10 +1143,158 @@ process.on('beforeExit', () => {
   devMagmaB.SYNC.stopAccountSync();
   console.log('PASS [19/19]: True cross-device concurrent conflict strictly preserved BOTH versions with zero last-write-wins');
 
+  // =========================================================================
+  // TEST 20: Online delete -> cloud tombstone + payload removal + other
+  // device applies tombstone locally; stale re-upload is removed again
+  // =========================================================================
+  const delServer = createCloudServer();
+  const devDelA = createDeviceInstance('del-desktop', delServer);
+  const devDelB = createDeviceInstance('del-mobile', delServer);
+  devDelA.state.authHolder.loginUser = { uid: 'test-uid-del', email: 'del.test@example.invalid' };
+  devDelB.state.authHolder.loginUser = { uid: 'test-uid-del', email: 'del.test@example.invalid' };
+  await devDelA.SYNC.initAccountSync();
+  await devDelB.SYNC.initAccountSync();
+  await devDelA.SYNC.signInAccount();
+  await devDelB.SYNC.signInAccount();
+  await flushAsync(60);
+
+  const capDel = await makeSyntheticCapture(devDelA.DP, 'TESTDEL', 3.3, 20, 'to be deleted');
+  const capKeep = await makeSyntheticCapture(devDelA.DP, 'TESTKEEP', 4.4, 20, 'keep me');
+  const capOffDel = await makeSyntheticCapture(devDelA.DP, 'TESTOFFDEL', 5.5, 20, 'offline delete');
+  for (const cap of [capDel, capKeep, capOffDel]) {
+    await devDelA.DB.saveRawCaptureIfAbsent(cap);
+  }
+  await devDelA.DB.syncFromSharedCaptures();
+  await devDelA.SYNC.syncAccountBoth();
+  await devDelB.SYNC.syncAccountBoth();
+  await flushAsync(60);
+  assert.equal((await devDelB.DB.listCaseIndex()).length, 3);
+  const delCaseId = devDelA.TAX.buildStableCaseId(capDel);
+  const keepCaseId = devDelA.TAX.buildStableCaseId(capKeep);
+  const delManifestPath = 'duelAccounts/test-uid-del/state/pattern-lab-sync-v1';
+  const entryBeforeDelete = structuredClone(delServer.docs.get(delManifestPath).cases[capDel.capture_id]);
+  const payloadPath = `duelAccounts/test-uid-del/state/${entryBeforeDelete.payload_doc_id}`;
+  assert.ok(delServer.docs.has(payloadPath));
+
+  const delRes = await devDelA.SYNC.deleteCase(delCaseId);
+  assert.equal(delRes.localDeleted, true);
+  assert.equal(delRes.cloudDeleted, true);
+  assert.equal(delRes.pendingCloud, false);
+  assert.equal(await devDelA.DB.getCaseMeta(delCaseId), null);
+  assert.equal(await devDelA.DB.getRawCapture(capDel.capture_id), null);
+  const manifestAfterDelete = delServer.docs.get(delManifestPath);
+  assert.equal(manifestAfterDelete.cases[capDel.capture_id], undefined);
+  assert.equal(manifestAfterDelete.tombstones[capDel.capture_id].case_id, delCaseId);
+  assert.ok(manifestAfterDelete.tombstones[capDel.capture_id].deleted_at);
+  assert.ok(manifestAfterDelete.tombstones[capDel.capture_id].device_id);
+  assert.equal(delServer.docs.has(payloadPath), false, 'Payload doc MUST be deleted');
+  assert.ok(manifestAfterDelete.cases[capKeep.capture_id], 'Kept case entry MUST remain');
+
+  await flushAsync(80); // snapshot listener may auto-apply on B
+  const bSyncAfterDelete = await devDelB.SYNC.syncAccountBoth();
+  assert.equal(bSyncAfterDelete.conflicts, 0);
+  assert.equal(bSyncAfterDelete.failed, 0);
+  assert.equal(bSyncAfterDelete.skipped, 0);
+  assert.equal(await devDelB.DB.getCaseMeta(delCaseId), null, 'Other device MUST remove tombstoned case locally');
+  assert.equal(await devDelB.DB.getRawCapture(capDel.capture_id), null);
+  assert.ok(await devDelB.DB.getCaseMeta(keepCaseId));
+
+  // Stale (old-version) device re-uploads the entry: next sync removes it
+  // again and the tombstone survives manifest merges.
+  const staleManifest = delServer.docs.get(delManifestPath);
+  staleManifest.cases[capDel.capture_id] = entryBeforeDelete;
+  delServer.docs.set(delManifestPath, staleManifest);
+  const aResync = await devDelA.SYNC.syncAccountBoth();
+  assert.equal(aResync.conflicts, 0);
+  assert.equal(aResync.failed, 0);
+  assert.equal(aResync.skipped, 0);
+  const manifestAfterStale = delServer.docs.get(delManifestPath);
+  assert.equal(manifestAfterStale.cases[capDel.capture_id], undefined, 'Stale re-upload MUST be removed by tombstone');
+  assert.ok(manifestAfterStale.tombstones[capDel.capture_id], 'Tombstone MUST survive manifest merges');
+  assert.equal(await devDelA.DB.getCaseMeta(delCaseId), null);
+  console.log('PASS [20/23]: Online delete wrote cloud tombstone, removed entry+payload, other device applied locally, stale re-upload removed');
+
+  // =========================================================================
+  // TEST 21: Offline delete -> pending tombstone -> applied on reconnect
+  // =========================================================================
+  const offDelCaseId = devDelA.TAX.buildStableCaseId(capOffDel);
+  const offEntry = delServer.docs.get(delManifestPath).cases[capOffDel.capture_id];
+  const offPayloadPath = `duelAccounts/test-uid-del/state/${offEntry.payload_doc_id}`;
+  devDelA.setOnline(false);
+  const offDelRes = await devDelA.SYNC.deleteCase(offDelCaseId);
+  assert.equal(offDelRes.localDeleted, true);
+  assert.equal(offDelRes.cloudDeleted, false);
+  assert.equal(offDelRes.pendingCloud, true);
+  assert.equal(await devDelA.DB.getCaseMeta(offDelCaseId), null);
+  assert.ok(delServer.docs.get(delManifestPath).cases[capOffDel.capture_id], 'Cloud entry remains until reconnect');
+  const offlineSyncRes = await devDelA.SYNC.syncAccountBoth();
+  assert.ok(offlineSyncRes.pending >= 1, 'Offline summary MUST count pending tombstone');
+  devDelA.setOnline(true);
+  await flushAsync(100);
+  const reconnectRes = await devDelA.SYNC.syncAccountBoth();
+  assert.equal(reconnectRes.conflicts, 0);
+  assert.equal(reconnectRes.failed, 0);
+  const manifestAfterOffline = delServer.docs.get(delManifestPath);
+  assert.equal(manifestAfterOffline.cases[capOffDel.capture_id], undefined);
+  assert.equal(manifestAfterOffline.tombstones[capOffDel.capture_id].case_id, offDelCaseId);
+  assert.equal(delServer.docs.has(offPayloadPath), false);
+  assert.equal(devDelA.DB.getTombstone(capOffDel.capture_id).pending_cloud, false);
+  await devDelB.SYNC.syncAccountBoth();
+  assert.equal(await devDelB.DB.getCaseMeta(offDelCaseId), null);
+  assert.ok(await devDelB.DB.getCaseMeta(keepCaseId));
+  console.log('PASS [21/23]: Offline delete stayed pending, applied tombstone+payload removal on reconnect, other device removed case');
+
+  // =========================================================================
+  // TEST 22: Unauthenticated local delete + import resurrection blocked +
+  // pending tombstone applied after sign-in
+  // =========================================================================
+  const devLocal = createDeviceInstance('del-local', delServer);
+  devLocal.state.authHolder.loginUser = { uid: 'test-uid-local', email: 'local.test@example.invalid' };
+  const capLocal = await makeSyntheticCapture(devLocal.DP, 'TESTLOCAL', 6.6, 20, 'local only');
+  await devLocal.DB.saveRawCaptureIfAbsent(capLocal);
+  await devLocal.DB.syncFromSharedCaptures();
+  const localCaseId = devLocal.TAX.buildStableCaseId(capLocal);
+  await devLocal.SYNC.initAccountSync();
+  await flushAsync(40);
+  const localDelRes = await devLocal.SYNC.deleteCase(localCaseId);
+  assert.equal(localDelRes.localDeleted, true);
+  assert.equal(localDelRes.cloudDeleted, false);
+  assert.equal(localDelRes.pendingCloud, true);
+  const importRes = await devLocal.DB.importJsonPayload(
+    { schema_version: capLocal.schema_version, status: 'PRIVATE_LOCAL_REPLAY_NOT_PUBLISHABLE', records: [capLocal] },
+    { fileName: 'resurrect.json' }
+  );
+  assert.equal(importRes.added, 0, 'Import MUST NOT resurrect a tombstoned case');
+  assert.equal(await devLocal.DB.getCaseMeta(localCaseId), null);
+  await devLocal.SYNC.signInAccount();
+  await flushAsync(100);
+  await devLocal.SYNC.syncAccountBoth();
+  const localManifest = delServer.docs.get('duelAccounts/test-uid-local/state/pattern-lab-sync-v1');
+  assert.ok(localManifest, 'Pending tombstone MUST create/apply to manifest after sign-in');
+  assert.equal(localManifest.tombstones[capLocal.capture_id].case_id, localCaseId);
+  assert.equal(localManifest.cases[capLocal.capture_id], undefined);
+  assert.equal(devLocal.DB.getTombstone(capLocal.capture_id).pending_cloud, false);
+  devLocal.SYNC.stopAccountSync();
+  console.log('PASS [22/23]: Unauthenticated delete pending locally, import resurrection blocked, tombstone applied after sign-in');
+
+  // =========================================================================
+  // TEST 23: Cross-account delete is refused and local data untouched
+  // =========================================================================
+  await devDelA.SYNC.signOutAccount();
+  devDelA.state.authHolder.loginUser = { uid: 'test-uid-other', email: 'other.test@example.invalid' };
+  await devDelA.SYNC.signInAccount();
+  await flushAsync(60);
+  await assert.rejects(() => devDelA.SYNC.deleteCase(keepCaseId), /其他帳號|綁定帳號不同/);
+  assert.ok(await devDelA.DB.getCaseMeta(keepCaseId), 'Cross-account delete MUST NOT touch local case');
+  assert.ok(delServer.docs.get(delManifestPath).cases[capKeep.capture_id]);
+  devDelA.SYNC.stopAccountSync();
+  devDelB.SYNC.stopAccountSync();
+  console.log('PASS [23/23]: Cross-account delete refused, local and cloud case untouched');
+
   mobile.SYNC.stopAccountSync();
   desktop.SYNC.stopAccountSync();
   __allTestsCompleted = true;
-  console.log('\nALL 19 ISOLATED MULTI-DEVICE ACCOUNT SYNC & SECURITY HARDENING TESTS PASSED.');
+  console.log('\nALL 23 ISOLATED MULTI-DEVICE ACCOUNT SYNC & SECURITY HARDENING TESTS PASSED.');
 })().catch((err) => {
   console.error('TEST FAILED:', err);
   process.exit(1);

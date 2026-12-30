@@ -380,6 +380,9 @@
       }catch(err){skipped++;throw Error('雲端案例無法驗證，為避免覆蓋已暫停上傳：'+file.name);}
     }
     for(const [captureId,revisions] of groups){
+      // Deleted cases stay deleted: Drive copies are ignored (not deleted
+      // from Drive), and never counted as skipped/conflict.
+      if(DB.isTombstoned && DB.isTombstoned(captureId))continue;
       let local=await DB.getCaseMeta(captureId);
       const heads=chooseHeads(revisions);
       if(!heads){blocked.add(captureId);skipped++;await markDriveConflict(local,'雲端存在不同版本，兩份均保留');continue;}
@@ -423,6 +426,7 @@
     let synced=0,failed=0;
     const cases=await DB.listCaseIndex();
     for(const meta of cases){
+      if(DB.isTombstoned && DB.isTombstoned(meta.capture_id))continue;
       if(pull.blocked.has(meta.capture_id))continue;
       if((meta.drive_sync?.status||'LOCAL_ONLY')==='CLOUD_SYNCED'&&pull.remote.has(meta.capture_id))continue;
       try{
@@ -775,6 +779,15 @@
       const owner = c.firebase_sync?.owner_uid;
       if (owner && owner !== uid) foreignOwners.add(owner);
     }
+    // A pending (offline) deletion still belongs to its original account:
+    // never apply it to, or leak it into, a different account's manifest.
+    if (DB.listTombstones) {
+      for (const tomb of Object.values(DB.listTombstones())) {
+        if (tomb && tomb.pending_cloud && tomb.owner_uid && tomb.owner_uid !== uid) {
+          foreignOwners.add(tomb.owner_uid);
+        }
+      }
+    }
 
     if ((bound && bound.uid && bound.uid !== uid) || foreignOwners.size > 0) {
       const prevLabel = bound?.email || bound?.uid || Array.from(foreignOwners)[0];
@@ -982,7 +995,47 @@
     return list.filter((r) => !sup.has(r.id));
   }
 
-  function mergeManifestAdditive(baseDoc, patchCases, patchLegacy, writeToken, nowIso) {
+  // --- Case deletion tombstones ---
+  // Manifest shape: tombstones: { [capture_id]: { case_id, deleted_at, device_id } }
+  // Every manifest write path must preserve them, and a tombstoned capture_id
+  // must never (re)enter `cases` — that is what stops other devices (running
+  // this version) from resurrecting a deleted case on their next sync.
+  function normalizeCloudTombstone(captureId, tomb) {
+    if (!captureId || !tomb || typeof tomb !== 'object') return null;
+    return {
+      case_id: String(tomb.case_id || ''),
+      deleted_at: String(tomb.deleted_at || ''),
+      device_id: String(tomb.device_id || ''),
+    };
+  }
+
+  function mergeTombstoneMaps(baseMap, patchMap) {
+    const out = {};
+    for (const src of [baseMap, patchMap]) {
+      for (const [cid, tomb] of Object.entries(src || {})) {
+        const norm = normalizeCloudTombstone(cid, tomb);
+        if (!norm) continue;
+        const prev = out[cid];
+        if (!prev) {
+          out[cid] = norm;
+        } else {
+          // Keep the earliest deletion record; fill blanks from the other copy.
+          const earlier = (prev.deleted_at && norm.deleted_at)
+            ? (prev.deleted_at <= norm.deleted_at ? prev : norm)
+            : (prev.deleted_at ? prev : norm);
+          out[cid] = {
+            case_id: earlier.case_id || prev.case_id || norm.case_id,
+            deleted_at: earlier.deleted_at || prev.deleted_at || norm.deleted_at,
+            device_id: earlier.device_id || prev.device_id || norm.device_id,
+          };
+        }
+      }
+    }
+    return out;
+  }
+
+  function mergeManifestAdditive(baseDoc, patchCases, patchLegacy, writeToken, nowIso, patchTombstones) {
+    const tombstones = mergeTombstoneMaps(baseDoc && baseDoc.tombstones, patchTombstones);
     const merged = {
       schema_version: TAX.SCHEMA_VERSION,
       updated_at: nowIso,
@@ -990,8 +1043,14 @@
       last_write_token: writeToken,
       cases: { ...((baseDoc && baseDoc.cases) || {}) },
       legacy_cases: { ...((baseDoc && baseDoc.legacy_cases) || {}) },
+      tombstones,
     };
+    // Tombstone wins over any case entry, including a stale re-upload patch.
+    for (const cid of Object.keys(tombstones)) {
+      delete merged.cases[cid];
+    }
     for (const [cid, patchEntry] of Object.entries(patchCases || {})) {
+      if (tombstones[cid]) continue;
       const prev = merged.cases[cid];
       if (prev) {
         if (prev.capture_sha256 && patchEntry.capture_sha256 && prev.capture_sha256 !== patchEntry.capture_sha256) {
@@ -1013,10 +1072,203 @@
         merged.cases[cid] = patchEntry;
       }
     }
+    const tombstonedCaseIds = new Set(
+      Object.values(tombstones).map((t) => t.case_id).filter(Boolean)
+    );
     for (const [lid, leg] of Object.entries(patchLegacy || {})) {
+      if (tombstonedCaseIds.has(lid)) continue;
       if (!merged.legacy_cases[lid]) merged.legacy_cases[lid] = leg;
     }
+    for (const lid of Object.keys(merged.legacy_cases)) {
+      if (tombstonedCaseIds.has(lid)) delete merged.legacy_cases[lid];
+    }
     return merged;
+  }
+
+  async function deletePayloadDocs(api, uid, payloadDocId, chunkCount) {
+    if (!payloadDocId) return 0;
+    if (typeof api.fsMod.deleteDoc !== 'function') {
+      throw new Error('雲端刪除不可用（缺少 deleteDoc）');
+    }
+    const ids = [payloadDocId];
+    const chunks = Math.max(1, Number(chunkCount) || 1);
+    for (let i = 1; i < chunks; i++) ids.push(`${payloadDocId}--p${i}`);
+    for (const id of ids) {
+      await api.fsMod.deleteDoc(payloadDocRef(api, uid, id));
+    }
+    for (const id of ids) {
+      const snap = await readDocFresh(api, payloadDocRef(api, uid, id));
+      if (snap && typeof snap.exists === 'function' && snap.exists()) {
+        throw new Error('雲端 payload 刪除後重讀仍存在：' + id);
+      }
+    }
+    return ids.length;
+  }
+
+  // Apply local tombstones to the cloud manifest in ONE transaction
+  // (remove cases[capture_id] + write tombstone), then delete payload docs
+  // and read everything back before marking the tombstones cloud-applied.
+  async function applyTombstonesToCloud(api, uid, tombstones) {
+    const list = (tombstones || []).filter((t) => t && t.capture_id);
+    if (!list.length) return { applied: [], payloadDeleted: 0 };
+    const mRef = manifestDocRef(api, uid);
+    const hardLimit = (customFbAdapter && Number(customFbAdapter.manifestHardLimitBytes) > 0)
+      ? Number(customFbAdapter.manifestHardLimitBytes)
+      : FB_MANIFEST_HARD_LIMIT_BYTES;
+    const patchTombstones = {};
+    for (const t of list) {
+      patchTombstones[t.capture_id] = {
+        case_id: t.case_id || '',
+        deleted_at: t.deleted_at || new Date().toISOString(),
+        device_id: t.device_id || getDeviceId(),
+      };
+    }
+    const payloadTargets = new Map(); // capture_id -> {payloadDocId, chunkCount}
+    const writeToken = `${getDeviceId()}:${Date.now()}:${randomUuid().slice(0, 8)}`;
+    const prevWriteToken = fbLastWriteToken;
+    fbLastWriteToken = writeToken; // suppress self-echo snapshot sync
+    try {
+      if (typeof api.fsMod.runTransaction === 'function') {
+        await api.fsMod.runTransaction(api.db, async (tx) => {
+          payloadTargets.clear();
+          const latestSnap = await tx.get(mRef);
+          const latestDoc = (latestSnap && typeof latestSnap.data === 'function' ? latestSnap.data() : null) || {};
+          for (const t of list) {
+            const entry = latestDoc.cases?.[t.capture_id];
+            if (entry && t.case_id && entry.case_id && entry.case_id !== t.case_id) {
+              throw new Error('雲端案例 ID 與刪除目標不符，已中止刪除：' + t.capture_id);
+            }
+            const payloadDocId = entry?.payload_doc_id || t.payload_doc_id || '';
+            if (payloadDocId) {
+              payloadTargets.set(t.capture_id, {
+                payloadDocId,
+                chunkCount: entry?.chunk_count || t.chunk_count || 1,
+              });
+            }
+          }
+          const merged = mergeManifestAdditive(
+            latestDoc, {}, {}, writeToken, new Date().toISOString(), patchTombstones
+          );
+          if (utf8ByteLength(JSON.stringify(merged)) > hardLimit) {
+            const capErr = new Error('雲端索引文件容量已達安全上限，刪除已暫停並保留待同步狀態');
+            capErr.code = 'manifest-capacity-exceeded';
+            throw capErr;
+          }
+          tx.set(mRef, merged);
+        });
+      } else {
+        const snap = await readDocFresh(api, mRef);
+        const remoteDoc = (snap && typeof snap.data === 'function' ? snap.data() : null) || {};
+        for (const t of list) {
+          const entry = remoteDoc.cases?.[t.capture_id];
+          if (entry && t.case_id && entry.case_id && entry.case_id !== t.case_id) {
+            throw new Error('雲端案例 ID 與刪除目標不符，已中止刪除：' + t.capture_id);
+          }
+          const payloadDocId = entry?.payload_doc_id || t.payload_doc_id || '';
+          if (payloadDocId) {
+            payloadTargets.set(t.capture_id, {
+              payloadDocId,
+              chunkCount: entry?.chunk_count || t.chunk_count || 1,
+            });
+          }
+        }
+        const merged = mergeManifestAdditive(
+          remoteDoc, {}, {}, writeToken, new Date().toISOString(), patchTombstones
+        );
+        await api.fsMod.setDoc(mRef, merged);
+      }
+    } catch (err) {
+      fbLastWriteToken = prevWriteToken;
+      throw err;
+    }
+    // Read-back verification before claiming cloud deletion.
+    const verifySnap = await readDocFresh(api, mRef);
+    const verifiedDoc = (verifySnap && typeof verifySnap.data === 'function' ? verifySnap.data() : null) || {};
+    for (const t of list) {
+      if (verifiedDoc.cases?.[t.capture_id]) {
+        throw new Error('雲端刪除重讀核實失敗：案例仍在雲端索引，刪除待同步重試');
+      }
+      if (!verifiedDoc.tombstones?.[t.capture_id]) {
+        throw new Error('雲端刪除重讀核實失敗：tombstone 未寫入，刪除待同步重試');
+      }
+    }
+    let payloadDeleted = 0;
+    for (const target of payloadTargets.values()) {
+      payloadDeleted += await deletePayloadDocs(api, uid, target.payloadDocId, target.chunkCount);
+    }
+    for (const t of list) {
+      if (DB.markTombstoneCloudApplied) DB.markTombstoneCloudApplied(t.capture_id);
+    }
+    return { applied: list.map((t) => t.capture_id), payloadDeleted };
+  }
+
+  // Delete one case: local records first (with a persistent pending
+  // tombstone), then cloud manifest entry + payload when signed in & online.
+  // Cloud failure never resurrects the case: the pending tombstone is applied
+  // on the next account sync. Cross-account cases are refused outright.
+  async function deleteCase(caseId) {
+    const meta = await DB.getCaseMeta(caseId);
+    if (!meta) throw new Error('找不到案例：' + caseId);
+    const ownerUid = meta.firebase_sync?.owner_uid || '';
+    const authorized = isAccountAuthorized();
+    const uid = authorized ? fbUser.uid : '';
+    if (authorized && ownerUid && ownerUid !== uid) {
+      throw new Error('此案例屬於其他帳號，已阻擋雲端刪除（本機資料未更動）');
+    }
+    const bound = getBoundAccountOwner();
+    if (authorized && bound && bound.uid && bound.uid !== uid) {
+      throw new Error('目前登入帳號與本機綁定帳號不同，已阻擋刪除（本機資料未更動）');
+    }
+    const tombstone = {
+      capture_id: meta.capture_id,
+      case_id: meta.case_id,
+      deleted_at: new Date().toISOString(),
+      device_id: getDeviceId(),
+      pending_cloud: true,
+      owner_uid: ownerUid || bound?.uid || uid || '',
+      payload_doc_id: meta.firebase_sync?.doc_id || '',
+      chunk_count: 0,
+    };
+    await DB.applyTombstoneLocal(tombstone);
+    await DB.appendSyncLog({
+      type: 'CASE_DELETED_LOCAL',
+      case_id: meta.case_id,
+      capture_id: meta.capture_id,
+      symbol: meta.symbol,
+    });
+    const result = {
+      case_id: meta.case_id,
+      capture_id: meta.capture_id,
+      symbol: meta.symbol,
+      localDeleted: true,
+      cloudDeleted: false,
+      pendingCloud: true,
+      error: '',
+    };
+    if (!authorized) {
+      result.error = '尚未登入帳號，雲端刪除待下次登入同步套用';
+      return result;
+    }
+    if (!isDeviceOnline()) {
+      result.error = '目前離線，雲端刪除待恢復連線後同步套用';
+      return result;
+    }
+    try {
+      const api = await ensureFirebaseApi();
+      await applyTombstonesToCloud(api, uid, [DB.getTombstone(meta.capture_id) || tombstone]);
+      result.cloudDeleted = true;
+      result.pendingCloud = false;
+      await DB.appendSyncLog({
+        type: 'CASE_DELETED_CLOUD',
+        case_id: meta.case_id,
+        capture_id: meta.capture_id,
+        symbol: meta.symbol,
+      });
+    } catch (err) {
+      result.cloudError = true;
+      result.error = formatFirebaseError(err);
+    }
+    return result;
   }
 
   function runAccountSync(push, onProgress) {
@@ -1067,7 +1319,10 @@
       }
 
       if (!isDeviceOnline()) {
-        const pendingCount = await markLocalPendingWhenOffline(uid);
+        const pendingTombstones = DB.listTombstones
+          ? Object.values(DB.listTombstones()).filter((t) => t && t.pending_cloud).length
+          : 0;
+        const pendingCount = (await markLocalPendingWhenOffline(uid)) + pendingTombstones;
         const msg = `目前離線，本機變更已保留（待同步 ${pendingCount} 筆），恢復連線後將自動同步`;
         emitAccountState({ status: 'OFFLINE', syncing: false, lastError: msg });
         return { offline: true, added: 0, updated: 0, duplicates: 0, synced: 0, failed: 0, skipped: 0, conflicts: 0, pending: pendingCount };
@@ -1092,6 +1347,45 @@
       const remoteDoc = (snap && typeof snap.data === 'function' ? snap.data() : null) || {};
       const remoteCases = (remoteDoc.cases && typeof remoteDoc.cases === 'object') ? remoteDoc.cases : {};
       const remoteLegacy = (remoteDoc.legacy_cases && typeof remoteDoc.legacy_cases === 'object') ? remoteDoc.legacy_cases : {};
+      const remoteTombstones = (remoteDoc.tombstones && typeof remoteDoc.tombstones === 'object') ? remoteDoc.tombstones : {};
+
+      // Step 2b: Tombstones first. Effective set = cloud tombstones union
+      // local ones (incl. offline pending deletes). Applying them locally
+      // before reconcile guarantees a deleted case is never pulled back,
+      // and the push phase below never re-uploads it.
+      const localTombstones = DB.listTombstones ? DB.listTombstones() : {};
+      const effectiveTombstones = mergeTombstoneMaps(remoteTombstones, localTombstones);
+      const tombstonedCaseIds = new Set(
+        Object.values(effectiveTombstones).map((t) => t.case_id).filter(Boolean)
+      );
+      let deletedLocal = 0;
+      let tombstonesApplied = 0;
+      const tombstoneCloudTargets = new Map(); // capture_id -> {payloadDocId, chunkCount}
+      for (const [cid, tomb] of Object.entries(effectiveTombstones)) {
+        const localTomb = localTombstones[cid] || null;
+        const pendingCloud = !!(localTomb && localTomb.pending_cloud && !remoteTombstones[cid]);
+        const metaBefore = await DB.getCaseMeta(cid);
+        const rawBefore = await DB.getRawCapture(cid);
+        await DB.applyTombstoneLocal({
+          capture_id: cid,
+          case_id: tomb.case_id || localTomb?.case_id || metaBefore?.case_id || '',
+          deleted_at: tomb.deleted_at,
+          device_id: tomb.device_id,
+          pending_cloud: pendingCloud,
+          owner_uid: localTomb?.owner_uid || uid,
+          payload_doc_id: localTomb?.payload_doc_id || remoteCases[cid]?.payload_doc_id || '',
+          chunk_count: localTomb?.chunk_count || remoteCases[cid]?.chunk_count || 0,
+        });
+        if (metaBefore || rawBefore) deletedLocal++;
+        // Cloud work needed when this device has a pending delete, or when a
+        // stale device re-uploaded the case entry after the tombstone.
+        if ((localTomb && localTomb.pending_cloud) || remoteCases[cid]) {
+          tombstoneCloudTargets.set(cid, {
+            payloadDocId: remoteCases[cid]?.payload_doc_id || localTomb?.payload_doc_id || '',
+            chunkCount: remoteCases[cid]?.chunk_count || localTomb?.chunk_count || 1,
+          });
+        }
+      }
 
       let added = 0;
       let updated = 0;
@@ -1106,6 +1400,7 @@
 
       // Step 3: Reconcile remote cases safely (using ONLY `firebase_sync` channel!)
       for (const [captureId, entry] of Object.entries(remoteCases)) {
+        if (effectiveTombstones[captureId]) continue; // deleted: never pull back
         if (!entry || typeof entry !== 'object' || entry.capture_id !== captureId) {
           skipped++;
           continue;
@@ -1254,7 +1549,7 @@
 
       // Step 3b: Union legacy static cases additively
       for (const leg of Object.values(remoteLegacy)) {
-        if (leg && leg.case_id) {
+        if (leg && leg.case_id && !tombstonedCaseIds.has(leg.case_id)) {
           await DB.putLegacyCaseIfAbsent(leg);
         }
       }
@@ -1267,6 +1562,7 @@
 
       if (push) {
         for (const item of conflictUploads) {
+          if (effectiveTombstones[item.meta.capture_id]) continue;
           try {
             const meta = item.meta;
             const capture = await DB.getRawCapture(meta.capture_id);
@@ -1307,6 +1603,7 @@
         const localCases = await DB.listCaseIndex();
         for (const meta of localCases) {
           const fbCh = meta.firebase_sync || {};
+          if (effectiveTombstones[meta.capture_id]) continue; // deleted: never re-upload
           if (fbCh.owner_uid && fbCh.owner_uid !== uid) continue; // Hard cross-account guard
           if (blocked.has(meta.capture_id)) continue;
           if (fbCh.status === 'CLOUD_SYNCED' && remoteHeads.has(meta.capture_id)) continue;
@@ -1377,9 +1674,16 @@
 
         const localLegacy = await DB.listLegacyCases();
         for (const leg of localLegacy) {
-          if (leg && leg.case_id && !remoteLegacy[leg.case_id]) {
+          if (leg && leg.case_id && !remoteLegacy[leg.case_id] && !tombstonedCaseIds.has(leg.case_id)) {
             manifestLegacyPatch[leg.case_id] = leg;
           }
+        }
+
+        // Pending deletes + stale re-uploaded entries are applied to the
+        // manifest in the same transaction as any case patches below.
+        const manifestTombstonePatch = {};
+        for (const cid of tombstoneCloudTargets.keys()) {
+          manifestTombstonePatch[cid] = effectiveTombstones[cid];
         }
 
         // Step 4d: Transactional manifest write with fresh-head verification, capacity guard & post-write read-back!
@@ -1388,7 +1692,8 @@
         const txTargetByCid = new Map(pushedTargets.map((t) => [t.meta.capture_id, t]));
         const thisDevId = getDeviceId();
         let didWriteManifest = false;
-        if (Object.keys(manifestCasesPatch).length || Object.keys(manifestLegacyPatch).length) {
+        if (Object.keys(manifestCasesPatch).length || Object.keys(manifestLegacyPatch).length
+          || Object.keys(manifestTombstonePatch).length) {
           const commitIso = new Date().toISOString();
           const prevWriteToken = fbLastWriteToken;
           // Set write token BEFORE commit so immediate onSnapshot self-echoes never trigger a race sync!
@@ -1434,11 +1739,12 @@
                     },
                   };
                 }
-                if (!Object.keys(txCasesPatch).length && !Object.keys(manifestLegacyPatch).length) {
+                if (!Object.keys(txCasesPatch).length && !Object.keys(manifestLegacyPatch).length
+                  && !Object.keys(manifestTombstonePatch).length) {
                   committedBytes = utf8ByteLength(JSON.stringify(latestDoc));
                   return;
                 }
-                const merged = mergeManifestAdditive(latestDoc, txCasesPatch, manifestLegacyPatch, writeToken, commitIso);
+                const merged = mergeManifestAdditive(latestDoc, txCasesPatch, manifestLegacyPatch, writeToken, commitIso, manifestTombstonePatch);
                 committedBytes = utf8ByteLength(JSON.stringify(merged));
                 if (committedBytes > hardLimit) {
                   const capErr = new Error(`雲端索引文件容量已達安全上限（${Math.round(committedBytes / 1024)} KB > ${Math.round(hardLimit / 1024)} KB / Firestore 1 MiB 限制），為避免寫入失敗已暫停上傳並保留本機原資料`);
@@ -1449,7 +1755,7 @@
                 didWriteManifest = true;
               });
             } else {
-              const merged = mergeManifestAdditive(remoteDoc, manifestCasesPatch, manifestLegacyPatch, writeToken, commitIso);
+              const merged = mergeManifestAdditive(remoteDoc, manifestCasesPatch, manifestLegacyPatch, writeToken, commitIso, manifestTombstonePatch);
               committedBytes = utf8ByteLength(JSON.stringify(merged));
               if (committedBytes > hardLimit) {
                 const capErr = new Error(`雲端索引文件容量已達安全上限（${Math.round(committedBytes / 1024)} KB > ${Math.round(hardLimit / 1024)} KB / Firestore 1 MiB 限制），為避免寫入失敗已暫停上傳並保留本機原資料`);
@@ -1464,7 +1770,13 @@
               };
               if (Object.keys(manifestCasesPatch).length) patchBody.cases = manifestCasesPatch;
               if (Object.keys(manifestLegacyPatch).length) patchBody.legacy_cases = manifestLegacyPatch;
-              await api.fsMod.setDoc(mRef, patchBody, { merge: true });
+              if (Object.keys(manifestTombstonePatch).length) {
+                // A merge-write cannot remove a cases entry; write the full
+                // merged manifest so tombstoned entries actually disappear.
+                await api.fsMod.setDoc(mRef, merged);
+              } else {
+                await api.fsMod.setDoc(mRef, patchBody, { merge: true });
+              }
               didWriteManifest = true;
             }
           } catch (txErr) {
@@ -1478,7 +1790,7 @@
 
           // Step 4e: Post-write read-back verification from server before marking ANY case CLOUD_SYNCED!
           const committedTargets = pushedTargets.filter((t) => !txRacedTargets.has(t.meta.capture_id));
-          if (didWriteManifest && committedTargets.length > 0) {
+          if (didWriteManifest && (committedTargets.length > 0 || tombstoneCloudTargets.size > 0)) {
             if (onProgress) onProgress('重讀雲端核實寫入…');
             const verifySnap = await readDocFresh(api, mRef);
             const verifiedDoc = (verifySnap && typeof verifySnap.data === 'function' ? verifySnap.data() : null) || {};
@@ -1516,6 +1828,24 @@
               }
               synced++;
             }
+
+            // Tombstone read-back + payload cleanup. Only after both pass is
+            // the local tombstone marked cloud-applied; otherwise it stays
+            // pending and the next sync retries (summary reports the failure).
+            for (const [cid, target] of tombstoneCloudTargets) {
+              const manifestOk = !verifiedDoc.cases?.[cid] && !!verifiedDoc.tombstones?.[cid];
+              if (!manifestOk) {
+                failed++;
+                continue;
+              }
+              try {
+                await deletePayloadDocs(api, uid, target.payloadDocId, target.chunkCount);
+                if (DB.markTombstoneCloudApplied) DB.markTombstoneCloudApplied(cid);
+                tombstonesApplied++;
+              } catch (_) {
+                failed++;
+              }
+            }
           }
         }
 
@@ -1535,10 +1865,12 @@
         failed,
         skipped,
         conflicts,
+        deleted: deletedLocal,
+        tombstonesApplied,
         backup_id: backupInfo.backup_id,
         manifest_bytes: fbState.manifestBytes,
       };
-      if (added || updated) {
+      if (added || updated || deletedLocal) {
         try { localStorage.setItem('pl-cloud-change', Date.now().toString()); } catch (_) {}
       }
       await DB.appendSyncLog({
@@ -1600,6 +1932,8 @@
           failed: (firstSummary?.failed || 0) + (nextRes?.failed || 0),
           skipped: (firstSummary?.skipped || 0) + (nextRes?.skipped || 0),
           conflicts: (firstSummary?.conflicts || 0) + (nextRes?.conflicts || 0),
+          deleted: (firstSummary?.deleted || 0) + (nextRes?.deleted || 0),
+          tombstonesApplied: (firstSummary?.tombstonesApplied || 0) + (nextRes?.tombstonesApplied || 0),
         };
       }
       return firstSummary;
@@ -1784,6 +2118,7 @@
     isAccountAuthorized,
     syncAccountBoth,
     syncAccountPull,
+    deleteCase,
     createManualBackup,
     stopAccountSync,
     setFirebaseAdapter,
