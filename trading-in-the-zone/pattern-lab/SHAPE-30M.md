@@ -65,3 +65,26 @@ client/cloud tests, not production sync. Browser test attempted but Chromium
 wrapper has no executable (exit 127); desktop/mobile render and playback
 remain unverified. Actual Drive, gateway allowlist, revision retention and
 legacy client interoperability still require pre-release verification.
+
+## 1.3.10 — desktop chart-first layout (development candidate)
+
+At viewport widths >=1024px the detail page occupies up to 2400px and the
+classification panel moves under full-width chart stage. Default dual view
+allocates 44:56 to high:low timeframe. Controls also support vertical stack,
+large high-only, and large low-only. The normal dual chart height is
+clamp(380px,49vh,720px); focused charts are clamp(480px,68vh,1080px).
+Fullscreen still uses the existing entry/exit action. Mobile keeps the
+previous responsive layout and both panes, irrespective of desktop choice.
+No settings are written to the case, database, Notion, or sync payload.
+Layout buttons and viewport resizing redraw visible canvases at the existing
+cursor; the standalone redraw never changes replay position, visibility,
+selected timeframe, pan/zoom, or draft metadata. Layout preference lasts for
+the open page session only.
+
+Unit tests exercise the actual redraw/layout functions with synthetic chart
+and DOM adapters, verify state/closed-time inputs and skip hidden canvases.
+The browser acceptance test now covers 1920, 1440 and 390 CSS-pixel widths,
+pane switching and size, existing replay and tagging, draft preservation and
+horizontal overflow. Chromium launch in this executor is blocked because the
+browser executable is missing; visual/browser acceptance remains pending.
+No production release, data migration or changes to the scanner or strategy.
