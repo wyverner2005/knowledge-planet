@@ -1097,3 +1097,43 @@ body{font-size:15px;line-height:1.5}
 #shape30Chips .pl-chip,#shape30Filters .pl-chip{white-space:normal;min-height:32px}
 @media(max-width:480px){.pl-card-shapes span{font-size:10px;padding:2px 4px}#quickShape30 .pl-chip{font-size:11px}}
 
+
+/* 1.3.10: desktop chart-first reading room. Mobile keeps its existing flow.
+   Layout-only state is deliberately not part of captures or sync metadata. */
+.pl-chart-layout-controls { display: none; }
+@media (min-width: 1024px) {
+  .pl-main:has(> .pl-detail:not([hidden])) { max-width: 2400px; padding-inline: 14px; }
+  .pl-detail:not(.is-fullscreen) .pl-detail-layout,
+  .pl-detail.is-fullscreen .pl-detail-layout { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .pl-detail-layout > * { min-width: 0; }
+  .pl-detail .pl-stage { padding: 10px; gap: 10px; }
+  .pl-chart-layout-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .pl-chart-layout-controls .pl-seg { flex-wrap: wrap; }
+  .pl-chart-layout-controls .pl-seg-btn { min-height: 32px; padding-inline: 14px; font-size: 13px; }
+  .pl-detail .pl-charts-dual { grid-template-columns: minmax(0, 44fr) minmax(0, 56fr); align-items: start; gap: 10px; }
+  .pl-detail .pl-canvas-wrap:not(.is-daily) canvas { height: clamp(380px, 49vh, 720px); }
+  .pl-detail.is-fullscreen .pl-canvas-wrap:not(.is-daily) canvas { height: clamp(380px, 63vh, 950px); }
+  .pl-detail .pl-canvas-wrap.is-daily canvas { height: clamp(195px, 25vh, 340px); }
+  #detailLayout[data-chart-layout="stack"] .pl-charts-dual,
+  #detailLayout[data-chart-layout="high"] .pl-charts-dual,
+  #detailLayout[data-chart-layout="low"] .pl-charts-dual { grid-template-columns: minmax(0, 1fr); }
+  #detailLayout[data-chart-layout="high"] [data-chart-pane="low"],
+  #detailLayout[data-chart-layout="low"] [data-chart-pane="high"],
+  #detailLayout[data-chart-layout="high"] #dailyBgContainer,
+  #detailLayout[data-chart-layout="low"] #dailyBgContainer,
+  #detailLayout[data-chart-layout="high"] #showDailyBgBtn,
+  #detailLayout[data-chart-layout="low"] #showDailyBgBtn { display: none; }
+  #detailLayout[data-chart-layout="high"] .pl-canvas-wrap:not(.is-daily) canvas,
+  #detailLayout[data-chart-layout="low"] .pl-canvas-wrap:not(.is-daily) canvas { height: clamp(480px, 68vh, 1080px); }
+  .pl-detail .pl-panel-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pl-detail .pl-panel-tab { min-height: 42px; font-size: 14px; }
+  /* Wide classification/notes below the chart; keep all original fields in DOM/tab order. */
+  #panelMeta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px 20px; }
+  #panelMeta > * { min-width: 0; }
+  #panelMeta .pl-meta-taxonomy, #panelMeta #shape30Editor { align-self: stretch; }
+  #panelMeta .pl-meta-flags, #panelMeta .pl-meta-notes,
+  #panelMeta .pl-meta-actions, #panelMeta #caseMetaKv { grid-column: 1 / -1; }
+  #panelMeta .pl-field-group { min-width: 0; }
+  #panelMeta .pl-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #panelMeta .pl-input, #panelMeta .pl-select, #panelMeta .pl-textarea { min-width: 0; width: 100%; }
+}
