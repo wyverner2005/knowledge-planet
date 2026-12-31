@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),D=require('../dynamic-pattern-capture.js');
+const assert=require('node:assert/strict'),D=require('../dynamic-pattern-capture.js'),RS=require('../range-pattern-source.js');
 const H=14400000,L=1800000,now=Date.UTC(2026,11,26,16),bars=(n,dt)=>Array.from({length:n},(_,i)=>{const time=now-n*dt+i*dt;return {time,closeTime:time+dt,open:100+i/100,high:102+i/100,low:99+i/100,close:101+i/100,volume:10+i};});
 (async()=>{
 const high=D.normalize({candles:bars(100,H)},'4h','CRYPTO',now-1),low=D.normalize({candles:bars(320,L)},'30m','CRYPTO',now-1);
@@ -67,5 +67,31 @@ const recTimes=D.timeline(rangeRec.frozen.high.concat(rangeRec.continuation.high
 const recInitial=D.initialReplay({times:recTimes,start:Date.parse(rangeRec.range_start_utc),end:Date.parse(rangeRec.range_end_utc),anchor:Date.parse(rangeRec.anchor_utc),rangeRequest:D.isRangeRequest(rangeRec)});
 assert.deepEqual(recInitial.visible,times.slice(-40));
 assert.equal(recInitial.cursor,times.at(-40));assert.equal(recInitial.canPlay,true);
-console.log('PASS: closed bars, strict time cutoff, future poison immunity, instrument gate, duplicate ID, stock conservative bound, gaps; import validation, duplicate, conflict, checksum, future rejection; range-request full-interval initial replay, blind anchor cap, timeline<=1 play reason');
+
+// Long-range super-move study (AKE 92 days): range cap 120d, fapi pagination
+// past the 1500-bar page limit, continuation/background validation headroom.
+const akeReq=RS.request({market:'CRYPTO',symbol:'AKEUSDT.P',startDate:'2026-07-01',endDate:'2026-09-30'},now);
+assert.equal(akeReq.end-akeReq.start,92*86400000);
+assert.equal(RS.MAX_RANGE_DAYS,120);
+assert.throws(()=>RS.request({market:'CRYPTO',symbol:'AKEUSDT.P',startDate:'2026-07-01',endDate:'2026-10-30'},now),/120/);
+const pageCalls={};
+const fakeFetcher=async url=>{
+  const u=new URL(url),tf=u.searchParams.get('interval'),step={'30m':L,'4h':H,'1d':86400000}[tf];
+  const from=Number(u.searchParams.get('startTime')),to=Number(u.searchParams.get('endTime')),limit=Number(u.searchParams.get('limit'));
+  assert.ok(limit<=1500,'fapi page limit respected');
+  pageCalls[tf]=(pageCalls[tf]||0)+1;
+  const rows=[];for(let t=from;t<=to&&rows.length<limit;t+=step)rows.push([t,'100','102','99','101','10',t+step-1]);
+  return {ok:true,headers:{get:()=>'application/json'},json:async()=>rows};
+};
+const akeData=await RS.load(akeReq,fakeFetcher);
+assert.equal(akeData.high.candles.length,150+552);
+assert.equal(akeData.low.candles.length,150+4416);
+assert.equal(akeData.daily.candles.length,150+92);
+assert.ok(pageCalls['30m']>=4,'30m paginated: '+pageCalls['30m']);
+assert.ok(akeData.low.candles.every((c,i,a)=>!i||c.time===a[i-1].closeTime),'no gaps/dupes across pages');
+const akeRec=await D.makeRangeRecord(akeReq,akeData,'AKE long range fixture',now);
+assert.ok(akeRec.continuation.low.length>4000&&akeRec.continuation.low.length<=6000);
+assert.ok(akeRec.background.bars.length>200&&akeRec.background.bars.length<=400);
+assert.equal((await D.validateBackup({schema_version:'0.1.0',status:'PRIVATE_LOCAL_REPLAY_NOT_PUBLISHABLE',records:[akeRec]},now)).length,1);
+console.log('PASS: closed bars, strict time cutoff, future poison immunity, instrument gate, duplicate ID, stock conservative bound, gaps; import validation, duplicate, conflict, checksum, future rejection; range-request full-interval initial replay, blind anchor cap, timeline<=1 play reason; 92-day range cap/pagination/continuation');
 })().catch(e=>{console.error(e);process.exit(1)});

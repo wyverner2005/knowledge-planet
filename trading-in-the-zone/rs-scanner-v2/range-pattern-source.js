@@ -1,7 +1,7 @@
 /* User-selected archived ranges. Read-only data sources. No upload, trade, or symbol substitution. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.RSRangeSource=factory();})(typeof self!=='undefined'?self:this,function(){
  'use strict';
- const DAY=86400000, STEPS={'30m':1800000,'4h':14400000,'1d':DAY};
+ const DAY=86400000, MAX_RANGE_DAYS=120, PAGE_LIMIT=1500, STEPS={'30m':1800000,'4h':14400000,'1d':DAY};
  const dt=(date,time)=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw Error('日期或時間不合法');const n=Date.parse(date+'T'+time+':00+08:00');if(!Number.isFinite(n)||new Date(n+8*3600000).toISOString().slice(0,10)!==date)throw Error('日期不合法');return n;};
  function request(o,now=Date.now()){
   const market=o.market, raw=String(o.symbol||'').trim().toUpperCase();let exchange,symbol,provider,tv;
@@ -16,7 +16,7 @@
   }else throw Error('不支援市場');
   const start=dt(o.startDate,o.startTime||'00:00'),end=o.endTime?dt(o.endDate,o.endTime):dt(o.endDate,'00:00')+DAY;
   if(start>=end||end>now)throw Error('結束時間必須晚於開始且不可超過現在（台灣時間）');
-  if(end-start>20*DAY)throw Error('單次區間最多 20 天；較長走勢請分段收藏');
+  if(end-start>MAX_RANGE_DAYS*DAY)throw Error('單次區間最多 '+MAX_RANGE_DAYS+' 天；較長走勢請分段收藏');
   return {market,exchange,symbol,provider,tv,start,end};
  }
  let blockedUntil=0;
@@ -34,8 +34,18 @@
   const out={};
   for(const tf of ['4h','30m','1d']){
    const step=STEPS[tf],first=Math.floor(req.start/step)*step-150*step,last=Math.floor(req.end/step)*step,limit=(last-first)/step;
-   const u=new URL('https://fapi.binance.com/fapi/v1/klines');u.search=new URLSearchParams({symbol:req.provider,interval:tf,startTime:String(first),endTime:String(last-1),limit:String(limit)});
-   const raw=await json(u.href,fetcher,true);if(!Array.isArray(raw)||!raw.length||raw.length>limit)throw Error(tf+' 無有效歷史行情');
+   // Binance fapi caps one klines response at 1500 bars; page by startTime so
+   // long ranges (e.g. 92 days of 30m = 4416 bars + warmup) fetch completely.
+   // Continuity/gap/duplicate checks below still run over the joined series.
+   const raw=[];let cursor=first;
+   while(cursor<last){
+    const pageLimit=Math.min(PAGE_LIMIT,(last-cursor)/step);
+    const u=new URL('https://fapi.binance.com/fapi/v1/klines');u.search=new URLSearchParams({symbol:req.provider,interval:tf,startTime:String(cursor),endTime:String(Math.min(last,cursor+pageLimit*step)-1),limit:String(pageLimit)});
+    const page=await json(u.href,fetcher,true);if(!Array.isArray(page)||!page.length||page.length>pageLimit)throw Error(tf+' 無有效歷史行情');
+    const next=Number(page.at(-1)?.[0])+step;if(!Number.isFinite(next)||next<=cursor)throw Error(tf+' 行情分頁未前進');
+    raw.push(...page);cursor=next;
+   }
+   if(raw.length>limit)throw Error(tf+' 無有效歷史行情');
    const candles=raw.map(k=>{if(!Array.isArray(k)||k.length<7)throw Error('行情欄位不完整');const c={time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4]),volume:Number(k[5]),closeTime:Number(k[6])+1};if(!barOK(c)||c.time%step!==0||c.closeTime!==c.time+step||c.time<first||c.closeTime>last)throw Error(tf+' 行情格式或閉合時間不正確');return c;});
    if(candles.some((c,i)=>i>0&&c.time!==candles[i-1].closeTime)||candles.at(-1).closeTime!==last)throw Error(tf+' 歷史資料有缺棒或末端不完整');
    if(tf!=='1d'&&candles.filter(c=>c.closeTime<=req.start).length<60)throw Error(tf+' 前置 SMA60 暖身資料不足');
@@ -63,5 +73,5 @@
   return {high,low,exchange:high.exchange,market:req.market,currency:high.currency};
  }
  async function load(req,fetcher=fetch,proxy){return req.market==='CRYPTO'?binance(req,fetcher):stocks(req,fetcher,proxy);}
- return {request,load,stockExchange};
+ return {request,load,stockExchange,MAX_RANGE_DAYS};
 });

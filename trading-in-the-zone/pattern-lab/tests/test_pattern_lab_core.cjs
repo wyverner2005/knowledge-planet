@@ -197,7 +197,7 @@ function makeSmoothUptrendBars(count, dt, startPrice, spikeIdx) {
   assert.ok(!appJs.includes('if (!d.visibleTimes.length) d.visibleTimes = [d.anchorMs];'));
   assert.ok(indexHtml.includes('./pattern-lab.css?v=1.3.7'));
   assert.ok(indexHtml.includes('./js/pattern-app.js?v=1.3.7'));
-  assert.ok(indexHtml.includes('../rs-scanner-v2/dynamic-pattern-capture.js?v=0.2.3'));
+  assert.ok(indexHtml.includes('../rs-scanner-v2/dynamic-pattern-capture.js?v=0.3.0'));
   const rsHtml = fs.readFileSync(path.join(__dirname, '..', '..', 'rs_30m_4h_1d.html'), 'utf8');
   assert.ok(rsHtml.includes('./rs-scanner-v2/dynamic-pattern-capture.js?v=0.2.3'));
 

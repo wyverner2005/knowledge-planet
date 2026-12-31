@@ -6,6 +6,10 @@
   'use strict';
   const STEPS={'30m':1800000,'4h':14400000,'1h':3600000,'1d':86400000};
   const VERSION='0.1.0', KEY='rs_dynamic_patterns_v1';
+  // Long-range collections (e.g. 92-day super-move study): range cap 120 days,
+  // continuation up to 6000 bars/timeframe (120d of 30m = 5760), 1D background
+  // up to 400 bars (120d + 150 warmup = 270). Defaults/behaviour otherwise unchanged.
+  const MAX_RANGE_MS=120*86400000, MAX_CONTINUATION_BARS=6000, MAX_BACKGROUND_BARS=400;
   const valid=c=>c&&['time','open','high','low','close','volume'].every(k=>Number.isFinite(c[k]))&&c.time>0&&c.low>0&&c.high>=Math.max(c.open,c.close,c.low)&&c.low<=Math.min(c.open,c.close)&&c.volume>=0;
   function normalize(result,tf,market,now=Date.now()){
     if(!STEPS[tf]||!['CRYPTO','TW','US'].includes(market))throw Error('不支援市場或週期');
@@ -150,7 +154,7 @@
       let id;
       if(r.range_request){
         const w=r.range_request;
-        if(!utc(w.start_utc)||!utc(w.end_utc)||w.anchor_kind!=='FIRST_AVAILABLE_BAR_NOT_TRADE'||r.event_type!=='OTHER'||r.feedback?.review_timing!=='POST_OUTCOME'||start!==a||!(Date.parse(w.start_utc)<=a&&end<=Date.parse(w.end_utc)&&Date.parse(w.end_utc)<=captured&&Date.parse(w.end_utc)>Date.parse(w.start_utc)&&Date.parse(w.end_utc)-Date.parse(w.start_utc)<=20*86400000))throw Error('指定區間紀錄不合法');
+        if(!utc(w.start_utc)||!utc(w.end_utc)||w.anchor_kind!=='FIRST_AVAILABLE_BAR_NOT_TRADE'||r.event_type!=='OTHER'||r.feedback?.review_timing!=='POST_OUTCOME'||start!==a||!(Date.parse(w.start_utc)<=a&&end<=Date.parse(w.end_utc)&&Date.parse(w.end_utc)<=captured&&Date.parse(w.end_utc)>Date.parse(w.start_utc)&&Date.parse(w.end_utc)-Date.parse(w.start_utc)<=MAX_RANGE_MS))throw Error('指定區間紀錄不合法');
         id=await rangeId(r,w);
         if(cryptoMarket&&!r.background)throw Error('指定區間缺少 1D 背景');
       }else id=await hash([r.instrument_id,r.market,r.exchange,r.contract_type,iso(a).replace('.000Z','Z'),r.event_type]);
@@ -158,7 +162,7 @@
       if(!r.frozen||!r.continuation||!r.feedback||typeof r.feedback.note!=='string'||r.feedback.note.length>1000||typeof r.feedback.future_revealed!=='boolean'||r.feedback.review_timing!==(r.feedback.future_revealed?'POST_OUTCOME':'AT_ANCHOR'))throw Error('缺少快照或備註格式錯誤');
       for(const [key,tf] of [['high',htf],['low',ltf]]){
         const pre=r.frozen[key],post=r.continuation[key];
-        if(!Array.isArray(pre)||pre.length>240||pre.length<60||!Array.isArray(post)||post.length>1000)throw Error('K 棒數量不合法');
+        if(!Array.isArray(pre)||pre.length>240||pre.length<60||!Array.isArray(post)||post.length>MAX_CONTINUATION_BARS)throw Error('K 棒數量不合法');
         const validateBar=(b,before)=>valid(b)&&Number.isFinite(b.closeTime)&&b.closeTime>b.time&&(before?b.closeTime<=a:b.closeTime>a&&b.closeTime<=end)&&(cryptoMarket?b.actualCloseTime===b.closeTime&&b.closeTime===b.time+STEPS[tf]&&b.time%STEPS[tf]===0:b.actualCloseTime===null);
         if(!pre.every(b=>validateBar(b,true))||!post.every(b=>validateBar(b,false)))throw Error('未閉合或時間錯誤的行情');
         const joined=pre.concat(post);
@@ -169,7 +173,7 @@
       if(![a,start,end].every(t=>ts.includes(t)))throw Error('回放範圍不足');
       if(r.background){
         const b=r.background;
-        if(!cryptoMarket||b.tf!=='1d'||!Array.isArray(b.bars)||!b.bars.length||b.bars.length>250||!b.bars.every((c,i)=>valid(c)&&c.time%86400000===0&&c.closeTime===c.time+86400000&&c.actualCloseTime===c.closeTime&&c.closeTime<=end&&(!i||c.time===b.bars[i-1].closeTime))||await hash(b.bars)!==b.sha256)throw Error('1D 背景資料不完整或校驗失敗');
+        if(!cryptoMarket||b.tf!=='1d'||!Array.isArray(b.bars)||!b.bars.length||b.bars.length>MAX_BACKGROUND_BARS||!b.bars.every((c,i)=>valid(c)&&c.time%86400000===0&&c.closeTime===c.time+86400000&&c.actualCloseTime===c.closeTime&&c.closeTime<=end&&(!i||c.time===b.bars[i-1].closeTime))||await hash(b.bars)!==b.sha256)throw Error('1D 背景資料不完整或校驗失敗');
       }
       const prior=ids.get(id);
       if(prior&&JSON.stringify(stable(prior))!==JSON.stringify(stable(r)))throw Error('備份內含相同 ID 的不同版本，未匯入');
@@ -333,11 +337,11 @@
   }
   function mountRange(parent,token){
     const box=document.createElement('details');box.style.cssText='padding:10px;border:1px solid #395268;border-radius:9px;margin:0 0 12px;box-sizing:border-box;';
-    box.innerHTML='<summary style="font-weight:600;cursor:pointer;padding:4px 0">＋ 指定區間收藏</summary><form data-range-form style="margin-top:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:9px;align-items:end"><label>市場<br><select name="market"><option value="CRYPTO">Binance 永續</option><option value="TW">台股</option><option value="US">美股</option></select></label><label data-board hidden>交易板別<br><select name="board"><option value="TWSE">上市</option><option value="TPEX">上櫃</option></select></label><label>標的代號<br><input name="symbol" required maxlength="40" autocomplete="off" placeholder="LISTAUSDT.P"></label><label>開始日期（TST）<br><input type="date" name="startDate" required><input type="time" name="startTime" aria-label="開始時間（選填）"></label><label>結束日期（TST）<br><input type="date" name="endDate" required><input type="time" name="endTime" aria-label="結束時間（選填）"></label><label>備註（選填）<br><input name="note" maxlength="1000" placeholder="喜歡的走勢"></label><button type="submit">建立並收藏</button></form><p data-range-help style="font-size:12px;color:#a8becb;line-height:1.5;margin-bottom:0">時間可留空，預設整日；一天至 20 天，僅收錄真實已閉合棒。</p>';
+    box.innerHTML='<summary style="font-weight:600;cursor:pointer;padding:4px 0">＋ 指定區間收藏</summary><form data-range-form style="margin-top:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:9px;align-items:end"><label>市場<br><select name="market"><option value="CRYPTO">Binance 永續</option><option value="TW">台股</option><option value="US">美股</option></select></label><label data-board hidden>交易板別<br><select name="board"><option value="TWSE">上市</option><option value="TPEX">上櫃</option></select></label><label>標的代號<br><input name="symbol" required maxlength="40" autocomplete="off" placeholder="LISTAUSDT.P"></label><label>開始日期（TST）<br><input type="date" name="startDate" required><input type="time" name="startTime" aria-label="開始時間（選填）"></label><label>結束日期（TST）<br><input type="date" name="endDate" required><input type="time" name="endTime" aria-label="結束時間（選填）"></label><label>備註（選填）<br><input name="note" maxlength="1000" placeholder="喜歡的走勢"></label><button type="submit">建立並收藏</button></form><p data-range-help style="font-size:12px;color:#a8becb;line-height:1.5;margin-bottom:0">時間可留空，預設整日；一天至 120 天，僅收錄真實已閉合棒。</p>';
     const form=box.querySelector('form'),fields=form.elements,help=box.querySelector('[data-range-help]'),submit=form.querySelector('button');
     box.querySelectorAll('input,select').forEach(e=>e.style.cssText='display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin-top:3px');box.querySelectorAll('label').forEach(e=>e.style.minWidth='0');
     const yesterday=new Date(Date.now()+8*3600000-86400000).toISOString().slice(0,10);fields.startDate.value=fields.endDate.value=yesterday;
-    const update=()=>{const m=fields.market.value;box.querySelector('[data-board]').hidden=m!=='TW';fields.symbol.placeholder=m==='CRYPTO'?'LISTAUSDT.P':m==='TW'?'2330 / TPEX:5274':'AAPL / NYSE:BRK.B';help.textContent=(m==='CRYPTO'?'1D／4H／30M · ': '1D／1H · 股票受現有行情代理歷史範圍限制 · ')+'時間可留空，預設整日；單次最多 20 天。';};fields.market.onchange=update;update();
+    const update=()=>{const m=fields.market.value;box.querySelector('[data-board]').hidden=m!=='TW';fields.symbol.placeholder=m==='CRYPTO'?'LISTAUSDT.P':m==='TW'?'2330 / TPEX:5274':'AAPL / NYSE:BRK.B';help.textContent=(m==='CRYPTO'?'1D／4H／30M · ': '1D／1H · 股票受現有行情代理歷史範圍限制 · ')+'時間可留空，預設整日；單次最多 120 天。';};fields.market.onchange=update;update();
     form.onsubmit=async e=>{e.preventDefault();if(token!==gen||submit.disabled)return;submit.disabled=true;try{
       const values=Object.fromEntries(new FormData(form)),req=window.RSRangeSource.request(values);
       Q('[data-status]').textContent='讀取 '+req.symbol+' 指定區間及均線暖身行情…';
