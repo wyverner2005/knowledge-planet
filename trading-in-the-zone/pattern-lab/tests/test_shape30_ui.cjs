@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
  try {
- for (const width of [1440,390]){
+ for (const width of [1920,1440,390]){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   await ctx.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:8765/')?route.continue():route.abort());
   const p=await ctx.newPage(),errors=[];
@@ -27,6 +27,40 @@ const assert=require('node:assert/strict');
   await p.locator('#galleryGrid .pl-card').first().click();
   await p.locator('#shape30Editor').waitFor({state:'visible'});
   const before=await p.evaluate(()=>{const d=window.__PATTERN_LAB__.state.detail;return [d.cursorMs,d.origStart,d.origEnd,d.capture.capture_id,d.revealed]});
+  // Desktop-only large charts; switching layout must not change the as-of
+  // cursor, replay range, draft text or chart timeframe.
+  const viewLayout=p.locator('#chartLayoutControls');
+  if(width>=1024){
+    assert.equal(await viewLayout.isVisible(),true);
+    const readSize=async(id)=>p.locator(id).boundingBox();
+    const hi=await readSize('#canvasHigh'),lo=await readSize('#canvasLow');
+    assert.ok(lo.width>hi.width && lo.height>=380);
+    assert.ok(hi.width+lo.width>width*.85);
+    const panel=await readSize('.pl-panel');
+    assert.ok(panel.y>=lo.y+lo.height);
+    await p.locator('#metaCollectReason').fill('unsaved synthetic draft');
+    const replayBefore=await p.evaluate(()=>{const d=window.__PATTERN_LAB__.state.detail;return [d.cursorMs,d.rangeStart,d.rangeEnd,d.revealed,d.highTf,d.lowTf,d.visibleBars,d.panOffset];});
+    await viewLayout.locator('[data-chart-layout=low]').click();
+    assert.equal(await p.locator('#canvasHigh').isVisible(),false);
+    const enlarged=await readSize('#canvasLow');
+    assert.ok(enlarged.width>lo.width*1.5 && enlarged.height>=480);
+    assert.equal(await p.locator('#metaCollectReason').inputValue(),'unsaved synthetic draft');
+    await viewLayout.locator('[data-chart-layout=high]').click();
+    assert.equal(await p.locator('#canvasLow').isVisible(),false);
+    assert.ok((await readSize('#canvasHigh')).width>hi.width*1.5);
+    await viewLayout.locator('[data-chart-layout=stack]').click();
+    assert.ok((await readSize('#canvasLow')).y>(await readSize('#canvasHigh')).y);
+    await viewLayout.locator('[data-chart-layout=dual]').click();
+    assert.equal(await p.locator('#canvasHigh').isVisible(),true);
+    assert.equal(await p.locator('#canvasLow').isVisible(),true);
+    assert.deepEqual(await p.evaluate(()=>{const d=window.__PATTERN_LAB__.state.detail;return [d.cursorMs,d.rangeStart,d.rangeEnd,d.revealed,d.highTf,d.lowTf,d.visibleBars,d.panOffset];}),replayBefore);
+    assert.equal(await p.locator('#metaCollectReason').inputValue(),'unsaved synthetic draft');
+    await p.locator('#metaCollectReason').fill('');
+  } else {
+    assert.equal(await viewLayout.isVisible(),false);
+    assert.equal(await p.locator('#canvasHigh').isVisible(),true);
+    assert.equal(await p.locator('#canvasLow').isVisible(),true);
+  }
   await p.locator('#shape30Chips button').filter({hasText:'層層堆疊'}).click();
   await p.locator('#shape30Chips button').filter({hasText:'緩步等距擴張'}).click();
   await p.locator('#shape30Save').click();
@@ -66,3 +100,4 @@ const assert=require('node:assert/strict');
  }
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});
+
