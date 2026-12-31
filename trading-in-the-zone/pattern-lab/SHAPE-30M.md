@@ -44,3 +44,24 @@ verified. Do not merge/deploy until these gates pass. In particular, verify
 Gateway allowlist, update/repair/reconcile/restore/ETag handling and retention
 of immutable ancestry. Do not alter authentication or production data for
 this test. Rollback: leave main unchanged, delete/abandon this isolated branch.
+
+
+## 1.3.9 — cross-market archive (development candidate, 2027-01-01)
+
+Extends 1.3.8 without migrating cases. Crypto 4H/30M uses existing
+`shape_30m`; TW/US 1D/1H uses independent optional `shape_1h` with the
+same tag vocabulary. The existing capture timeframe selects the editor.
+Filters support all/30M/1H and OR across shape tags; existing market,
+collection/source and other filters combine with AND. An absent field
+stays unclassified; manual and pending remain distinct. Cross-timeframe
+writes via editor/patch are rejected. No scanning, automatic classification,
+strategy changes, original trade/Notion changes, deployment, or new pricing
+data; future shape categories and other asset types are not yet implemented.
+
+Verified locally: core taxonomy and all 24 prior isolated account-sync
+scenarios, plus synthetic US 1H create/edit, cross-device propagation,
+wrong-TF rejection, legacy omission and explicit clear. These are simulated
+client/cloud tests, not production sync. Browser test attempted but Chromium
+wrapper has no executable (exit 127); desktop/mobile render and playback
+remain unverified. Actual Drive, gateway allowlist, revision retention and
+legacy client interoperability still require pre-release verification.
