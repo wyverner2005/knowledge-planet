@@ -79,6 +79,7 @@
     previewMode: 'low', // low | high | dual
     filters: {
       patterns: new Set(),
+      shapes30: new Set(),
       source: 'ALL',
       execEnv: 'ALL',
       failureMode: 'ALL',
@@ -221,7 +222,7 @@
   // --- Filtering & Gallery Rendering ---
 
   function computeActiveFilterCount() {
-    let n = state.filters.patterns.size;
+    let n = state.filters.patterns.size + state.filters.shapes30.size;
     if (state.filters.source !== 'ALL') n++;
     if (state.filters.execEnv !== 'ALL') n++;
     if (state.filters.failureMode !== 'ALL') n++;
@@ -320,8 +321,10 @@
       return true;
     });
 
-    const filtered = patternScope.filter((c) => !state.filters.patterns.size || (c.pattern_types || []).some((p) => state.filters.patterns.has(p)));
-    renderQuickPatternChips(patternScope);
+    const legacyScope = patternScope.filter((c) => !state.filters.patterns.size || (c.pattern_types || []).some((p) => state.filters.patterns.has(p)));
+    const filtered = legacyScope.filter(c=>matchesShapeSafe(c,state.filters.shapes30));
+    renderQuickPatternChips(patternScope.filter(c=>matchesShapeSafe(c,state.filters.shapes30)));
+    renderShapeFilters('quickShape30',legacyScope);
     const sort = state.filters.sort;
     filtered.sort((a, b) => {
       if (sort === 'anchor_desc') return (b.sort_ts || 0) - (a.sort_ts || 0);
@@ -404,6 +407,21 @@
         foot.append(patEl);
       }
 
+      if (String(c.low_tf).toLowerCase()==='30m') {
+        const shapes = document.createElement('div');
+        shapes.className = 'pl-card-shapes';
+        let v;
+        try { v=TAX.normalizeShape30(c.shape_30m); } catch (_) {}
+        const labels = v?.tags.length ? v.tags.map(code=>TAX.SHAPE30_CATEGORIES.find(t=>t.code===code).name) : ['未分類'];
+        if (v?.status==='pending') labels.unshift('待確認');
+        if (c.shape_30m!==undefined && !v) labels.splice(0,labels.length,'形態資料異常');
+        for (const label of labels) {
+          const chip=document.createElement('span');chip.textContent=label;
+          if(v?.status==='pending')chip.className='is-pending';
+          shapes.append(chip);
+        }
+        foot.append(shapes);
+      }
       if (state.compareSelectMode) {
         const chk = document.createElement('span');
         chk.className = 'pl-card-compare-chk';
@@ -915,6 +933,7 @@
     $('patternLabDeepLink').value = NOTION.getCanonicalCaseUrl(m.case_id);
 
     renderDetailPatternChips();
+    renderShapeEditor();
 
     const isFailSample = TAX.isFailureSampleCase ? TAX.isFailureSampleCase(m) : (m.is_failure_sample === true);
     const isOrdLoss = TAX.isOrdinaryLossCase ? TAX.isOrdinaryLossCase(m) : false;
@@ -978,6 +997,45 @@
       });
       container.append(btn);
     }
+  }
+
+  function renderShapeEditor() {
+    const d=state.detail, editor=$('shape30Editor');
+    editor.hidden=!d || String(d.meta.low_tf).toLowerCase()!=='30m';
+    if(editor.hidden)return;
+    const box=$('shape30Chips'), status=$('shape30Status'), save=$('shape30Save'), clear=$('shape30Clear');
+    box.replaceChildren();
+    d.shapeDirty=false;
+    let baseline;
+    try{baseline=TAX.normalizeShape30(d.meta.shape_30m);}
+    catch(err){status.textContent=err.message;save.disabled=clear.disabled=true;return;}
+    const chosen=new Set(baseline?.tags||[]);
+    status.textContent=baseline?.status==='pending'?'待確認（不是人工分類）':chosen.size?'人工確認':'未分類';
+    save.disabled=true;
+    clear.disabled=!chosen.size;
+    for(const cat of TAX.SHAPE30_CATEGORIES){
+      const b=document.createElement('button');b.type='button';b.title=cat.desc;b.textContent=cat.name;
+      const paint=()=>{b.className='pl-chip'+(chosen.has(cat.code)?' is-active':'');b.setAttribute('aria-pressed',String(chosen.has(cat.code)));};
+      paint();b.onclick=()=>{chosen.has(cat.code)?chosen.delete(cat.code):chosen.add(cat.code);paint();d.shapeDirty=true;save.disabled=false;status.textContent='尚未儲存';};
+      box.append(b);
+    }
+    if(baseline?.status==='pending')save.disabled=false;
+    const commit=async(tags)=>{
+      save.disabled=clear.disabled=true;
+      try{
+        const updated=await DB.updateShape30(d.meta.case_id,{version:1,status:'manual',tags},baseline);
+        if(state.detail===d){
+          d.meta.shape_30m=updated.shape_30m;
+          d.meta.firebase_sync=updated.firebase_sync;d.meta.drive_sync=updated.drive_sync;
+          d.meta.sync_status=updated.sync_status;d.meta.local_edit_seq=updated.local_edit_seq;
+          renderShapeEditor();
+        }
+        await refreshCaseIndexFromDB();
+        showToast('已儲存 30M 形態');maybeAutoSync();
+      }catch(err){showToast('30M 形態儲存失敗：'+err.message,4000);save.disabled=false;clear.disabled=!baseline?.tags.length;}
+    };
+    save.onclick=()=>commit([...chosen]);
+    clear.onclick=()=>commit([]);
   }
 
   async function saveCurrentCaseMetadata() {
@@ -1245,7 +1303,28 @@
     box.scrollLeft = scroll;
   }
 
+  const shapeFilterOptions = [{code:'ALL',name:'全部'},...TAX.SHAPE30_CATEGORIES,{code:'UNCLASSIFIED',name:'未分類'},{code:'PENDING',name:'待確認'}];
+  function matchesShapeSafe(c,filters){
+    try{return TAX.shape30Matches(c,filters);}catch(_){return !filters.size;}
+  }
+  function renderShapeFilters(id,scope){
+    const box=$(id);if(!box)return;
+    const scroll=box.scrollLeft, activeCode=box.contains(document.activeElement)?document.activeElement.dataset.shape:null;
+    box.replaceChildren();
+    for(const cat of shapeFilterOptions){
+      const b=document.createElement('button');b.type='button';b.dataset.shape=cat.code;
+      const active=cat.code==='ALL'?!state.filters.shapes30.size:state.filters.shapes30.has(cat.code);
+      b.className='pl-chip'+(active?' is-active':'');b.setAttribute('aria-pressed',String(active));b.title=cat.desc||cat.name;
+      b.textContent=cat.name+(scope && cat.code!=='ALL'?' '+scope.filter(c=>matchesShapeSafe(c,new Set([cat.code]))).length:'');
+      b.onclick=()=>{if(cat.code==='ALL')state.filters.shapes30.clear();else if(state.filters.shapes30.has(cat.code))state.filters.shapes30.delete(cat.code);else state.filters.shapes30.add(cat.code);
+        state.page=1;renderShapeFilters('shape30Filters');applyFiltersAndRender();};
+      box.append(b);
+    }
+    if(activeCode)Array.from(box.children).find(b=>b.dataset.shape===activeCode)?.focus({preventScroll:true});
+    box.scrollLeft=scroll;
+  }
   function renderFilterPatternChips() {
+    renderShapeFilters('shape30Filters');
     const box = $('filterPatternChips');
     box.replaceChildren();
     for (const cat of TAX.PATTERN_CATEGORIES) {
@@ -1391,7 +1470,12 @@
     if (!state.detail) return;
     const m = await DB.getCaseMeta(state.detail.meta.case_id);
     if (!m) return;
+    const shapeChanged=JSON.stringify(state.detail.meta.shape_30m)!==JSON.stringify(m.shape_30m);
     state.detail.meta = m;
+    if(shapeChanged){
+      if(state.detail.shapeDirty) $('shape30Status').textContent='其他裝置已變更，請重新開啟案例再編輯';
+      else renderShapeEditor();
+    }
     const p = formatChannelSyncPill(m);
     const pill = $('detailSyncPill');
     if (pill) {
@@ -2183,6 +2267,8 @@
     state.market = 'ALL';
     state.bucket = 'all';
     state.filters.patterns.clear();
+    state.filters.shapes30.clear();
+    renderShapeFilters('shape30Filters');
     state.filters.source = 'ALL';
     state.filters.execEnv = 'ALL';
     state.filters.failureMode = 'ALL';

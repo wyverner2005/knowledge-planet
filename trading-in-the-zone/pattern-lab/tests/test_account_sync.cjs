@@ -1291,10 +1291,76 @@ process.on('beforeExit', () => {
   devDelB.SYNC.stopAccountSync();
   console.log('PASS [23/23]: Cross-account delete refused, local and cloud case untouched');
 
+  // 30M independent metadata: two devices, old client omission, explicit clear,
+  // reload, stale editor CAS, private capture identity and concurrent conflict.
+  const shapeServer=createCloudServer();
+  let a=createDeviceInstance('shape-desktop',shapeServer), b=createDeviceInstance('shape-mobile',shapeServer);
+  for (const dev of [a,b]){
+    await dev.SYNC.initAccountSync();await dev.SYNC.signInAccount();
+  }
+  await flushAsync(60);
+  const capShape=await makeSyntheticCapture(a.DP,'TESTSHAPE',2.5,20,'synthetic notes');
+  await a.DB.saveRawCaptureIfAbsent(capShape);await a.DB.syncFromSharedCaptures();
+  const shapeId=a.TAX.buildStableCaseId(capShape);
+  await a.DB.updateCaseMeta(shapeId,{pattern_types:['B'],primary_pattern:'B',source_type:'TRADE_LIKE',super_move:true,traded:false},true);
+  await a.SYNC.syncAccountBoth();await b.SYNC.syncAccountBoth();
+  const before=await a.DB.getCaseMeta(shapeId);
+  const manual=tags=>({version:1,status:'manual',tags});
+  assert.equal(before.shape_30m,undefined);
+  assert.equal(a.TAX.shape30Matches(before,new Set(['UNCLASSIFIED'])),true);
+  await a.DB.updateShape30(shapeId,manual(['STAIR','STEADY']),undefined);
+  await assert.rejects(()=>a.DB.updateShape30(shapeId,manual(['REBASE']),undefined),/其他分頁/);
+  await assert.rejects(()=>a.DB.updateCaseMeta(shapeId,{shape_30m:[]},true),/格式不符/);
+  await assert.rejects(()=>a.DB.updateCaseMeta(shapeId,{shape_30m:{version:1,status:'pending',tags:['REBASE']}},true),/不得覆蓋/);
+  await a.SYNC.syncAccountBoth();await b.SYNC.syncAccountBoth();
+  const received=await b.DB.getCaseMeta(shapeId);
+  assert.deepEqual(received.shape_30m,manual(['STAIR','STEADY']));
+  for(const k of ['case_id','capture_id','pattern_types','primary_pattern','super_move','source_type','collect_reason','range_start_utc','range_end_utc','anchor_utc'])assert.deepEqual(received[k],before[k],k);
+  assert.equal(JSON.stringify(await b.DB.getRawCapture(capShape.capture_id)),JSON.stringify(await a.DB.getRawCapture(capShape.capture_id)));
+  assert.equal(b.TAX.shape30Matches(received,new Set(['STAIR'])),true);
+  assert.equal(b.TAX.shape30Matches(received,new Set(['REBASE'])),false);
+  assert.equal(b.TAX.matchesBucket(received,'super_move'),true);
+  // Old browser and Gateway use immutable child without new field.
+  const docPath='duelAccounts/test-uid-001/state/pattern-lab-sync-v1';
+  const doc=shapeServer.docs.get(docPath), entry=doc.cases[capShape.capture_id];
+  const prev=entry.revisions[received.firebase_sync.revision];
+  const oldChild={...structuredClone(prev),id:'legacy-child-omit-shape',parents:[prev.id],device_id:'old-browser'};
+  delete oldChild.editable.shape_30m;oldChild.editable.collect_reason='legacy edit retained';
+  entry.revisions[oldChild.id]=oldChild;
+  await a.SYNC.syncAccountBoth();await b.SYNC.syncAccountBoth();
+  assert.deepEqual((await b.DB.getCaseMeta(shapeId)).shape_30m,manual(['STAIR','STEADY']));
+  assert.equal((await b.DB.getCaseMeta(shapeId)).collect_reason,'legacy edit retained');
+  const oldLocal=await b.DB.getCaseMeta(shapeId);delete oldLocal.shape_30m;
+  await b.DB.putCaseMeta(oldLocal);assert.deepEqual((await b.DB.getCaseMeta(shapeId)).shape_30m,manual(['STAIR','STEADY']));
+  await b.DB.updateShape30(shapeId,manual([]),manual(['STAIR','STEADY']));
+  await b.SYNC.syncAccountBoth();await a.SYNC.syncAccountBoth();
+  assert.deepEqual((await a.DB.getCaseMeta(shapeId)).shape_30m,manual([]));
+  b=b.reload();await b.SYNC.initAccountSync();await flushAsync(60);
+  assert.deepEqual((await b.DB.getCaseMeta(shapeId)).shape_30m,manual([]));
+  const pending={version:1,status:'pending',tags:['STAIR']};
+  assert.equal(a.TAX.shape30Matches({...received,shape_30m:pending},new Set(['STAIR'])),false);
+  assert.equal(a.TAX.shape30Matches({...received,shape_30m:pending},new Set(['PENDING'])),true);
+  // Legacy Drive revision ancestors and explicit clear are deterministic.
+  const drive=[{id:'x',parents:[],meta:{shape_30m:manual(['STAIR'])},json:{cases:[{meta:{}}]}},{id:'y',parents:['x'],meta:{},json:{cases:[{meta:{}}]}},{id:'z',parents:['y'],meta:{shape_30m:manual([])},json:{cases:[{meta:{}}]}}];
+  const resolved=a.SYNC.resolveDriveShapes(drive);
+  assert.equal(JSON.stringify(resolved[1].meta.shape_30m),JSON.stringify(manual(['STAIR'])));
+  assert.equal(JSON.stringify(resolved[2].meta.shape_30m),JSON.stringify(manual([])));
+  assert.equal(drive[1].meta.shape_30m,undefined);
+  assert.throws(()=>a.SYNC.resolveDriveShapes([...drive,{id:'bad',parents:['x','z'],meta:{},json:{cases:[{meta:{}}]}}]),/祖先衝突/);
+  // True simultaneous shape edits keep both heads.
+  await a.DB.updateShape30(shapeId,manual(['STAIR']),manual([]));
+  await b.DB.updateShape30(shapeId,manual(['REBASE']),manual([]));
+  await a.SYNC.syncAccountBoth();const conflict=await b.SYNC.syncAccountBoth();
+  assert.ok(conflict.conflicts>=1);
+  const finalRevs=Object.values(shapeServer.docs.get(docPath).cases[capShape.capture_id].revisions);
+  const heads=finalRevs.filter(r=>!new Set(finalRevs.flatMap(x=>x.parents)).has(r.id));
+  assert.deepEqual(heads.map(r=>r.editable.shape_30m.tags[0]).sort(),['REBASE','STAIR']);
+  a.SYNC.stopAccountSync();b.SYNC.stopAccountSync();
+  console.log('PASS [24]: 30M create/edit/clear, cross-device, legacy omission, reload, filters, CAS and conflict preservation');
   mobile.SYNC.stopAccountSync();
   desktop.SYNC.stopAccountSync();
   __allTestsCompleted = true;
-  console.log('\nALL 23 ISOLATED MULTI-DEVICE ACCOUNT SYNC & SECURITY HARDENING TESTS PASSED.');
+  console.log('\nALL 24 ISOLATED MULTI-DEVICE ACCOUNT SYNC & SECURITY HARDENING TESTS PASSED.');
 })().catch((err) => {
   console.error('TEST FAILED:', err);
   process.exit(1);

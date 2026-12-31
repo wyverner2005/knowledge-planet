@@ -275,7 +275,42 @@
     return v;
   }
   const equal=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
-  function editable(meta){return Object.fromEntries(editableKeys.map(k=>[k,meta[k]??defaults[k]]))}
+  function editable(meta){
+    const result=Object.fromEntries(editableKeys.map(k=>[k,meta[k]??defaults[k]]));
+    if(meta.shape_30m!==undefined)result.shape_30m=TAX.normalizeShape30(meta.shape_30m);
+    return result;
+  }
+  // Cached clients and the V1 Gateway may omit new fields on child revisions.
+  // Resolve only from immutable ancestors, never from timestamps or guesses.
+  // Multiple differing parent values, malformed values or incomplete ancestry
+  // on a tagged history are conflicts; explicit manual [] is a real value.
+  function resolveShapeHistory(revisions, readValue, withValue) {
+    const byId=new Map(revisions.map(r=>[r.id,r]));
+    const memo=new Map(), visiting=new Set();
+    const tagged=revisions.some(r=>readValue(r)!==undefined);
+    function resolve(id) {
+      if(memo.has(id))return memo.get(id);
+      if(visiting.has(id))throw Error('30M 形態版本循環');
+      const rev=byId.get(id);
+      if(!rev){if(tagged)throw Error('30M 形態版本祖先缺失');return undefined;}
+      visiting.add(id);
+      let value=TAX.normalizeShape30(readValue(rev));
+      if(value===undefined){
+        const values=(rev.parents||[]).map(resolve);
+        if(values.some(v=>!equal(v,values[0])))throw Error('30M 形態祖先衝突，保留所有版本');
+        value=values[0];
+      }
+      visiting.delete(id);memo.set(id,value);return value;
+    }
+    return revisions.map(r=>withValue(r,resolve(r.id)));
+  }
+  const resolveAccountShapes=revs=>resolveShapeHistory(revs,
+    r=>r.editable?.shape_30m !== undefined ? r.editable.shape_30m : r.gateway_ext?.shape_30m,
+    (r,v)=>v===undefined?r:{...r,editable:{...r.editable,shape_30m:v}});
+  const resolveDriveShapes=revs=>resolveShapeHistory(revs,r=>r.meta.shape_30m,
+    (r,v)=>v===undefined?r:{...r,meta:{...r.meta,shape_30m:v},
+      json:{...r.json,cases:[{...r.json.cases[0],meta:{...r.meta,shape_30m:v}}]}});
+
   // Legacy V1 gateway revisions stored these fields outside editable.
   function revisionEditable(rev){return editable({...rev.gateway_ext,...rev.editable});}
   async function requirePrivateFolder(id){
@@ -379,11 +414,14 @@
         groups.get(k).push(r);
       }catch(err){skipped++;throw Error('雲端案例無法驗證，為避免覆蓋已暫停上傳：'+file.name);}
     }
-    for(const [captureId,revisions] of groups){
+    for(const [captureId,rawRevisions] of groups){
       // Deleted cases stay deleted: Drive copies are ignored (not deleted
       // from Drive), and never counted as skipped/conflict.
       if(DB.isTombstoned && DB.isTombstoned(captureId))continue;
       let local=await DB.getCaseMeta(captureId);
+      let revisions;
+      try{revisions=resolveDriveShapes(rawRevisions);}
+      catch(err){blocked.add(captureId);skipped++;await markDriveConflict(local,err.message);continue;}
       const heads=chooseHeads(revisions);
       if(!heads){blocked.add(captureId);skipped++;await markDriveConflict(local,'雲端存在不同版本，兩份均保留');continue;}
       remote.set(captureId,heads);
@@ -398,6 +436,9 @@
       const dSync=local?.drive_sync||{};
       const prior=revisions.find(r=>r.id===(dSync.revision||local?.cloud_revision))
         || revisions.find(r=>r.file.id===(dSync.file_id||local?.cloud_file_id)&&r.file.modifiedTime===(dSync.synced_at||local?.cloud_synced_at));
+      if(local && local.shape_30m===undefined && prior?.meta.shape_30m!==undefined){
+        local=await DB.updateCaseMeta(local.case_id,{shape_30m:prior.meta.shape_30m},false);
+      }
       if(local&&raw&&equal(editable(local),editable(head.meta))){
         duplicates++;await markDriveCloud(local,head);continue;
       }
@@ -1406,9 +1447,15 @@
           continue;
         }
         const revMap = (entry.revisions && typeof entry.revisions === 'object') ? entry.revisions : {};
-        const revisions = Object.values(revMap).filter((r) => r && typeof r.id === 'string' && r.editable && typeof r.editable === 'object');
+        const rawRevisions = Object.values(revMap).filter((r) => r && typeof r.id === 'string' && r.editable && typeof r.editable === 'object');
         let local = await DB.getCaseMeta(captureId);
         const fbCh = local?.firebase_sync || {};
+        let revisions;
+        try { revisions=resolveAccountShapes(rawRevisions); }
+        catch(err) {
+          blocked.add(captureId);skipped++;conflicts++;
+          await markFirebaseConflict(local,err.message,uid);continue;
+        }
         const heads = chooseAccountHeads(revisions);
 
         if (!heads) {
@@ -1451,6 +1498,9 @@
         }
 
         const prior = revisions.find((r) => r.id === fbCh.revision) || null;
+        if(local && local.shape_30m===undefined && prior?.editable.shape_30m!==undefined){
+          local=await DB.updateCaseMeta(local.case_id,{shape_30m:prior.editable.shape_30m},false);
+        }
         const headExt = (head.gateway_ext && typeof head.gateway_ext === 'object') ? head.gateway_ext : {};
         const extMetaPatch = {};
         if (headExt.open_time_utc !== undefined) extMetaPatch.open_time_utc = headExt.open_time_utc || '';
@@ -2093,6 +2143,7 @@
 
   return {
     DRIVE_SUBDIRS,
+    resolveAccountShapes, resolveDriveShapes,
     FB_MANIFEST_DOC,
     FB_CASE_DOC_PREFIX,
     FB_CHUNK_MAX_CHARS,

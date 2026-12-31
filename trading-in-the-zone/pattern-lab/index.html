@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./pattern-lab.css?v=1.3.7" />
+  <link rel="stylesheet" href="./pattern-lab.css?v=1.3.8" />
   <link rel="stylesheet" href="../trading-hub.css?v=1.2.0">
 </head>
 <body>
@@ -70,6 +70,10 @@
         <div class="pl-pattern-quick-row">
           <span class="pl-pattern-quick-label">型態</span>
           <div id="quickPatternChips" class="pl-pattern-quick" role="group" aria-label="型態分類快速篩選"></div>
+        </div>
+        <div class="pl-pattern-quick-row">
+          <span class="pl-pattern-quick-label">30M</span>
+          <div id="quickShape30" class="pl-pattern-quick" role="group" aria-label="30M 形態快速篩選"></div>
         </div>
       </div>
     </div>
@@ -232,6 +236,15 @@
                 <button type="button" id="applyAiSuggestBtn" class="pl-btn pl-btn-sm pl-btn-ghost" hidden>套用量化初篩</button>
               </div>
               <div id="patternChipList" class="pl-chip-grid"></div>
+            </div>
+            <div id="shape30Editor" class="pl-field-group" hidden>
+              <span class="pl-label">30M 形態（獨立多選）</span>
+              <div id="shape30Status" class="pl-shape-status" aria-live="polite"></div>
+              <div id="shape30Chips" class="pl-chip-grid" role="group" aria-label="30M 形態"></div>
+              <div class="pl-shape-actions">
+                <button type="button" id="shape30Save" class="pl-btn pl-btn-sm pl-btn-primary">儲存形態</button>
+                <button type="button" id="shape30Clear" class="pl-btn pl-btn-sm">清除</button>
+              </div>
             </div>
 
             <div style="display:flex;flex-direction:column;gap:5px;">
@@ -475,6 +488,10 @@
         <span class="pl-label">型態分類（A–L）</span>
         <div id="filterPatternChips" class="pl-chip-grid"></div>
       </div>
+      <div class="pl-field-group">
+        <span class="pl-label">30M 形態（任一符合）</span>
+        <div id="shape30Filters" class="pl-chip-grid" role="group" aria-label="30M 形態篩選"></div>
+      </div>
       <label class="pl-field-group">
         <span class="pl-label">資料來源</span>
         <select id="filterSource" class="pl-select">
@@ -697,15 +714,15 @@
   <script src="../rs-scanner-v2/dynamic-pattern-capture.js?v=0.3.0"></script>
 
   <!-- Pattern Lab V1 Modular Scripts -->
-  <script src="./js/pattern-taxonomy.js?v=1.1.4"></script>
+  <script src="./js/pattern-taxonomy.js?v=1.3.8"></script>
   <script src="./js/pattern-volume.js?v=1.2.0"></script>
-  <script src="./js/pattern-db.js?v=1.3.7"></script>
+  <script src="./js/pattern-db.js?v=1.3.8"></script>
   <script src="./js/pattern-features.js?v=1.0.0"></script>
   <script src="./js/pattern-chart.js?v=1.2.0"></script>
-  <script src="./js/pattern-sync.js?v=1.3.7"></script>
+  <script src="./js/pattern-sync.js?v=1.3.8"></script>
   <script src="./js/pattern-notion.js?v=1.2.0"></script>
   <script src="./js/pattern-volume-ui.js?v=1.2.0"></script>
-  <script src="./js/pattern-app.js?v=1.3.7"></script>
+  <script src="./js/pattern-app.js?v=1.3.8"></script>
 </body>
 </html>
 

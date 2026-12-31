@@ -456,9 +456,11 @@
       ),
       created_at: (existingMeta && existingMeta.created_at) || record.captured_at_utc || nowIso,
       updated_at: existingMeta ? (existingMeta.updated_at || nowIso) : (record.captured_at_utc || nowIso),
+      ...(existingMeta?.local_edit_seq !== undefined ? {local_edit_seq: existingMeta.local_edit_seq} : {}),
       sort_ts: Number.isFinite(anchorMs) ? anchorMs : Date.now(),
     };
 
+    if (existingMeta?.shape_30m !== undefined) base.shape_30m = TAX.normalizeShape30(existingMeta.shape_30m);
     if (overrides && typeof overrides === 'object') {
       applyMetaPatch(base, overrides, false);
     }
@@ -467,6 +469,12 @@
 
   function applyMetaPatch(meta, patch, touchTimestamp) {
     if (!patch || typeof patch !== 'object') return meta;
+    if (patch.shape_30m !== undefined) {
+      if (String(meta.low_tf).toLowerCase() !== '30m') throw new Error('僅支援 30M 案例');
+      const value = TAX.normalizeShape30(patch.shape_30m);
+      if (meta.shape_30m?.status === 'manual' && value.status === 'pending') throw new Error('待確認建議不得覆蓋人工形態');
+      meta.shape_30m = value;
+    }
     if(patch.volume_events !== undefined) meta.volume_events=VOL.normalizeEvents(patch.volume_events);
     if (patch.collect_reason !== undefined) {
       meta.collect_reason = String(patch.collect_reason || '').slice(0, 2000);
@@ -667,13 +675,16 @@
     }
   }
 
-  async function updateCaseMeta(caseId, patch, markPendingSync, volumeOp) {
+  async function updateCaseMeta(caseId, patch, markPendingSync, volumeOp, shapeBaseline) {
     const db = await openLabDB();
     try {
       const tx = db.transaction('case_index', 'readwrite');
       const store = tx.objectStore('case_index');
       const existing = await idbReq(store.get(caseId));
       if (!existing) throw new Error('找不到案例：' + caseId);
+      if (shapeBaseline && stableStringify(TAX.normalizeShape30(existing.shape_30m)) !== stableStringify(TAX.normalizeShape30(shapeBaseline.value))) {
+        throw new Error('30M 形態已在其他分頁或裝置變更，請重新開啟案例');
+      }
       if(volumeOp){
         const events=VOL.normalizeEvents(existing.volume_events||[]);
         const id=volumeOp.event.tf+':'+volumeOp.event.t0;
@@ -738,8 +749,17 @@
           meta.sync_error = comp.sync_error;
         }
       }
+      // Full-object legacy writes without the field must never clear it.
+      if (prev?.shape_30m !== undefined && meta.shape_30m === undefined) meta.shape_30m = TAX.normalizeShape30(prev.shape_30m);
       if (prev && Number(prev.local_edit_seq) > Number(meta.local_edit_seq || 0)) {
         meta.local_edit_seq = Number(prev.local_edit_seq);
+        // A concurrent local edit must not be replaced by a stale rebuild.
+        if (prev.shape_30m !== undefined && stableStringify(prev.shape_30m) !== stableStringify(meta.shape_30m)) {
+          meta.shape_30m = TAX.normalizeShape30(prev.shape_30m);
+          meta.firebase_sync = normalizeChannelSync(prev.firebase_sync);
+          meta.drive_sync = normalizeChannelSync(prev.drive_sync);
+          Object.assign(meta, deriveCompositeSync(meta));
+        }
       }
       store.put(meta);
       await txDone(tx);
@@ -1251,6 +1271,7 @@
     listCaseIndex,
     getCaseMeta,
     updateCaseMeta,
+    updateShape30: (caseId,value,baseline)=>updateCaseMeta(caseId,{shape_30m:value},true,null,{value:baseline}),
     updateVolumeEvent:(caseId,event,remove,baseline)=>updateCaseMeta(caseId,{},true,{event,remove,baseline}),
     putCaseMeta,
     importJsonPayload,
