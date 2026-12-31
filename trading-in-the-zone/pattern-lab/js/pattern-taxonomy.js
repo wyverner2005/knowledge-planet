@@ -43,7 +43,7 @@
         || !Array.isArray(value.tags) || value.tags.some(t=>!SHAPE30_CODES.has(t))
         || (value.status === 'pending' && !value.tags.length)
         || Object.keys(value).some(k=>!['version','status','tags'].includes(k))) {
-      throw new Error('30M 形態格式不符，拒絕覆蓋');
+      throw new Error('低週期形態格式不符，拒絕覆蓋');
     }
     return {version:1,status:value.status,tags:SHAPE30_CATEGORIES.map(c=>c.code).filter(c=>value.tags.includes(c))};
   }
@@ -56,6 +56,19 @@
     return v.tags.some(t=>filters.has(t));
   }
 
+  function shapeField(meta) {
+    const tf=String(meta?.low_tf||'').toLowerCase();
+    return tf==='30m'?'shape_30m':tf==='1h'?'shape_1h':null;
+  }
+  function shapeMatches(meta, filters) {
+    if (!filters.size) return true;
+    const field=shapeField(meta);
+    if (!field) return false;
+    return shape30Matches({...meta,low_tf:'30m',shape_30m:meta[field]},filters);
+  }
+  function archiveTimeframeMatches(meta, tf) {
+    return tf==='ALL' || String(meta?.low_tf||'').toLowerCase()===tf;
+  }
   const PATTERN_MAP = Object.freeze(
     Object.fromEntries(PATTERN_CATEGORIES.map((c) => [c.code, c]))
   );
@@ -355,7 +368,7 @@
   return {
     SCHEMA_VERSION,
     PATTERN_CATEGORIES,
-    SHAPE30_CATEGORIES, normalizeShape30, shape30Matches,
+    SHAPE30_CATEGORIES, normalizeShape30, shape30Matches, shapeField, shapeMatches, archiveTimeframeMatches,
     PATTERN_MAP,
     FAILURE_PATTERN_CODES,
     SOURCE_TYPES,
@@ -383,4 +396,5 @@
     matchesBucket,
   };
 }));
+
 
