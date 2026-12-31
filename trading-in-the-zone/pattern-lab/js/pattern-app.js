@@ -80,6 +80,7 @@
     filters: {
       patterns: new Set(),
       shapes30: new Set(),
+      archiveTf: 'ALL',
       source: 'ALL',
       execEnv: 'ALL',
       failureMode: 'ALL',
@@ -222,7 +223,7 @@
   // --- Filtering & Gallery Rendering ---
 
   function computeActiveFilterCount() {
-    let n = state.filters.patterns.size + state.filters.shapes30.size;
+    let n = state.filters.patterns.size + state.filters.shapes30.size + (state.filters.archiveTf!=='ALL'?1:0);
     if (state.filters.source !== 'ALL') n++;
     if (state.filters.execEnv !== 'ALL') n++;
     if (state.filters.failureMode !== 'ALL') n++;
@@ -280,6 +281,7 @@
     const q = state.search.trim().toLowerCase();
     const baseScope = state.cases.filter((c) => {
       if (state.market !== 'ALL' && c.market !== state.market) return false;
+      if (!TAX.archiveTimeframeMatches(c,state.filters.archiveTf)) return false;
       if (q) {
         const envLabel = TAX.getExecutionEnvLabel ? TAX.getExecutionEnvLabel(c.execution_environment) : '';
         const hay = `${c.symbol} ${c.instrument_id} ${c.case_id} ${c.exchange} ${c.collect_reason || ''} ${envLabel}`.toLowerCase();
@@ -398,6 +400,7 @@
       dateEl.textContent = TAX.formatCompactDate(c.range_start_utc || c.anchor_utc || c.collected_date);
       idRow.append(symEl, dateEl);
       foot.append(idRow);
+      const tfEl=document.createElement('span');tfEl.className='pl-card-pattern';tfEl.textContent=[c.market,String(c.low_tf||'').toUpperCase()].filter(Boolean).join(' · ');foot.append(tfEl);
 
       const primaryCode = c.primary_pattern || (c.pattern_types && c.pattern_types[0]) || '';
       if (primaryCode) {
@@ -407,14 +410,15 @@
         foot.append(patEl);
       }
 
-      if (String(c.low_tf).toLowerCase()==='30m') {
+      const shapeKey=TAX.shapeField(c);
+      if (shapeKey) {
         const shapes = document.createElement('div');
         shapes.className = 'pl-card-shapes';
         let v;
-        try { v=TAX.normalizeShape30(c.shape_30m); } catch (_) {}
+        try { v=TAX.normalizeShape30(c[shapeKey]); } catch (_) {}
         const labels = v?.tags.length ? v.tags.map(code=>TAX.SHAPE30_CATEGORIES.find(t=>t.code===code).name) : ['未分類'];
         if (v?.status==='pending') labels.unshift('待確認');
-        if (c.shape_30m!==undefined && !v) labels.splice(0,labels.length,'形態資料異常');
+        if (c[shapeKey]!==undefined && !v) labels.splice(0,labels.length,'形態資料異常');
         for (const label of labels) {
           const chip=document.createElement('span');chip.textContent=label;
           if(v?.status==='pending')chip.className='is-pending';
@@ -1001,13 +1005,15 @@
 
   function renderShapeEditor() {
     const d=state.detail, editor=$('shape30Editor');
-    editor.hidden=!d || String(d.meta.low_tf).toLowerCase()!=='30m';
+    const key=d&&TAX.shapeField(d.meta);
+    editor.hidden=!key;
     if(editor.hidden)return;
+    $('shape30Label').textContent=String(d.meta.low_tf).toUpperCase()+' 形態（獨立多選）';
     const box=$('shape30Chips'), status=$('shape30Status'), save=$('shape30Save'), clear=$('shape30Clear');
     box.replaceChildren();
     d.shapeDirty=false;
     let baseline;
-    try{baseline=TAX.normalizeShape30(d.meta.shape_30m);}
+    try{baseline=TAX.normalizeShape30(d.meta[key]);}
     catch(err){status.textContent=err.message;save.disabled=clear.disabled=true;return;}
     const chosen=new Set(baseline?.tags||[]);
     status.textContent=baseline?.status==='pending'?'待確認（不是人工分類）':chosen.size?'人工確認':'未分類';
@@ -1023,16 +1029,16 @@
     const commit=async(tags)=>{
       save.disabled=clear.disabled=true;
       try{
-        const updated=await DB.updateShape30(d.meta.case_id,{version:1,status:'manual',tags},baseline);
+        const updated=await (key==='shape_1h'?DB.updateShape1h:DB.updateShape30)(d.meta.case_id,{version:1,status:'manual',tags},baseline);
         if(state.detail===d){
-          d.meta.shape_30m=updated.shape_30m;
+          d.meta[key]=updated[key];
           d.meta.firebase_sync=updated.firebase_sync;d.meta.drive_sync=updated.drive_sync;
           d.meta.sync_status=updated.sync_status;d.meta.local_edit_seq=updated.local_edit_seq;
           renderShapeEditor();
         }
         await refreshCaseIndexFromDB();
-        showToast('已儲存 30M 形態');maybeAutoSync();
-      }catch(err){showToast('30M 形態儲存失敗：'+err.message,4000);save.disabled=false;clear.disabled=!baseline?.tags.length;}
+        showToast('已儲存走勢形態');maybeAutoSync();
+      }catch(err){showToast('形態儲存失敗：'+err.message,4000);save.disabled=false;clear.disabled=!baseline?.tags.length;}
     };
     save.onclick=()=>commit([...chosen]);
     clear.onclick=()=>commit([]);
@@ -1305,7 +1311,7 @@
 
   const shapeFilterOptions = [{code:'ALL',name:'全部'},...TAX.SHAPE30_CATEGORIES,{code:'UNCLASSIFIED',name:'未分類'},{code:'PENDING',name:'待確認'}];
   function matchesShapeSafe(c,filters){
-    try{return TAX.shape30Matches(c,filters);}catch(_){return !filters.size;}
+    try{return TAX.shapeMatches(c,filters);}catch(_){return !filters.size;}
   }
   function renderShapeFilters(id,scope){
     const box=$(id);if(!box)return;
@@ -1470,7 +1476,8 @@
     if (!state.detail) return;
     const m = await DB.getCaseMeta(state.detail.meta.case_id);
     if (!m) return;
-    const shapeChanged=JSON.stringify(state.detail.meta.shape_30m)!==JSON.stringify(m.shape_30m);
+    const key=TAX.shapeField(m);
+    const shapeChanged=key&&JSON.stringify(state.detail.meta[key])!==JSON.stringify(m[key]);
     state.detail.meta = m;
     if(shapeChanged){
       if(state.detail.shapeDirty) $('shape30Status').textContent='其他裝置已變更，請重新開啟案例再編輯';
@@ -2257,6 +2264,7 @@
       }, 100);
     });
 
+    $('filterArchiveTf').addEventListener('change',e=>{state.filters.archiveTf=e.target.value;state.page=1;applyFiltersAndRender();});
     window.addEventListener('hashchange', handleHashChange);
   }
 
@@ -2268,6 +2276,8 @@
     state.bucket = 'all';
     state.filters.patterns.clear();
     state.filters.shapes30.clear();
+    state.filters.archiveTf='ALL';
+    $('filterArchiveTf').value='ALL';
     renderShapeFilters('shape30Filters');
     state.filters.source = 'ALL';
     state.filters.execEnv = 'ALL';
@@ -2353,4 +2363,5 @@
 
   window.addEventListener('DOMContentLoaded', bootstrap);
 })();
+
 
