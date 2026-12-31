@@ -195,14 +195,25 @@ function makeSmoothUptrendBars(count, dt, startPrice, spikeIdx) {
   assert.ok(appJs.includes('playBtn.disabled = !replay.canPlay'));
   assert.ok(appJs.includes('d.playDisabledReason'));
   assert.ok(!appJs.includes('if (!d.visibleTimes.length) d.visibleTimes = [d.anchorMs];'));
-  assert.ok(indexHtml.includes('./pattern-lab.css?v=1.3.8'));
-  assert.ok(indexHtml.includes('./js/pattern-app.js?v=1.3.8'));
+  assert.ok(indexHtml.includes('./pattern-lab.css?v=1.3.9'));
+  assert.ok(indexHtml.includes('./js/pattern-app.js?v=1.3.9'));
   assert.ok(indexHtml.includes('../rs-scanner-v2/dynamic-pattern-capture.js?v=0.3.0'));
   const rsHtml = fs.readFileSync(path.join(__dirname, '..', '..', 'rs_30m_4h_1d.html'), 'utf8');
   assert.ok(rsHtml.includes('./rs-scanner-v2/dynamic-pattern-capture.js?v=0.2.3'));
 
+  const stock = {market:'US',low_tf:'1h',shape_1h:{version:1,status:'manual',tags:['STAIR']}};
+  const crypto = {market:'CRYPTO',low_tf:'30m',shape_30m:{version:1,status:'manual',tags:['STEADY']}};
+  assert.equal(TAX.shapeMatches(stock,new Set(['STAIR'])),true);
+  assert.equal(TAX.shapeMatches(crypto,new Set(['STAIR'])),false);
+  assert.equal(TAX.shapeMatches({...stock,shape_1h:undefined},new Set(['UNCLASSIFIED'])),true);
+  assert.equal(TAX.shapeMatches({...stock,shape_1h:{version:1,status:'pending',tags:['STAIR']}},new Set(['PENDING'])),true);
+  assert.equal(TAX.archiveTimeframeMatches(stock,'1h'),true);
+  assert.equal(TAX.archiveTimeframeMatches(stock,'30m'),false);
+  assert.equal(TAX.archiveTimeframeMatches(crypto,'ALL'),true);
+  console.log('PASS: Cross-market independent 30M / 1H taxonomy');
   console.log('PASS: Pattern Lab V1 core unit tests (taxonomy, honest buckets, deterministic case_id parity, strict anti-lookahead features, similarity ranking, Notion /trade vs /trade like separation, execution_environment & failure-sample stats)');
 })().catch((e) => {
   console.error(e);
   process.exit(1);
 });
+
