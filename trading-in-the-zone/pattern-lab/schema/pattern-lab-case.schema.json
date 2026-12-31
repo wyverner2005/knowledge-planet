@@ -144,6 +144,19 @@
       "if": {"properties": {"status": {"const": "pending"}}},
       "then": {"properties": {"tags": {"minItems": 1}}}
     },
+    "shape_1h": {
+      "description": "Optional independent 1H research tags. Omit to preserve. Explicit manual empty tags means user-cleared; pending is an unconfirmed suggestion, never manual.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "status", "tags"],
+      "properties": {
+        "version": {"const": 1},
+        "status": {"enum": ["manual", "pending"]},
+        "tags": {"type": "array", "uniqueItems": true, "maxItems": 6, "items": {"enum": ["STAIR", "STEADY", "PLATFORM", "VOLUME_RECLAIM", "REBASE", "FALSE_STAIR"]}}
+      },
+      "if": {"properties": {"status": {"const": "pending"}}},
+      "then": {"properties": {"tags": {"minItems": 1}}}
+    },
     "primary_pattern": {
       "enum": ["", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"],
       "description": "Primary classification shown on the gallery card."
@@ -192,4 +205,5 @@
   },
   "additionalProperties": false
 }
+
 
