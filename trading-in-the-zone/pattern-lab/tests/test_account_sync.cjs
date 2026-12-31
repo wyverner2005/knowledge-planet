@@ -1347,6 +1347,28 @@ process.on('beforeExit', () => {
   assert.equal(JSON.stringify(resolved[2].meta.shape_30m),JSON.stringify(manual([])));
   assert.equal(drive[1].meta.shape_30m,undefined);
   assert.throws(()=>a.SYNC.resolveDriveShapes([...drive,{id:'bad',parents:['x','z'],meta:{},json:{cases:[{meta:{}}]}}]),/祖先衝突/);
+  // Synthetic US 1H capture uses the existing stock timestamp convention, not live data.
+  const highStock=a.DP.normalize({candles:makeSyntheticBars(100,86400000,20)},'1d','US',BASE_NOW+1000);
+  const lowStock=a.DP.normalize({candles:makeSyntheticBars(280,3600000,20)},'1h','US',BASE_NOW+1000);
+  const tsStock=a.DP.timeline(highStock,lowStock);
+  const capStock=await a.DP.makeRecord(a.DP.instrument({marketCode:'US',defaultMarket:'NASDAQ',raw:'NASDAQ:TESTSHAPE',displaySymbol:'TESTSHAPE',apiSymbol:'TESTSHAPE'}),highStock,lowStock,tsStock.at(-20),tsStock.at(-55),tsStock.at(-1),'OTHER','synthetic stock',BASE_NOW+1000,false);
+  await a.DB.saveRawCaptureIfAbsent(capStock);await a.DB.syncFromSharedCaptures();
+  const stockId=a.TAX.buildStableCaseId(capStock);
+  await assert.rejects(()=>a.DB.updateShape30(stockId,manual(['STAIR']),undefined),/週期不符/);
+  await assert.rejects(()=>a.DB.updateShape1h(shapeId,manual(['STAIR']),undefined),/週期不符/);
+  await a.DB.updateShape1h(stockId,manual(['STAIR']),undefined);
+  await a.SYNC.syncAccountBoth();await b.SYNC.syncAccountBoth();
+  const stockReceived=await b.DB.getCaseMeta(stockId);
+  assert.deepEqual(stockReceived.shape_1h,manual(['STAIR']));
+  assert.equal(stockReceived.shape_30m,undefined);
+  assert.equal(b.TAX.shapeMatches(stockReceived,new Set(['STAIR'])),true);
+  const stockLocal=structuredClone(stockReceived);delete stockLocal.shape_1h;
+  await b.DB.putCaseMeta(stockLocal);
+  assert.deepEqual((await b.DB.getCaseMeta(stockId)).shape_1h,manual(['STAIR']));
+  await b.DB.updateShape1h(stockId,manual([]),manual(['STAIR']));
+  await b.SYNC.syncAccountBoth();await a.SYNC.syncAccountBoth();
+  assert.deepEqual((await a.DB.getCaseMeta(stockId)).shape_1h,manual([]));
+  console.log('PASS: Synthetic 1H stock metadata, cross-device, wrong timeframe rejection, legacy omission and clear');
   // True simultaneous shape edits keep both heads.
   await a.DB.updateShape30(shapeId,manual(['STAIR']),manual([]));
   await b.DB.updateShape30(shapeId,manual(['REBASE']),manual([]));
@@ -1365,3 +1387,4 @@ process.on('beforeExit', () => {
   console.error('TEST FAILED:', err);
   process.exit(1);
 });
+
