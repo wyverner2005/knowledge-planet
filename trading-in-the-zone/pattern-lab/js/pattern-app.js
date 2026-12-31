@@ -693,45 +693,7 @@
       $(info).textContent=TF.description(d.tfSeries[tf],d.cursorMs);
     }
 
-    // Draw all synchronized charts strictly at d.cursorMs
-    if (backgroundSeparate && d.showDailyBg) {
-      d.geometries.daily = CHART.renderChart($('canvasDaily'), {
-        candles: d.dailyBars,
-        asOfMs: d.cursorMs,
-        tf: '1d',
-        market: d.capture.market,
-        settings: state.chartSettings,
-        visibleBars: d.visibleBars,
-        panOffset: d.panOffset,
-        anchorMs: d.anchorMs,
-        crosshair: d.crosshair,
-        volumeMarkers: window.PatternLabVolumeUI.markers(d,'1d'),
-      });
-    }
-    d.geometries.high = CHART.renderChart($('canvasHigh'), {
-      candles: d.tfSeries[d.highTf]?.bars || [],
-      asOfMs: d.cursorMs,
-      tf: d.highTf,
-      market: d.capture.market,
-      settings: state.chartSettings,
-      visibleBars: d.visibleBars,
-      panOffset: d.panOffset,
-      anchorMs: d.anchorMs,
-      crosshair: d.crosshair,
-      volumeMarkers: window.PatternLabVolumeUI.markers(d,d.highTf),
-    });
-    d.geometries.low = CHART.renderChart($('canvasLow'), {
-      candles: d.tfSeries[d.lowTf]?.bars || [],
-      asOfMs: d.cursorMs,
-      tf: d.lowTf,
-      market: d.capture.market,
-      settings: state.chartSettings,
-      visibleBars: d.visibleBars,
-      panOffset: d.panOffset,
-      anchorMs: d.anchorMs,
-      crosshair: d.crosshair,
-      volumeMarkers: window.PatternLabVolumeUI.markers(d,d.lowTf),
-    });
+    renderDetailCharts();
 
     const basisLabel = d.capture.market === 'CRYPTO' ? '精確閉合' : '保守可知';
     const futLabel = d.revealed ? (d.isRangeRequest ? '指定區間回顧（游標後 K 線未顯示）' : '已揭示後續行情') : '未來行情已隱藏';
@@ -751,6 +713,63 @@
       noteEl.placeholder = isMaskedNote ? '事後備註已遮蔽（按「揭示後續行情」顯示）' : '可留空';
     }
     window.PatternLabVolumeUI.render(d);
+  }
+
+  // Resize or switch presentation without touching the replay cursor, data,
+  // draft metadata, timeframe selection, or playback state.
+  function renderDetailCharts() {
+    const d = state.detail;
+    if (!d || state.view !== 'detail') return;
+    // Draw all synchronized charts strictly at d.cursorMs
+    if (!$("dailyBgContainer").hidden && $("canvasDaily").getClientRects().length) {
+      d.geometries.daily = CHART.renderChart($('canvasDaily'), {
+        candles: d.dailyBars,
+        asOfMs: d.cursorMs,
+        tf: '1d',
+        market: d.capture.market,
+        settings: state.chartSettings,
+        visibleBars: d.visibleBars,
+        panOffset: d.panOffset,
+        anchorMs: d.anchorMs,
+        crosshair: d.crosshair,
+        volumeMarkers: window.PatternLabVolumeUI.markers(d,'1d'),
+      });
+    } else { d.geometries.daily = null; }
+    d.geometries.high = $("canvasHigh").getClientRects().length ? CHART.renderChart($('canvasHigh'), {
+      candles: d.tfSeries[d.highTf]?.bars || [],
+      asOfMs: d.cursorMs,
+      tf: d.highTf,
+      market: d.capture.market,
+      settings: state.chartSettings,
+      visibleBars: d.visibleBars,
+      panOffset: d.panOffset,
+      anchorMs: d.anchorMs,
+      crosshair: d.crosshair,
+      volumeMarkers: window.PatternLabVolumeUI.markers(d,d.highTf),
+    }) : null;
+    d.geometries.low = $("canvasLow").getClientRects().length ? CHART.renderChart($('canvasLow'), {
+      candles: d.tfSeries[d.lowTf]?.bars || [],
+      asOfMs: d.cursorMs,
+      tf: d.lowTf,
+      market: d.capture.market,
+      settings: state.chartSettings,
+      visibleBars: d.visibleBars,
+      panOffset: d.panOffset,
+      anchorMs: d.anchorMs,
+      crosshair: d.crosshair,
+      volumeMarkers: window.PatternLabVolumeUI.markers(d,d.lowTf),
+    }) : null;
+  }
+
+  function setChartLayout(layout) {
+    if (!['dual','stack','high','low'].includes(layout)) return;
+    $('detailLayout').dataset.chartLayout = layout;
+    $('chartLayoutControls').querySelectorAll('button[data-chart-layout]').forEach(btn => {
+      const active = btn.dataset.chartLayout === layout;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    renderDetailCharts();
   }
 
   function stepReplay(delta) {
@@ -2037,6 +2056,10 @@
         cancelBtn.disabled = false;
       }
     });
+    $('chartLayoutControls').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-chart-layout]');
+      if (btn && state.view === 'detail') setChartLayout(btn.dataset.chartLayout);
+    });
     $('detailFullscreenBtn').addEventListener('click', () => {
       const el = $('detailView');
       const entering = !el.classList.contains('is-fullscreen');
@@ -2047,13 +2070,13 @@
       } else if (!entering && document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
       }
-      setTimeout(() => renderDetailStage(), 60);
+      setTimeout(() => renderDetailCharts(), 60);
     });
     document.addEventListener('fullscreenchange', () => {
       if (!document.fullscreenElement && $('detailView').classList.contains('is-fullscreen')) {
         $('detailView').classList.remove('is-fullscreen');
         $('detailFullscreenBtn').textContent = '全螢幕';
-        setTimeout(() => renderDetailStage(), 60);
+        setTimeout(() => renderDetailCharts(), 60);
       }
     });
 
@@ -2247,7 +2270,7 @@
     // Keyboard shortcuts inside Detail View
     document.addEventListener('keydown', (e) => {
       if (state.view !== 'detail' || !state.detail) return;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.activeElement?.closest('#chartLayoutControls')) return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); stopPlayback(); stepReplay(-1); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); stopPlayback(); stepReplay(1); }
       else if (e.key === ' ') { e.preventDefault(); $('playPauseBtn').click(); }
@@ -2259,7 +2282,7 @@
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
-        if (state.view === 'detail' && state.detail) renderDetailStage();
+        if (state.view === 'detail' && state.detail) renderDetailCharts();
         if (state.view === 'compare') renderComparisonPair($('compareSelectA').value, $('compareSelectB').value);
       }, 100);
     });
