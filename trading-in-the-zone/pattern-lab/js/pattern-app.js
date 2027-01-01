@@ -79,6 +79,8 @@
     previewMode: 'low', // low | high | dual
     filters: {
       patterns: new Set(),
+      shapes30: new Set(),
+      archiveTf: 'ALL',
       source: 'ALL',
       execEnv: 'ALL',
       failureMode: 'ALL',
@@ -221,7 +223,7 @@
   // --- Filtering & Gallery Rendering ---
 
   function computeActiveFilterCount() {
-    let n = state.filters.patterns.size;
+    let n = state.filters.patterns.size + state.filters.shapes30.size + (state.filters.archiveTf!=='ALL'?1:0);
     if (state.filters.source !== 'ALL') n++;
     if (state.filters.execEnv !== 'ALL') n++;
     if (state.filters.failureMode !== 'ALL') n++;
@@ -279,6 +281,7 @@
     const q = state.search.trim().toLowerCase();
     const baseScope = state.cases.filter((c) => {
       if (state.market !== 'ALL' && c.market !== state.market) return false;
+      if (!TAX.archiveTimeframeMatches(c,state.filters.archiveTf)) return false;
       if (q) {
         const envLabel = TAX.getExecutionEnvLabel ? TAX.getExecutionEnvLabel(c.execution_environment) : '';
         const hay = `${c.symbol} ${c.instrument_id} ${c.case_id} ${c.exchange} ${c.collect_reason || ''} ${envLabel}`.toLowerCase();
@@ -320,8 +323,10 @@
       return true;
     });
 
-    const filtered = patternScope.filter((c) => !state.filters.patterns.size || (c.pattern_types || []).some((p) => state.filters.patterns.has(p)));
-    renderQuickPatternChips(patternScope);
+    const legacyScope = patternScope.filter((c) => !state.filters.patterns.size || (c.pattern_types || []).some((p) => state.filters.patterns.has(p)));
+    const filtered = legacyScope.filter(c=>matchesShapeSafe(c,state.filters.shapes30));
+    renderQuickPatternChips(patternScope.filter(c=>matchesShapeSafe(c,state.filters.shapes30)));
+    renderShapeFilters('quickShape30',legacyScope);
     const sort = state.filters.sort;
     filtered.sort((a, b) => {
       if (sort === 'anchor_desc') return (b.sort_ts || 0) - (a.sort_ts || 0);
@@ -395,6 +400,7 @@
       dateEl.textContent = TAX.formatCompactDate(c.range_start_utc || c.anchor_utc || c.collected_date);
       idRow.append(symEl, dateEl);
       foot.append(idRow);
+      const tfEl=document.createElement('span');tfEl.className='pl-card-pattern';tfEl.textContent=[c.market,String(c.low_tf||'').toUpperCase()].filter(Boolean).join(' · ');foot.append(tfEl);
 
       const primaryCode = c.primary_pattern || (c.pattern_types && c.pattern_types[0]) || '';
       if (primaryCode) {
@@ -404,6 +410,22 @@
         foot.append(patEl);
       }
 
+      const shapeKey=TAX.shapeField(c);
+      if (shapeKey) {
+        const shapes = document.createElement('div');
+        shapes.className = 'pl-card-shapes';
+        let v;
+        try { v=TAX.normalizeShape30(c[shapeKey]); } catch (_) {}
+        const labels = v?.tags.length ? v.tags.map(code=>TAX.SHAPE30_CATEGORIES.find(t=>t.code===code).name) : ['未分類'];
+        if (v?.status==='pending') labels.unshift('待確認');
+        if (c[shapeKey]!==undefined && !v) labels.splice(0,labels.length,'形態資料異常');
+        for (const label of labels) {
+          const chip=document.createElement('span');chip.textContent=label;
+          if(v?.status==='pending')chip.className='is-pending';
+          shapes.append(chip);
+        }
+        foot.append(shapes);
+      }
       if (state.compareSelectMode) {
         const chk = document.createElement('span');
         chk.className = 'pl-card-compare-chk';
@@ -671,45 +693,7 @@
       $(info).textContent=TF.description(d.tfSeries[tf],d.cursorMs);
     }
 
-    // Draw all synchronized charts strictly at d.cursorMs
-    if (backgroundSeparate && d.showDailyBg) {
-      d.geometries.daily = CHART.renderChart($('canvasDaily'), {
-        candles: d.dailyBars,
-        asOfMs: d.cursorMs,
-        tf: '1d',
-        market: d.capture.market,
-        settings: state.chartSettings,
-        visibleBars: d.visibleBars,
-        panOffset: d.panOffset,
-        anchorMs: d.anchorMs,
-        crosshair: d.crosshair,
-        volumeMarkers: window.PatternLabVolumeUI.markers(d,'1d'),
-      });
-    }
-    d.geometries.high = CHART.renderChart($('canvasHigh'), {
-      candles: d.tfSeries[d.highTf]?.bars || [],
-      asOfMs: d.cursorMs,
-      tf: d.highTf,
-      market: d.capture.market,
-      settings: state.chartSettings,
-      visibleBars: d.visibleBars,
-      panOffset: d.panOffset,
-      anchorMs: d.anchorMs,
-      crosshair: d.crosshair,
-      volumeMarkers: window.PatternLabVolumeUI.markers(d,d.highTf),
-    });
-    d.geometries.low = CHART.renderChart($('canvasLow'), {
-      candles: d.tfSeries[d.lowTf]?.bars || [],
-      asOfMs: d.cursorMs,
-      tf: d.lowTf,
-      market: d.capture.market,
-      settings: state.chartSettings,
-      visibleBars: d.visibleBars,
-      panOffset: d.panOffset,
-      anchorMs: d.anchorMs,
-      crosshair: d.crosshair,
-      volumeMarkers: window.PatternLabVolumeUI.markers(d,d.lowTf),
-    });
+    renderDetailCharts();
 
     const basisLabel = d.capture.market === 'CRYPTO' ? '精確閉合' : '保守可知';
     const futLabel = d.revealed ? (d.isRangeRequest ? '指定區間回顧（游標後 K 線未顯示）' : '已揭示後續行情') : '未來行情已隱藏';
@@ -729,6 +713,63 @@
       noteEl.placeholder = isMaskedNote ? '事後備註已遮蔽（按「揭示後續行情」顯示）' : '可留空';
     }
     window.PatternLabVolumeUI.render(d);
+  }
+
+  // Resize or switch presentation without touching the replay cursor, data,
+  // draft metadata, timeframe selection, or playback state.
+  function renderDetailCharts() {
+    const d = state.detail;
+    if (!d || state.view !== 'detail') return;
+    // Draw all synchronized charts strictly at d.cursorMs
+    if (!$("dailyBgContainer").hidden && $("canvasDaily").getClientRects().length) {
+      d.geometries.daily = CHART.renderChart($('canvasDaily'), {
+        candles: d.dailyBars,
+        asOfMs: d.cursorMs,
+        tf: '1d',
+        market: d.capture.market,
+        settings: state.chartSettings,
+        visibleBars: d.visibleBars,
+        panOffset: d.panOffset,
+        anchorMs: d.anchorMs,
+        crosshair: d.crosshair,
+        volumeMarkers: window.PatternLabVolumeUI.markers(d,'1d'),
+      });
+    } else { d.geometries.daily = null; }
+    d.geometries.high = $("canvasHigh").getClientRects().length ? CHART.renderChart($('canvasHigh'), {
+      candles: d.tfSeries[d.highTf]?.bars || [],
+      asOfMs: d.cursorMs,
+      tf: d.highTf,
+      market: d.capture.market,
+      settings: state.chartSettings,
+      visibleBars: d.visibleBars,
+      panOffset: d.panOffset,
+      anchorMs: d.anchorMs,
+      crosshair: d.crosshair,
+      volumeMarkers: window.PatternLabVolumeUI.markers(d,d.highTf),
+    }) : null;
+    d.geometries.low = $("canvasLow").getClientRects().length ? CHART.renderChart($('canvasLow'), {
+      candles: d.tfSeries[d.lowTf]?.bars || [],
+      asOfMs: d.cursorMs,
+      tf: d.lowTf,
+      market: d.capture.market,
+      settings: state.chartSettings,
+      visibleBars: d.visibleBars,
+      panOffset: d.panOffset,
+      anchorMs: d.anchorMs,
+      crosshair: d.crosshair,
+      volumeMarkers: window.PatternLabVolumeUI.markers(d,d.lowTf),
+    }) : null;
+  }
+
+  function setChartLayout(layout) {
+    if (!['dual','stack','high','low'].includes(layout)) return;
+    $('detailLayout').dataset.chartLayout = layout;
+    $('chartLayoutControls').querySelectorAll('button[data-chart-layout]').forEach(btn => {
+      const active = btn.dataset.chartLayout === layout;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    renderDetailCharts();
   }
 
   function stepReplay(delta) {
@@ -915,6 +956,7 @@
     $('patternLabDeepLink').value = NOTION.getCanonicalCaseUrl(m.case_id);
 
     renderDetailPatternChips();
+    renderShapeEditor();
 
     const isFailSample = TAX.isFailureSampleCase ? TAX.isFailureSampleCase(m) : (m.is_failure_sample === true);
     const isOrdLoss = TAX.isOrdinaryLossCase ? TAX.isOrdinaryLossCase(m) : false;
@@ -978,6 +1020,47 @@
       });
       container.append(btn);
     }
+  }
+
+  function renderShapeEditor() {
+    const d=state.detail, editor=$('shape30Editor');
+    const key=d&&TAX.shapeField(d.meta);
+    editor.hidden=!key;
+    if(editor.hidden)return;
+    $('shape30Label').textContent=String(d.meta.low_tf).toUpperCase()+' 形態（獨立多選）';
+    const box=$('shape30Chips'), status=$('shape30Status'), save=$('shape30Save'), clear=$('shape30Clear');
+    box.replaceChildren();
+    d.shapeDirty=false;
+    let baseline;
+    try{baseline=TAX.normalizeShape30(d.meta[key]);}
+    catch(err){status.textContent=err.message;save.disabled=clear.disabled=true;return;}
+    const chosen=new Set(baseline?.tags||[]);
+    status.textContent=baseline?.status==='pending'?'待確認（不是人工分類）':chosen.size?'人工確認':'未分類';
+    save.disabled=true;
+    clear.disabled=!chosen.size;
+    for(const cat of TAX.SHAPE30_CATEGORIES){
+      const b=document.createElement('button');b.type='button';b.title=cat.desc;b.textContent=cat.name;
+      const paint=()=>{b.className='pl-chip'+(chosen.has(cat.code)?' is-active':'');b.setAttribute('aria-pressed',String(chosen.has(cat.code)));};
+      paint();b.onclick=()=>{chosen.has(cat.code)?chosen.delete(cat.code):chosen.add(cat.code);paint();d.shapeDirty=true;save.disabled=false;status.textContent='尚未儲存';};
+      box.append(b);
+    }
+    if(baseline?.status==='pending')save.disabled=false;
+    const commit=async(tags)=>{
+      save.disabled=clear.disabled=true;
+      try{
+        const updated=await (key==='shape_1h'?DB.updateShape1h:DB.updateShape30)(d.meta.case_id,{version:1,status:'manual',tags},baseline);
+        if(state.detail===d){
+          d.meta[key]=updated[key];
+          d.meta.firebase_sync=updated.firebase_sync;d.meta.drive_sync=updated.drive_sync;
+          d.meta.sync_status=updated.sync_status;d.meta.local_edit_seq=updated.local_edit_seq;
+          renderShapeEditor();
+        }
+        await refreshCaseIndexFromDB();
+        showToast('已儲存走勢形態');maybeAutoSync();
+      }catch(err){showToast('形態儲存失敗：'+err.message,4000);save.disabled=false;clear.disabled=!baseline?.tags.length;}
+    };
+    save.onclick=()=>commit([...chosen]);
+    clear.onclick=()=>commit([]);
   }
 
   async function saveCurrentCaseMetadata() {
@@ -1245,7 +1328,28 @@
     box.scrollLeft = scroll;
   }
 
+  const shapeFilterOptions = [{code:'ALL',name:'全部'},...TAX.SHAPE30_CATEGORIES,{code:'UNCLASSIFIED',name:'未分類'},{code:'PENDING',name:'待確認'}];
+  function matchesShapeSafe(c,filters){
+    try{return TAX.shapeMatches(c,filters);}catch(_){return !filters.size;}
+  }
+  function renderShapeFilters(id,scope){
+    const box=$(id);if(!box)return;
+    const scroll=box.scrollLeft, activeCode=box.contains(document.activeElement)?document.activeElement.dataset.shape:null;
+    box.replaceChildren();
+    for(const cat of shapeFilterOptions){
+      const b=document.createElement('button');b.type='button';b.dataset.shape=cat.code;
+      const active=cat.code==='ALL'?!state.filters.shapes30.size:state.filters.shapes30.has(cat.code);
+      b.className='pl-chip'+(active?' is-active':'');b.setAttribute('aria-pressed',String(active));b.title=cat.desc||cat.name;
+      b.textContent=cat.name+(scope && cat.code!=='ALL'?' '+scope.filter(c=>matchesShapeSafe(c,new Set([cat.code]))).length:'');
+      b.onclick=()=>{if(cat.code==='ALL')state.filters.shapes30.clear();else if(state.filters.shapes30.has(cat.code))state.filters.shapes30.delete(cat.code);else state.filters.shapes30.add(cat.code);
+        state.page=1;renderShapeFilters('shape30Filters');applyFiltersAndRender();};
+      box.append(b);
+    }
+    if(activeCode)Array.from(box.children).find(b=>b.dataset.shape===activeCode)?.focus({preventScroll:true});
+    box.scrollLeft=scroll;
+  }
   function renderFilterPatternChips() {
+    renderShapeFilters('shape30Filters');
     const box = $('filterPatternChips');
     box.replaceChildren();
     for (const cat of TAX.PATTERN_CATEGORIES) {
@@ -1391,7 +1495,13 @@
     if (!state.detail) return;
     const m = await DB.getCaseMeta(state.detail.meta.case_id);
     if (!m) return;
+    const key=TAX.shapeField(m);
+    const shapeChanged=key&&JSON.stringify(state.detail.meta[key])!==JSON.stringify(m[key]);
     state.detail.meta = m;
+    if(shapeChanged){
+      if(state.detail.shapeDirty) $('shape30Status').textContent='其他裝置已變更，請重新開啟案例再編輯';
+      else renderShapeEditor();
+    }
     const p = formatChannelSyncPill(m);
     const pill = $('detailSyncPill');
     if (pill) {
@@ -1946,6 +2056,10 @@
         cancelBtn.disabled = false;
       }
     });
+    $('chartLayoutControls').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-chart-layout]');
+      if (btn && state.view === 'detail') setChartLayout(btn.dataset.chartLayout);
+    });
     $('detailFullscreenBtn').addEventListener('click', () => {
       const el = $('detailView');
       const entering = !el.classList.contains('is-fullscreen');
@@ -1956,13 +2070,13 @@
       } else if (!entering && document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
       }
-      setTimeout(() => renderDetailStage(), 60);
+      setTimeout(() => renderDetailCharts(), 60);
     });
     document.addEventListener('fullscreenchange', () => {
       if (!document.fullscreenElement && $('detailView').classList.contains('is-fullscreen')) {
         $('detailView').classList.remove('is-fullscreen');
         $('detailFullscreenBtn').textContent = '全螢幕';
-        setTimeout(() => renderDetailStage(), 60);
+        setTimeout(() => renderDetailCharts(), 60);
       }
     });
 
@@ -2156,7 +2270,7 @@
     // Keyboard shortcuts inside Detail View
     document.addEventListener('keydown', (e) => {
       if (state.view !== 'detail' || !state.detail) return;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.activeElement?.closest('#chartLayoutControls')) return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); stopPlayback(); stepReplay(-1); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); stopPlayback(); stepReplay(1); }
       else if (e.key === ' ') { e.preventDefault(); $('playPauseBtn').click(); }
@@ -2168,11 +2282,12 @@
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
-        if (state.view === 'detail' && state.detail) renderDetailStage();
+        if (state.view === 'detail' && state.detail) renderDetailCharts();
         if (state.view === 'compare') renderComparisonPair($('compareSelectA').value, $('compareSelectB').value);
       }, 100);
     });
 
+    $('filterArchiveTf').addEventListener('change',e=>{state.filters.archiveTf=e.target.value;state.page=1;applyFiltersAndRender();});
     window.addEventListener('hashchange', handleHashChange);
   }
 
@@ -2183,6 +2298,10 @@
     state.market = 'ALL';
     state.bucket = 'all';
     state.filters.patterns.clear();
+    state.filters.shapes30.clear();
+    state.filters.archiveTf='ALL';
+    $('filterArchiveTf').value='ALL';
+    renderShapeFilters('shape30Filters');
     state.filters.source = 'ALL';
     state.filters.execEnv = 'ALL';
     state.filters.failureMode = 'ALL';
@@ -2267,4 +2386,5 @@
 
   window.addEventListener('DOMContentLoaded', bootstrap);
 })();
+
 

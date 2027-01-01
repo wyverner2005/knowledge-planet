@@ -25,6 +25,50 @@
     { code: 'L', name: '其他', short: '其他', group: 'other', desc: '尚未歸類或特殊觀察型態' },
   ]);
 
+  // Separate low-timeframe research tags; never infer from legacy A–L or outcomes.
+  const SHAPE30_CATEGORIES = Object.freeze([
+    {code:'STAIR',name:'層層堆疊',desc:'突破前一平台後形成更高平台與回踩支撐，至少兩階獨立確認。'},
+    {code:'STEADY',name:'緩步等距擴張',desc:'均線多頭、間距及斜率平穩，回踩淺且循序抬高。'},
+    {code:'PLATFORM',name:'平台突破回踩',desc:'閉合K線突破水平平台，回踩守住平台後重新收復。'},
+    {code:'VOLUME_RECLAIM',name:'突兀量收復',desc:'異常成交量區域回測，價位由下方收復並確認。'},
+    {code:'REBASE',name:'急漲後再蓄力',desc:'急漲後形成新的整理區，尚未或已再次確認突破。'},
+    {code:'FALSE_STAIR',name:'假階梯／結構破壞',desc:'疑似階梯未確認，或原有效支撐失守的反例；不等同實際虧損。'}
+  ]);
+  const SHAPE30_CODES = new Set(SHAPE30_CATEGORIES.map(c=>c.code));
+  // Undefined = legacy omission; an explicit manual empty object = clear.
+  function normalizeShape30(value) {
+    if (value === undefined) return undefined;
+    if (!value || typeof value !== 'object' || Array.isArray(value)
+        || value.version !== 1 || !['manual','pending'].includes(value.status)
+        || !Array.isArray(value.tags) || value.tags.some(t=>!SHAPE30_CODES.has(t))
+        || (value.status === 'pending' && !value.tags.length)
+        || Object.keys(value).some(k=>!['version','status','tags'].includes(k))) {
+      throw new Error('低週期形態格式不符，拒絕覆蓋');
+    }
+    return {version:1,status:value.status,tags:SHAPE30_CATEGORIES.map(c=>c.code).filter(c=>value.tags.includes(c))};
+  }
+  function shape30Matches(meta, filters) {
+    if (!filters.size) return true;
+    if (String(meta.low_tf).toLowerCase() !== '30m') return false;
+    const v = normalizeShape30(meta.shape_30m);
+    if (!v || !v.tags.length) return filters.has('UNCLASSIFIED');
+    if (v.status === 'pending') return filters.has('PENDING');
+    return v.tags.some(t=>filters.has(t));
+  }
+
+  function shapeField(meta) {
+    const tf=String(meta?.low_tf||'').toLowerCase();
+    return tf==='30m'?'shape_30m':tf==='1h'?'shape_1h':null;
+  }
+  function shapeMatches(meta, filters) {
+    if (!filters.size) return true;
+    const field=shapeField(meta);
+    if (!field) return false;
+    return shape30Matches({...meta,low_tf:'30m',shape_30m:meta[field]},filters);
+  }
+  function archiveTimeframeMatches(meta, tf) {
+    return tf==='ALL' || String(meta?.low_tf||'').toLowerCase()===tf;
+  }
   const PATTERN_MAP = Object.freeze(
     Object.fromEntries(PATTERN_CATEGORIES.map((c) => [c.code, c]))
   );
@@ -324,6 +368,7 @@
   return {
     SCHEMA_VERSION,
     PATTERN_CATEGORIES,
+    SHAPE30_CATEGORIES, normalizeShape30, shape30Matches, shapeField, shapeMatches, archiveTimeframeMatches,
     PATTERN_MAP,
     FAILURE_PATTERN_CODES,
     SOURCE_TYPES,
@@ -351,4 +396,5 @@
     matchesBucket,
   };
 }));
+
 

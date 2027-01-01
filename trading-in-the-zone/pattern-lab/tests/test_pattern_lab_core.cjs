@@ -195,14 +195,60 @@ function makeSmoothUptrendBars(count, dt, startPrice, spikeIdx) {
   assert.ok(appJs.includes('playBtn.disabled = !replay.canPlay'));
   assert.ok(appJs.includes('d.playDisabledReason'));
   assert.ok(!appJs.includes('if (!d.visibleTimes.length) d.visibleTimes = [d.anchorMs];'));
-  assert.ok(indexHtml.includes('./pattern-lab.css?v=1.3.7'));
-  assert.ok(indexHtml.includes('./js/pattern-app.js?v=1.3.7'));
+  assert.ok(indexHtml.includes('./pattern-lab.css?v=1.3.10'));
+  assert.ok(indexHtml.includes('./js/pattern-app.js?v=1.3.10'));
   assert.ok(indexHtml.includes('../rs-scanner-v2/dynamic-pattern-capture.js?v=0.3.0'));
   const rsHtml = fs.readFileSync(path.join(__dirname, '..', '..', 'rs_30m_4h_1d.html'), 'utf8');
   assert.ok(rsHtml.includes('./rs-scanner-v2/dynamic-pattern-capture.js?v=0.2.3'));
 
+  const stock = {market:'US',low_tf:'1h',shape_1h:{version:1,status:'manual',tags:['STAIR']}};
+  const crypto = {market:'CRYPTO',low_tf:'30m',shape_30m:{version:1,status:'manual',tags:['STEADY']}};
+  assert.equal(TAX.shapeMatches(stock,new Set(['STAIR'])),true);
+  assert.equal(TAX.shapeMatches(crypto,new Set(['STAIR'])),false);
+  assert.equal(TAX.shapeMatches({...stock,shape_1h:undefined},new Set(['UNCLASSIFIED'])),true);
+  assert.equal(TAX.shapeMatches({...stock,shape_1h:{version:1,status:'pending',tags:['STAIR']}},new Set(['PENDING'])),true);
+  assert.equal(TAX.archiveTimeframeMatches(stock,'1h'),true);
+  assert.equal(TAX.archiveTimeframeMatches(stock,'30m'),false);
+  assert.equal(TAX.archiveTimeframeMatches(crypto,'ALL'),true);
+  // Exercise the real presentation functions in an isolated DOM/Canvas stub.
+  // No browser rendering claim: this is a unit test for state and draw dispatch.
+  const vm = require('node:vm');
+  const css = fs.readFileSync(path.join(__dirname,'..','pattern-lab.css'),'utf8');
+  assert.ok(css.includes('min-width: 1024px'));
+  assert.ok(css.includes('minmax(0, 44fr) minmax(0, 56fr)'));
+  assert.ok(css.includes('height: clamp(480px, 68vh, 1080px)'));
+  assert.ok(indexHtml.includes('id="detailLayout" data-chart-layout="dual"'));
+  const modes=['dual','stack','high','low'], buttons=modes.map(layout=>({
+    dataset:{chartLayout:layout}, classList:{toggle(_name,value){this.active=value;}},
+    setAttribute(_name,value){this.pressed=value;}
+  }));
+  const layoutEl={dataset:{chartLayout:'dual'}};
+  const canvas=id=>({id,getClientRects(){return layoutEl.dataset.chartLayout==='low'&&id==='canvasHigh' || layoutEl.dataset.chartLayout==='high'&&id==='canvasLow' ? []:[{}];}});
+  const els={detailLayout:layoutEl,chartLayoutControls:{querySelectorAll:()=>buttons},
+    dailyBgContainer:{hidden:true},canvasDaily:canvas('canvasDaily'),canvasHigh:canvas('canvasHigh'),canvasLow:canvas('canvasLow')};
+  const detail={cursorMs:1234,highTf:'4h',lowTf:'30m',tfSeries:{'4h':{bars:[1]},'30m':{bars:[2]}},capture:{market:'CRYPTO'},
+    geometries:{},rangeStart:1000,rangeEnd:3000,revealed:false,visibleBars:90,panOffset:5,meta:{shape_30m:{version:1,status:'manual',tags:['STAIR']}}};
+  const snapshot=JSON.stringify({...detail,geometries:undefined});
+  const calls=[];
+  const ctx=vm.createContext({state:{view:'detail',detail,chartSettings:{}},$:id=>els[id],
+     CHART:{renderChart(c,opts){calls.push([c.id,opts.asOfMs,opts.tf]);return c.id;}},
+     window:{PatternLabVolumeUI:{markers:()=>[]}}});
+  vm.runInContext(appJs.slice(appJs.indexOf('  function renderDetailCharts()'),appJs.indexOf('  function stepReplay(delta)')),ctx);
+  for(const mode of modes){
+    calls.length=0;vm.runInContext('setChartLayout('+JSON.stringify(mode)+')',ctx);
+    assert.equal(layoutEl.dataset.chartLayout,mode);
+    assert.equal(buttons.filter(b=>b.pressed==='true').length,1);
+    assert.deepEqual(calls.map(c=>c[0]),mode==='high'?['canvasHigh']:mode==='low'?['canvasLow']:['canvasHigh','canvasLow']);
+    assert.ok(calls.every(c=>c[1]===1234));
+    assert.equal(JSON.stringify({...detail,geometries:undefined}),snapshot);
+  }
+  vm.runInContext('setChartLayout("unknown")',ctx);
+  assert.equal(layoutEl.dataset.chartLayout,'low');
+  console.log('PASS: Desktop chart presentation dispatch, hidden geometry and replay state preservation');
+  console.log('PASS: Cross-market independent 30M / 1H taxonomy');
   console.log('PASS: Pattern Lab V1 core unit tests (taxonomy, honest buckets, deterministic case_id parity, strict anti-lookahead features, similarity ranking, Notion /trade vs /trade like separation, execution_environment & failure-sample stats)');
 })().catch((e) => {
   console.error(e);
   process.exit(1);
 });
+
