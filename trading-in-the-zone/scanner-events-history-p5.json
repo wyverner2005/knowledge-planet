@@ -1,9 +1,1099 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2027-01-01T01:03:56Z",
+  "generatedAt": "2027-01-01T08:13:14Z",
   "page": 5,
   "totalPages": 13,
   "events": [
+    {
+      "event_id": "evt_63d4a3d33d2b64e8",
+      "setup_id": "stp_623e28223a4f",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:CCUSDT.P",
+      "display_symbol": "CCUSDT.P",
+      "event_type": "GRADE_DOWNGRADE",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T15:30:00+08:00",
+      "detected_at": "2026-12-26T16:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "S",
+      "curr_grade": "B",
+      "reason": "評級調整 S → B；等待：上漲量大於回檔量",
+      "radar_bucket": "archive",
+      "priority_score": 35,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T16:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 1600｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [
+          "上漲量大於回檔量"
+        ],
+        "spreadPct": 2.59,
+        "distMa60Pct": 5.35,
+        "breakoutTime": "2026-12-22T04:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.07934,
+          "breakout_high": 0.08023,
+          "breakout_low": 0.07548
+        }
+      }
+    },
+    {
+      "event_id": "evt_07ca9f378feb724a",
+      "setup_id": "stp_2938d46fe1c8",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:MAGICUSDT.P",
+      "display_symbol": "MAGICUSDT.P",
+      "event_type": "GRADE_DOWNGRADE",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T15:30:00+08:00",
+      "detected_at": "2026-12-26T16:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "S",
+      "curr_grade": "B",
+      "reason": "評級調整 S → B；等待：低點墊高",
+      "radar_bucket": "archive",
+      "priority_score": 35,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T16:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 1600｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [
+          "低點墊高"
+        ],
+        "spreadPct": 1.77,
+        "distMa60Pct": 2.19,
+        "breakoutTime": "2026-12-25T20:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.07799,
+          "breakout_high": 0.07915,
+          "breakout_low": 0.07667
+        }
+      }
+    },
+    {
+      "event_id": "evt_ce69bfb3700a8a1c",
+      "setup_id": "stp_c6f5a866b39e",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:IDOLUSDT.P",
+      "display_symbol": "IDOLUSDT.P",
+      "event_type": "GRADE_DOWNGRADE",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T15:30:00+08:00",
+      "detected_at": "2026-12-26T16:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "S",
+      "curr_grade": "B",
+      "reason": "評級調整 S → B；等待：低點墊高、上漲量大於回檔量",
+      "radar_bucket": "archive",
+      "priority_score": 35,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T16:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 1600｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [
+          "低點墊高",
+          "上漲量大於回檔量"
+        ],
+        "spreadPct": 7.26,
+        "distMa60Pct": 17.59,
+        "breakoutTime": "2026-12-26T00:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.02648,
+          "breakout_high": 0.028153,
+          "breakout_low": 0.025563
+        }
+      }
+    },
+    {
+      "event_id": "evt_a783544b78c82498",
+      "setup_id": "stp_15207d323515",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:FOGOUSDT.P",
+      "display_symbol": "FOGOUSDT.P",
+      "event_type": "HTF_BREAKOUT",
+      "timeframe": "4H",
+      "event_time": "2026-12-26T12:00:00+08:00",
+      "detected_at": "2026-12-26T16:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "C",
+      "curr_grade": "S",
+      "reason": "4H 突破前高 0.00141 · 均量 24.56x",
+      "radar_bucket": "breakout",
+      "priority_score": 107,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T16:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 1600｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩後轉強"
+        ],
+        "waiting": [],
+        "spreadPct": 2.78,
+        "distMa60Pct": 13.16,
+        "breakoutTime": "2026-12-26T12:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.00141,
+          "breakout_high": 0.001561,
+          "breakout_low": 0.001366
+        }
+      }
+    },
+    {
+      "event_id": "evt_03a7081299e42606",
+      "setup_id": "stp_de7ab3cdca29",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:SKYAIUSDT.P",
+      "display_symbol": "SKYAIUSDT.P",
+      "event_type": "HTF_BREAKOUT",
+      "timeframe": "4H",
+      "event_time": "2026-12-26T12:00:00+08:00",
+      "detected_at": "2026-12-27T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "D",
+      "curr_grade": "B",
+      "reason": "CHoCH 結構改變 4H 收盤突破 Swing High 0.09275",
+      "radar_bucket": "breakout",
+      "priority_score": 92,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 3,
+      "last_seen_at": "2026-12-28T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-28 0900｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [],
+        "waiting": [
+          "MA30>MA45>MA60",
+          "三均線向上",
+          "價格在MA30上方"
+        ],
+        "spreadPct": -5.02,
+        "distMa60Pct": -8.5,
+        "breakoutTime": "2026-12-26T12:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.09275,
+          "breakout_high": 0.09812,
+          "breakout_low": 0.08667
+        },
+        "structureType": "CHoCH",
+        "structureZone": "結構改變",
+        "structureLifecycle": "WAITING_RETEST",
+        "structureEventId": "sev_2de5aec71748dadfc0aa",
+        "swingId": "1798200000000@0.09275"
+      }
+    },
+    {
+      "event_id": "evt_516b27b692438f67",
+      "setup_id": "stp_792b5254585a",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:NOTUSDT.P",
+      "display_symbol": "NOTUSDT.P",
+      "event_type": "HTF_BREAKOUT",
+      "timeframe": "4H",
+      "event_time": "2026-12-26T12:00:00+08:00",
+      "detected_at": "2026-12-27T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "D",
+      "curr_grade": "B",
+      "reason": "CHoCH 結構改變 4H 收盤突破 Swing High 0.0002918",
+      "radar_bucket": "breakout",
+      "priority_score": 92,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-27T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-27 0900｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [
+          "回踩後轉強"
+        ],
+        "waiting": [
+          "MA30>MA45>MA60",
+          "三均線向上",
+          "價格在MA30上方",
+          "低點墊高",
+          "上漲量大於回檔量"
+        ],
+        "spreadPct": 0.44,
+        "distMa60Pct": 0.41,
+        "breakoutTime": "2026-12-26T12:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.0002918,
+          "breakout_high": 0.0003043,
+          "breakout_low": 0.0002895
+        },
+        "structureType": "CHoCH",
+        "structureZone": "結構改變",
+        "structureLifecycle": "CONFIRMED",
+        "structureEventId": "sev_2f7aa896458bc8924c4e",
+        "swingId": "1798200000000@0.0002918"
+      }
+    },
+    {
+      "event_id": "evt_1a0af230d0624cf3",
+      "setup_id": "stp_792b5254585a",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:NOTUSDT.P",
+      "display_symbol": "NOTUSDT.P",
+      "event_type": "NEW_SETUP",
+      "timeframe": "4H",
+      "event_time": "2026-12-26T12:00:00+08:00",
+      "detected_at": "2026-12-27T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "B",
+      "reason": "新波段結構啟動（新突破時間 2026-12-26T12:00:00+08:00｜B級）",
+      "radar_bucket": "emerging",
+      "priority_score": 88,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-27T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-27 0900｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [
+          "回踩後轉強"
+        ],
+        "waiting": [
+          "MA30>MA45>MA60",
+          "三均線向上",
+          "價格在MA30上方",
+          "低點墊高",
+          "上漲量大於回檔量"
+        ],
+        "spreadPct": 0.44,
+        "distMa60Pct": 0.41,
+        "breakoutTime": "2026-12-26T12:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.0002918,
+          "breakout_high": 0.0003043,
+          "breakout_low": 0.0002895
+        },
+        "structureType": "CHoCH",
+        "structureZone": "結構改變",
+        "structureLifecycle": "CONFIRMED",
+        "structureEventId": "sev_2f7aa896458bc8924c4e",
+        "swingId": "1798200000000@0.0002918"
+      }
+    },
+    {
+      "event_id": "evt_4051b2ee88fb43ff",
+      "setup_id": "stp_48f1159522b8",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:BATUSDT.P",
+      "display_symbol": "BATUSDT.P",
+      "event_type": "GRADE_UPGRADE",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "S",
+      "reason": "評級升級 B → S（回踩後轉強、低週期放量突破近高、高週期回測突破區守穩）",
+      "radar_bucket": "upgrade",
+      "priority_score": 115,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩後轉強",
+          "低週期放量突破近高",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [],
+        "spreadPct": 3.01,
+        "distMa60Pct": 7.4,
+        "breakoutTime": "2026-12-25T08:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.0651,
+          "breakout_high": 0.0713,
+          "breakout_low": 0.06236
+        }
+      }
+    },
+    {
+      "event_id": "evt_a6665ee90030cdd0",
+      "setup_id": "stp_e8f06e6f7136",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:HOMEUSDT.P",
+      "display_symbol": "HOMEUSDT.P",
+      "event_type": "GRADE_UPGRADE",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "S",
+      "reason": "評級升級 B → S（回踩後轉強、高週期回測突破區守穩）",
+      "radar_bucket": "upgrade",
+      "priority_score": 115,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [],
+        "spreadPct": 3.65,
+        "distMa60Pct": 4.58,
+        "breakoutTime": "2026-12-21T16:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.003249,
+          "breakout_high": 0.005978,
+          "breakout_low": 0.003003
+        }
+      }
+    },
+    {
+      "event_id": "evt_3f9695944dff2709",
+      "setup_id": "stp_06bb9a922b90",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:TLMUSDT.P",
+      "display_symbol": "TLMUSDT.P",
+      "event_type": "GRADE_UPGRADE",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "S",
+      "reason": "評級升級 B → S（回踩後轉強、高週期回測突破區守穩）",
+      "radar_bucket": "upgrade",
+      "priority_score": 115,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [],
+        "spreadPct": 0.49,
+        "distMa60Pct": 1.26,
+        "breakoutTime": "2026-12-24T00:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.000715,
+          "breakout_high": 0.0008278,
+          "breakout_low": 0.0006896
+        }
+      }
+    },
+    {
+      "event_id": "evt_670638d8117dbbf2",
+      "setup_id": "stp_623e28223a4f",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:CCUSDT.P",
+      "display_symbol": "CCUSDT.P",
+      "event_type": "GRADE_UPGRADE",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "S",
+      "reason": "評級升級 B → S（回踩後轉強、低週期放量突破近高、高週期回測突破區守穩）",
+      "radar_bucket": "upgrade",
+      "priority_score": 115,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩後轉強",
+          "低週期放量突破近高",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [],
+        "spreadPct": 1.49,
+        "distMa60Pct": 6.11,
+        "breakoutTime": "2026-12-22T04:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.07934,
+          "breakout_high": 0.08023,
+          "breakout_low": 0.07548
+        }
+      }
+    },
+    {
+      "event_id": "evt_9a71e681cfa40cbb",
+      "setup_id": "stp_bf5788840ccb",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:LQTYUSDT.P",
+      "display_symbol": "LQTYUSDT.P",
+      "event_type": "GRADE_UPGRADE",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "D",
+      "curr_grade": "S",
+      "reason": "評級升級 D → S（回踩後轉強）",
+      "radar_bucket": "upgrade",
+      "priority_score": 115,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩後轉強"
+        ],
+        "waiting": [],
+        "spreadPct": 0.47,
+        "distMa60Pct": 1.74,
+        "breakoutTime": "2026-12-26T00:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.1201,
+          "breakout_high": 0.1226,
+          "breakout_low": 0.1158
+        }
+      }
+    },
+    {
+      "event_id": "evt_46660ee92562640b",
+      "setup_id": "stp_16f052b059da",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:USELESSUSDT.P",
+      "display_symbol": "USELESSUSDT.P",
+      "event_type": "GRADE_UPGRADE",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "S",
+      "reason": "評級升級 B → S（高週期回測突破區守穩）",
+      "radar_bucket": "upgrade",
+      "priority_score": 115,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [],
+        "spreadPct": 1.43,
+        "distMa60Pct": 9.95,
+        "breakoutTime": "2026-12-20T00:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.10569,
+          "breakout_high": 0.11507,
+          "breakout_low": 0.10126
+        }
+      }
+    },
+    {
+      "event_id": "evt_a40df3e2959067e1",
+      "setup_id": "stp_2938d46fe1c8",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:MAGICUSDT.P",
+      "display_symbol": "MAGICUSDT.P",
+      "event_type": "GRADE_UPGRADE",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "D",
+      "curr_grade": "S",
+      "reason": "評級升級 D → S（回踩收針、高週期回測突破區守穩）",
+      "radar_bucket": "upgrade",
+      "priority_score": 115,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩收針",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [],
+        "spreadPct": 2.79,
+        "distMa60Pct": 3.94,
+        "breakoutTime": "2026-12-25T20:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.07799,
+          "breakout_high": 0.07915,
+          "breakout_low": 0.07667
+        }
+      }
+    },
+    {
+      "event_id": "evt_541aadb7c7932ba4",
+      "setup_id": "stp_c6f5a866b39e",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:IDOLUSDT.P",
+      "display_symbol": "IDOLUSDT.P",
+      "event_type": "GRADE_UPGRADE",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "C",
+      "curr_grade": "S",
+      "reason": "評級升級 C → S（回踩後轉強、高週期回測突破區守穩）",
+      "radar_bucket": "upgrade",
+      "priority_score": 115,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [],
+        "spreadPct": 5.17,
+        "distMa60Pct": 11.91,
+        "breakoutTime": "2026-12-26T00:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.02648,
+          "breakout_high": 0.028153,
+          "breakout_low": 0.025563
+        }
+      }
+    },
+    {
+      "event_id": "evt_df4691089681ddf1",
+      "setup_id": "stp_48f1159522b8",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:BATUSDT.P",
+      "display_symbol": "BATUSDT.P",
+      "event_type": "LTF_CONFIRMATION",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "S",
+      "reason": "30M 回踩後轉強、低週期放量突破近高",
+      "radar_bucket": "breakout",
+      "priority_score": 100,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩後轉強",
+          "低週期放量突破近高",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [],
+        "spreadPct": 3.01,
+        "distMa60Pct": 7.4,
+        "breakoutTime": "2026-12-25T08:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.0651,
+          "breakout_high": 0.0713,
+          "breakout_low": 0.06236
+        }
+      }
+    },
+    {
+      "event_id": "evt_297a6f99a6808565",
+      "setup_id": "stp_06bb9a922b90",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:TLMUSDT.P",
+      "display_symbol": "TLMUSDT.P",
+      "event_type": "LTF_CONFIRMATION",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "S",
+      "reason": "30M 回踩後轉強",
+      "radar_bucket": "breakout",
+      "priority_score": 100,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [],
+        "spreadPct": 0.49,
+        "distMa60Pct": 1.26,
+        "breakoutTime": "2026-12-24T00:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.000715,
+          "breakout_high": 0.0008278,
+          "breakout_low": 0.0006896
+        }
+      }
+    },
+    {
+      "event_id": "evt_160f967aa55e32a0",
+      "setup_id": "stp_bf5788840ccb",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:LQTYUSDT.P",
+      "display_symbol": "LQTYUSDT.P",
+      "event_type": "LTF_CONFIRMATION",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "D",
+      "curr_grade": "S",
+      "reason": "30M 回踩後轉強",
+      "radar_bucket": "breakout",
+      "priority_score": 100,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩後轉強"
+        ],
+        "waiting": [],
+        "spreadPct": 0.47,
+        "distMa60Pct": 1.74,
+        "breakoutTime": "2026-12-26T00:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.1201,
+          "breakout_high": 0.1226,
+          "breakout_low": 0.1158
+        }
+      }
+    },
+    {
+      "event_id": "evt_5c005af523e7cfcb",
+      "setup_id": "stp_2938d46fe1c8",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:MAGICUSDT.P",
+      "display_symbol": "MAGICUSDT.P",
+      "event_type": "LTF_CONFIRMATION",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "D",
+      "curr_grade": "S",
+      "reason": "30M 回踩收針",
+      "radar_bucket": "breakout",
+      "priority_score": 100,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩收針",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [],
+        "spreadPct": 2.79,
+        "distMa60Pct": 3.94,
+        "breakoutTime": "2026-12-25T20:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.07799,
+          "breakout_high": 0.07915,
+          "breakout_low": 0.07667
+        }
+      }
+    },
+    {
+      "event_id": "evt_32fd9b6933025e56",
+      "setup_id": "stp_c6f5a866b39e",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:IDOLUSDT.P",
+      "display_symbol": "IDOLUSDT.P",
+      "event_type": "LTF_CONFIRMATION",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "C",
+      "curr_grade": "S",
+      "reason": "30M 回踩後轉強",
+      "radar_bucket": "breakout",
+      "priority_score": 100,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [],
+        "spreadPct": 5.17,
+        "distMa60Pct": 11.91,
+        "breakoutTime": "2026-12-26T00:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.02648,
+          "breakout_high": 0.028153,
+          "breakout_low": 0.025563
+        }
+      }
+    },
+    {
+      "event_id": "evt_700717ee6de44b1a",
+      "setup_id": "stp_5a417f07bf4a",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:WOOUSDT.P",
+      "display_symbol": "WOOUSDT.P",
+      "event_type": "GRADE_UPGRADE",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "D",
+      "curr_grade": "B",
+      "reason": "評級升級 D → B（回踩後轉強、高週期回測突破區守穩）",
+      "radar_bucket": "upgrade",
+      "priority_score": 100,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [
+          "上漲量大於回檔量"
+        ],
+        "spreadPct": 0.63,
+        "distMa60Pct": 1.62,
+        "breakoutTime": "2026-12-25T20:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.00925,
+          "breakout_high": 0.00937,
+          "breakout_low": 0.00896
+        }
+      }
+    },
+    {
+      "event_id": "evt_8486a9db5bc539c6",
+      "setup_id": "stp_12b631ddb992",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:LITUSDT.P",
+      "display_symbol": "LITUSDT.P",
+      "event_type": "GRADE_UPGRADE",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "D",
+      "curr_grade": "B",
+      "reason": "評級升級 D → B（回踩後轉強）",
+      "radar_bucket": "upgrade",
+      "priority_score": 100,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩後轉強"
+        ],
+        "waiting": [
+          "MA30>MA45>MA60"
+        ],
+        "spreadPct": -0.1,
+        "distMa60Pct": 5.85,
+        "breakoutTime": "2026-12-26T04:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 2.635,
+          "breakout_high": 2.7067,
+          "breakout_low": 2.4572
+        }
+      }
+    },
+    {
+      "event_id": "evt_5524cb3a3086603a",
+      "setup_id": "stp_2938d46fe1c8",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:MAGICUSDT.P",
+      "display_symbol": "MAGICUSDT.P",
+      "event_type": "HTF_RETEST",
+      "timeframe": "4H",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "D",
+      "curr_grade": "S",
+      "reason": "4H 回測突破區守穩（上漲後縮量回檔再上漲）",
+      "radar_bucket": "breakout",
+      "priority_score": 95,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "回踩收針",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [],
+        "spreadPct": 2.79,
+        "distMa60Pct": 3.94,
+        "breakoutTime": "2026-12-25T20:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.07799,
+          "breakout_high": 0.07915,
+          "breakout_low": 0.07667
+        }
+      }
+    },
+    {
+      "event_id": "evt_25c8bf6e117355c4",
+      "setup_id": "stp_c6f5a866b39e",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:IDOLUSDT.P",
+      "display_symbol": "IDOLUSDT.P",
+      "event_type": "HTF_RETEST",
+      "timeframe": "4H",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "C",
+      "curr_grade": "S",
+      "reason": "4H 回測突破區守穩（緩步向上）",
+      "radar_bucket": "breakout",
+      "priority_score": 95,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [],
+        "spreadPct": 5.17,
+        "distMa60Pct": 11.91,
+        "breakoutTime": "2026-12-26T00:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.02648,
+          "breakout_high": 0.028153,
+          "breakout_low": 0.025563
+        }
+      }
+    },
+    {
+      "event_id": "evt_ec0f714937be2170",
+      "setup_id": "stp_a851c139677f",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:ATUSDT.P",
+      "display_symbol": "ATUSDT.P",
+      "event_type": "GRADE_UPGRADE",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "D",
+      "curr_grade": "A",
+      "reason": "評級升級 D → A（回踩後轉強、高週期回測突破區守穩）",
+      "radar_bucket": "upgrade",
+      "priority_score": 90,
+      "validity_status": "EXTENDED",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [
+          "未嚴重遠離MA60",
+          "上漲量大於回檔量",
+          "價格過度延伸，等待回檔"
+        ],
+        "spreadPct": 7.59,
+        "distMa60Pct": 26.25,
+        "breakoutTime": "2026-12-25T20:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.04614,
+          "breakout_high": 0.05199,
+          "breakout_low": 0.04486
+        }
+      }
+    },
+    {
+      "event_id": "evt_0f8223f8d85456de",
+      "setup_id": "stp_16f052b059da",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:USELESSUSDT.P",
+      "display_symbol": "USELESSUSDT.P",
+      "event_type": "EARLY_SETUP",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "B",
+      "curr_grade": "S",
+      "reason": "30M 結構形成：上漲後縮量回檔再上漲",
+      "radar_bucket": "emerging",
+      "priority_score": 89,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "上漲後縮量回檔再上漲",
+        "confirmation": [
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [],
+        "spreadPct": 1.43,
+        "distMa60Pct": 9.95,
+        "breakoutTime": "2026-12-20T00:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.10569,
+          "breakout_high": 0.11507,
+          "breakout_low": 0.10126
+        }
+      }
+    },
+    {
+      "event_id": "evt_4fa2aca2dc1b06b4",
+      "setup_id": "stp_c6f5a866b39e",
+      "market": "CRYPTO",
+      "instrument_id": "BINANCE:IDOLUSDT.P",
+      "display_symbol": "IDOLUSDT.P",
+      "event_type": "LTF_STRUCTURE",
+      "timeframe": "30M",
+      "event_time": "2026-12-26T08:30:00+08:00",
+      "detected_at": "2026-12-26T09:00:00+08:00",
+      "backfilled": false,
+      "prev_grade": "C",
+      "curr_grade": "S",
+      "reason": "30M 有序緩步上行（8 項特徵符合）",
+      "radar_bucket": "emerging",
+      "priority_score": 85,
+      "validity_status": "ACTIVE",
+      "data_quality": "KNOWN_META_SAMPLE",
+      "rule_version": "rs_v2.0.0",
+      "seen_count": 1,
+      "last_seen_at": "2026-12-26T09:00:00+08:00",
+      "payload": {
+        "category": "2026-12-26 0900｜Crypto",
+        "lowPattern": "緩步向上",
+        "confirmation": [
+          "回踩後轉強",
+          "高週期回測突破區守穩"
+        ],
+        "waiting": [],
+        "spreadPct": 5.17,
+        "distMa60Pct": 11.91,
+        "breakoutTime": "2026-12-26T00:00:00+08:00",
+        "keyLevel": {
+          "prior_high": 0.02648,
+          "breakout_high": 0.028153,
+          "breakout_low": 0.025563
+        }
+      }
+    },
     {
       "event_id": "evt_b137a1a25b63ece0",
       "setup_id": "stp_11535a55f9a6",
@@ -9277,1167 +10367,6 @@
         "structureLifecycle": "CONFIRMED",
         "structureEventId": "sev_e672f1d5e12785c5b8ca",
         "swingId": "1798036200000@286.5"
-      }
-    },
-    {
-      "event_id": "evt_cbfea45aa86749c1",
-      "setup_id": "stp_dc5914f0aa51",
-      "market": "US",
-      "instrument_id": "NASDAQ:MARA",
-      "display_symbol": "MARA",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 2.44,
-        "distMa60Pct": 5.8,
-        "breakoutTime": "2026-12-24T02:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 4.630000114440918,
-          "breakout_high": 4.699999809265137,
-          "breakout_low": 4.590000152587891
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_317996548bd6af1387ec",
-        "swingId": "1798036200000@4.630000114"
-      }
-    },
-    {
-      "event_id": "evt_ac7b4be9cab90958",
-      "setup_id": "stp_bb2d1162565d",
-      "market": "US",
-      "instrument_id": "NASDAQ:META",
-      "display_symbol": "META",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 3.4,
-        "distMa60Pct": 4.58,
-        "breakoutTime": "2026-12-24T22:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 732.5999755859375,
-          "breakout_high": 744.6400146484375,
-          "breakout_low": 729.510009765625
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_40f2ad3494f8859dffa6",
-        "swingId": "1798047000000@732.5999756"
-      }
-    },
-    {
-      "event_id": "evt_fe33c803bb5fb12e",
-      "setup_id": "stp_5573d59d3909",
-      "market": "US",
-      "instrument_id": "NASDAQ:PYPL",
-      "display_symbol": "PYPL",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 1.47,
-        "distMa60Pct": 3.75,
-        "breakoutTime": "2026-12-24T01:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 55.93000030517578,
-          "breakout_high": 56.09000015258789,
-          "breakout_low": 55.69029998779297
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_455a23dbdf456b23eacb",
-        "swingId": "1798036200000@55.93000031"
-      }
-    },
-    {
-      "event_id": "evt_41996e0d2525e121",
-      "setup_id": "stp_552a4e31d33e",
-      "market": "US",
-      "instrument_id": "NASDAQ:SOFI",
-      "display_symbol": "SOFI",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 2.94,
-        "distMa60Pct": 4.66,
-        "breakoutTime": "2026-12-24T01:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 13.069999694824219,
-          "breakout_high": 13.104999542236328,
-          "breakout_low": 12.989999771118164
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_61461d03998be1feddfb",
-        "swingId": "1798036200000@13.06999969"
-      }
-    },
-    {
-      "event_id": "evt_1fe8bf5091486f24",
-      "setup_id": "stp_8963f4039e00",
-      "market": "US",
-      "instrument_id": "NASDAQ:ZS",
-      "display_symbol": "ZS",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 3.95,
-        "distMa60Pct": 5.33,
-        "breakoutTime": "2026-12-24T22:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 288.1300048828125,
-          "breakout_high": 292.6000061035156,
-          "breakout_low": 288.239990234375
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_13f38d901f95a8224198",
-        "swingId": "1798043400000@288.1300049"
-      }
-    },
-    {
-      "event_id": "evt_005eee86c87aff5d",
-      "setup_id": "stp_5d930b3651a8",
-      "market": "US",
-      "instrument_id": "NTSK",
-      "display_symbol": "NTSK",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 5.45,
-        "distMa60Pct": 7.94,
-        "breakoutTime": "2026-12-24T22:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 39.65999984741211,
-          "breakout_high": 40.560001373291016,
-          "breakout_low": 38.75
-        },
-        "structureType": "BOS",
-        "structureZone": "剛突破",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_bf4250b0cf10fbb09259",
-        "swingId": "1798043400000@39.65999985"
-      }
-    },
-    {
-      "event_id": "evt_d0527142ff690549",
-      "setup_id": "stp_ed32d0d57545",
-      "market": "US",
-      "instrument_id": "NYSE:ETN",
-      "display_symbol": "ETN",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 2.14,
-        "distMa60Pct": 2.24,
-        "breakoutTime": "2026-12-24T01:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 330.989990234375,
-          "breakout_high": 333.5249938964844,
-          "breakout_low": 330.55499267578125
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_dde2397cdec736beda71",
-        "swingId": "1798036200000@330.9899902"
-      }
-    },
-    {
-      "event_id": "evt_b9403dd56690adf7",
-      "setup_id": "stp_b151ce0e394f",
-      "market": "US",
-      "instrument_id": "NYSE:GEV",
-      "display_symbol": "GEV",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 3.78,
-        "distMa60Pct": 4.13,
-        "breakoutTime": "2026-12-24T01:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 805.7899780273438,
-          "breakout_high": 809.5,
-          "breakout_low": 803.4849853515625
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_0ae026dbc81cab98c565",
-        "swingId": "1798036200000@805.789978"
-      }
-    },
-    {
-      "event_id": "evt_b3701103eb9d4453",
-      "setup_id": "stp_bd3fcf86735b",
-      "market": "US",
-      "instrument_id": "NYSE:GS",
-      "display_symbol": "GS",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 1.49,
-        "distMa60Pct": 1.85,
-        "breakoutTime": "2026-12-24T22:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 817,
-          "breakout_high": 820.6400146484375,
-          "breakout_low": 815.77001953125
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_e3e89f29ded2f627cce0",
-        "swingId": "1798036200000@817"
-      }
-    },
-    {
-      "event_id": "evt_014a6e37b43a6e56",
-      "setup_id": "stp_7275ee5f49fc",
-      "market": "US",
-      "instrument_id": "NYSE:KMI",
-      "display_symbol": "KMI",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 3.12,
-        "distMa60Pct": 5.57,
-        "breakoutTime": "2026-12-24T22:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 33.685001373291016,
-          "breakout_high": 33.88740158081055,
-          "breakout_low": 33.430301666259766
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_3e0516643df25f5b7dbb",
-        "swingId": "1798047000000@33.68500137"
-      }
-    },
-    {
-      "event_id": "evt_0800410d0121c4ad",
-      "setup_id": "stp_2cdfbedc522a",
-      "market": "US",
-      "instrument_id": "NYSE:NOK",
-      "display_symbol": "NOK",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 3.18,
-        "distMa60Pct": 3.36,
-        "breakoutTime": "2026-12-24T03:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 8.25,
-          "breakout_high": 8.270000457763672,
-          "breakout_low": 8.239999771118164
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_d58e51f2d19866a6ae85",
-        "swingId": "1798036200000@8.25"
-      }
-    },
-    {
-      "event_id": "evt_0932fcfc866aca48",
-      "setup_id": "stp_2c68d6cc6612",
-      "market": "US",
-      "instrument_id": "NYSE:NOW",
-      "display_symbol": "NOW",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 0.96,
-        "distMa60Pct": 2.41,
-        "breakoutTime": "2026-12-24T22:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 79.05000305175781,
-          "breakout_high": 80.16000366210938,
-          "breakout_low": 78.5
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_2af3443dd3b8beecde29",
-        "swingId": "1797971400000@79.05000305"
-      }
-    },
-    {
-      "event_id": "evt_5876024980d80739",
-      "setup_id": "stp_74ccd0ca2dd6",
-      "market": "US",
-      "instrument_id": "NYSE:NVT",
-      "display_symbol": "NVT",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 2.33,
-        "distMa60Pct": 3.44,
-        "breakoutTime": "2026-12-24T01:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 118.86499786376953,
-          "breakout_high": 119.68000030517578,
-          "breakout_low": 118.13999938964844
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_afbc33d4bb527cec8750",
-        "swingId": "1798036200000@118.8649979"
-      }
-    },
-    {
-      "event_id": "evt_cbbe9edc80fee862",
-      "setup_id": "stp_c42464921bd2",
-      "market": "US",
-      "instrument_id": "NYSE:S",
-      "display_symbol": "S",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 3.72,
-        "distMa60Pct": 5.09,
-        "breakoutTime": "2026-12-24T22:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 34.59164810180664,
-          "breakout_high": 34.8849983215332,
-          "breakout_low": 34.150001525878906
-        },
-        "structureType": "BOS",
-        "structureZone": "剛突破",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_c1ea5487397ae7f3bf20",
-        "swingId": "1798043400000@34.5916481"
-      }
-    },
-    {
-      "event_id": "evt_5a2823295d28eda9",
-      "setup_id": "stp_d7f9e62abe46",
-      "market": "US",
-      "instrument_id": "NYSE:SEI",
-      "display_symbol": "SEI",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 5.18,
-        "distMa60Pct": 5.96,
-        "breakoutTime": "2026-12-24T04:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 70.62000274658203,
-          "breakout_high": 71.20500183105469,
-          "breakout_low": 70.55000305175781
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_b224f18b871a817da2be",
-        "swingId": "1798036200000@70.62000275"
-      }
-    },
-    {
-      "event_id": "evt_3588fdf5fc60e0ba",
-      "setup_id": "stp_b1f17cc45d77",
-      "market": "US",
-      "instrument_id": "NYSE:V",
-      "display_symbol": "V",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 1.57,
-        "distMa60Pct": 3.89,
-        "breakoutTime": "2026-12-24T22:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 441.7099914550781,
-          "breakout_high": 447.4049987792969,
-          "breakout_low": 442.0201110839844
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_875abecc72a434b6491d",
-        "swingId": "1798050600000@441.7099915"
-      }
-    },
-    {
-      "event_id": "evt_83e7195103f496c2",
-      "setup_id": "stp_6a20fb6282c6",
-      "market": "US",
-      "instrument_id": "PRGO",
-      "display_symbol": "PRGO",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 3.79,
-        "distMa60Pct": 5.63,
-        "breakoutTime": "2026-12-24T22:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 16.700000762939453,
-          "breakout_high": 16.860000610351562,
-          "breakout_low": 16.53499984741211
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_fab469bab4e93f40b863",
-        "swingId": "1798036200000@16.70000076"
-      }
-    },
-    {
-      "event_id": "evt_7d777ed6bbf67129",
-      "setup_id": "stp_1be8fdff989b",
-      "market": "US",
-      "instrument_id": "S",
-      "display_symbol": "S",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 3.72,
-        "distMa60Pct": 5.09,
-        "breakoutTime": "2026-12-24T22:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 34.59164810180664,
-          "breakout_high": 34.8849983215332,
-          "breakout_low": 34.150001525878906
-        },
-        "structureType": "BOS",
-        "structureZone": "剛突破",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_7f7f8ffcf42845e68455",
-        "swingId": "1798043400000@34.5916481"
-      }
-    },
-    {
-      "event_id": "evt_113e18f8205c0859",
-      "setup_id": "stp_97f74142d386",
-      "market": "US",
-      "instrument_id": "SMA",
-      "display_symbol": "SMA",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩收針）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩收針"
-        ],
-        "waiting": [],
-        "spreadPct": 0.42,
-        "distMa60Pct": 1.63,
-        "breakoutTime": "2026-12-24T22:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 39.52000045776367,
-          "breakout_high": 39.65999984741211,
-          "breakout_low": 39.23099899291992
-        },
-        "structureType": "BOS",
-        "structureZone": "剛突破",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_0a06ad46c2d8b6c47156",
-        "swingId": "1798036200000@39.52000046"
-      }
-    },
-    {
-      "event_id": "evt_c6d07e810b55bf31",
-      "setup_id": "stp_9bc1220bf208",
-      "market": "US",
-      "instrument_id": "TDC",
-      "display_symbol": "TDC",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 1.43,
-        "distMa60Pct": 2.43,
-        "breakoutTime": "2026-12-24T22:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 32.45500183105469,
-          "breakout_high": 32.724998474121094,
-          "breakout_low": 32.369998931884766
-        },
-        "structureType": "BOS",
-        "structureZone": "剛突破",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_441aa33eebff18db2b9d",
-        "swingId": "1798047000000@32.45500183"
-      }
-    },
-    {
-      "event_id": "evt_4d2a4314c82e07ae",
-      "setup_id": "stp_8cdca1473280",
-      "market": "US",
-      "instrument_id": "VCEL",
-      "display_symbol": "VCEL",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩收針）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩收針"
-        ],
-        "waiting": [],
-        "spreadPct": 0.41,
-        "distMa60Pct": 1.56,
-        "breakoutTime": "2026-12-24T00:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 62.66999816894531,
-          "breakout_high": 62.76499938964844,
-          "breakout_low": 62.380001068115234
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_223683d9a151e72ddbc2",
-        "swingId": "1797953400000@62.66999817"
-      }
-    },
-    {
-      "event_id": "evt_95abc4b6898a8f87",
-      "setup_id": "stp_b7ddb128a9fd",
-      "market": "US",
-      "instrument_id": "WING",
-      "display_symbol": "WING",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 1.34,
-        "distMa60Pct": 5.55,
-        "breakoutTime": "2026-12-24T02:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 158.69000244140625,
-          "breakout_high": 160.74000549316406,
-          "breakout_low": 155.74000549316406
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_80d2596233976d6f64bd",
-        "swingId": "1797949800000@158.6900024"
-      }
-    },
-    {
-      "event_id": "evt_22e07fca84b74ab4",
-      "setup_id": "stp_70c185fe243b",
-      "market": "US",
-      "instrument_id": "NYSE:ANET",
-      "display_symbol": "ANET",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "S",
-      "reason": "評級升級 C → S（回踩後轉強）",
-      "radar_bucket": "upgrade",
-      "priority_score": 115,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [
-          "回踩後轉強"
-        ],
-        "waiting": [],
-        "spreadPct": 6.2,
-        "distMa60Pct": 8.7,
-        "breakoutTime": "2026-12-24T22:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 232.38999938964844,
-          "breakout_high": 235.72000122070312,
-          "breakout_low": 231.4499969482422
-        },
-        "structureType": "BOS",
-        "structureZone": "剛突破",
-        "structureLifecycle": "CONFIRMED",
-        "structureEventId": "sev_4df8cb4dd2c547f4251a",
-        "swingId": "1798036200000@232.3899994"
-      }
-    },
-    {
-      "event_id": "evt_051ad6ca09012544",
-      "setup_id": "stp_5573e42503e6",
-      "market": "US",
-      "instrument_id": "MSGK",
-      "display_symbol": "MSGK",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "A",
-      "reason": "評級升級 C → A（上漲後縮量回檔再上漲）",
-      "radar_bucket": "upgrade",
-      "priority_score": 108,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [],
-        "waiting": [
-          "等待回踩、收針或轉強確認"
-        ],
-        "spreadPct": 0.89,
-        "distMa60Pct": 3.57,
-        "breakoutTime": "2026-12-24T02:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 331.4649963378906,
-          "breakout_high": 332.70001220703125,
-          "breakout_low": 330.875
-        },
-        "structureType": "BOS",
-        "structureZone": "剛突破",
-        "structureLifecycle": "RETESTING",
-        "structureEventId": "sev_abf46606aad7f22386c5",
-        "swingId": "1798039800000@331.4649963"
-      }
-    },
-    {
-      "event_id": "evt_55e359b52f76902c",
-      "setup_id": "stp_ecc622af039e",
-      "market": "US",
-      "instrument_id": "NASDAQ:COIN",
-      "display_symbol": "COIN",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "A",
-      "reason": "評級升級 C → A（上漲後縮量回檔再上漲）",
-      "radar_bucket": "upgrade",
-      "priority_score": 108,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [],
-        "waiting": [
-          "等待回踩、收針或轉強確認"
-        ],
-        "spreadPct": 2.79,
-        "distMa60Pct": 7.29,
-        "breakoutTime": "2026-12-24T04:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 98,
-          "breakout_high": 98.44000244140625,
-          "breakout_low": 97.87999725341797
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "WAITING_RETEST",
-        "structureEventId": "sev_6de53b1f63e1f4b7aa7b",
-        "swingId": "1798036200000@98"
-      }
-    },
-    {
-      "event_id": "evt_c670bea5cf4b1c0e",
-      "setup_id": "stp_fd773def109b",
-      "market": "US",
-      "instrument_id": "NASDAQ:ISRG",
-      "display_symbol": "ISRG",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "A",
-      "reason": "評級升級 C → A（上漲後縮量回檔再上漲）",
-      "radar_bucket": "upgrade",
-      "priority_score": 108,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [],
-        "waiting": [
-          "等待回踩、收針或轉強確認"
-        ],
-        "spreadPct": 2.45,
-        "distMa60Pct": 4.4,
-        "breakoutTime": "2026-12-24T03:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 435.9695129394531,
-          "breakout_high": 436.70001220703125,
-          "breakout_low": 435.3999938964844
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "RETESTING",
-        "structureEventId": "sev_227ad2c2928967f6e60a",
-        "swingId": "1797949800000@435.9695129"
-      }
-    },
-    {
-      "event_id": "evt_47b7ad33fcd2690c",
-      "setup_id": "stp_9d5736fb879a",
-      "market": "US",
-      "instrument_id": "NASDAQ:MELI",
-      "display_symbol": "MELI",
-      "event_type": "GRADE_UPGRADE",
-      "timeframe": "1H",
-      "event_time": "2026-12-25T02:00:00+08:00",
-      "detected_at": "2026-12-28T22:00:00+08:00",
-      "backfilled": false,
-      "prev_grade": "C",
-      "curr_grade": "A",
-      "reason": "評級升級 C → A（上漲後縮量回檔再上漲）",
-      "radar_bucket": "upgrade",
-      "priority_score": 108,
-      "validity_status": "ACTIVE",
-      "data_quality": "KNOWN_META_SAMPLE",
-      "rule_version": "rs_v2.0.0",
-      "seen_count": 1,
-      "last_seen_at": "2026-12-28T22:00:00+08:00",
-      "payload": {
-        "category": "2026-12-28 2200｜US",
-        "lowPattern": "上漲後縮量回檔再上漲",
-        "confirmation": [],
-        "waiting": [
-          "等待回踩、收針或轉強確認"
-        ],
-        "spreadPct": 2.44,
-        "distMa60Pct": 4.36,
-        "breakoutTime": "2026-12-24T22:30:00+08:00",
-        "keyLevel": {
-          "prior_high": 1522.8399658203125,
-          "breakout_high": 1540.75,
-          "breakout_low": 1523.300048828125
-        },
-        "structureType": "CHoCH",
-        "structureZone": "結構改變",
-        "structureLifecycle": "RETESTING",
-        "structureEventId": "sev_66199852d7b33615b34e",
-        "swingId": "1798047000000@1522.839966"
       }
     }
   ]
