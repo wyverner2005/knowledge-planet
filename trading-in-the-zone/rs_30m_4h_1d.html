@@ -528,6 +528,27 @@
       .rs-site-link { width: 25px; }
     }
   </style>
+  <style>
+    #agDailyPanel[hidden] { display:none !important; }
+    #agDailyPanel { color:var(--text-main); min-width:0; }
+    .ag-head,.ag-market,.ag-candidate { background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:12px; padding:12px; min-width:0; }
+    .ag-head { margin-bottom:10px; }
+    .ag-head-row,.ag-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:space-between; }
+    .ag-heading { font-size:1rem; font-weight:700; }
+    .ag-muted { color:var(--text-muted); font-size:12px; line-height:1.55; overflow-wrap:anywhere; }
+    .ag-warning { color:#fbbf24; }
+    .ag-market { margin-bottom:10px; }
+    .ag-market h3 { font-size:.95rem; font-weight:700; margin-bottom:3px; }
+    .ag-candidate { background:var(--bg-main,#121822); margin-top:8px; border-left:3px solid #47b696; }
+    .ag-candidate[data-priority="observe"] { border-left-color:#e9ab55; }
+    .ag-symbol { color:#77d8bf; font-size:15px; font-weight:700; overflow-wrap:anywhere; }
+    .ag-symbol:hover { text-decoration:underline; }
+    .ag-label { font-size:11px; border:1px solid var(--border-subtle); border-radius:6px; padding:2px 6px; white-space:normal; }
+    .ag-reason { color:var(--text-main); font-size:13px; overflow-wrap:anywhere; line-height:1.55; margin:7px 0; }
+    .ag-chart-box { width:100%; height:300px; margin-top:8px; }
+    .ag-chart-btn[disabled], #radarSection[data-view="ag"] button[disabled] { opacity:.55; cursor:not-allowed; }
+    @media (max-width:550px) { #agDailyPanel { padding:0; } .ag-head,.ag-market,.ag-candidate { padding:8px; } .ag-chart-box { height:220px; } }
+  </style>
   <link rel="stylesheet" href="./trading-hub.css?v=1.2.0">
 </head>
 <body class="min-h-screen flex flex-col">
@@ -726,15 +747,15 @@
           </div>
 
           <!-- 2. Upgrade / Breakout Merged (V2.4) -->
-          <button type="button" data-radar-tab="upgrade_breakout" class="radar-tab-btn v22-primary-tab" role="tab" aria-selected="false" title="合併結構升級與剛突破（同一標的僅出現一次，優先權高於 RS 篩選）">
+          <button type="button" data-radar-tab="upgrade_breakout" class="radar-tab-btn v22-primary-tab" role="tab" aria-selected="false" title="合併結構升級與剛突破（同一標的僅出現一次）">
             <span class="truncate mobile-tab-full">結構升級／剛突破</span><span class="mobile-tab-label hidden tab-label">升級／突破</span>
             <span data-tab-cnt="upgrade_breakout" class="tab-cnt-badge font-mono-num">0</span>
           </button>
 
-          <!-- 3. RS Filter (V2.4: Mutually exclusive with 結構升級／剛突破) -->
-          <button type="button" data-radar-tab="rs_filter" class="radar-tab-btn v22-primary-tab" role="tab" aria-selected="false" title="僅顯示尚未觸發結構升級或剛突破的純 RS 篩選標的">
-            <span class="mobile-narrow-full tab-label">RS 篩選</span><span class="mobile-narrow-short hidden tab-label">RS</span>
-            <span data-tab-cnt="rs_filter" class="tab-cnt-badge font-mono-num">0</span>
+          <!-- 3. AG nightly selection (independent public snapshot; legacy rs_filter key preserved) -->
+          <button type="button" data-radar-tab="rs_filter" class="radar-tab-btn v22-primary-tab" role="tab" aria-selected="false" title="AG 獨立晚間掃描，最新一輪全量替換；不加入觀察清單">
+            <span class="mobile-narrow-full tab-label">AG 精選</span><span class="mobile-narrow-short hidden tab-label">AG</span>
+            <span data-tab-cnt="rs_filter" class="tab-cnt-badge font-mono-num">—</span>
           </button>
 
           <!-- 4. AI Selection (V2.3: Strictly GPT-approved only) -->
@@ -848,6 +869,8 @@
       </div>
     </section>
 
+    <section id="agDailyPanel" hidden aria-label="AG 每日精選"></section>
+
     <!-- Watchlist Chart Wall (⭐ 觀察清單 — Default Landing View) -->
     <section id="watchlistWall">
       <!-- Slim Collapsible Date/Category Bar (shown only when list has > 1 group) -->
@@ -940,19 +963,19 @@
 
         <!-- Relationship between Grades and Home Categories (V2.4) -->
         <div class="v22-sub-surface rounded-xl border border-[var(--border-subtle)] bg-[#131a24] p-3.5 space-y-1.5">
-          <div class="font-bold text-[var(--text-main)]">V2.4 互斥分類（結構升級／剛突破 ＞ RS 篩選）與去重規則</div>
+          <div class="font-bold text-[var(--text-main)]">V2.4 背景事件分類；AG 精選是獨立每日名單</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[var(--text-sub)]">
             <div class="p-2 rounded-lg border border-[var(--border-subtle)]">
               <div class="font-semibold text-[var(--text-main)]">結構升級／剛突破（第一優先）</div>
               <div>整併結構升級（評級上升或現為 S 級）與剛突破（高週期突破／回測／低週期確認）；圖卡會保留所有符合標籤與 RS 資訊。</div>
             </div>
             <div class="p-2 rounded-lg border border-[var(--border-subtle)]">
-              <div class="font-semibold text-[var(--text-main)]">RS 篩選（互斥顯示）</div>
-              <div>僅顯示符合 RS 條件且尚未進入結構升級／剛突破的標的；若後續發生突破或升級，將自動移至第一區而非重複出現。</div>
+              <div class="font-semibold text-[var(--text-main)]">原 RS 篩選（背景歷史紀錄）</div>
+              <div>原 RS 條件與事件資料仍於背景追蹤；首頁此區已改為獨立 AG 精選，不混合兩種來源。</div>
             </div>
             <div class="p-2 rounded-lg border border-[var(--border-subtle)]">
               <div class="font-semibold text-[var(--text-main)]">兩區分開清空與防復活</div>
-              <div>「結構升級／剛突破」與「RS 篩選」各自清空、互不影響；單純 RS 變動、同波段改標或事件失效皆不會重新顯示，僅真正新突破／有效回踩／突兀量／實質升級才重現。</div>
+              <div>原 RS 背景紀錄保留，AG 精選每日整份更新，不受清空／已讀／同步刪除影響。既有結構升級／剛突破規則不變。</div>
             </div>
             <div class="p-2 rounded-lg border border-[var(--border-subtle)]">
               <div class="font-semibold text-[var(--text-main)]">卡片個別入選原因</div>
@@ -2743,6 +2766,7 @@
   </script>
 
   <!-- Standalone Market Structure Module (LuxAlgo-aligned CHoCH / BOS) -->
+  <script src="./rs-scanner-v2/ag_daily_panel.js?v=20270101"></script>
   <script src="./rs-scanner-v2/market_structure.js?v=20261225_smc1"></script>
   <script src="./rs-scanner-v2/binance-market-data.js?v=1.0.0"></script>
   <script src="./rs-scanner-v2/pattern_replay_core.js"></script>
@@ -2781,10 +2805,11 @@
     const STORAGE_V2_SYNC_BASE_KEY = 'rs_scanner_v2_sync_base';
     const STORAGE_LAST_WATCHLIST_KEY = 'rs_tv_scanner_last_watchlist_v22';
     const VALID_HOME_RADAR_TABS = new Set(['upgrade_breakout', 'rs_filter', 'ai_selection']);
+    const AG_DAILY_URL = './rs-scanner-v2/ag_daily_candidates.json';
 
     function sanitizeRadarTab(tab) {
       if (tab === 'upgrade' || tab === 'breakout') return 'upgrade_breakout';
-      if (tab === 'rs-filter' || tab === 'watch_observation' || tab === 'RS篩選') return 'rs_filter';
+      if (tab === 'rs-filter' || tab === 'watch_observation' || tab === 'RS篩選' || tab === 'ag_selection') return 'rs_filter';
       return VALID_HOME_RADAR_TABS.has(tab) ? tab : 'upgrade_breakout';
     }
 
@@ -3447,6 +3472,7 @@
 
     function clearCurrentRadarTab() {
       const tab = sanitizeRadarTab(state.radarTab);
+      if (tab === 'rs_filter') return; // AG snapshot is read-only and is never locally cleared.
       if (tab === 'ai_selection') {
         const cards = getFilteredRadarCards();
         if (cards.length === 0) return;
@@ -3468,7 +3494,7 @@
       const zoneCards = getZoneScanCards(tab);
       if (zoneCards.length === 0) return;
       const zoneLabel = tab === 'upgrade_breakout' ? '結構升級／剛突破' : 'RS 篩選';
-      const otherLabel = tab === 'upgrade_breakout' ? 'RS 篩選' : '結構升級／剛突破';
+      const otherLabel = tab === 'upgrade_breakout' ? 'AG 精選' : '結構升級／剛突破';
       if (!confirm(`確定清空「${zoneLabel}」共 ${zoneCards.length} 檔嗎？\n（只清這一區，「${otherLabel}」不受影響；刷新或下一輪相同事件不會重現，僅真正新結構事件會重新顯示）`)) return;
       const nowIso = new Date().toISOString();
       zoneCards.forEach(card => V2.dismissCardSynchronized(state.v2UserState, card, nowIso));
@@ -4267,7 +4293,7 @@
           }
           const group = params.get('group');
           state.activeCategory = group && (target.categories || []).some(c => c.name === group) ? group : 'ALL';
-        } else if (wantedTab && (VALID_HOME_RADAR_TABS.has(wantedTab) || wantedTab === 'upgrade' || wantedTab === 'breakout')) {
+        } else if (wantedTab && (VALID_HOME_RADAR_TABS.has(wantedTab) || wantedTab === 'upgrade' || wantedTab === 'breakout' || wantedTab === 'ag_selection')) {
           state.scannerView = 'events';
           state.radarTab = sanitizeRadarTab(wantedTab);
           state._radarTabInitialized = true;
@@ -5431,9 +5457,122 @@
       return out;
     }
 
+    // Independent nightly AG panel. No event writes, watchlist sync, feedback, or LWW changes.
+    let agFeed = {kind:'idle',snapshot:null};
+    let agInFlight = null;
+    let agRenderSignature = '';
+    function isAgView() { return state.scannerView !== 'watchlist' && sanitizeRadarTab(state.radarTab) === 'rs_filter'; }
+    function currentAgFeed() {
+      if (agFeed.kind === 'ready' && window.RSAgDaily) return window.RSAgDaily.validateSnapshot(agFeed.snapshot);
+      return agFeed;
+    }
+    function agCount() { return window.RSAgDaily ? RSAgDaily.countCandidates(currentAgFeed(), state.radarMarket) : 0; }
+    function updateAgBadge() {
+      const e=document.querySelector('[data-tab-cnt="rs_filter"]');
+      if(e) e.textContent=currentAgFeed().kind==='ready'?String(agCount()):'—';
+      if(isAgView()) {
+        const status=document.getElementById('statusCounts');
+        if(status) status.textContent='AG 精選 · '+agCount()+' 檔';
+      }
+    }
+    async function loadAgDaily(force=false) {
+      if(agInFlight) return agInFlight;
+      if(!force && agFeed.kind!=='idle') return;
+      if(!window.RSAgDaily) {agFeed={kind:'invalid',reason:'AG 名單驗證模組未載入',snapshot:null};updateAgBadge();renderAgPanel();return;}
+      if(agFeed.kind==='idle'){ agFeed={kind:'loading',snapshot:null};renderAgPanel(); }
+      const ctl=new AbortController(), timer=setTimeout(()=>ctl.abort(),10000);
+      agInFlight=(async()=>{
+        try {
+          const res=await fetch(AG_DAILY_URL+'?t='+Math.floor(Date.now()/60000),{cache:'no-store',signal:ctl.signal});
+          if(res.status===404) agFeed={kind:'missing',snapshot:null,reason:'尚未收到 AG 每日精選資料'};
+          else if(!res.ok) agFeed={kind:'unavailable',snapshot:null,reason:'AG 名單讀取失敗（HTTP '+res.status+'）'};
+          else agFeed=RSAgDaily.validateSnapshot(await res.json());
+        } catch(e) {agFeed={kind:'unavailable',snapshot:null,reason:'AG 名單讀取失敗或格式錯誤'};}
+        finally {clearTimeout(timer);agInFlight=null;updateAgBadge();renderAgPanel();}
+      })();
+      return agInFlight;
+    }
+    function agNode(tag, cls, value) {
+      const e=document.createElement(tag); if(cls)e.className=cls; if(value!==undefined)e.textContent=value; return e;
+    }
+    function agMarketTime(ms,market) {
+      if(!Number.isFinite(ms))return '未知';
+      return new Intl.DateTimeFormat('zh-TW',{timeZone:market==='tw'?'Asia/Taipei':'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ms));
+    }
+    async function loadAg1h(card, candidate, market, button, status, area) {
+      // Use precisely the existing stock Worker request path. Do not infer 1H confirmation from a successful HTTP request.
+      if(button.disabled)return;
+      button.disabled=true;button.textContent='載入 1H…';status.textContent='正在向股票行情 Worker 請求 1H';
+      const item=normalizeSymbol(candidate.symbol);
+      if(item.marketCode !== market.toUpperCase()) {status.textContent='⚠ 標的市場對照不符，未送出行情請求';button.disabled=false;button.textContent='重試 1H';return;}
+      try {
+        const res=await radarChartFetch(item,'1h',true);
+        if(!card.isConnected)return;
+        releaseChartCanvases(area);area.replaceChildren();
+        if(!res||res.error||!Array.isArray(res.candles)||!res.candles.length){status.textContent='⚠ 1H 行情取得失敗（沒有以舊資料冒充新結果）';return;}
+        const last=Number(res.candles[res.candles.length-1]?.time);
+        const box=agNode('div','chart-box ag-chart-box');box.dataset.tf='1h';
+        const canvas=agNode('canvas','kline-canvas');canvas.setAttribute('aria-label',candidate.symbol+' 1H K 線');box.append(canvas);area.append(box);
+        bindCanvasHover(canvas);drawKlineChart(canvas,res,item,'1h');
+        status.textContent=(res.dataStatus==='INSUFFICIENT_DATA'?'⚠ 1H 歷史根數不足；':'已取得 1H K 線；')+'最後資料棒 '+agMarketTime(last,market)+'（交易所當地時間，是否收盤及結構需複核；不改變 AG 原審核狀態）';
+      } catch(e) {if(card.isConnected)status.textContent='⚠ 1H 行情取得失敗，請重試';}
+      finally { if(card.isConnected){button.disabled=false;button.textContent='重新載入 1H';} }
+    }
+    function renderAgPanel() {
+      const root=document.getElementById('agDailyPanel');
+      if(!root || !isAgView())return;
+      root.hidden=false;
+      const feed=currentAgFeed();
+      const sig=JSON.stringify([feed,state.radarMarket]);
+      if(agRenderSignature===sig && root.children.length)return;
+      agRenderSignature=sig;
+      releaseChartCanvases(root);root.replaceChildren();
+      const head=agNode('section','ag-head');
+      const row=agNode('div','ag-head-row');
+      row.append(agNode('h2','ag-heading','AG 精選｜晚間日線＋1H'));
+      const refresh=agNode('button','v22-tool-btn','↻ 重新讀取');refresh.type='button';refresh.addEventListener('click',()=>{refresh.disabled=true;Promise.resolve(loadAgDaily(true)).finally(()=>{if(refresh.isConnected)refresh.disabled=false;});});row.append(refresh);
+      head.append(row);
+      head.append(agNode('div','ag-muted','此區每日整份更新・不累積舊標的・獨立於觀察清單、AI 精選與歷史事件；請用個別圖表複核。'));
+      if(feed.snapshot)head.append(agNode('div','ag-muted','掃描日（台北） '+feed.snapshot.run_date+'｜產生時間 '+new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(feed.snapshot.generated_at_utc))));
+      if(feed.kind!=='ready'){
+        const reason=feed.kind==='loading'?'正在讀取 AG 每日資料…':feed.kind==='idle'?'等待 AG 每日資料':feed.reason||'AG 每日資料不可用';
+        head.append(agNode('p','ag-muted ag-warning',reason+'。此處不顯示以前的候選、不代填名單。'));
+        if(window.RSAgDaily)head.append(agNode('div','ag-muted','應有掃描輪次 '+RSAgDaily.expectedRunDate()+'（台北）'));
+        root.append(head);return;
+      }
+      root.append(head);
+      const target=RSAgDaily.marketsForFilter(state.radarMarket);
+      if(!target.length){root.append(agNode('p','ag-market ag-muted','AG 僅篩選台股與美股；加密行情及原本掃描不受影響。'));return;}
+      for(const market of target){
+        const m=feed.snapshot.markets[market], section=agNode('section','ag-market');
+        section.append(agNode('h3','',market==='tw'?'🇹🇼 台股':'🇺🇸 美股'));
+        section.append(agNode('p','ag-muted','行情報表日期 '+(m.as_of_date||'未核實')+'｜'+(m.status==='ok'?'本輪 '+m.candidates.length+' 檔':'本輪資料驗證／掃描失敗')));
+        if(m.status==='failed'){section.append(agNode('p','ag-muted ag-warning','本市場資料未通過驗證，不顯示舊名單。'));root.append(section);continue;}
+        if(!m.candidates.length){section.append(agNode('p','ag-muted','本輪無符合條件的標的。'));root.append(section);continue;}
+        const list=m.candidates.slice().sort((a,b)=>(a.priority==='priority'?0:1)-(b.priority==='priority'?0:1));
+        for(const candidate of list){
+          const card=agNode('article','ag-candidate');card.dataset.priority=candidate.priority;
+          const itemRow=agNode('div','ag-row'), label=agNode('div','');
+          const link=agNode('a','ag-symbol',candidate.symbol+(candidate.name?'　'+candidate.name:''));link.href='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(candidate.symbol);link.target='_blank';link.rel='noopener noreferrer';
+          label.append(link,agNode('div','ag-muted',candidate.sector+'｜RS '+(candidate.rs===null?'未提供':candidate.rs)));
+          itemRow.append(label);
+          itemRow.append(agNode('span','ag-label',candidate.priority==='priority'?'優先開圖':'觀察'));
+          card.append(itemRow,agNode('p','ag-reason',candidate.structure_reason));
+          const labels={confirmed:'AG 1H：掃描時已驗證',pending:'AG 1H：待確認',failed:'AG 1H：資料查驗失敗'};
+          const actions=agNode('div','ag-row');actions.append(agNode('span','ag-label'+(candidate.h1_status==='confirmed'?'':' ag-warning'),labels[candidate.h1_status]));
+          const chartButton=agNode('button','v22-tool-btn ag-chart-btn','載入 1H');chartButton.type='button';actions.append(chartButton);
+          const chartStatus=agNode('p','ag-muted'),area=agNode('div','');
+          chartButton.addEventListener('click',()=>loadAg1h(card,candidate,market,chartButton,chartStatus,area));
+          card.append(actions,chartStatus,area);section.append(card);
+        }
+        root.append(section);
+      }
+    }
+
     function syncUnifiedClearBtn() {
       const btn = document.getElementById('unifiedClearBtn');
       if (!btn) return;
+      if (isAgView()) { btn.classList.add('hidden'); btn.disabled = true; return; }
       if (!isWatchlistView()) {
         const tab = sanitizeRadarTab(state.radarTab);
         const cnt = tab === 'ai_selection' ? getFilteredRadarCards().length : getZoneScanCards(tab).length;
@@ -5491,7 +5630,7 @@
       cards.forEach(c => {
         if (state.unreadOnly && c.acknowledged) return;
         if (c.primary_scan_zone === 'upgrade_breakout') counts.upgrade_breakout++;
-        else if (c.primary_scan_zone === 'rs_filter') counts.rs_filter++;
+        // Legacy RS observation is kept for background events but not presented as AG.
       });
       state.aiSelectionCards.forEach(c => {
         if (state.unreadOnly && c.acknowledged) return;
@@ -5499,9 +5638,10 @@
       });
       Object.keys(counts).forEach(k => {
         const el = document.querySelector(`[data-tab-cnt="${k}"]`);
-        if (el) el.textContent = String(counts[k]);
+        if (el && k !== 'rs_filter') el.textContent = String(counts[k]);
       });
 
+      updateAgBadge();
       const wlCntEl = document.getElementById('watchlistTabCount');
       if (wlCntEl) {
         const wlItems = getWatchlistDisplayItems(getActiveList());
@@ -5536,7 +5676,7 @@
       const dismissedCnt = Math.max(dismissedEventCnt, dismissedSymCnt);
       const restoreBtn = document.getElementById('radarRestoreBtn');
       if (restoreBtn) {
-        restoreBtn.classList.toggle('hidden', watchActive || dismissedCnt === 0);
+        restoreBtn.classList.toggle('hidden', watchActive || isAgView() || dismissedCnt === 0);
         if (dismissedCnt > 0) restoreBtn.textContent = `↩ 恢復已忽略 (${dismissedCnt})`;
       }
 
@@ -5545,9 +5685,9 @@
       syncUnifiedClearBtn();
       if (!watchActive) {
         const activeCards = getFilteredRadarCards();
-        const tabName = state.radarTab === 'upgrade_breakout' ? '結構升級／剛突破' : state.radarTab === 'rs_filter' ? 'RS 篩選' : 'AI 精選';
+        const tabName = state.radarTab === 'upgrade_breakout' ? '結構升級／剛突破' : state.radarTab === 'rs_filter' ? 'AG 精選' : 'AI 精選';
         const statusEl = document.getElementById('statusCounts');
-        if (statusEl) statusEl.textContent = `${tabName} · ${activeCards.length} 檔`;
+        if (statusEl) statusEl.textContent = `${tabName} · ${isAgView() ? agCount() : activeCards.length} 檔`;
       }
     }
 
@@ -5559,6 +5699,7 @@
 
     function getFilteredRadarCards() {
       const tab = sanitizeRadarTab(state.radarTab);
+      if (tab === 'rs_filter') return []; // AG is an independent read-only snapshot, never legacy event cards.
       const sourceCards = tab === 'ai_selection' ? (state.aiSelectionCards || []) : (state.radarCards || []);
       return sourceCards.filter(c => {
         if (!radarMatchesTab(c, tab)) return false;
@@ -5578,8 +5719,14 @@
       const secEl = document.getElementById('radarSection');
       if (wallEl) wallEl.classList.toggle('hidden', !watch);
       if (!watch && cardObserver) cardObserver.disconnect();
-      if (resEl) resEl.classList.toggle('hidden', watch);
-      if (secEl) secEl.dataset.view = watch ? 'watchlist' : 'events';
+      const ag = isAgView();
+      if (resEl) resEl.classList.toggle('hidden', watch || ag);
+      if (secEl) secEl.dataset.view = watch ? 'watchlist' : ag ? 'ag' : 'events';
+      const agEl = document.getElementById('agDailyPanel');
+      if (agEl) agEl.hidden = !ag;
+      for (const id of ['unreadOnlyBtn','suddenFilterBtn','moreFilterBtn','radarRestoreBtn']) {
+        const ctl = document.getElementById(id); if (ctl) ctl.disabled = ag;
+      }
       const wlBtn = document.getElementById('watchlistDropdownBtn');
       if (wlBtn) {
         wlBtn.classList.toggle('is-active', watch);
@@ -5694,6 +5841,17 @@
       const empty = document.getElementById('radarEmpty');
       if (!grid || !empty) return;
 
+      if (isAgView()) {
+        if (radarChartObserver) radarChartObserver.disconnect();
+        grid.querySelectorAll('[data-dwell-event-id]').forEach(old => {
+          if (dwellObserver) dwellObserver.unobserve(old);
+          const eid=old.dataset.dwellEventId; if(dwellTimers.has(eid)){clearTimeout(dwellTimers.get(eid));dwellTimers.delete(eid);}
+        });
+        releaseChartCanvases(grid); grid.innerHTML=''; state._radarRenderSignature=null;
+        renderAgPanel(); if (agFeed.kind==='idle') loadAgDaily(); return;
+      }
+      const agEl = document.getElementById('agDailyPanel');
+      if (agEl && agEl.children.length) {releaseChartCanvases(agEl);agEl.replaceChildren();agRenderSignature='';}
       const list = isWatchlistView() ? [] : getFilteredRadarCards();
       const signature = JSON.stringify([isWatchlistView(), state.radarTab, state.radarMarket, state.suddenOnly, state.unreadOnly, getActiveTimeframes(), state.settings.cardsPerRow, state.settings.chartHeight, state.settings.volFilterOn, state.settings.volMinWan, list]);
       if (state._radarRenderSignature === signature && grid.children.length === list.length) return;
@@ -6259,6 +6417,7 @@
       if (statusEl && isWatchlistView()) {
         statusEl.textContent = `${list.name} · ${state.visibleItems.length} 檔`;
       }
+      updateAgBadge();
       const wlCntEl = document.getElementById('watchlistTabCount');
       if (wlCntEl && isWatchlistView()) {
         wlCntEl.textContent = String(state.visibleItems.length);
@@ -6916,6 +7075,7 @@
         btn.addEventListener('click', () => {
           state.scannerView = 'events';
           state.radarTab = sanitizeRadarTab(btn.dataset.radarTab);
+          if (state.radarTab==='rs_filter') { loadAgDaily(true); document.getElementById('moreFilterPopover')?.classList.add('hidden'); document.getElementById('moreFilterBtn')?.setAttribute('aria-expanded','false'); }
           state.radarShowAll = true;
           closeWatchlistDropdown();
           closeTagPopover();
@@ -7349,6 +7509,8 @@
       formatVolume,
       saveV2UserState,
       sanitizeRadarTab,
+      loadAgDaily,
+      currentAgFeed,
       saveLastWatchlist,
       loadLastWatchlist,
       buildCardTagTooltipHtml,
@@ -7367,13 +7529,15 @@
       bindEvents();
       renderAllCardsView();
       loadTwNames();
+      loadAgDaily();
       syncRemoteWatchlists(true);
       ensureFirebase().then(() => syncPull()).catch(() => {});
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') { syncPull().then(() => scheduleSyncPush()); checkForegroundFreshness(); }
+        if (document.visibilityState === 'visible') { syncPull().then(() => scheduleSyncPush()); checkForegroundFreshness(); loadAgDaily(true); }
       });
+      setInterval(() => { if(document.visibilityState==='visible' && isAgView()) loadAgDaily(true); }, 180000);
       window.addEventListener('pageshow', (e) => {
-        if (e.persisted) { syncPull(); checkForegroundFreshness(); }
+        if (e.persisted) { syncPull(); checkForegroundFreshness(); loadAgDaily(true); }
       });
     });
   </script>
