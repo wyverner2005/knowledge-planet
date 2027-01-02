@@ -6,7 +6,8 @@ Features:
 - Idempotent event upsert keyed by deterministic event_id
 - Transactional cursor advancement (cursor ONLY updates after events/history/state commit!)
 - Online backup via sqlite3.backup + restore helper
-- Static JSON exporter for GitHub Pages (scanner-events.json + paginated history files)
+- Static JSON exporter for GitHub Pages (scanner-events.json latest effective working set only;
+  no history pagination -- Chen 2027-01-02: old/expired/deleted payload is not retained)
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import json
 import shutil
 import sqlite3
 import subprocess
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -25,6 +26,62 @@ SCHEMA_PATH = Path(__file__).resolve().parent / "sql" / "schema_sqlite.sql"
 MIGRATIONS_DIR = Path(__file__).resolve().parent / "sql" / "migrations"
 UPGRADE_FEED_EXPORTER = Path(__file__).resolve().parent / "export_gpt_upgrade_feed.mjs"
 CURRENT_MIGRATION_VERSION = "20261217_001_init_v2"
+
+
+# Latest-effective-working-set export (Chen 2027-01-02). STALE thresholds mirror
+# v2_core.js getSignalStaleness: crypto 36h, TW/US 120h since last confirming scan.
+STALE_THRESHOLDS_HOURS = {"CRYPTO": 36, "TW": 120, "US": 120}
+INVALID_VALIDITY = {"INVALIDATED", "EXPIRED_BACKFILL"}
+
+
+def write_minified_json(path: Path, payload: Dict[str, Any]) -> bool:
+    """Write minified JSON (same schema/semantics, no pretty-print)."""
+    text = json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n"
+    if path.exists() and path.read_text(encoding="utf-8") == text:
+        return False
+    path.write_text(text, encoding="utf-8")
+    return True
+
+
+def _parse_iso(value: Any) -> Optional[datetime]:
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def _effective_timeline(events: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Classification-preserving timeline: newest event + newest breakout/retest
+    + newest grade upgrade (<=3). Verified card-equivalent to the full 20-entry
+    timeline under v2_core.buildRadarCards; older history payload is dropped."""
+    chosen: List[Dict[str, Any]] = []
+    predicates = (
+        lambda e: True,
+        lambda e: e["event_type"] in ("HTF_BREAKOUT", "HTF_RETEST"),
+        lambda e: e["event_type"] == "GRADE_UPGRADE",
+    )
+    for pred in predicates:
+        for ev in events:
+            if pred(ev) and ev["event_id"] not in {c["event_id"] for c in chosen}:
+                chosen.append({
+                    "event_id": ev["event_id"],
+                    "event_type": ev["event_type"],
+                    "timeframe": ev["timeframe"],
+                    "event_time": ev["event_time"],
+                    "detected_at": ev["detected_at"],
+                    "backfilled": ev["backfilled"],
+                    "prev_grade": ev["prev_grade"],
+                    "curr_grade": ev["curr_grade"],
+                    "reason": ev["reason"],
+                    "validity_status": ev["validity_status"],
+                    "seen_count": ev["seen_count"],
+                })
+                break
+    return sorted(chosen, key=lambda e: e["event_time"], reverse=True)
+
 
 
 class ScannerDB:
@@ -390,23 +447,14 @@ class ScannerDB:
             return d
 
         all_events = [row_to_event(r) for r in all_events_rows]
-        latest_events = all_events[:latest_limit]
-        overflow = all_events[latest_limit:]
+        # No history pagination (Chen 2027-01-02): remove any stale shards in
+        # the export directory; the frontend never fetched them.
         history_pages: List[str] = []
-        if overflow:
-            for page_idx in range(0, len(overflow), history_page_size):
-                page_num = (page_idx // history_page_size) + 1
-                page_name = f"scanner-events-history-p{page_num}.json"
-                page_path = out.parent / page_name
-                page_payload = {
-                    "schemaVersion": "2.0.0",
-                    "generatedAt": now_iso,
-                    "page": page_num,
-                    "totalPages": (len(overflow) + history_page_size - 1) // history_page_size,
-                    "events": overflow[page_idx : page_idx + history_page_size],
-                }
-                page_path.write_text(json.dumps(page_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-                history_pages.append(page_name)
+        removed_history_pages = []
+        for stale_page in sorted(out.parent.glob("scanner-events-history-p*.json")):
+            stale_page.unlink()
+            removed_history_pages.append(stale_page.name)
+        export_ref = _parse_iso(now_iso) or datetime.now(timezone.utc)
 
         state_rows = self.conn.execute(
             """
@@ -414,32 +462,43 @@ class ScannerDB:
             ORDER BY last_event_time DESC
             """
         ).fetchall()
-        symbol_states: Dict[str, Any] = {}
-        # Build per-symbol timeline index (compact latest 20 events per symbol)
-        timeline_by_inst: Dict[str, List[Dict[str, Any]]] = {}
+        events_by_inst: Dict[str, List[Dict[str, Any]]] = {}
         for ev in all_events:
-            lst = timeline_by_inst.setdefault(ev["instrument_id"], [])
-            if len(lst) < 20:
-                lst.append({
-                    "event_id": ev["event_id"],
-                    "event_type": ev["event_type"],
-                    "timeframe": ev["timeframe"],
-                    "event_time": ev["event_time"],
-                    "detected_at": ev["detected_at"],
-                    "backfilled": ev["backfilled"],
-                    "prev_grade": ev["prev_grade"],
-                    "curr_grade": ev["curr_grade"],
-                    "reason": ev["reason"],
-                    "validity_status": ev["validity_status"],
-                    "seen_count": ev["seen_count"],
-                })
+            events_by_inst.setdefault(ev["instrument_id"], []).append(ev)
 
+        # Latest effective working set only: drop invalidated/expired states
+        # and states STALE under the frontend thresholds. The local SQLite
+        # keeps the raw record; only the published payload is pruned.
+        symbol_states: Dict[str, Any] = {}
+        dropped = {"stale": 0, "invalidated": 0}
         for r in state_rows:
             d = dict(r)
+            if d.get("validity_status") in INVALID_VALIDITY:
+                dropped["invalidated"] += 1
+                continue
+            basis = _parse_iso(
+                d.get("last_scan_time") or d.get("last_data_time")
+                or d.get("last_event_time"))
+            threshold = STALE_THRESHOLDS_HOURS.get(
+                str(d.get("market") or "CRYPTO").upper(), 36)
+            if basis and export_ref - basis > timedelta(hours=threshold):
+                dropped["stale"] += 1
+                continue
             meta = json.loads(d.pop("meta_json") or "null")
             d["meta"] = meta
-            d["timeline"] = timeline_by_inst.get(d["instrument_id"], [])
+            d["timeline"] = _effective_timeline(
+                events_by_inst.get(d["instrument_id"], []))
             symbol_states[d["instrument_id"]] = d
+
+        # latestEvents: newest events of kept symbols only, same cap and
+        # ordering as before. Kept symbols beyond the cap still render from
+        # symbolStates + classification-preserving timeline. This preserves
+        # exact buildRadarCards zone/grade/primary-event equivalence for
+        # non-STALE cards (verified against the pre-prune payload).
+        latest_events = [
+            ev for ev in all_events if ev["instrument_id"] in symbol_states
+        ][:latest_limit]
+        effective_events = latest_events
 
         last_run_row = self.conn.execute(
             """
@@ -471,12 +530,12 @@ class ScannerDB:
         }
 
         upgrade_stats = {
-            "totalUpgrades": sum(1 for e in all_events if e["event_type"] == "GRADE_UPGRADE"),
-            "bToSCount": sum(1 for e in all_events if e["event_type"] == "GRADE_UPGRADE" and e.get("prev_grade") == "B" and e.get("curr_grade") == "S"),
-            "cOrDToSCount": sum(1 for e in all_events if e["event_type"] == "GRADE_UPGRADE" and e.get("prev_grade") in ("C", "D") and e.get("curr_grade") == "S"),
-            "backfilledCount": sum(1 for e in all_events if e.get("backfilled")),
+            "totalUpgrades": sum(1 for e in effective_events if e["event_type"] == "GRADE_UPGRADE"),
+            "bToSCount": sum(1 for e in effective_events if e["event_type"] == "GRADE_UPGRADE" and e.get("prev_grade") == "B" and e.get("curr_grade") == "S"),
+            "cOrDToSCount": sum(1 for e in effective_events if e["event_type"] == "GRADE_UPGRADE" and e.get("prev_grade") in ("C", "D") and e.get("curr_grade") == "S"),
+            "backfilledCount": sum(1 for e in effective_events if e.get("backfilled")),
             "totalUniqueSymbols": len(symbol_states),
-            "totalEvents": len(all_events),
+            "totalEvents": len(effective_events),
         }
 
         scan_health = {
@@ -484,6 +543,15 @@ class ScannerDB:
             "cursors": [dict(r) for r in cursor_rows],
             "dataQualityBreakdown": data_quality_counts,
             "historyPages": history_pages,
+            "removedHistoryPages": removed_history_pages,
+            "effectiveSet": {
+                "mode": "latest_effective_working_set",
+                "keptSymbols": len(symbol_states),
+                "keptEvents": len(effective_events),
+                "droppedStale": dropped["stale"],
+                "droppedInvalidated": dropped["invalidated"],
+                "staleThresholdsHours": STALE_THRESHOLDS_HOURS,
+            },
             "totalEventsInDb": len(all_events),
             **(extra_scan_health or {}),
         }
@@ -497,21 +565,23 @@ class ScannerDB:
             "latestEvents": latest_events,
             "symbolStates": symbol_states,
         }
-        out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        write_minified_json(out, payload)
 
         if (
             auto_export_upgrade_feed
-            and symbol_states
             and last_successful_scan
             and str(last_successful_scan.get("status") or "").lower() in ("success", "partial")
         ):
-            sibling_obs = out.parent / "observation.json"
-            if sibling_obs.exists():
-                resolved_obs: Optional[Path] = sibling_obs
-            elif observation_path and Path(observation_path).exists():
-                resolved_obs = Path(observation_path)
+            # Explicit same-round observation wins over any sibling copy.
+            if observation_path and Path(observation_path).exists():
+                resolved_obs: Optional[Path] = Path(observation_path)
+            elif (out.parent / "observation.json").exists():
+                resolved_obs = out.parent / "observation.json"
             else:
                 resolved_obs = None
+            if strict_same_round and resolved_obs is None:
+                raise RuntimeError(
+                    "FAIL_CLOSED: strict-same-round requires observation.json")
             feed_out = Path(upgrade_feed_out_path) if upgrade_feed_out_path else (out.parent / "upgrade-breakout-feed.json")
             export_upgrade_breakout_feed_from_files(
                 scanner_events_path=out,
@@ -565,3 +635,34 @@ def export_upgrade_breakout_feed_from_files(
         "feed_path": str(feed_path),
         "stdout": proc.stdout.strip(),
     }
+
+
+def verify_upgrade_breakout_feed_from_files(
+    scanner_events_path: str | Path,
+    observation_path: Optional[str | Path] = None,
+    feed_path: Optional[str | Path] = None,
+    strict_same_round: bool = True,
+    timeout_sec: int = 30,
+) -> Dict[str, Any]:
+    """Pre-commit fail-closed gate: SHA/timestamp/count parity for the feed."""
+    if not UPGRADE_FEED_EXPORTER.exists():
+        raise RuntimeError(f"FAIL_CLOSED: exporter script missing at {UPGRADE_FEED_EXPORTER}")
+    node_bin = shutil.which("node")
+    if not node_bin:
+        raise RuntimeError("FAIL_CLOSED: node executable not found on PATH for feed verify")
+    ev_path = Path(scanner_events_path).resolve()
+    out_path = Path(feed_path).resolve() if feed_path else (ev_path.parent / "upgrade-breakout-feed.json")
+    cmd = [node_bin, str(UPGRADE_FEED_EXPORTER), "--verify",
+           "--scanner-events", str(ev_path), "--out", str(out_path),
+           "--enrich-stocks", "0"]
+    if observation_path is not None and Path(observation_path).exists():
+        cmd.extend(["--observation", str(Path(observation_path).resolve())])
+    else:
+        cmd.append("--no-observation")
+    if strict_same_round:
+        cmd.append("--strict-same-round")
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_sec, check=False)
+    if proc.returncode != 0:
+        err_msg = (proc.stderr or proc.stdout or f"exit code {proc.returncode}").strip()
+        raise RuntimeError(f"FAIL_CLOSED: upgrade-breakout-feed verify failed: {err_msg}")
+    return {"feed_path": str(out_path), "stdout": proc.stdout.strip()}
