@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import shutil
 import sqlite3
+import subprocess
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -22,6 +23,7 @@ from market_calendar import TZ_UTC, to_utc_iso
 
 SCHEMA_PATH = Path(__file__).resolve().parent / "sql" / "schema_sqlite.sql"
 MIGRATIONS_DIR = Path(__file__).resolve().parent / "sql" / "migrations"
+UPGRADE_FEED_EXPORTER = Path(__file__).resolve().parent / "export_gpt_upgrade_feed.mjs"
 CURRENT_MIGRATION_VERSION = "20261217_001_init_v2"
 
 
@@ -365,6 +367,10 @@ class ScannerDB:
         latest_limit: int = 200,
         history_page_size: int = 250,
         extra_scan_health: Optional[Dict[str, Any]] = None,
+        observation_path: Optional[str | Path] = None,
+        upgrade_feed_out_path: Optional[str | Path] = None,
+        auto_export_upgrade_feed: bool = True,
+        strict_same_round: bool = False,
     ) -> Dict[str, Any]:
         out = Path(out_path)
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -492,4 +498,70 @@ class ScannerDB:
             "symbolStates": symbol_states,
         }
         out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+        if (
+            auto_export_upgrade_feed
+            and symbol_states
+            and last_successful_scan
+            and str(last_successful_scan.get("status") or "").lower() in ("success", "partial")
+        ):
+            sibling_obs = out.parent / "observation.json"
+            if sibling_obs.exists():
+                resolved_obs: Optional[Path] = sibling_obs
+            elif observation_path and Path(observation_path).exists():
+                resolved_obs = Path(observation_path)
+            else:
+                resolved_obs = None
+            feed_out = Path(upgrade_feed_out_path) if upgrade_feed_out_path else (out.parent / "upgrade-breakout-feed.json")
+            export_upgrade_breakout_feed_from_files(
+                scanner_events_path=out,
+                observation_path=resolved_obs,
+                out_path=feed_out,
+                strict_same_round=strict_same_round,
+            )
+
         return payload
+
+
+def export_upgrade_breakout_feed_from_files(
+    scanner_events_path: str | Path,
+    observation_path: Optional[str | Path] = None,
+    out_path: Optional[str | Path] = None,
+    strict_same_round: bool = False,
+    timeout_sec: int = 30,
+) -> Dict[str, Any]:
+    """Fail-closed, zero-network same-source generator for upgrade-breakout-feed.json."""
+    if not UPGRADE_FEED_EXPORTER.exists():
+        raise RuntimeError(f"FAIL_CLOSED: exporter script missing at {UPGRADE_FEED_EXPORTER}")
+    node_bin = shutil.which("node")
+    if not node_bin:
+        raise RuntimeError("FAIL_CLOSED: node executable not found on PATH for upgrade-breakout-feed export")
+
+    ev_path = Path(scanner_events_path).resolve()
+    feed_path = Path(out_path).resolve() if out_path else (ev_path.parent / "upgrade-breakout-feed.json")
+    cmd = [
+        node_bin,
+        str(UPGRADE_FEED_EXPORTER),
+        "--scanner-events",
+        str(ev_path),
+        "--out",
+        str(feed_path),
+        "--enrich-stocks",
+        "0",
+    ]
+    if observation_path is not None and Path(observation_path).exists():
+        cmd.extend(["--observation", str(Path(observation_path).resolve())])
+    else:
+        cmd.append("--no-observation")
+    if strict_same_round:
+        cmd.append("--strict-same-round")
+
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_sec, check=False)
+    if proc.returncode != 0:
+        err_msg = (proc.stderr or proc.stdout or f"exit code {proc.returncode}").strip()
+        raise RuntimeError(f"FAIL_CLOSED: upgrade-breakout-feed export failed: {err_msg}")
+
+    return {
+        "feed_path": str(feed_path),
+        "stdout": proc.stdout.strip(),
+    }

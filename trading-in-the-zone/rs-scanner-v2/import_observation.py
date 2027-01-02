@@ -42,6 +42,8 @@ def import_observation_file(
     export_json_path: Optional[str | Path] = None,
     now_utc: Optional[datetime] = None,
     rules_path: Optional[Path] = None,
+    auto_export_upgrade_feed: bool = True,
+    strict_same_round: bool = False,
 ) -> Dict[str, Any]:
     cfg = load_rules_config(rules_path)
     rule_version = cfg.get("ruleVersion", "rs_v2.0.0")
@@ -210,6 +212,7 @@ def import_observation_file(
                 "eventsUpdated": events_updated,
                 "caveat": "現有 observation.json 為既有掃描時段樣本（非全市場逐根 K 棒紀錄），79 筆舊資料缺少 symbolMeta 僅標記為歷史出現，未補造評級。",
             },
+            "sourceObservationUpdatedAt": obs.get("updatedAt"),
             "scheduleGaps": {
                 "CRYPTO": crypto_gaps,
                 "TW": tw_gaps,
@@ -224,6 +227,9 @@ def import_observation_file(
                 latest_limit=int(cfg.get("export", {}).get("latestEventsLimit", 200)),
                 history_page_size=int(cfg.get("export", {}).get("historyPageSize", 250)),
                 extra_scan_health=extra_health,
+                observation_path=obs_path,
+                auto_export_upgrade_feed=auto_export_upgrade_feed,
+                strict_same_round=strict_same_round,
             )
 
     return {
@@ -235,17 +241,26 @@ def import_observation_file(
         "events_created": events_created,
         "events_updated": events_updated,
         "exported_events": len(exported["latestEvents"]) if exported else 0,
+        "upgrade_feed_exported": bool(export_json_path and auto_export_upgrade_feed),
         "crypto_gaps": len(crypto_gaps),
     }
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Import observation.json into RS Scanner v2 SQLite DB and export scanner-events.json")
+    parser = argparse.ArgumentParser(description="Import observation.json into RS Scanner v2 SQLite DB and export scanner-events.json + upgrade-breakout-feed.json")
     parser.add_argument("--observation", required=True, help="Path to observation.json")
     parser.add_argument("--db", required=True, help="Path to SQLite DB file")
     parser.add_argument("--export", default=None, help="Output path for scanner-events.json")
+    parser.add_argument("--no-upgrade-feed", action="store_true", help="Skip automatic sibling upgrade-breakout-feed.json export")
+    parser.add_argument("--strict-same-round", action="store_true", help="Fail-closed if observation.json updatedAt does not match scanner-events sourceObservationUpdatedAt")
     args = parser.parse_args()
-    summary = import_observation_file(args.observation, args.db, args.export)
+    summary = import_observation_file(
+        args.observation,
+        args.db,
+        args.export,
+        auto_export_upgrade_feed=not args.no_upgrade_feed,
+        strict_same_round=args.strict_same_round,
+    )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0
 
