@@ -417,9 +417,22 @@
     v2UserState.symbolActions = v2UserState.symbolActions || {};
 
     const ev = card.primaryEvent || {};
-    if (ev.event_id) {
-      const curEv = getLwwValue(v2UserState.eventStates, ev.event_id) || {};
-      setLwwEntry(v2UserState.eventStates, ev.event_id, { ...curEv, dismissedAt: ts }, false, deviceId);
+    const markEvDismissed = (eid) => {
+      if (!eid) return;
+      const curEv = getLwwValue(v2UserState.eventStates, eid) || {};
+      setLwwEntry(v2UserState.eventStates, eid, { ...curEv, dismissedAt: ts, dismissedClearedAt: null }, false, deviceId);
+    };
+    markEvDismissed(ev.event_id);
+    // Also tombstone same-wave duplicate instrument_id variants (e.g. BINANCE:X vs X from the same scan)
+    const primaryMs = Date.parse(ev.event_time || '');
+    if (Array.isArray(card.timeline)) {
+      card.timeline.forEach(t => {
+        if (!t || !t.event_id || t.event_id === ev.event_id) return;
+        const sameSetup = !!(ev.setup_id && t.setup_id && t.setup_id === ev.setup_id);
+        const tMs = Date.parse(t.event_time || '');
+        const sameBar = Number.isFinite(primaryMs) && Number.isFinite(tMs) && Math.abs(tMs - primaryMs) <= 5 * 60 * 1000;
+        if (sameSetup || sameBar) markEvDismissed(t.event_id);
+      });
     }
     const canonicalKey = card.canonical_key || canonicalInstrumentKey(card.instrument_id || ev.instrument_id, card.market || ev.market);
     const snapshot = buildStructuralSnapshot(card, ev, ts);
@@ -428,6 +441,7 @@
       ...curSym,
       dismissedSnapshot: snapshot,
       dismissedAt: ts,
+      dismissedClearedAt: null,
     }, false, deviceId);
   }
 
@@ -860,6 +874,274 @@
     return merged.entry || null;
   }
 
+  function parseIsoMs(iso) {
+    const ms = Date.parse(iso || '');
+    return Number.isFinite(ms) ? ms : -1;
+  }
+
+  function mergeEventStateEntry(a, b) {
+    if (!a) return JSON.parse(JSON.stringify(b));
+    if (!b) return JSON.parse(JSON.stringify(a));
+    const ta = Number(a.updatedAt || 0);
+    const tb = Number(b.updatedAt || 0);
+    // Preserve explicit LWW tombstone deletion (e.g. wall:: entries cleared by restoreWallWatchList)
+    if (a.deleted || b.deleted) {
+      if (a.deleted && b.deleted) return tb >= ta ? { ...b } : { ...a };
+      if (a.deleted && ta >= tb) return { ...a };
+      if (b.deleted && tb >= ta) return { ...b };
+      return a.deleted ? { ...b } : { ...a };
+    }
+    const va = (a.value && typeof a.value === 'object') ? a.value : {};
+    const vb = (b.value && typeof b.value === 'object') ? b.value : {};
+    const newer = tb > ta ? vb : va;
+    const older = tb > ta ? va : vb;
+    const mergedVal = { ...older, ...newer };
+
+    // 1. viewedAt: monotonic union (never lose viewed status; keep earliest timestamp for analytics)
+    const aViewMs = parseIsoMs(va.viewedAt);
+    const bViewMs = parseIsoMs(vb.viewedAt);
+    if (aViewMs >= 0 && bViewMs >= 0) mergedVal.viewedAt = aViewMs <= bViewMs ? va.viewedAt : vb.viewedAt;
+    else if (aViewMs >= 0) mergedVal.viewedAt = va.viewedAt;
+    else if (bViewMs >= 0) mergedVal.viewedAt = vb.viewedAt;
+
+    // 2. dismissedAt vs dismissedClearedAt: passive viewedAt touch (actionMs = -1) NEVER erases dismiss/restore!
+    const dismissActionInfo = (v, entryTs) => {
+      const disMs = parseIsoMs(v.dismissedAt);
+      const clrMs = parseIsoMs(v.dismissedClearedAt);
+      if (disMs >= 0 && disMs >= clrMs) return { actionMs: disMs, dismissed: true, dismissedAt: v.dismissedAt, dismissedClearedAt: v.dismissedClearedAt || null };
+      if (clrMs >= 0) return { actionMs: clrMs, dismissed: false, dismissedAt: null, dismissedClearedAt: v.dismissedClearedAt };
+      // Legacy explicit restore sets dismissedAt: null explicitly (whereas markEventViewed omits the key)
+      if (Object.prototype.hasOwnProperty.call(v, 'dismissedAt') && v.dismissedAt === null) {
+        return { actionMs: entryTs, dismissed: false, dismissedAt: null, dismissedClearedAt: v.dismissedClearedAt || null };
+      }
+      return { actionMs: -1, dismissed: false, dismissedAt: null, dismissedClearedAt: null };
+    };
+    const da = dismissActionInfo(va, ta);
+    const db = dismissActionInfo(vb, tb);
+    if (da.actionMs >= 0 || db.actionMs >= 0) {
+      let pick;
+      if (db.actionMs > da.actionMs) pick = db;
+      else if (da.actionMs > db.actionMs) pick = da;
+      else pick = da.dismissed ? da : db;
+      mergedVal.dismissedAt = pick.dismissedAt;
+      if (pick.dismissedClearedAt) mergedVal.dismissedClearedAt = pick.dismissedClearedAt;
+      else if ('dismissedClearedAt' in mergedVal) mergedVal.dismissedClearedAt = null;
+    }
+
+    // 3. acknowledgedAt vs ackClearedAt: passive viewedAt touch NEVER erases acknowledge/un-ack!
+    const ackActionInfo = (v, entryTs) => {
+      const ackMs = parseIsoMs(v.acknowledgedAt);
+      const clrMs = parseIsoMs(v.ackClearedAt);
+      if (ackMs >= 0 && ackMs >= clrMs) return { actionMs: ackMs, acked: true, acknowledgedAt: v.acknowledgedAt, ackClearedAt: v.ackClearedAt || null };
+      if (clrMs >= 0) return { actionMs: clrMs, acked: false, acknowledgedAt: null, ackClearedAt: v.ackClearedAt };
+      if (Object.prototype.hasOwnProperty.call(v, 'acknowledgedAt') && v.acknowledgedAt === null) {
+        return { actionMs: entryTs, acked: false, acknowledgedAt: null, ackClearedAt: v.ackClearedAt || null };
+      }
+      return { actionMs: -1, acked: false, acknowledgedAt: null, ackClearedAt: null };
+    };
+    const aa = ackActionInfo(va, ta);
+    const ab = ackActionInfo(vb, tb);
+    if (aa.actionMs >= 0 || ab.actionMs >= 0) {
+      let pick;
+      if (ab.actionMs > aa.actionMs) pick = ab;
+      else if (aa.actionMs > ab.actionMs) pick = aa;
+      else pick = aa.acked ? aa : ab;
+      mergedVal.acknowledgedAt = pick.acknowledgedAt;
+      if (pick.ackClearedAt) mergedVal.ackClearedAt = pick.ackClearedAt;
+      else if ('ackClearedAt' in mergedVal) mergedVal.ackClearedAt = null;
+    }
+
+    // 4. notSopReason: preserve unless explicitly updated/cleared
+    const sopTs = (v, entryTs) => {
+      const explicit = parseIsoMs(v.notSopUpdatedAt);
+      if (explicit >= 0) return explicit;
+      return Object.prototype.hasOwnProperty.call(v, 'notSopReason') ? entryTs : -1;
+    };
+    const sa = sopTs(va, ta);
+    const sb = sopTs(vb, tb);
+    if (sa >= 0 || sb >= 0) {
+      const src = sb > sa ? vb : (sa > sb ? va : (vb.notSopReason ? vb : va));
+      mergedVal.notSopReason = src.notSopReason ?? null;
+      if (src.notSopUpdatedAt) mergedVal.notSopUpdatedAt = src.notSopUpdatedAt;
+    }
+
+    return {
+      value: mergedVal,
+      deleted: false,
+      updatedAt: Math.max(ta, tb),
+      deviceId: tb > ta ? (b.deviceId || a.deviceId) : (a.deviceId || b.deviceId),
+    };
+  }
+
+  function mergeEventStatesMap(localMap, remoteMap) {
+    const out = {};
+    const keys = new Set([...Object.keys(localMap || {}), ...Object.keys(remoteMap || {})]);
+    keys.forEach(k => {
+      out[k] = mergeEventStateEntry(localMap && localMap[k], remoteMap && remoteMap[k]);
+    });
+    return out;
+  }
+
+  function mergeSymbolActionEntry(a, b) {
+    if (!a) return JSON.parse(JSON.stringify(b));
+    if (!b) return JSON.parse(JSON.stringify(a));
+    const ta = Number(a.updatedAt || 0);
+    const tb = Number(b.updatedAt || 0);
+    if (a.deleted || b.deleted) {
+      if (a.deleted && b.deleted) return tb >= ta ? { ...b } : { ...a };
+      if (a.deleted && ta >= tb) return { ...a };
+      if (b.deleted && tb >= ta) return { ...b };
+      return a.deleted ? { ...b } : { ...a };
+    }
+    const va = (a.value && typeof a.value === 'object') ? a.value : {};
+    const vb = (b.value && typeof b.value === 'object') ? b.value : {};
+    const newer = tb > ta ? vb : va;
+    const older = tb > ta ? va : vb;
+    const mergedVal = { ...older, ...newer };
+
+    // 1. lastExportedAt: independent latest timestamp
+    const ea = parseIsoMs(va.lastExportedAt);
+    const eb = parseIsoMs(vb.lastExportedAt);
+    if (ea >= 0 || eb >= 0) {
+      mergedVal.lastExportedAt = eb > ea ? vb.lastExportedAt : va.lastExportedAt;
+    }
+
+    // 2. Dismissal state (dismissedSnapshot / dismissedAt / dismissedUpToTime vs dismissedClearedAt)
+    // An unrelated lastExportedAt write has actionMs = -1 and NEVER erases dismissedSnapshot!
+    const symDismissInfo = (v, entryTs) => {
+      const snapDisMs = parseIsoMs(v.dismissedSnapshot && v.dismissedSnapshot.dismissedAt);
+      const disMs = Math.max(parseIsoMs(v.dismissedAt), snapDisMs);
+      const cutMs = parseIsoMs(v.dismissedUpToTime);
+      const clrMs = parseIsoMs(v.dismissedClearedAt);
+      const activeMs = Math.max(disMs, cutMs);
+      if (activeMs >= 0 && activeMs >= clrMs) {
+        return {
+          actionMs: Math.max(activeMs, entryTs),
+          dismissed: true,
+          dismissedAt: v.dismissedAt || (v.dismissedSnapshot && v.dismissedSnapshot.dismissedAt) || null,
+          dismissedSnapshot: v.dismissedSnapshot ? JSON.parse(JSON.stringify(v.dismissedSnapshot)) : null,
+          dismissedUpToTime: v.dismissedUpToTime || null,
+          legacyStringMigrated: v.legacyStringMigrated,
+          dismissedClearedAt: v.dismissedClearedAt || null,
+        };
+      }
+      if (clrMs >= 0) {
+        return { actionMs: clrMs, dismissed: false, dismissedAt: null, dismissedSnapshot: null, dismissedUpToTime: null, legacyStringMigrated: false, dismissedClearedAt: v.dismissedClearedAt };
+      }
+      if ((Object.prototype.hasOwnProperty.call(v, 'dismissedSnapshot') && v.dismissedSnapshot === null)
+          || (Object.prototype.hasOwnProperty.call(v, 'dismissedUpToTime') && v.dismissedUpToTime === null)
+          || (Object.prototype.hasOwnProperty.call(v, 'dismissedAt') && v.dismissedAt === null)) {
+        return { actionMs: entryTs, dismissed: false, dismissedAt: null, dismissedSnapshot: null, dismissedUpToTime: null, legacyStringMigrated: false, dismissedClearedAt: v.dismissedClearedAt || null };
+      }
+      return { actionMs: -1, dismissed: false };
+    };
+    const da = symDismissInfo(va, ta);
+    const db = symDismissInfo(vb, tb);
+    if (da.actionMs >= 0 || db.actionMs >= 0) {
+      let pick;
+      if (db.actionMs > da.actionMs) pick = db;
+      else if (da.actionMs > db.actionMs) pick = da;
+      else pick = da.dismissed ? da : db;
+      mergedVal.dismissedAt = pick.dismissedAt;
+      mergedVal.dismissedSnapshot = pick.dismissedSnapshot;
+      mergedVal.dismissedUpToTime = pick.dismissedUpToTime;
+      if (pick.legacyStringMigrated !== undefined) mergedVal.legacyStringMigrated = pick.legacyStringMigrated;
+      if (pick.dismissedClearedAt) mergedVal.dismissedClearedAt = pick.dismissedClearedAt;
+      else if ('dismissedClearedAt' in mergedVal) mergedVal.dismissedClearedAt = null;
+    }
+
+    return {
+      value: mergedVal,
+      deleted: false,
+      updatedAt: Math.max(ta, tb),
+      deviceId: tb > ta ? (b.deviceId || a.deviceId) : (a.deviceId || b.deviceId),
+    };
+  }
+
+  function mergeSymbolActionsMap(localMap, remoteMap) {
+    const out = {};
+    const keys = new Set([...Object.keys(localMap || {}), ...Object.keys(remoteMap || {})]);
+    keys.forEach(k => {
+      out[k] = mergeSymbolActionEntry(localMap && localMap[k], remoteMap && remoteMap[k]);
+    });
+    return out;
+  }
+
+  function isV2UserStateNonEmpty(st) {
+    if (!st || typeof st !== 'object') return false;
+    const maps = ['eventStates', 'symbolActions', 'flashItems', 'dismissedGroups', 'legacyReadMap', 'humanFeedback', 'patternBookmarks', 'patternManualLevels'];
+    if (st.settingsEntry && !st.settingsEntry.deleted && st.settingsEntry.value) return true;
+    return maps.some(k => st[k] && typeof st[k] === 'object' && Object.keys(st[k]).length > 0);
+  }
+
+  /**
+   * Surgical client overlay: when observation.json arrives minutes before scanner-events.json
+   * (e.g., split multi-batch pushes), ONLY overlay symbols whose observation scanTime is
+   * strictly newer than scanner-events.json — never clobbering existing evt_... IDs with evt_js_...
+   */
+  function applyObservationOverlay(scannerEventsPayload, observationLists, obsUpdatedAt) {
+    if (!scannerEventsPayload && observationLists && observationLists.length) {
+      return synthesizeEventsFromObservation(observationLists);
+    }
+    if (!scannerEventsPayload || !observationLists || !observationLists.length) {
+      return scannerEventsPayload;
+    }
+    const obsMs = Date.parse(obsUpdatedAt || '');
+    const evObsMs = Date.parse((scannerEventsPayload.scanHealth && scannerEventsPayload.scanHealth.sourceObservationUpdatedAt) || '');
+    if (!Number.isFinite(obsMs) || (Number.isFinite(evObsMs) && obsMs <= evObsMs)) {
+      return scannerEventsPayload;
+    }
+    const freshClient = synthesizeEventsFromObservation(observationLists);
+    const baseStates = scannerEventsPayload.symbolStates || {};
+    const mergedStates = { ...baseStates };
+    const updatedInstIds = new Set();
+
+    // Index existing latest scan time by canonical key so BINANCE:X and X are compared accurately
+    const existingMsByCanon = new Map();
+    Object.keys(baseStates).forEach(k => {
+      const s = baseStates[k];
+      if (!s) return;
+      const ck = canonicalInstrumentKey(k, s.market, s.meta && s.meta.exchange, s.meta && s.meta.contract_type);
+      const ms = Date.parse(s.last_scan_time || s.last_event_time || '') || 0;
+      if (ms > (existingMsByCanon.get(ck) || 0)) existingMsByCanon.set(ck, ms);
+    });
+
+    Object.keys(freshClient.symbolStates || {}).forEach(k => {
+      const fsState = freshClient.symbolStates[k];
+      if (!fsState) return;
+      const ck = canonicalInstrumentKey(k, fsState.market, fsState.meta && fsState.meta.exchange, fsState.meta && fsState.meta.contract_type);
+      const freshMs = Date.parse(fsState.last_scan_time || fsState.last_event_time || '') || 0;
+      const existMs = existingMsByCanon.get(ck) || 0;
+      if (freshMs > existMs) {
+        mergedStates[k] = fsState;
+        updatedInstIds.add(k);
+      }
+    });
+
+    if (updatedInstIds.size === 0) {
+      return scannerEventsPayload;
+    }
+
+    const overlayEvents = (freshClient.latestEvents || []).filter(e => e && updatedInstIds.has(e.instrument_id));
+    const evMap = new Map();
+    [...(scannerEventsPayload.latestEvents || []), ...overlayEvents].forEach(e => {
+      if (e && e.event_id) evMap.set(e.event_id, e);
+    });
+    const mergedLatestEvents = [...evMap.values()].sort((a, b) => (Date.parse(b.event_time) || 0) - (Date.parse(a.event_time) || 0));
+
+    return {
+      ...scannerEventsPayload,
+      generatedAt: freshClient.generatedAt,
+      symbolStates: mergedStates,
+      latestEvents: mergedLatestEvents,
+      scanHealth: {
+        ...(scannerEventsPayload.scanHealth || {}),
+        clientOverlayApplied: true,
+        clientOverlaySymbols: updatedInstIds.size,
+      },
+    };
+  }
+
   function mergeV2SyncStates(localState, remoteState) {
     if (!localState) return remoteState ? JSON.parse(JSON.stringify(remoteState)) : createEmptyV2UserState();
     if (!remoteState) return JSON.parse(JSON.stringify(localState));
@@ -870,8 +1152,8 @@
       migratedFromV1At: [localState.migratedFromV1At, remoteState.migratedFromV1At].filter(Boolean).sort().pop() || null,
       migratedV1UpdatedAt: Math.max(Number(localState.migratedV1UpdatedAt || 0), Number(remoteState.migratedV1UpdatedAt || 0)),
       settingsEntry: mergeLwwEntry(localState.settingsEntry, remoteState.settingsEntry),
-      eventStates: mergeLwwMap(localState.eventStates, remoteState.eventStates),
-      symbolActions: mergeLwwMap(localState.symbolActions, remoteState.symbolActions),
+      eventStates: mergeEventStatesMap(localState.eventStates, remoteState.eventStates),
+      symbolActions: mergeSymbolActionsMap(localState.symbolActions, remoteState.symbolActions),
       flashItems: mergeLwwMap(localState.flashItems, remoteState.flashItems),
       dismissedGroups: mergeLwwMap(localState.dismissedGroups, remoteState.dismissedGroups),
       legacyReadMap: mergeLwwMap(localState.legacyReadMap, remoteState.legacyReadMap),
@@ -1654,8 +1936,12 @@
     expectedLatestClosedCandleMs,
     isCacheEntryFresh,
     synthesizeEventsFromObservation,
+    applyObservationOverlay,
     createEmptyV2UserState,
+    isV2UserStateNonEmpty,
     mergeLwwMap,
+    mergeEventStatesMap,
+    mergeSymbolActionsMap,
     mergeV2SyncStates,
     setLwwEntry,
     getLwwValue,

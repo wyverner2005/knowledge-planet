@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RS Scanner v2.4.2 · 行情掃圖與結構標記</title>
+  <title>RS Scanner v2.4.3 · 行情掃圖與結構標記</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -531,23 +531,28 @@
   <style>
     #agDailyPanel[hidden] { display:none !important; }
     #agDailyPanel { color:var(--text-main); min-width:0; }
-    .ag-head,.ag-market,.ag-candidate { background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:12px; padding:12px; min-width:0; }
+    .ag-head,.ag-market { background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:12px; padding:10px 12px; min-width:0; }
     .ag-head { margin-bottom:10px; }
     .ag-head-row,.ag-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:space-between; }
-    .ag-heading { font-size:1rem; font-weight:700; }
-    .ag-muted { color:var(--text-muted); font-size:12px; line-height:1.55; overflow-wrap:anywhere; }
+    .ag-heading { font-size:0.95rem; font-weight:700; }
+    .ag-muted { color:var(--text-muted); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
     .ag-warning { color:#fbbf24; }
-    .ag-market { margin-bottom:10px; }
-    .ag-market h3 { font-size:.95rem; font-weight:700; margin-bottom:3px; }
-    .ag-candidate { background:var(--bg-main,#121822); margin-top:8px; border-left:3px solid #47b696; }
-    .ag-candidate[data-priority="observe"] { border-left-color:#e9ab55; }
-    .ag-symbol { color:#77d8bf; font-size:15px; font-weight:700; overflow-wrap:anywhere; }
-    .ag-symbol:hover { text-decoration:underline; }
-    .ag-label { font-size:11px; border:1px solid var(--border-subtle); border-radius:6px; padding:2px 6px; white-space:normal; }
-    .ag-reason { color:var(--text-main); font-size:13px; overflow-wrap:anywhere; line-height:1.55; margin:7px 0; }
-    .ag-chart-box { width:100%; height:300px; margin-top:8px; }
+    .ag-market { margin-bottom:12px; background:transparent; border:none; padding:0; }
+    .ag-market-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px; padding:6px 10px; background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:10px; }
+    .ag-market h3 { font-size:0.92rem; font-weight:700; margin:0; }
+    .ag-candidate { border-left:3px solid #48B896; min-width:0; max-width:100%; overflow:hidden; }
+    .ag-candidate[data-priority="observe"] { border-left-color:#D9AD58; }
+    .ag-priority-badge { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; border:1px solid rgba(72,184,150,0.6); background:rgba(72,184,150,0.16); color:#a7f3d0; }
+    .ag-candidate[data-priority="observe"] .ag-priority-badge { border-color:rgba(217,173,88,0.6); background:rgba(217,173,88,0.16); color:#fde68a; }
+    .ag-h1-badge { font-size:11px; font-weight:600; padding:1px 7px; border-radius:6px; border:1px solid var(--border-subtle); background:rgba(255,255,255,0.03); color:var(--text-sub); }
+    .ag-h1-badge.is-confirmed { border-color:rgba(52,211,153,0.5); color:#6ee7b7; background:rgba(16,185,129,0.12); }
+    .ag-h1-badge.is-pending { border-color:rgba(251,191,36,0.5); color:#fcd34d; background:rgba(245,158,11,0.12); }
+    .ag-h1-badge.is-failed { border-color:rgba(248,113,113,0.55); color:#fca5a5; background:rgba(239,68,68,0.14); }
+    .ag-chart-grid { display:grid; grid-template-columns:minmax(0, 1fr); gap:8px; min-width:0; }
+    .ag-chart-grid > .chart-box { min-width:0; max-width:100%; }
+    @media (min-width:768px) { .ag-chart-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
     .ag-chart-btn[disabled], #radarSection[data-view="ag"] button[disabled] { opacity:.55; cursor:not-allowed; }
-    @media (max-width:550px) { #agDailyPanel { padding:0; } .ag-head,.ag-market,.ag-candidate { padding:8px; } .ag-chart-box { height:220px; } }
+    @media (max-width:550px) { #agDailyPanel { padding:0; } .ag-head { padding:8px; } }
   </style>
   <link rel="stylesheet" href="./trading-hub.css?v=1.2.0">
 </head>
@@ -570,7 +575,7 @@
 </nav>
             <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.75)]"></span>
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--text-main)]">RS Scanner</h1>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-num font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-400/40" title="RS Scanner v2.4.2（含 LuxAlgo 對齊 CHoCH / BOS 結構標記）">v2.4.2</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-num font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-400/40" title="RS Scanner v2.4.3（欄位級跨裝置同步＋GPT 升級突破介面＋AG 1D/1H 圖卡）">v2.4.3</span>
             <div class="rs-site-nav" aria-label="其他工具"><a class="rs-site-link rs-compass-link" href="../ai-quota.html" title="返回行動羅盤" aria-label="返回行動羅盤"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><linearGradient id="rsCompassRim" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#d9ad58"/><stop offset="100%" stop-color="#926323"/></linearGradient><linearGradient id="rsCompassNorth" x1="12" y1="12" x2="17" y2="7" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#fef3c7"/></linearGradient></defs><circle cx="12" cy="12" r="9.25" fill="#231c12" fill-opacity="0.58" stroke="url(#rsCompassRim)" stroke-width="1.45"/><circle cx="12" cy="12" r="6.7" stroke="#e5c988" stroke-opacity="0.24" stroke-width="0.8"/><path d="M12 3.1v1.7M12 19.2v1.7M3.1 12h1.7M19.2 12h1.7" stroke="#f3dc9f" stroke-opacity="0.6" stroke-width="1" stroke-linecap="round"/><path d="M12 12 L14.1 14.1 L7.4 16.6 L9.9 9.9 Z" fill="#94a3b8" fill-opacity="0.55" stroke="#cbd5e1" stroke-opacity="0.5" stroke-width="0.6" stroke-linejoin="round"/><path d="M12 12 L9.9 9.9 L16.6 7.4 L14.1 14.1 Z" fill="url(#rsCompassNorth)" stroke="#fef3c7" stroke-opacity="0.7" stroke-width="0.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.4" fill="#19222d" stroke="#fde68a" stroke-width="1"/></svg><span>羅盤</span></a></div>
           </div>
 
@@ -700,6 +705,7 @@
                 <button id="radarCheckClosedBtn" type="button" class="v22-tool-btn justify-center" title="檢查各市場最新收盤 K 棒並核對過期快取">核對收盤</button>
                 <button id="clearReadBtn" type="button" class="v22-tool-btn justify-center">清除清單已讀</button>
                 <button id="pasteBtn" type="button" class="v22-tool-btn justify-center">匯入貼上清單</button>
+                <button id="exportGptUpgradeBtn" type="button" class="v22-tool-btn justify-center text-cyan-300" title="下載目前同步後的「結構升級／剛突破」唯讀 JSON（含 K 線端點與已載入均線／結構，供 GPT 每日掃圖）">匯出 GPT 掃圖</button>
                 <button id="deleteSnapshotBtn" type="button" class="hidden v22-tool-btn justify-center text-rose-400">刪除自訂清單</button>
                 <a id="tvOpenListBtn" href="#" target="_blank" rel="noopener" class="hidden v22-tool-btn justify-center text-sky-400">TV 開啟清單</a>
               </div>
@@ -1105,6 +1111,19 @@
  *   V1 (rs-sync) flash/settings migration into rs-sync-v2 without resurrection
  * - Sec 12: Missed Move Research Lab analytics
  */
+/* RS Scanner v2.0 — Core Pure Engine (Browser + Node.js UMD)
+ * Implements:
+ * - P0-1: Metadata-aware remoteSig (FNV-1a hash of symbolMeta + updatedAt + scanner-events)
+ * - P0-2/3: Independent Event Engine & single-card Radar deduplication with history timeline
+ * - P0-5: Safe v3 -> v2 state migration & non-blocking legacy dismissal rules
+ * - P0-6: Timeframe-aware kline cache TTL + market closed-candle boundary detection
+ * - P0-7: Explicit 5-state data health (never conflating fetch error with signal disappearance)
+ * - P0-8: Per-key LWW + Tombstone cross-device sync (zero stale-device resurrection)
+ * - P0-9: 4-state lifecycle (VIEWED / ACKNOWLEDGED / DISMISSED / EXPORTED)
+ * - Formal v2: STALE old-signal status, newest-event-primary 1-card-per-symbol,
+ *   V1 (rs-sync) flash/settings migration into rs-sync-v2 without resurrection
+ * - Sec 12: Missed Move Research Lab analytics
+ */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory();
@@ -1403,12 +1422,6 @@
   function evaluateDismissalReappearance(v2UserState, cardContext, primaryEvent) {
     if (!v2UserState || !primaryEvent) return { dismissed: false, reason: null };
 
-    // 1. Direct event_id dismissal always blocks the identical event
-    const evRec = getLwwValue(v2UserState.eventStates, primaryEvent.event_id);
-    if (evRec && evRec.dismissedAt) {
-      return { dismissed: true, reason: 'DISMISSED_SAME_EVENT_ID' };
-    }
-
     const canonicalKey = cardContext.canonical_key || canonicalInstrumentKey(
       cardContext.instrument_id || primaryEvent.instrument_id,
       cardContext.market || primaryEvent.market
@@ -1417,6 +1430,20 @@
       || getLwwValue(v2UserState.symbolActions, primaryEvent.instrument_id)
       || getLwwValue(v2UserState.symbolActions, `legacy::${primaryEvent.display_symbol}`);
 
+    // V2.4.1 Separate clear: RS 篩選 dismissal never hides 結構升級／剛突破,
+    // even when the primary event_id is unchanged.
+    const earlySnap = symRec && symRec.dismissedSnapshot;
+    if (earlySnap && earlySnap.dismissedAt && earlySnap.zoneAtDismiss === 'rs_filter'
+        && cardContext.primary_scan_zone === 'upgrade_breakout') {
+      return { dismissed: false, reason: 'REAPPEAR_ZONE_UPGRADE_AFTER_RS_CLEAR' };
+    }
+
+    // 1. Direct event_id dismissal always blocks the identical event
+    const evRec = getLwwValue(v2UserState.eventStates, primaryEvent.event_id);
+    if (evRec && evRec.dismissedAt) {
+      return { dismissed: true, reason: 'DISMISSED_SAME_EVENT_ID' };
+    }
+
     if (!symRec) return { dismissed: false, reason: null };
 
     // 2. V2.4 Structural Dismissal Snapshot (cross-zone, cross-time deduplication)
@@ -1424,6 +1451,12 @@
     if (snap && snap.dismissedAt) {
       const curZone = cardContext.primary_scan_zone || null;
       const hasStructuralSignal = curZone === 'upgrade_breakout';
+
+      // V2.4.1 Separate clear (Chen 2026-12-25): a dismissal recorded in RS 篩選
+      // must not hide a later genuine move into 結構升級／剛突破.
+      if (snap.zoneAtDismiss === 'rs_filter' && hasStructuralSignal) {
+        return { dismissed: false, reason: 'REAPPEAR_ZONE_UPGRADE_AFTER_RS_CLEAR' };
+      }
 
       // Rule: Ordinary RS fluctuations or invalidated structural events MUST NOT resurface into RS 篩選
       if (!hasStructuralSignal) {
@@ -1488,7 +1521,7 @@
     return { dismissed: false, reason: null };
   }
 
-  // Synchronized dismissal helper: records both event_id tombstone AND canonicalKey structural snapshot
+  // Zone-scoped dismissal helper (snapshot records zoneAtDismiss; zones clear separately): records both event_id tombstone AND canonicalKey structural snapshot
   function dismissCardSynchronized(v2UserState, card, nowIso) {
     if (!v2UserState || !card) return;
     const ts = nowIso || new Date().toISOString();
@@ -1497,9 +1530,22 @@
     v2UserState.symbolActions = v2UserState.symbolActions || {};
 
     const ev = card.primaryEvent || {};
-    if (ev.event_id) {
-      const curEv = getLwwValue(v2UserState.eventStates, ev.event_id) || {};
-      setLwwEntry(v2UserState.eventStates, ev.event_id, { ...curEv, dismissedAt: ts }, false, deviceId);
+    const markEvDismissed = (eid) => {
+      if (!eid) return;
+      const curEv = getLwwValue(v2UserState.eventStates, eid) || {};
+      setLwwEntry(v2UserState.eventStates, eid, { ...curEv, dismissedAt: ts, dismissedClearedAt: null }, false, deviceId);
+    };
+    markEvDismissed(ev.event_id);
+    // Also tombstone same-wave duplicate instrument_id variants (e.g. BINANCE:X vs X from the same scan)
+    const primaryMs = Date.parse(ev.event_time || '');
+    if (Array.isArray(card.timeline)) {
+      card.timeline.forEach(t => {
+        if (!t || !t.event_id || t.event_id === ev.event_id) return;
+        const sameSetup = !!(ev.setup_id && t.setup_id && t.setup_id === ev.setup_id);
+        const tMs = Date.parse(t.event_time || '');
+        const sameBar = Number.isFinite(primaryMs) && Number.isFinite(tMs) && Math.abs(tMs - primaryMs) <= 5 * 60 * 1000;
+        if (sameSetup || sameBar) markEvDismissed(t.event_id);
+      });
     }
     const canonicalKey = card.canonical_key || canonicalInstrumentKey(card.instrument_id || ev.instrument_id, card.market || ev.market);
     const snapshot = buildStructuralSnapshot(card, ev, ts);
@@ -1508,6 +1554,7 @@
       ...curSym,
       dismissedSnapshot: snapshot,
       dismissedAt: ts,
+      dismissedClearedAt: null,
     }, false, deviceId);
   }
 
@@ -1940,6 +1987,274 @@
     return merged.entry || null;
   }
 
+  function parseIsoMs(iso) {
+    const ms = Date.parse(iso || '');
+    return Number.isFinite(ms) ? ms : -1;
+  }
+
+  function mergeEventStateEntry(a, b) {
+    if (!a) return JSON.parse(JSON.stringify(b));
+    if (!b) return JSON.parse(JSON.stringify(a));
+    const ta = Number(a.updatedAt || 0);
+    const tb = Number(b.updatedAt || 0);
+    // Preserve explicit LWW tombstone deletion (e.g. wall:: entries cleared by restoreWallWatchList)
+    if (a.deleted || b.deleted) {
+      if (a.deleted && b.deleted) return tb >= ta ? { ...b } : { ...a };
+      if (a.deleted && ta >= tb) return { ...a };
+      if (b.deleted && tb >= ta) return { ...b };
+      return a.deleted ? { ...b } : { ...a };
+    }
+    const va = (a.value && typeof a.value === 'object') ? a.value : {};
+    const vb = (b.value && typeof b.value === 'object') ? b.value : {};
+    const newer = tb > ta ? vb : va;
+    const older = tb > ta ? va : vb;
+    const mergedVal = { ...older, ...newer };
+
+    // 1. viewedAt: monotonic union (never lose viewed status; keep earliest timestamp for analytics)
+    const aViewMs = parseIsoMs(va.viewedAt);
+    const bViewMs = parseIsoMs(vb.viewedAt);
+    if (aViewMs >= 0 && bViewMs >= 0) mergedVal.viewedAt = aViewMs <= bViewMs ? va.viewedAt : vb.viewedAt;
+    else if (aViewMs >= 0) mergedVal.viewedAt = va.viewedAt;
+    else if (bViewMs >= 0) mergedVal.viewedAt = vb.viewedAt;
+
+    // 2. dismissedAt vs dismissedClearedAt: passive viewedAt touch (actionMs = -1) NEVER erases dismiss/restore!
+    const dismissActionInfo = (v, entryTs) => {
+      const disMs = parseIsoMs(v.dismissedAt);
+      const clrMs = parseIsoMs(v.dismissedClearedAt);
+      if (disMs >= 0 && disMs >= clrMs) return { actionMs: disMs, dismissed: true, dismissedAt: v.dismissedAt, dismissedClearedAt: v.dismissedClearedAt || null };
+      if (clrMs >= 0) return { actionMs: clrMs, dismissed: false, dismissedAt: null, dismissedClearedAt: v.dismissedClearedAt };
+      // Legacy explicit restore sets dismissedAt: null explicitly (whereas markEventViewed omits the key)
+      if (Object.prototype.hasOwnProperty.call(v, 'dismissedAt') && v.dismissedAt === null) {
+        return { actionMs: entryTs, dismissed: false, dismissedAt: null, dismissedClearedAt: v.dismissedClearedAt || null };
+      }
+      return { actionMs: -1, dismissed: false, dismissedAt: null, dismissedClearedAt: null };
+    };
+    const da = dismissActionInfo(va, ta);
+    const db = dismissActionInfo(vb, tb);
+    if (da.actionMs >= 0 || db.actionMs >= 0) {
+      let pick;
+      if (db.actionMs > da.actionMs) pick = db;
+      else if (da.actionMs > db.actionMs) pick = da;
+      else pick = da.dismissed ? da : db;
+      mergedVal.dismissedAt = pick.dismissedAt;
+      if (pick.dismissedClearedAt) mergedVal.dismissedClearedAt = pick.dismissedClearedAt;
+      else if ('dismissedClearedAt' in mergedVal) mergedVal.dismissedClearedAt = null;
+    }
+
+    // 3. acknowledgedAt vs ackClearedAt: passive viewedAt touch NEVER erases acknowledge/un-ack!
+    const ackActionInfo = (v, entryTs) => {
+      const ackMs = parseIsoMs(v.acknowledgedAt);
+      const clrMs = parseIsoMs(v.ackClearedAt);
+      if (ackMs >= 0 && ackMs >= clrMs) return { actionMs: ackMs, acked: true, acknowledgedAt: v.acknowledgedAt, ackClearedAt: v.ackClearedAt || null };
+      if (clrMs >= 0) return { actionMs: clrMs, acked: false, acknowledgedAt: null, ackClearedAt: v.ackClearedAt };
+      if (Object.prototype.hasOwnProperty.call(v, 'acknowledgedAt') && v.acknowledgedAt === null) {
+        return { actionMs: entryTs, acked: false, acknowledgedAt: null, ackClearedAt: v.ackClearedAt || null };
+      }
+      return { actionMs: -1, acked: false, acknowledgedAt: null, ackClearedAt: null };
+    };
+    const aa = ackActionInfo(va, ta);
+    const ab = ackActionInfo(vb, tb);
+    if (aa.actionMs >= 0 || ab.actionMs >= 0) {
+      let pick;
+      if (ab.actionMs > aa.actionMs) pick = ab;
+      else if (aa.actionMs > ab.actionMs) pick = aa;
+      else pick = aa.acked ? aa : ab;
+      mergedVal.acknowledgedAt = pick.acknowledgedAt;
+      if (pick.ackClearedAt) mergedVal.ackClearedAt = pick.ackClearedAt;
+      else if ('ackClearedAt' in mergedVal) mergedVal.ackClearedAt = null;
+    }
+
+    // 4. notSopReason: preserve unless explicitly updated/cleared
+    const sopTs = (v, entryTs) => {
+      const explicit = parseIsoMs(v.notSopUpdatedAt);
+      if (explicit >= 0) return explicit;
+      return Object.prototype.hasOwnProperty.call(v, 'notSopReason') ? entryTs : -1;
+    };
+    const sa = sopTs(va, ta);
+    const sb = sopTs(vb, tb);
+    if (sa >= 0 || sb >= 0) {
+      const src = sb > sa ? vb : (sa > sb ? va : (vb.notSopReason ? vb : va));
+      mergedVal.notSopReason = src.notSopReason ?? null;
+      if (src.notSopUpdatedAt) mergedVal.notSopUpdatedAt = src.notSopUpdatedAt;
+    }
+
+    return {
+      value: mergedVal,
+      deleted: false,
+      updatedAt: Math.max(ta, tb),
+      deviceId: tb > ta ? (b.deviceId || a.deviceId) : (a.deviceId || b.deviceId),
+    };
+  }
+
+  function mergeEventStatesMap(localMap, remoteMap) {
+    const out = {};
+    const keys = new Set([...Object.keys(localMap || {}), ...Object.keys(remoteMap || {})]);
+    keys.forEach(k => {
+      out[k] = mergeEventStateEntry(localMap && localMap[k], remoteMap && remoteMap[k]);
+    });
+    return out;
+  }
+
+  function mergeSymbolActionEntry(a, b) {
+    if (!a) return JSON.parse(JSON.stringify(b));
+    if (!b) return JSON.parse(JSON.stringify(a));
+    const ta = Number(a.updatedAt || 0);
+    const tb = Number(b.updatedAt || 0);
+    if (a.deleted || b.deleted) {
+      if (a.deleted && b.deleted) return tb >= ta ? { ...b } : { ...a };
+      if (a.deleted && ta >= tb) return { ...a };
+      if (b.deleted && tb >= ta) return { ...b };
+      return a.deleted ? { ...b } : { ...a };
+    }
+    const va = (a.value && typeof a.value === 'object') ? a.value : {};
+    const vb = (b.value && typeof b.value === 'object') ? b.value : {};
+    const newer = tb > ta ? vb : va;
+    const older = tb > ta ? va : vb;
+    const mergedVal = { ...older, ...newer };
+
+    // 1. lastExportedAt: independent latest timestamp
+    const ea = parseIsoMs(va.lastExportedAt);
+    const eb = parseIsoMs(vb.lastExportedAt);
+    if (ea >= 0 || eb >= 0) {
+      mergedVal.lastExportedAt = eb > ea ? vb.lastExportedAt : va.lastExportedAt;
+    }
+
+    // 2. Dismissal state (dismissedSnapshot / dismissedAt / dismissedUpToTime vs dismissedClearedAt)
+    // An unrelated lastExportedAt write has actionMs = -1 and NEVER erases dismissedSnapshot!
+    const symDismissInfo = (v, entryTs) => {
+      const snapDisMs = parseIsoMs(v.dismissedSnapshot && v.dismissedSnapshot.dismissedAt);
+      const disMs = Math.max(parseIsoMs(v.dismissedAt), snapDisMs);
+      const cutMs = parseIsoMs(v.dismissedUpToTime);
+      const clrMs = parseIsoMs(v.dismissedClearedAt);
+      const activeMs = Math.max(disMs, cutMs);
+      if (activeMs >= 0 && activeMs >= clrMs) {
+        return {
+          actionMs: Math.max(activeMs, entryTs),
+          dismissed: true,
+          dismissedAt: v.dismissedAt || (v.dismissedSnapshot && v.dismissedSnapshot.dismissedAt) || null,
+          dismissedSnapshot: v.dismissedSnapshot ? JSON.parse(JSON.stringify(v.dismissedSnapshot)) : null,
+          dismissedUpToTime: v.dismissedUpToTime || null,
+          legacyStringMigrated: v.legacyStringMigrated,
+          dismissedClearedAt: v.dismissedClearedAt || null,
+        };
+      }
+      if (clrMs >= 0) {
+        return { actionMs: clrMs, dismissed: false, dismissedAt: null, dismissedSnapshot: null, dismissedUpToTime: null, legacyStringMigrated: false, dismissedClearedAt: v.dismissedClearedAt };
+      }
+      if ((Object.prototype.hasOwnProperty.call(v, 'dismissedSnapshot') && v.dismissedSnapshot === null)
+          || (Object.prototype.hasOwnProperty.call(v, 'dismissedUpToTime') && v.dismissedUpToTime === null)
+          || (Object.prototype.hasOwnProperty.call(v, 'dismissedAt') && v.dismissedAt === null)) {
+        return { actionMs: entryTs, dismissed: false, dismissedAt: null, dismissedSnapshot: null, dismissedUpToTime: null, legacyStringMigrated: false, dismissedClearedAt: v.dismissedClearedAt || null };
+      }
+      return { actionMs: -1, dismissed: false };
+    };
+    const da = symDismissInfo(va, ta);
+    const db = symDismissInfo(vb, tb);
+    if (da.actionMs >= 0 || db.actionMs >= 0) {
+      let pick;
+      if (db.actionMs > da.actionMs) pick = db;
+      else if (da.actionMs > db.actionMs) pick = da;
+      else pick = da.dismissed ? da : db;
+      mergedVal.dismissedAt = pick.dismissedAt;
+      mergedVal.dismissedSnapshot = pick.dismissedSnapshot;
+      mergedVal.dismissedUpToTime = pick.dismissedUpToTime;
+      if (pick.legacyStringMigrated !== undefined) mergedVal.legacyStringMigrated = pick.legacyStringMigrated;
+      if (pick.dismissedClearedAt) mergedVal.dismissedClearedAt = pick.dismissedClearedAt;
+      else if ('dismissedClearedAt' in mergedVal) mergedVal.dismissedClearedAt = null;
+    }
+
+    return {
+      value: mergedVal,
+      deleted: false,
+      updatedAt: Math.max(ta, tb),
+      deviceId: tb > ta ? (b.deviceId || a.deviceId) : (a.deviceId || b.deviceId),
+    };
+  }
+
+  function mergeSymbolActionsMap(localMap, remoteMap) {
+    const out = {};
+    const keys = new Set([...Object.keys(localMap || {}), ...Object.keys(remoteMap || {})]);
+    keys.forEach(k => {
+      out[k] = mergeSymbolActionEntry(localMap && localMap[k], remoteMap && remoteMap[k]);
+    });
+    return out;
+  }
+
+  function isV2UserStateNonEmpty(st) {
+    if (!st || typeof st !== 'object') return false;
+    const maps = ['eventStates', 'symbolActions', 'flashItems', 'dismissedGroups', 'legacyReadMap', 'humanFeedback', 'patternBookmarks', 'patternManualLevels'];
+    if (st.settingsEntry && !st.settingsEntry.deleted && st.settingsEntry.value) return true;
+    return maps.some(k => st[k] && typeof st[k] === 'object' && Object.keys(st[k]).length > 0);
+  }
+
+  /**
+   * Surgical client overlay: when observation.json arrives minutes before scanner-events.json
+   * (e.g., split multi-batch pushes), ONLY overlay symbols whose observation scanTime is
+   * strictly newer than scanner-events.json — never clobbering existing evt_... IDs with evt_js_...
+   */
+  function applyObservationOverlay(scannerEventsPayload, observationLists, obsUpdatedAt) {
+    if (!scannerEventsPayload && observationLists && observationLists.length) {
+      return synthesizeEventsFromObservation(observationLists);
+    }
+    if (!scannerEventsPayload || !observationLists || !observationLists.length) {
+      return scannerEventsPayload;
+    }
+    const obsMs = Date.parse(obsUpdatedAt || '');
+    const evObsMs = Date.parse((scannerEventsPayload.scanHealth && scannerEventsPayload.scanHealth.sourceObservationUpdatedAt) || '');
+    if (!Number.isFinite(obsMs) || (Number.isFinite(evObsMs) && obsMs <= evObsMs)) {
+      return scannerEventsPayload;
+    }
+    const freshClient = synthesizeEventsFromObservation(observationLists);
+    const baseStates = scannerEventsPayload.symbolStates || {};
+    const mergedStates = { ...baseStates };
+    const updatedInstIds = new Set();
+
+    // Index existing latest scan time by canonical key so BINANCE:X and X are compared accurately
+    const existingMsByCanon = new Map();
+    Object.keys(baseStates).forEach(k => {
+      const s = baseStates[k];
+      if (!s) return;
+      const ck = canonicalInstrumentKey(k, s.market, s.meta && s.meta.exchange, s.meta && s.meta.contract_type);
+      const ms = Date.parse(s.last_scan_time || s.last_event_time || '') || 0;
+      if (ms > (existingMsByCanon.get(ck) || 0)) existingMsByCanon.set(ck, ms);
+    });
+
+    Object.keys(freshClient.symbolStates || {}).forEach(k => {
+      const fsState = freshClient.symbolStates[k];
+      if (!fsState) return;
+      const ck = canonicalInstrumentKey(k, fsState.market, fsState.meta && fsState.meta.exchange, fsState.meta && fsState.meta.contract_type);
+      const freshMs = Date.parse(fsState.last_scan_time || fsState.last_event_time || '') || 0;
+      const existMs = existingMsByCanon.get(ck) || 0;
+      if (freshMs > existMs) {
+        mergedStates[k] = fsState;
+        updatedInstIds.add(k);
+      }
+    });
+
+    if (updatedInstIds.size === 0) {
+      return scannerEventsPayload;
+    }
+
+    const overlayEvents = (freshClient.latestEvents || []).filter(e => e && updatedInstIds.has(e.instrument_id));
+    const evMap = new Map();
+    [...(scannerEventsPayload.latestEvents || []), ...overlayEvents].forEach(e => {
+      if (e && e.event_id) evMap.set(e.event_id, e);
+    });
+    const mergedLatestEvents = [...evMap.values()].sort((a, b) => (Date.parse(b.event_time) || 0) - (Date.parse(a.event_time) || 0));
+
+    return {
+      ...scannerEventsPayload,
+      generatedAt: freshClient.generatedAt,
+      symbolStates: mergedStates,
+      latestEvents: mergedLatestEvents,
+      scanHealth: {
+        ...(scannerEventsPayload.scanHealth || {}),
+        clientOverlayApplied: true,
+        clientOverlaySymbols: updatedInstIds.size,
+      },
+    };
+  }
+
   function mergeV2SyncStates(localState, remoteState) {
     if (!localState) return remoteState ? JSON.parse(JSON.stringify(remoteState)) : createEmptyV2UserState();
     if (!remoteState) return JSON.parse(JSON.stringify(localState));
@@ -1950,8 +2265,8 @@
       migratedFromV1At: [localState.migratedFromV1At, remoteState.migratedFromV1At].filter(Boolean).sort().pop() || null,
       migratedV1UpdatedAt: Math.max(Number(localState.migratedV1UpdatedAt || 0), Number(remoteState.migratedV1UpdatedAt || 0)),
       settingsEntry: mergeLwwEntry(localState.settingsEntry, remoteState.settingsEntry),
-      eventStates: mergeLwwMap(localState.eventStates, remoteState.eventStates),
-      symbolActions: mergeLwwMap(localState.symbolActions, remoteState.symbolActions),
+      eventStates: mergeEventStatesMap(localState.eventStates, remoteState.eventStates),
+      symbolActions: mergeSymbolActionsMap(localState.symbolActions, remoteState.symbolActions),
       flashItems: mergeLwwMap(localState.flashItems, remoteState.flashItems),
       dismissedGroups: mergeLwwMap(localState.dismissedGroups, remoteState.dismissedGroups),
       legacyReadMap: mergeLwwMap(localState.legacyReadMap, remoteState.legacyReadMap),
@@ -2734,8 +3049,12 @@
     expectedLatestClosedCandleMs,
     isCacheEntryFresh,
     synthesizeEventsFromObservation,
+    applyObservationOverlay,
     createEmptyV2UserState,
+    isV2UserStateNonEmpty,
     mergeLwwMap,
+    mergeEventStatesMap,
+    mergeSymbolActionsMap,
     mergeV2SyncStates,
     setLwwEntry,
     getLwwValue,
@@ -3387,7 +3706,10 @@
       try {
         localStorage.setItem(STORAGE_V2_USER_STATE_KEY, JSON.stringify(state.v2UserState));
       } catch (e) { /* ignore quota */ }
-      if (pushCloud) scheduleSyncPush();
+      if (pushCloud) {
+        state._syncDirty = true;
+        scheduleSyncPush();
+      }
     }
 
     function rollbackAndRemigrateV2() {
@@ -3430,10 +3752,15 @@
     function toggleEventAcknowledged(event, readKeyOpt) {
       if (!state.v2UserState) return;
       const eventId = event && event.event_id;
+      const nowIso = new Date().toISOString();
       if (eventId) {
         const cur = V2.getLwwValue(state.v2UserState.eventStates, eventId) || {};
-        const nextAck = cur.acknowledgedAt ? null : new Date().toISOString();
-        updateEventStateFields(eventId, { acknowledgedAt: nextAck, viewedAt: cur.viewedAt || new Date().toISOString() });
+        const nextAck = cur.acknowledgedAt ? null : nowIso;
+        updateEventStateFields(eventId, {
+          acknowledgedAt: nextAck,
+          ackClearedAt: nextAck ? null : nowIso,
+          viewedAt: cur.viewedAt || nowIso,
+        });
       }
       if (readKeyOpt) {
         // Keep wall read mark in lock-step with ACKNOWLEDGED (never flip independently).
@@ -3456,7 +3783,7 @@
         V2.dismissCardSynchronized(state.v2UserState, matchedCard, nowIso);
         saveV2UserState(true);
       } else {
-        updateEventStateFields(event.event_id, { dismissedAt: nowIso });
+        updateEventStateFields(event.event_id, { dismissedAt: nowIso, dismissedClearedAt: null });
       }
       rebuildRadar();
       showToast(`已忽略本次事件（${event.display_symbol}）；僅隱藏目前區域，另一區不受影響`);
@@ -3482,7 +3809,7 @@
           const eid = card.primaryEvent && card.primaryEvent.event_id;
           if (!eid) return;
           const cur = V2.getLwwValue(state.v2UserState.eventStates, eid) || {};
-          V2.setLwwEntry(state.v2UserState.eventStates, eid, { ...cur, dismissedAt: nowIso }, false, state.v2UserState.deviceId);
+          V2.setLwwEntry(state.v2UserState.eventStates, eid, { ...cur, dismissedAt: nowIso, dismissedClearedAt: null }, false, state.v2UserState.deviceId);
         });
         saveV2UserState(true);
         rebuildRadar();
@@ -3505,11 +3832,12 @@
 
     function restoreDismissedRadarEvents() {
       const map = state.v2UserState.eventStates || {};
+      const nowIso = new Date().toISOString();
       let restored = 0;
       Object.keys(map).forEach(eid => {
         const val = V2.getLwwValue(map, eid);
         if (val && val.dismissedAt) {
-          V2.setLwwEntry(map, eid, { ...val, dismissedAt: null }, false, state.v2UserState.deviceId);
+          V2.setLwwEntry(map, eid, { ...val, dismissedAt: null, dismissedClearedAt: nowIso }, false, state.v2UserState.deviceId);
           restored++;
         }
       });
@@ -3522,6 +3850,7 @@
             dismissedUpToTime: null,
             dismissedSnapshot: null,
             dismissedAt: null,
+            dismissedClearedAt: nowIso,
           }, false, state.v2UserState.deviceId);
           restored++;
         }
@@ -3541,7 +3870,7 @@
       if (choice === null) return;
       const map = { '1': 'NOT_SOP', '2': 'CONDITIONS_NOT_MET', '3': 'INSUFFICIENT_DATA', '': null };
       const reason = map[choice.trim()] !== undefined ? map[choice.trim()] : 'NOT_SOP';
-      updateEventStateFields(event.event_id, { notSopReason: reason });
+      updateEventStateFields(event.event_id, { notSopReason: reason, notSopUpdatedAt: new Date().toISOString() });
       rebuildRadar();
       showToast(reason ? `已標記 ${event.display_symbol}：${reason}（計入錯過研究室）` : `已清除 ${event.display_symbol} 歸因標記`);
     }
@@ -3911,7 +4240,71 @@
       renderAllCardsView();
     }
 
+    let testSyncAdapter = null;
+    function setSyncBtnStatus(mode, detail) {
+      const btn = document.getElementById('deviceSyncBtn');
+      if (!btn) return;
+      const who = (testSyncAdapter && testSyncAdapter.email) || (fbUser && fbUser.email) || '';
+      if (mode === 'signed_out') {
+        btn.textContent = '☁️';
+        btn.title = 'Firebase v2 雲端同步登入';
+      } else if (mode === 'syncing') {
+        btn.textContent = '☁️↻';
+        btn.title = `v2 雲端同步中：${who}${detail ? ' · ' + detail : ''}`;
+      } else if (mode === 'error') {
+        btn.textContent = '☁️!';
+        btn.title = `v2 雲端同步異常（本機已保留，將自動重試）：${detail || '連線失敗'}`;
+      } else {
+        btn.textContent = '☁️✓';
+        const tsStr = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+        btn.title = `v2 雲端已同步：${who}（${tsStr} · rs-sync-v2 欄位級防復活 LWW）`;
+      }
+    }
+
+    function stateSyncFingerprint(st) {
+      if (!st) return '';
+      const clone = { ...st, updatedAt: 0, deviceId: '' };
+      return V2.fnv1aHex(V2.stableStringify(clone));
+    }
+
+    function applyRemoteDocMerge(d) {
+      if (!d || !d.state || d.state.schemaVersion !== V2.V2_SCHEMA_VERSION) return false;
+      const beforeFp = stateSyncFingerprint(state.v2UserState);
+      const merged = V2.mergeV2SyncStates(state.v2UserState, d.state);
+      const afterFp = stateSyncFingerprint(merged);
+      const remoteUpdatedAt = Number(d.updatedAt || 0);
+      if (remoteUpdatedAt > getSyncBase()) setSyncBase(remoteUpdatedAt);
+      if (beforeFp !== afterFp) {
+        state.v2UserState = merged;
+        saveV2UserState(false);
+        refreshAfterSyncMerge();
+        return true;
+      }
+      return false;
+    }
+
+    // Inert unless explicitly injected by isolated automated sync tests (never touches real Firebase).
+    function setTestSyncAdapter(adapter) {
+      if (fbUnsub) { try { fbUnsub(); } catch (e) {} fbUnsub = null; }
+      testSyncAdapter = adapter || null;
+      state._fbInitialSyncDone = false;
+      if (testSyncAdapter) {
+        setSyncBtnStatus('syncing', '測試同步通道');
+        if (typeof testSyncAdapter.onSnapshot === 'function') {
+          fbUnsub = testSyncAdapter.onSnapshot(doc => {
+            if (!doc) return;
+            applyRemoteDocMerge(doc);
+            setSyncBtnStatus('ok');
+          });
+        }
+        fbInitialSyncPromise = syncPull();
+      } else {
+        setSyncBtnStatus(fbUser ? 'ok' : 'signed_out');
+      }
+    }
+
     async function ensureFirebase() {
+      if (testSyncAdapter) return null;
       if (fbApi) return fbApi;
       const appMod = await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js');
       const authMod = await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js');
@@ -3930,51 +4323,145 @@
       fbApi = { auth, db, fsMod, authMod };
       authMod.onAuthStateChanged(auth, user => {
         fbUser = user;
-        const btn = document.getElementById('deviceSyncBtn');
         if (fbUnsub) { fbUnsub(); fbUnsub = null; }
         if (user) {
           fbRef = fsMod.doc(db, 'duelAccounts', user.uid, 'state', 'rs-sync-v2');
           fbRefV1 = fsMod.doc(db, 'duelAccounts', user.uid, 'state', 'rs-sync');
-          btn.textContent = '☁️✓';
-          btn.title = `v2 雲端同步：${user.email || ''} (rs-sync-v2，含 v1 遷移，防復活 LWW)`;
+          setSyncBtnStatus('syncing', '初始化拉取');
           fbUnsub = fsMod.onSnapshot(fbRef, snap => {
             if (snap.metadata?.hasPendingWrites) return; // local echo is already on screen
             const d = snap.data();
-            if (d && d.state && d.state.schemaVersion === V2.V2_SCHEMA_VERSION && (d.updatedAt || 0) !== getSyncBase()) {
-              state.v2UserState = V2.mergeV2SyncStates(state.v2UserState, d.state);
-              saveV2UserState(false);
-              setSyncBase(d.updatedAt);
-              refreshAfterSyncMerge();
+            if (d && d.state && d.state.schemaVersion === V2.V2_SCHEMA_VERSION) {
+              applyRemoteDocMerge(d);
+              if (state._fbInitialSyncDone && !syncBusy && !state._syncDirty) setSyncBtnStatus('ok');
             }
-          }, e => { console.warn('rs-sync-v2 snapshot error', e); setTimeout(() => syncPull(), 5000); });
+          }, e => {
+            console.warn('rs-sync-v2 snapshot error', e);
+            setSyncBtnStatus('error', String(e?.message || '監聽中斷'));
+            setTimeout(() => syncPull(), 5000);
+          });
           fbInitialSyncPromise = syncPull();
         } else {
-          fbRef = null; fbRefV1 = null; fbInitialSyncPromise = null;
-          btn.textContent = '☁️';
-          btn.title = 'Firebase v2 雲端同步登入';
+          fbRef = null; fbRefV1 = null; fbInitialSyncPromise = null; state._fbInitialSyncDone = false;
+          setSyncBtnStatus('signed_out');
         }
       });
       return fbApi;
     }
 
-    async function syncPushNow() {
-      if (syncBusy) { syncPushPending = true; return; }
-      try { await ensureFirebase(); } catch (e) { return; }
-      if (!fbRef) return;
-      // Never push before the initial pull+migration finishes, or a fresh
-      // device could overwrite rs-sync-v2 with its empty local state.
-      if (fbInitialSyncPromise && !state._fbInitialSyncDone) {
-        try { await fbInitialSyncPromise; } catch (e) {}
-        if (syncBusy) { syncPushPending = true; return; }
+    let activeSyncPush = null, syncRetryTimer = null;
+    function syncPushNow() {
+      if (syncRetryTimer) { clearTimeout(syncRetryTimer); syncRetryTimer = null; }
+      if (activeSyncPush) {
+        syncPushPending = true;
+        return activeSyncPush;
       }
-      syncBusy = true; syncPushPending = false;
-      try {
-        const updatedAt = Date.now();
-        await fbApi.fsMod.setDoc(fbRef, { state: state.v2UserState, updatedAt }, { merge: true });
-        setSyncBase(updatedAt); syncRetryCount = 0;
-      } catch (e) { console.warn('v2 sync push error', e); syncPushPending = true; }
-      syncBusy = false;
-      if (syncPushPending) { syncPushPending = false; syncRetryCount++; setTimeout(syncPushNow, Math.min(30000, 1000 * syncRetryCount)); }
+      activeSyncPush = runSyncPushLoop().finally(() => { activeSyncPush = null; });
+      return activeSyncPush;
+    }
+
+    async function runSyncPushLoop() {
+      if (!testSyncAdapter) {
+        try { await ensureFirebase(); } catch (e) { setSyncBtnStatus('error', 'Firebase 載入失敗'); return false; }
+        if (!fbRef) return false;
+      }
+      // Never push before initial pull+migration succeeds, or a fresh device could overwrite rs-sync-v2.
+      if (!state._fbInitialSyncDone) {
+        const pulled = await (fbInitialSyncPromise || syncPull());
+        if (!pulled || !state._fbInitialSyncDone) {
+          setSyncBtnStatus('error', '尚未完成初次同步，暫緩上傳');
+          return false;
+        }
+      }
+
+      let lastOk = false;
+      do {
+        syncBusy = true;
+        syncPushPending = false;
+        setSyncBtnStatus('syncing', '寫入雲端');
+        lastOk = false;
+        try {
+          if (testSyncAdapter) {
+            const result = await testSyncAdapter.transact(remoteDoc => {
+              const remoteState = (remoteDoc && remoteDoc.state && remoteDoc.state.schemaVersion === V2.V2_SCHEMA_VERSION) ? remoteDoc.state : null;
+              if (remoteState && V2.isV2UserStateNonEmpty(remoteState) && !V2.isV2UserStateNonEmpty(state.v2UserState)) {
+                return { skipWrite: true, merged: remoteState, updatedAt: Number(remoteDoc.updatedAt || Date.now()) };
+              }
+              const merged = remoteState ? V2.mergeV2SyncStates(state.v2UserState, remoteState) : JSON.parse(JSON.stringify(state.v2UserState));
+              const updatedAt = Math.max(Date.now(), Number((remoteDoc && remoteDoc.updatedAt) || 0) + 1);
+              return { skipWrite: false, merged, updatedAt };
+            });
+            if (result && result.merged) {
+              const changed = stateSyncFingerprint(state.v2UserState) !== stateSyncFingerprint(result.merged);
+              state.v2UserState = result.merged;
+              saveV2UserState(false);
+              setSyncBase(result.updatedAt);
+              if (changed) refreshAfterSyncMerge();
+            }
+            state._syncDirty = false;
+            syncRetryCount = 0;
+            lastOk = true;
+            setSyncBtnStatus('ok');
+          } else {
+            const { runTransaction, getDocFromServer, getDoc, setDoc } = fbApi.fsMod;
+            let finalMerged = null;
+            let finalUpdatedAt = Date.now();
+            let skippedEmpty = false;
+            if (typeof runTransaction === 'function') {
+              await runTransaction(fbApi.db, async tx => {
+                const snap = await tx.get(fbRef);
+                const d = snap.exists() ? snap.data() : null;
+                const remoteState = (d && d.state && d.state.schemaVersion === V2.V2_SCHEMA_VERSION) ? d.state : null;
+                if (remoteState && V2.isV2UserStateNonEmpty(remoteState) && !V2.isV2UserStateNonEmpty(state.v2UserState)) {
+                  finalMerged = remoteState;
+                  finalUpdatedAt = Number(d.updatedAt || Date.now());
+                  skippedEmpty = true;
+                  return;
+                }
+                finalMerged = remoteState ? V2.mergeV2SyncStates(state.v2UserState, remoteState) : JSON.parse(JSON.stringify(state.v2UserState));
+                finalUpdatedAt = Math.max(Date.now(), Number((d && d.updatedAt) || 0) + 1);
+                finalMerged.updatedAt = finalUpdatedAt;
+                tx.set(fbRef, { state: finalMerged, updatedAt: finalUpdatedAt });
+              });
+            } else {
+              const readFn = getDocFromServer || getDoc;
+              const snap = await readFn(fbRef);
+              const d = snap.data();
+              const remoteState = (d && d.state && d.state.schemaVersion === V2.V2_SCHEMA_VERSION) ? d.state : null;
+              if (remoteState && V2.isV2UserStateNonEmpty(remoteState) && !V2.isV2UserStateNonEmpty(state.v2UserState)) {
+                finalMerged = remoteState;
+                finalUpdatedAt = Number(d.updatedAt || Date.now());
+                skippedEmpty = true;
+              } else {
+                finalMerged = remoteState ? V2.mergeV2SyncStates(state.v2UserState, remoteState) : JSON.parse(JSON.stringify(state.v2UserState));
+                finalUpdatedAt = Math.max(Date.now(), Number((d && d.updatedAt) || 0) + 1);
+                finalMerged.updatedAt = finalUpdatedAt;
+                await setDoc(fbRef, { state: finalMerged, updatedAt: finalUpdatedAt });
+              }
+            }
+            if (finalMerged) {
+              const changed = stateSyncFingerprint(state.v2UserState) !== stateSyncFingerprint(finalMerged);
+              state.v2UserState = finalMerged;
+              saveV2UserState(false);
+              setSyncBase(finalUpdatedAt);
+              if (changed) refreshAfterSyncMerge();
+            }
+            if (!skippedEmpty) state._syncDirty = false;
+            syncRetryCount = 0;
+            lastOk = true;
+            setSyncBtnStatus('ok');
+          }
+        } catch (e) {
+          console.warn('v2 sync push error', e);
+          state._syncDirty = true;
+          setSyncBtnStatus('error', String(e?.code || e?.message || '寫入失敗'));
+          syncRetryCount++;
+          syncRetryTimer = setTimeout(() => { syncRetryTimer = null; syncPushNow(); }, Math.min(30000, 1000 * syncRetryCount));
+        } finally {
+          syncBusy = false;
+        }
+      } while (lastOk && syncPushPending);
+      return lastOk;
     }
     function scheduleSyncPush() { clearTimeout(syncPushTimer); syncPushTimer = setTimeout(syncPushNow, 800); }
 
@@ -3985,21 +4472,32 @@
       return activeSyncPull;
     }
     async function runSyncPull() {
-      try { await ensureFirebase(); } catch (e) { return; }
-      if (!fbRef) return;
-      const getDoc = fbApi.fsMod.getDocFromServer || fbApi.fsMod.getDoc;
+      if (!testSyncAdapter) {
+        try { await ensureFirebase(); } catch (e) { return false; }
+        if (!fbRef) return false;
+      }
+      setSyncBtnStatus('syncing', '拉取雲端');
       try {
-        // 1) Merge remote rs-sync-v2 first (tombstones/settings win).
-        const snap = await getDoc(fbRef);
-        const d = snap.data();
-        if (d && d.state && d.state.schemaVersion === V2.V2_SCHEMA_VERSION) {
-          state.v2UserState = V2.mergeV2SyncStates(state.v2UserState, d.state);
-          setSyncBase(d.updatedAt || getSyncBase());
+        // 1) Merge remote rs-sync-v2 first (field-level CRDT merge; tombstones/settings win).
+        let remoteDoc = null;
+        if (testSyncAdapter) {
+          remoteDoc = await testSyncAdapter.get();
+        } else {
+          const getDoc = fbApi.fsMod.getDocFromServer || fbApi.fsMod.getDoc;
+          const snap = await getDoc(fbRef);
+          remoteDoc = snap.data() || null;
         }
-        // 2) One-way V1 migration: read rs-sync, fill only what V2 lacks.
+        const remoteFp = (remoteDoc && remoteDoc.state && remoteDoc.state.schemaVersion === V2.V2_SCHEMA_VERSION)
+          ? stateSyncFingerprint(remoteDoc.state) : '';
+        if (remoteDoc && remoteDoc.state && remoteDoc.state.schemaVersion === V2.V2_SCHEMA_VERSION) {
+          state.v2UserState = V2.mergeV2SyncStates(state.v2UserState, remoteDoc.state);
+          setSyncBase(Math.max(Number(remoteDoc.updatedAt || 0), getSyncBase()));
+        }
+        // 2) One-way V1 migration: read rs-sync, fill only what V2 lacks (skipped in isolated test adapter).
         let v1State = null, v1UpdatedAt = 0;
-        if (fbRefV1) {
+        if (!testSyncAdapter && fbRefV1) {
           try {
+            const getDoc = fbApi.fsMod.getDocFromServer || fbApi.fsMod.getDoc;
             const v1Snap = await getDoc(fbRefV1);
             const v1d = v1Snap.data();
             if (v1d && v1d.state && typeof v1d.state === 'object') {
@@ -4008,7 +4506,7 @@
             }
           } catch (e) { console.warn('v1 rs-sync read error', e); }
         }
-        const legacy = readLegacyV3Storage();
+        const legacy = testSyncAdapter ? { flash: [], readMap: {}, watchRemoved: {}, watchRemovedGroups: {}, settings: null } : readLegacyV3Storage();
         const unionLegacyMaps = (a, b) => {
           const out = {};
           [...Object.keys(a || {}), ...Object.keys(b || {})].forEach(k => {
@@ -4020,8 +4518,8 @@
           });
           return out;
         };
-        const needMigration = (v1State && v1UpdatedAt > Number(state.v2UserState.migratedV1UpdatedAt || 0))
-          || !state.v2UserState.settingsEntry;
+        const needMigration = !testSyncAdapter && ((v1State && v1UpdatedAt > Number(state.v2UserState.migratedV1UpdatedAt || 0))
+          || !state.v2UserState.settingsEntry);
         if (needMigration) {
           const mergedV1 = {
             flash: [...((v1State && v1State.flash) || []), ...(legacy.flash || [])],
@@ -4036,12 +4534,26 @@
           });
           state.v2UserState = migrated;
         }
-        repairLegacyRsRemovals({ watchRemoved: unionLegacyMaps(legacy.watchRemoved, v1State && v1State.watchRemoved), watchRemovedGroups: unionLegacyMaps(legacy.watchRemovedGroups, v1State && v1State.watchRemovedGroups) }, v1UpdatedAt || Date.parse(state.v2UserState.migratedFromV3At || state.v2UserState.migratedFromV1At || '') || Date.now());
+        if (!testSyncAdapter) {
+          repairLegacyRsRemovals({ watchRemoved: unionLegacyMaps(legacy.watchRemoved, v1State && v1State.watchRemoved), watchRemovedGroups: unionLegacyMaps(legacy.watchRemovedGroups, v1State && v1State.watchRemovedGroups) }, v1UpdatedAt || Date.parse(state.v2UserState.migratedFromV3At || state.v2UserState.migratedFromV1At || '') || Date.now());
+        }
         saveV2UserState(false);
         refreshAfterSyncMerge();
         state._fbInitialSyncDone = true;
-        await syncPushNow();
-      } catch (e) { console.warn('v2 sync pull error', e); }
+        const mergedFp = stateSyncFingerprint(state.v2UserState);
+        // Push back ONLY when local actually carries changes/migrations missing from remote (prevents redundant write storms)
+        if ((state._syncDirty || (mergedFp !== remoteFp && V2.isV2UserStateNonEmpty(state.v2UserState)))) {
+          await syncPushNow();
+        } else {
+          state._syncDirty = false;
+          setSyncBtnStatus('ok');
+        }
+        return true;
+      } catch (e) {
+        console.warn('v2 sync pull error', e);
+        setSyncBtnStatus('error', String(e?.code || e?.message || '拉取失敗'));
+        return false;
+      }
     }
 
     // =========================================================================
@@ -4151,23 +4663,9 @@
         }
       } catch (e) {}
 
-      // If observation.json is strictly newer than scanner-events.json, synthesize fresh client overlay so no B->S update is missed!
-      if (!scannerEventsPayload && observationLists.length) {
-        scannerEventsPayload = V2.synthesizeEventsFromObservation(observationLists);
-      } else if (scannerEventsPayload && observationLists.length) {
-        const obsMs = Date.parse(obsUpdatedAt || '');
-        const evObsMs = Date.parse((scannerEventsPayload.scanHealth && scannerEventsPayload.scanHealth.sourceObservationUpdatedAt) || '');
-        if (Number.isFinite(obsMs) && (!Number.isFinite(evObsMs) || obsMs > evObsMs)) {
-          const freshClient = V2.synthesizeEventsFromObservation(observationLists);
-          scannerEventsPayload = {
-            ...scannerEventsPayload,
-            generatedAt: freshClient.generatedAt,
-            symbolStates: { ...scannerEventsPayload.symbolStates, ...freshClient.symbolStates },
-            latestEvents: mergeEventLists(freshClient.latestEvents, scannerEventsPayload.latestEvents),
-            scanHealth: { ...(scannerEventsPayload.scanHealth || {}), clientOverlayApplied: true },
-          };
-        }
-      }
+      // Surgical overlay: if observation.json arrives minutes before scanner-events.json,
+      // ONLY overlay symbols with strictly newer scanTime so existing evt_... IDs stay identical across devices.
+      scannerEventsPayload = V2.applyObservationOverlay(scannerEventsPayload, observationLists, obsUpdatedAt);
 
       let normalizedRemote = [];
       let remoteUpdatedAt = null;
@@ -5499,41 +5997,120 @@
       if(!Number.isFinite(ms))return '未知';
       return new Intl.DateTimeFormat('zh-TW',{timeZone:market==='tw'?'Asia/Taipei':'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ms));
     }
-    async function loadAg1h(card, candidate, market, button, status, area) {
-      // Use precisely the existing stock Worker request path. Do not infer 1H confirmation from a successful HTTP request.
-      if(button.disabled)return;
-      button.disabled=true;button.textContent='載入 1H…';status.textContent='正在向股票行情 Worker 請求 1H';
-      const item=normalizeSymbol(candidate.symbol);
-      if(item.marketCode !== market.toUpperCase()) {status.textContent='⚠ 標的市場對照不符，未送出行情請求';button.disabled=false;button.textContent='重試 1H';return;}
-      try {
-        const res=await radarChartFetch(item,'1h',true);
-        if(!card.isConnected)return;
-        releaseChartCanvases(area);area.replaceChildren();
-        if(!res||res.error||!Array.isArray(res.candles)||!res.candles.length){status.textContent='⚠ 1H 行情取得失敗（沒有以舊資料冒充新結果）';return;}
-        const last=Number(res.candles[res.candles.length-1]?.time);
-        const box=agNode('div','chart-box ag-chart-box');box.dataset.tf='1h';
-        const canvas=agNode('canvas','kline-canvas');canvas.setAttribute('aria-label',candidate.symbol+' 1H K 線');box.append(canvas);area.append(box);
-        bindCanvasHover(canvas);drawKlineChart(canvas,res,item,'1h');
-        status.textContent=(res.dataStatus==='INSUFFICIENT_DATA'?'⚠ 1H 歷史根數不足；':'已取得 1H K 線；')+'最後資料棒 '+agMarketTime(last,market)+'（交易所當地時間，是否收盤及結構需複核；不改變 AG 原審核狀態）';
-      } catch(e) {if(card.isConnected)status.textContent='⚠ 1H 行情取得失敗，請重試';}
-      finally { if(card.isConnected){button.disabled=false;button.textContent='重新載入 1H';} }
+    let agChartObserver = null;
+    function disconnectAgObserver() {
+      if (agChartObserver) { agChartObserver.disconnect(); agChartObserver = null; }
     }
+    async function loadAgDualCharts(card, candidate, market, force = false) {
+      if (!card || !card.isConnected) return;
+      if (card._agLoading && !force) return;
+      const item = normalizeSymbol(candidate.symbol);
+      const statusEl = card.querySelector('[data-ag-chart-status]');
+      const retryBtn = card.querySelector('[data-ag-retry]');
+      if (item.marketCode !== market.toUpperCase()) {
+        if (statusEl) {
+          statusEl.className = 'text-[11px] font-mono-num text-rose-400';
+          statusEl.textContent = '⚠ 標的市場對照不符，未送出行情請求';
+        }
+        return;
+      }
+      card._agLoading = true;
+      card._agLoaded = true;
+      const gen = (card._agGen || 0) + 1;
+      card._agGen = gen;
+      if (retryBtn) retryBtn.disabled = true;
+      if (statusEl) {
+        statusEl.className = 'text-[11px] font-mono-num text-[var(--text-muted)]';
+        statusEl.textContent = '載入 1D＋1H K 線…';
+      }
+      const canvases = [...card.querySelectorAll('canvas[data-ag-tf]')];
+      const results = await Promise.all(canvases.map(async canvas => {
+        const tf = canvas.dataset.agTf;
+        bindCanvasHover(canvas);
+        paintChartSnapshot(canvas, null, item, tf);
+        const res = await fetchKlinesForItem(item, tf, force);
+        if (card.isConnected && card._agGen === gen) {
+          if (res && !res.error && Array.isArray(res.candles) && res.candles.length) {
+            drawKlineChart(canvas, res, item, tf);
+          } else {
+            drawKlineChart(canvas, { error: (res && res.error) || `${tf.toUpperCase()} 行情取得失敗（未以舊資料冒充）`, candles: [] }, item, tf);
+          }
+        }
+        return { tf, res };
+      }));
+      card._agLoading = false;
+      if (!card.isConnected || card._agGen !== gen) return;
+      if (retryBtn) retryBtn.disabled = false;
+
+      // Update volume badge from 1D / 1H result (strictly real fetched candles)
+      const validResults = results.map(x => x.res);
+      const tfs = results.map(x => x.tf);
+      const vol24h = calc24hQuoteVolume(validResults, tfs, item.assetType);
+      const volEl = card.querySelector('[data-ag-vol-badge]');
+      if (volEl && vol24h !== null && vol24h > 0) {
+        const firstOk = validResults.find(r => r && !r.error && r.candles && r.candles.length);
+        volEl.classList.remove('hidden');
+        volEl.textContent = `成交額 ${formatVolume(vol24h)} ${(firstOk && firstOk.currency) || item.currency}`;
+      }
+
+      const parts = [];
+      let hasErr = false;
+      let hasWarn = false;
+      results.forEach(({ tf, res }) => {
+        const label = tf.toUpperCase();
+        if (!res || res.error || !Array.isArray(res.candles) || !res.candles.length) {
+          hasErr = true;
+          parts.push(`⚠ ${label} 取得失敗`);
+        } else {
+          const lastT = Number(res.candles[res.candles.length - 1]?.time);
+          const warnPrefix = res.dataStatus === 'INSUFFICIENT_DATA' ? '⚠根數不足 ' : '';
+          if (warnPrefix) hasWarn = true;
+          parts.push(`${label} ${warnPrefix}${agMarketTime(lastT, market)}`);
+        }
+      });
+      if (statusEl) {
+        statusEl.className = hasErr
+          ? 'text-[11px] font-mono-num text-rose-400'
+          : (hasWarn ? 'text-[11px] font-mono-num text-amber-300' : 'text-[11px] font-mono-num text-[var(--text-muted)]');
+        statusEl.textContent = parts.join(' ｜ ') + (hasErr ? '（未以舊資料冒充）' : '（交易所當地時間）');
+      }
+    }
+
+    function openAgLightbox(allAgEntries, clickedIdx) {
+      state.lightboxItems = allAgEntries.map((entry, idx) => {
+        const norm = normalizeSymbol(entry.candidate.symbol);
+        return {
+          ...norm,
+          category: `AG 精選 · ${entry.candidate.priority === 'priority' ? '優先開圖' : '觀察'} · ${entry.candidate.sector}`,
+          badgeClass: CATEGORY_COLORS[idx % CATEGORY_COLORS.length],
+          meta: { rsScore: entry.candidate.rs },
+          overrideTimeframes: ['1d', '1h'],
+          readKey: `ag::${entry.candidate.symbol}`,
+        };
+      });
+      openLightbox(Math.max(0, clickedIdx), 'all', true);
+    }
+
     function renderAgPanel() {
       const root=document.getElementById('agDailyPanel');
       if(!root || !isAgView())return;
       root.hidden=false;
       const feed=currentAgFeed();
-      const sig=JSON.stringify([feed,state.radarMarket]);
+      const cols = state.settings.cardsPerRow || 1;
+      const chH = state.settings.chartHeight || 'md';
+      const sig=JSON.stringify([feed, state.radarMarket, cols, chH]);
       if(agRenderSignature===sig && root.children.length)return;
       agRenderSignature=sig;
+      disconnectAgObserver();
       releaseChartCanvases(root);root.replaceChildren();
+
       const head=agNode('section','ag-head');
       const row=agNode('div','ag-head-row');
-      row.append(agNode('h2','ag-heading','AG 精選｜晚間日線＋1H'));
-      const refresh=agNode('button','v22-tool-btn','↻ 重新讀取');refresh.type='button';refresh.addEventListener('click',()=>{refresh.disabled=true;Promise.resolve(loadAgDaily(true)).finally(()=>{if(refresh.isConnected)refresh.disabled=false;});});row.append(refresh);
+      row.append(agNode('h2','ag-heading','AG 精選｜每日日線（1D）＋小時線（1H）'));
+      const refresh=agNode('button','v22-tool-btn','↻ 重新讀取');refresh.type='button';refresh.addEventListener('click',()=>{refresh.disabled=true;agRenderSignature='';Promise.resolve(loadAgDaily(true)).finally(()=>{if(refresh.isConnected)refresh.disabled=false;});});row.append(refresh);
       head.append(row);
-      head.append(agNode('div','ag-muted','此區每日整份更新・不累積舊標的・獨立於觀察清單、AI 精選與歷史事件；請用個別圖表複核。'));
-      if(feed.snapshot)head.append(agNode('div','ag-muted','掃描日（台北） '+feed.snapshot.run_date+'｜產生時間 '+new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(feed.snapshot.generated_at_utc))));
+      head.append(agNode('div','ag-muted','每日整批替換・Fail-Closed 不累積舊名單・獨立於觀察清單／升級突破／AI 精選；僅針對每日少量精選按需懶載入 1D＋1H K 線。'));
+      if(feed.snapshot)head.append(agNode('div','ag-muted font-mono-num','掃描日（台北） '+feed.snapshot.run_date+' ｜ 產生時間 '+new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(feed.snapshot.generated_at_utc))));
       if(feed.kind!=='ready'){
         const reason=feed.kind==='loading'?'正在讀取 AG 每日資料…':feed.kind==='idle'?'等待 AG 每日資料':feed.reason||'AG 每日資料不可用';
         head.append(agNode('p','ag-muted ag-warning',reason+'。此處不顯示以前的候選、不代填名單。'));
@@ -5542,31 +6119,231 @@
       }
       root.append(head);
       const target=RSAgDaily.marketsForFilter(state.radarMarket);
-      if(!target.length){root.append(agNode('p','ag-market ag-muted','AG 僅篩選台股與美股；加密行情及原本掃描不受影響。'));return;}
+      if(!target.length){root.append(agNode('p','ag-head ag-muted','AG 僅篩選台股與美股；加密行情及原本掃描不受影響。'));return;}
+
+      agChartObserver = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting || !entry.target.isConnected) return;
+          agChartObserver.unobserve(entry.target);
+          if (entry.target._agLoadFn) entry.target._agLoadFn(false);
+        });
+      }, { rootMargin: '240px 0px' });
+
+      const allAgEntries = [];
+      for (const market of target) {
+        const m = feed.snapshot.markets[market];
+        if (m.status === 'ok' && Array.isArray(m.candidates)) {
+          m.candidates.slice().sort((a,b)=>(a.priority==='priority'?0:1)-(b.priority==='priority'?0:1))
+            .forEach(candidate => allAgEntries.push({ market, candidate, asOfDate: m.as_of_date }));
+        }
+      }
+
+      let globalEntryIdx = 0;
       for(const market of target){
         const m=feed.snapshot.markets[market], section=agNode('section','ag-market');
-        section.append(agNode('h3','',market==='tw'?'🇹🇼 台股':'🇺🇸 美股'));
-        section.append(agNode('p','ag-muted','行情報表日期 '+(m.as_of_date||'未核實')+'｜'+(m.status==='ok'?'本輪 '+m.candidates.length+' 檔':'本輪資料驗證／掃描失敗')));
-        if(m.status==='failed'){section.append(agNode('p','ag-muted ag-warning','本市場資料未通過驗證，不顯示舊名單。'));root.append(section);continue;}
-        if(!m.candidates.length){section.append(agNode('p','ag-muted','本輪無符合條件的標的。'));root.append(section);continue;}
+        const mHead = agNode('div', 'ag-market-head');
+        mHead.append(
+          agNode('h3','',market==='tw'?'🇹🇼 台股 AG 精選':'🇺🇸 美股 AG 精選'),
+          agNode('span','ag-muted font-mono-num','行情報表 '+(m.as_of_date||'未核實')+' ｜ '+(m.status==='ok'?'本輪 '+m.candidates.length+' 檔（1D＋1H）':'本輪資料驗證／掃描失敗'))
+        );
+        section.append(mHead);
+        if(m.status==='failed'){section.append(agNode('p','ag-head ag-muted ag-warning','本市場資料未通過驗證，不顯示舊名單。'));root.append(section);continue;}
+        if(!m.candidates.length){section.append(agNode('p','ag-head ag-muted','本輪無符合條件的標的。'));root.append(section);continue;}
+
         const list=m.candidates.slice().sort((a,b)=>(a.priority==='priority'?0:1)-(b.priority==='priority'?0:1));
+        const gridEl = agNode('div', `cards-cols-${cols} chart-h-${chH}${cols >= 2 ? ' cards-compact' : ''}`);
+        const h1Labels = { confirmed: 'AG 1H：掃描時已驗證', pending: 'AG 1H：待確認', failed: 'AG 1H：資料查驗失敗' };
+
         for(const candidate of list){
-          const card=agNode('article','ag-candidate');card.dataset.priority=candidate.priority;
-          const itemRow=agNode('div','ag-row'), label=agNode('div','');
-          const link=agNode('a','ag-symbol',candidate.symbol+(candidate.name?'　'+candidate.name:''));link.href='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(candidate.symbol);link.target='_blank';link.rel='noopener noreferrer';
-          label.append(link,agNode('div','ag-muted',candidate.sector+'｜RS '+(candidate.rs===null?'未提供':candidate.rs)));
-          itemRow.append(label);
-          itemRow.append(agNode('span','ag-label',candidate.priority==='priority'?'優先開圖':'觀察'));
-          card.append(itemRow,agNode('p','ag-reason',candidate.structure_reason));
-          const labels={confirmed:'AG 1H：掃描時已驗證',pending:'AG 1H：待確認',failed:'AG 1H：資料查驗失敗'};
-          const actions=agNode('div','ag-row');actions.append(agNode('span','ag-label'+(candidate.h1_status==='confirmed'?'':' ag-warning'),labels[candidate.h1_status]));
-          const chartButton=agNode('button','v22-tool-btn ag-chart-btn','載入 1H');chartButton.type='button';actions.append(chartButton);
-          const chartStatus=agNode('p','ag-muted'),area=agNode('div','');
-          chartButton.addEventListener('click',()=>loadAg1h(card,candidate,market,chartButton,chartStatus,area));
-          card.append(actions,chartStatus,area);section.append(card);
+          const entryIdx = globalEntryIdx++;
+          const norm = normalizeSymbol(candidate.symbol);
+          const inFlash = flashHas(norm.displaySymbol);
+          const card = agNode('article', 'radar-card ag-candidate p-2.5 sm:p-3 flex flex-col gap-1.5');
+          card.dataset.priority = candidate.priority;
+          card.dataset.agSymbol = candidate.symbol;
+          card.dataset.agMarket = market;
+
+          const tvHref = 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(candidate.symbol);
+          const mktBadge = market === 'tw' ? '台股 1D/1H' : '美股 1D/1H';
+          const prioText = candidate.priority === 'priority' ? '優先開圖' : '觀察';
+          const rsText = candidate.rs === null ? 'RS 未提供' : `RS ${candidate.rs}`;
+          const h1Cls = candidate.h1_status === 'confirmed' ? 'is-confirmed' : (candidate.h1_status === 'failed' ? 'is-failed' : 'is-pending');
+          const displayName = candidate.name || (market === 'tw' ? (state.twNames[norm.displaySymbol] || '') : '');
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-num bg-black/20 text-[var(--text-muted)] border border-[var(--border-subtle)]">${mktBadge}</span>
+                <span class="ag-priority-badge">${prioText}</span>
+                <a href="${escapeAttr(tvHref)}" target="_blank" rel="noopener noreferrer" class="rs-symbol font-mono-num hover:underline" title="在 TradingView 開啟 ${escapeAttr(candidate.symbol)}">${escapeHtml(norm.displaySymbol)}</a>
+                ${displayName ? `<span class="rs-twname">${escapeHtml(displayName)}</span>` : ''}
+                <span class="v24-cond-pill v24-cond-rs">${escapeHtml(rsText)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[11px] bg-slate-700/35 text-[var(--text-sub)] border border-[var(--border-subtle)]">${escapeHtml(candidate.sector)}</span>
+                <span class="text-[11px] font-bold font-mono-num hidden px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/50" data-ag-vol-badge></span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-ag-zoom class="v22-tool-btn py-1 px-2 text-[11px]" title="放大檢視 1D＋1H 雙週期 K 線">放大</button>
+                <button type="button" data-ag-flash class="px-1.5 py-1 rounded-lg text-xs border transition ${inFlash ? FLASH_KIND_META.activeClass : 'v22-tool-btn'}" title="${inFlash ? '從快閃清單移除' : '加入快閃清單'}">⚡</button>
+                <button type="button" data-ag-retry class="v22-tool-btn py-1 px-2 text-[11px]" title="重新載入此標的 1D＋1H 行情">↻</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 flex-wrap text-[11px]">
+              <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                <span class="ag-h1-badge shrink-0 ${h1Cls}">${escapeHtml(h1Labels[candidate.h1_status] || candidate.h1_status)}</span>
+                <span class="rs-reason" data-ag-reason title="${escapeAttr(candidate.structure_reason)}（點擊展開／收合）">${escapeHtml(candidate.structure_reason)}</span>
+              </div>
+              <div class="flex items-center gap-1.5 min-w-0 max-w-full flex-wrap">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-num bg-indigo-500/15 text-indigo-300 border border-indigo-500/35 shrink-0">報表 ${escapeHtml(m.as_of_date || '--')}</span>
+                <span class="text-[11px] font-mono-num text-[var(--text-muted)] break-words min-w-0" data-ag-chart-status>等待載入 1D＋1H…</span>
+              </div>
+            </div>
+            <div class="ag-chart-grid" data-chart-grid>
+              <div class="chart-box" data-tf="1d"><canvas class="kline-canvas" data-ag-tf="1d" aria-label="${escapeAttr(candidate.symbol)} 1D 日線 K 線"></canvas></div>
+              <div class="chart-box" data-tf="1h"><canvas class="kline-canvas" data-ag-tf="1h" aria-label="${escapeAttr(candidate.symbol)} 1H 小時線 K 線"></canvas></div>
+            </div>
+          `;
+
+          card._agLoadFn = (force) => loadAgDualCharts(card, candidate, market, force);
+          card.querySelector('[data-ag-zoom]').addEventListener('click', () => openAgLightbox(allAgEntries, entryIdx));
+          card.querySelector('[data-ag-flash]').addEventListener('click', e => {
+            toggleFlashItem({ raw: candidate.symbol, displaySymbol: norm.displaySymbol });
+            const nowIn = flashHas(norm.displaySymbol);
+            e.currentTarget.className = `px-1.5 py-1 rounded-lg text-xs border transition ${nowIn ? FLASH_KIND_META.activeClass : 'v22-tool-btn'}`;
+            e.currentTarget.title = nowIn ? '從快閃清單移除' : '加入快閃清單';
+          });
+          card.querySelector('[data-ag-retry]').addEventListener('click', () => loadAgDualCharts(card, candidate, market, true));
+          const rEl = card.querySelector('[data-ag-reason]');
+          if (rEl) rEl.addEventListener('click', () => rEl.classList.toggle('rs-reason-open'));
+          card.querySelectorAll('.chart-box').forEach(box => box.addEventListener('dblclick', () => openAgLightbox(allAgEntries, entryIdx)));
+
+          gridEl.append(card);
+          if (agChartObserver) agChartObserver.observe(card);
+          else loadAgDualCharts(card, candidate, market, false);
         }
+        section.append(gridEl);
         root.append(section);
       }
+    }
+
+    // --- P0 GPT Scan Bridge: Synchronized Read-Only Upgrade/Breakout JSON Export (client-side only, never pushed to public GitHub) ---
+    function buildGptUpgradeBreakoutBundle() {
+      const now = new Date();
+      const cards = (state.radarCards || []).filter(c => c.primary_scan_zone === 'upgrade_breakout');
+      const proxyBase = (state.settings.stockProxyUrl || DEFAULT_STOCK_PROXY_URL).trim().replace(/\/+$/, '');
+      const fmtTw = (d) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(d).replace(' ', 'T') + '+08:00';
+      const items = cards.map(c => {
+        const norm = normalizeSymbol(c.instrument_id);
+        const tfs = c.market === 'CRYPTO' ? ['4h', '30m'] : ['1d', '1h'];
+        const endpoints = {};
+        const cachedOhlc = {};
+        tfs.forEach(tf => {
+          if (c.market === 'CRYPTO') {
+            endpoints[tf] = {
+              primary: `https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(norm.apiSymbol)}&interval=${tf}&limit=400`,
+              spot_fallback: `https://data-api.binance.vision/api/v3/klines?symbol=${encodeURIComponent(norm.apiSymbol)}&interval=${tf}&limit=400`,
+            };
+          } else {
+            endpoints[tf] = {
+              primary: `${proxyBase}/?symbol=${encodeURIComponent(norm.yahooSymbol)}&interval=${tf}`,
+            };
+          }
+          const cacheKey = c.market === 'CRYPTO' ? `crypto_${norm.apiSymbol}_${tf}` : `stock_${norm.yahooSymbol}_${tf}`;
+          const cached = state.klineCache.get(cacheKey);
+          if (cached && !cached.error && Array.isArray(cached.candles) && cached.candles.length) {
+            const cs = cached.candles;
+            const closes = cs.map(k => k.close);
+            const maType = state.settings.maType || 'SMA';
+            const ma30 = computeMA(closes, 30, maType);
+            const ma45 = computeMA(closes, 45, maType);
+            const ma60 = computeMA(closes, 60, maType);
+            const lastIdx = cs.length - 1;
+            const lastBar = cs[lastIdx];
+            const smc = SMC ? SMC.getCachedMarketStructure(cs, { swingLength: state.settings.smcSwingLength || 50, internalLength: state.settings.smcInternalLength || 5, includeInternal: false, onlyClosedBars: true, tf, marketCode: c.market }) : null;
+            cachedOhlc[tf] = {
+              data_status: cached.dataStatus || 'OK',
+              candle_count: cs.length,
+              last_bar_time_utc: new Date(lastBar.time).toISOString(),
+              last_bar: { o: lastBar.open, h: lastBar.high, l: lastBar.low, c: lastBar.close, v: lastBar.volume, qv: lastBar.quoteVolume },
+              ma_type: maType,
+              ma30: ma30[lastIdx], ma45: ma45[lastIdx], ma60: ma60[lastIdx],
+              latest_swing_structure: smc && smc.latestSwingEvent ? {
+                type: smc.latestSwingEvent.type, direction: smc.latestSwingEvent.direction,
+                level: smc.latestSwingEvent.level, break_time_utc: new Date(smc.latestSwingEvent.breakTime).toISOString(),
+              } : null,
+            };
+          } else {
+            cachedOhlc[tf] = null; // Explicitly null when not fetched; never fabricate
+          }
+        });
+        return {
+          canonical_key: c.canonical_key,
+          instrument_id: c.instrument_id,
+          display_symbol: c.display_symbol,
+          market: c.market,
+          high_tf: c.high_tf,
+          low_tf: c.low_tf,
+          current_grade: c.current_grade,
+          previous_grade: c.previous_grade,
+          event_id: c.primaryEvent && c.primaryEvent.event_id,
+          setup_id: c.primaryEvent && c.primaryEvent.setup_id,
+          event_type: c.primaryEvent && c.primaryEvent.event_type,
+          event_time: c.last_event_time,
+          last_scan_time: c.last_scan_time,
+          first_breakout_at: c.first_breakout_at,
+          validity_status: c.validity_status,
+          stale: !!c.stale,
+          viewed: !!c.viewed,
+          acknowledged: !!c.acknowledged,
+          reason: c.reason || '',
+          matched_conditions: c.matched_conditions,
+          metrics: c.meta ? {
+            lowPattern: c.meta.lowPattern ?? null,
+            confirmation: c.meta.confirmation ?? [],
+            waiting: c.meta.waiting ?? [],
+            priorHigh: c.meta.priorHigh ?? null,
+            spreadPct: c.meta.spreadPct ?? null,
+            distMa60Pct: c.meta.distMa60Pct ?? null,
+            volumeRatio20Avg: c.meta.volumeRatio20Avg ?? null,
+            turnover24h: c.meta.turnover24h ?? null,
+            rsRank: c.meta.rsRank ?? null,
+            rsScore: c.meta.rsScore ?? null,
+          } : null,
+          kline_endpoints: endpoints,
+          cached_ohlc_summary: cachedOhlc,
+        };
+      });
+      return {
+        schema_version: '1.0.0',
+        scope: 'synchronized_post_dismissal_upgrade_breakout',
+        exported_at_utc: now.toISOString(),
+        exported_at_taipei: fmtTw(now),
+        source_scanner_events_generated_at: (state.scannerEvents && state.scannerEvents.generatedAt) || null,
+        source_observation_updated_at: (state.scannerEvents && state.scannerEvents.scanHealth && state.scannerEvents.scanHealth.sourceObservationUpdatedAt) || null,
+        public_readonly_feed_url: 'https://wyverner2005.github.io/knowledge-planet/trading-in-the-zone/upgrade-breakout-feed.json',
+        total_items: items.length,
+        active_count: items.filter(x => !x.stale && x.validity_status !== 'INVALIDATED').length,
+        stale_count: items.filter(x => x.stale).length,
+        data_policy: {
+          read_only: true,
+          fail_closed: 'If cached_ohlc_summary[tf] is null or kline fetch fails, mark DATA_MISSING; never fabricate candles or use synthetic charts.',
+        },
+        items,
+      };
+    }
+
+    function exportGptUpgradeBreakoutJson() {
+      const bundle = buildGptUpgradeBreakoutBundle();
+      const jsonStr = JSON.stringify(bundle, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rs_upgrade_breakout_gpt_${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`已匯出「升級／突破」GPT 掃圖包（${bundle.total_items} 檔，含 ${bundle.active_count} 檔有效）`);
     }
 
     function syncUnifiedClearBtn() {
@@ -5851,7 +6628,7 @@
         renderAgPanel(); if (agFeed.kind==='idle') loadAgDaily(); return;
       }
       const agEl = document.getElementById('agDailyPanel');
-      if (agEl && agEl.children.length) {releaseChartCanvases(agEl);agEl.replaceChildren();agRenderSignature='';}
+      if (agEl && agEl.children.length) {disconnectAgObserver();releaseChartCanvases(agEl);agEl.replaceChildren();agRenderSignature='';}
       const list = isWatchlistView() ? [] : getFilteredRadarCards();
       const signature = JSON.stringify([isWatchlistView(), state.radarTab, state.radarMarket, state.suddenOnly, state.unreadOnly, getActiveTimeframes(), state.settings.cardsPerRow, state.settings.chartHeight, state.settings.volFilterOn, state.settings.volMinWan, list]);
       if (state._radarRenderSignature === signature && grid.children.length === list.length) return;
@@ -6702,7 +7479,9 @@
     async function renderLightboxContent() {
       const item = state.lightboxItems[state.lightboxIndex];
       if (!item) return;
-      const activeTfs = getActiveTimeframes();
+      const activeTfs = (item && Array.isArray(item.overrideTimeframes) && item.overrideTimeframes.length)
+        ? item.overrideTimeframes
+        : getActiveTimeframes();
       if (state.lightboxMode !== 'all' && !activeTfs.includes(state.lightboxMode)) state.lightboxMode = 'all';
 
       const catEl = document.getElementById('lbCategory');
@@ -7119,6 +7898,11 @@
         document.getElementById('settingsPopover').classList.add('hidden');
         openResearchModal();
       });
+      const expGptBtn = document.getElementById('exportGptUpgradeBtn');
+      if (expGptBtn) expGptBtn.addEventListener('click', () => {
+        document.getElementById('settingsPopover').classList.add('hidden');
+        exportGptUpgradeBreakoutJson();
+      });
       document.getElementById('closeResearchBtn').addEventListener('click', () => document.getElementById('researchModal').classList.add('hidden'));
       document.getElementById('researchModal').addEventListener('click', e => { if (e.target.id === 'researchModal') document.getElementById('researchModal').classList.add('hidden'); });
       document.getElementById('rollbackV2Btn').addEventListener('click', rollbackAndRemigrateV2);
@@ -7242,8 +8026,8 @@
         else state.settings.activeTimeframes = ALL_TIMEFRAMES.filter(t => t === tf || cur.includes(t));
         saveSettings(); syncSettingsUI(); renderRadarGrid(); renderAllCardsView();
       }));
-      document.querySelectorAll('.cards-cols-btn').forEach(b => b.addEventListener('click', () => { state.settings.cardsPerRow = Number(b.dataset.cardsCols); saveSettings(); syncSettingsUI(); applyCardsContainerLayout(); setTimeout(redrawAllVisibleCanvases, 60); }));
-      document.querySelectorAll('.chart-height-btn').forEach(b => b.addEventListener('click', () => { state.settings.chartHeight = b.dataset.chartHeight; saveSettings(); syncSettingsUI(); applyCardsContainerLayout(); setTimeout(redrawAllVisibleCanvases, 60); }));
+      document.querySelectorAll('.cards-cols-btn').forEach(b => b.addEventListener('click', () => { state.settings.cardsPerRow = Number(b.dataset.cardsCols); saveSettings(); syncSettingsUI(); applyCardsContainerLayout(); if (isAgView()) renderAgPanel(); setTimeout(redrawAllVisibleCanvases, 60); }));
+      document.querySelectorAll('.chart-height-btn').forEach(b => b.addEventListener('click', () => { state.settings.chartHeight = b.dataset.chartHeight; saveSettings(); syncSettingsUI(); applyCardsContainerLayout(); if (isAgView()) renderAgPanel(); setTimeout(redrawAllVisibleCanvases, 60); }));
       [['chkMa30', 'showMa30'], ['chkMa45', 'showMa45'], ['chkMa60', 'showMa60'], ['chkVolume', 'showVolume'], ['chkVolMA', 'showVolMA'], ['chkSuddenVol', 'showSuddenVol']].forEach(([id, k]) => {
         document.getElementById(id).addEventListener('change', e => { state.settings[k] = e.target.checked; saveSettings(); redrawAllVisibleCanvases(); });
       });
@@ -7511,6 +8295,11 @@
       sanitizeRadarTab,
       loadAgDaily,
       currentAgFeed,
+      buildGptUpgradeBreakoutBundle,
+      setTestSyncAdapter,
+      syncPull,
+      syncPushNow,
+      toggleEventAcknowledged,
       saveLastWatchlist,
       loadLastWatchlist,
       buildCardTagTooltipHtml,
@@ -7532,12 +8321,27 @@
       loadAgDaily();
       syncRemoteWatchlists(true);
       ensureFirebase().then(() => syncPull()).catch(() => {});
+      const flushSyncSafely = () => {
+        syncPull().then(ok => { if (ok && state._syncDirty) scheduleSyncPush(); });
+      };
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') { syncPull().then(() => scheduleSyncPush()); checkForegroundFreshness(); loadAgDaily(true); }
+        if (document.visibilityState === 'visible') {
+          flushSyncSafely();
+          checkForegroundFreshness();
+          loadAgDaily(true);
+        }
       });
-      setInterval(() => { if(document.visibilityState==='visible' && isAgView()) loadAgDaily(true); }, 180000);
+      window.addEventListener('online', () => {
+        flushSyncSafely();
+        checkForegroundFreshness();
+      });
+      setInterval(() => {
+        if (document.visibilityState !== 'visible') return;
+        if (isAgView()) loadAgDaily(true);
+        checkForegroundFreshness();
+      }, 180000);
       window.addEventListener('pageshow', (e) => {
-        if (e.persisted) { syncPull(); checkForegroundFreshness(); loadAgDaily(true); }
+        if (e.persisted) { flushSyncSafely(); checkForegroundFreshness(); loadAgDaily(true); }
       });
     });
   </script>
