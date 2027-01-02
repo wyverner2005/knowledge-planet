@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RS Scanner v2.4.3 · 行情掃圖與結構標記</title>
+  <title>RS Scanner v2.4.4 · 行情掃圖與結構標記</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -575,7 +575,7 @@
 </nav>
             <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.75)]"></span>
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--text-main)]">RS Scanner</h1>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-num font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-400/40" title="RS Scanner v2.4.3（欄位級跨裝置同步＋GPT 升級突破介面＋AG 1D/1H 圖卡）">v2.4.3</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-num font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-400/40" title="RS Scanner v2.4.4（統一有效集去重＋清理過期與已忽略＋同步核對防閃現）">v2.4.4</span>
             <div class="rs-site-nav" aria-label="其他工具"><a class="rs-site-link rs-compass-link" href="../ai-quota.html" title="返回行動羅盤" aria-label="返回行動羅盤"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><linearGradient id="rsCompassRim" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#d9ad58"/><stop offset="100%" stop-color="#926323"/></linearGradient><linearGradient id="rsCompassNorth" x1="12" y1="12" x2="17" y2="7" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#fef3c7"/></linearGradient></defs><circle cx="12" cy="12" r="9.25" fill="#231c12" fill-opacity="0.58" stroke="url(#rsCompassRim)" stroke-width="1.45"/><circle cx="12" cy="12" r="6.7" stroke="#e5c988" stroke-opacity="0.24" stroke-width="0.8"/><path d="M12 3.1v1.7M12 19.2v1.7M3.1 12h1.7M19.2 12h1.7" stroke="#f3dc9f" stroke-opacity="0.6" stroke-width="1" stroke-linecap="round"/><path d="M12 12 L14.1 14.1 L7.4 16.6 L9.9 9.9 Z" fill="#94a3b8" fill-opacity="0.55" stroke="#cbd5e1" stroke-opacity="0.5" stroke-width="0.6" stroke-linejoin="round"/><path d="M12 12 L9.9 9.9 L16.6 7.4 L14.1 14.1 Z" fill="url(#rsCompassNorth)" stroke="#fef3c7" stroke-opacity="0.7" stroke-width="0.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.4" fill="#19222d" stroke="#fde68a" stroke-width="1"/></svg><span>羅盤</span></a></div>
           </div>
 
@@ -753,9 +753,9 @@
           </div>
 
           <!-- 2. Upgrade / Breakout Merged (V2.4) -->
-          <button type="button" data-radar-tab="upgrade_breakout" class="radar-tab-btn v22-primary-tab" role="tab" aria-selected="false" title="合併結構升級與剛突破（同一標的僅出現一次）">
+          <button type="button" data-radar-tab="upgrade_breakout" class="radar-tab-btn v22-primary-tab" role="tab" aria-selected="false" title="合併結構升級與剛突破（統一有效集去重，自動排除過期與已忽略）">
             <span class="truncate mobile-tab-full">結構升級／剛突破</span><span class="mobile-tab-label hidden tab-label">升級／突破</span>
-            <span data-tab-cnt="upgrade_breakout" class="tab-cnt-badge font-mono-num">0</span>
+            <span data-tab-cnt="upgrade_breakout" class="tab-cnt-badge font-mono-num">…</span>
           </button>
 
           <!-- 3. AG nightly selection (independent public snapshot; legacy rs_filter key preserved) -->
@@ -776,6 +776,7 @@
         <button id="dynamicPatternLibraryBtn" type="button" class="v22-tool-btn" title="本機走勢收藏" aria-label="走勢收藏"><span class="mobile-library-full tab-label">走勢收藏</span><span class="mobile-library-short hidden tab-label">收藏</span></button>
         <div id="scannerContextStatus" class="flex items-center gap-1.5 flex-wrap text-xs">
           <span id="statusCounts" class="hidden md:inline text-[12px] text-[var(--text-muted)] font-mono-num">總計 0 檔</span>
+          <span id="upgradeSyncModeBadge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-mono-num border"></span>
           <span id="statusSuddenCount" class="hidden px-2 py-0.5 rounded-full text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-mono-num"></span>
           <span id="statusDataWarn" class="hidden px-2 py-0.5 rounded-full text-[11px] bg-rose-500/15 text-rose-300 border border-rose-500/40 font-mono-num"></span>
           <span id="statusTimestamp" class="hidden"></span>
@@ -1521,22 +1522,74 @@
     return { dismissed: false, reason: null };
   }
 
-  // Zone-scoped dismissal helper (snapshot records zoneAtDismiss; zones clear separately): records both event_id tombstone AND canonicalKey structural snapshot
+  function upgradeCanonicalDedupKey(cardOrItem) {
+    if (!cardOrItem) return '';
+    const mkt = String(cardOrItem.market || inferMarket(cardOrItem.instrument_id || cardOrItem.display_symbol)).toUpperCase();
+    const disp = displaySymbolOf(cardOrItem.instrument_id || cardOrItem.display_symbol || '');
+    // US equities share a single national ticker namespace across NYSE/NASDAQ/AMEX/ARCA:
+    // fold bare `SAIL` (`US::US::EQUITY::SAIL`) and `NASDAQ:SAIL` (`US::NASDAQ::EQUITY::SAIL`) into 1 card.
+    if (mkt === 'US' && disp) return `US::EQUITY::${disp}`;
+    return cardOrItem.canonical_key || canonicalInstrumentKey(
+      cardOrItem.instrument_id || disp,
+      mkt,
+      cardOrItem.exchange || (cardOrItem.meta && cardOrItem.meta.exchange),
+      cardOrItem.contract_type || (cardOrItem.meta && cardOrItem.meta.contract_type)
+    );
+  }
+
+  function isUpgradeBreakoutActiveCard(card) {
+    if (!card || card.primary_scan_zone !== 'upgrade_breakout') return false;
+    if (card.dismissed) return false;
+    if (card.stale) return false;
+    const vs = String(card.validity_status || '').toUpperCase();
+    if (vs === 'STALE' || vs === 'STALE_DATA' || vs === 'INVALIDATED' || vs === 'EXPIRED_BACKFILL') return false;
+    const pe = card.primaryEvent || null;
+    if (pe) {
+      if (pe.backfilled) return false;
+      const pvs = String(pe.validity_status || '').toUpperCase();
+      if (pvs === 'STALE' || pvs === 'STALE_DATA' || pvs === 'INVALIDATED' || pvs === 'EXPIRED_BACKFILL') return false;
+    }
+    return true;
+  }
+
+  function compactStructuralSnapshot(snap) {
+    if (!snap || typeof snap !== 'object') return null;
+    return {
+      dismissedAt: snap.dismissedAt || null,
+      structuralKey: snap.structuralKey || null,
+      setupId: snap.setupId || null,
+      breakoutTime: snap.breakoutTime || null,
+      grade: snap.grade || null,
+      gradeRank: Number.isFinite(snap.gradeRank) ? snap.gradeRank : -1,
+      retestConfirmed: !!snap.retestConfirmed,
+      suddenVolConfirmed: !!snap.suddenVolConfirmed,
+      zoneAtDismiss: snap.zoneAtDismiss || null,
+    };
+  }
+
+  // Zone-scoped dismissal helper (snapshot records zoneAtDismiss; zones clear separately):
+  // Records minimal event_id tombstones AND canonicalKey structural snapshots across all folded prefix variants.
   function dismissCardSynchronized(v2UserState, card, nowIso) {
     if (!v2UserState || !card) return;
     const ts = nowIso || new Date().toISOString();
     const deviceId = v2UserState.deviceId || 'local';
     v2UserState.eventStates = v2UserState.eventStates || {};
     v2UserState.symbolActions = v2UserState.symbolActions || {};
+    const isUpgradeZone = card.primary_scan_zone === 'upgrade_breakout';
 
     const ev = card.primaryEvent || {};
     const markEvDismissed = (eid) => {
       if (!eid) return;
-      const curEv = getLwwValue(v2UserState.eventStates, eid) || {};
-      setLwwEntry(v2UserState.eventStates, eid, { ...curEv, dismissedAt: ts, dismissedClearedAt: null }, false, deviceId);
+      if (isUpgradeZone) {
+        // Minimal private tombstone only (no UI payload bloat, prevents old-device resurrection)
+        setLwwEntry(v2UserState.eventStates, eid, { dismissedAt: ts, dismissedClearedAt: null, purged: true }, false, deviceId);
+      } else {
+        const curEv = getLwwValue(v2UserState.eventStates, eid) || {};
+        setLwwEntry(v2UserState.eventStates, eid, { ...curEv, dismissedAt: ts, dismissedClearedAt: null }, false, deviceId);
+      }
     };
     markEvDismissed(ev.event_id);
-    // Also tombstone same-wave duplicate instrument_id variants (e.g. BINANCE:X vs X from the same scan)
+    // Also tombstone same-wave duplicate instrument_id variants (e.g. BINANCE:X vs X, NASDAQ:SAIL vs SAIL)
     const primaryMs = Date.parse(ev.event_time || '');
     if (Array.isArray(card.timeline)) {
       card.timeline.forEach(t => {
@@ -1548,14 +1601,31 @@
       });
     }
     const canonicalKey = card.canonical_key || canonicalInstrumentKey(card.instrument_id || ev.instrument_id, card.market || ev.market);
-    const snapshot = buildStructuralSnapshot(card, ev, ts);
-    const curSym = getLwwValue(v2UserState.symbolActions, canonicalKey) || {};
-    setLwwEntry(v2UserState.symbolActions, canonicalKey, {
-      ...curSym,
-      dismissedSnapshot: snapshot,
-      dismissedAt: ts,
-      dismissedClearedAt: null,
-    }, false, deviceId);
+    const snapshot = compactStructuralSnapshot(buildStructuralSnapshot(card, ev, ts));
+    const keysToMark = new Set([canonicalKey]);
+    if (Array.isArray(card.merged_canonical_keys)) {
+      card.merged_canonical_keys.forEach(k => { if (k) keysToMark.add(k); });
+    }
+    const dedupKey = upgradeCanonicalDedupKey(card);
+    if (dedupKey) keysToMark.add(dedupKey);
+    keysToMark.forEach(k => {
+      const curSym = getLwwValue(v2UserState.symbolActions, k) || {};
+      const nextSym = isUpgradeZone
+        ? {
+            ...(curSym.lastExportedAt ? { lastExportedAt: curSym.lastExportedAt } : {}),
+            dismissedSnapshot: snapshot,
+            dismissedAt: ts,
+            dismissedClearedAt: null,
+            purged: true,
+          }
+        : {
+            ...curSym,
+            dismissedSnapshot: snapshot,
+            dismissedAt: ts,
+            dismissedClearedAt: null,
+          };
+      setLwwEntry(v2UserState.symbolActions, k, nextSym, false, deviceId);
+    });
   }
 
   // Mutually exclusive classification: upgrade_breakout > rs_filter
@@ -2078,6 +2148,17 @@
       if (src.notSopUpdatedAt) mergedVal.notSopUpdatedAt = src.notSopUpdatedAt;
     }
 
+    // 5. If this event is dismissed and either side compacted it (`purged: true`),
+    // keep ONLY the minimal private tombstone so older/offline devices never re-bloat it.
+    if (mergedVal.dismissedAt && (va.purged || vb.purged)) {
+      return {
+        value: { dismissedAt: mergedVal.dismissedAt, purged: true },
+        deleted: false,
+        updatedAt: Math.max(ta, tb),
+        deviceId: tb > ta ? (b.deviceId || a.deviceId) : (a.deviceId || b.deviceId),
+      };
+    }
+
     return {
       value: mergedVal,
       deleted: false,
@@ -2161,6 +2242,22 @@
       if (pick.legacyStringMigrated !== undefined) mergedVal.legacyStringMigrated = pick.legacyStringMigrated;
       if (pick.dismissedClearedAt) mergedVal.dismissedClearedAt = pick.dismissedClearedAt;
       else if ('dismissedClearedAt' in mergedVal) mergedVal.dismissedClearedAt = null;
+    }
+
+    if (mergedVal.dismissedAt && (va.purged || vb.purged)) {
+      const compactVal = {
+        dismissedAt: mergedVal.dismissedAt,
+        dismissedSnapshot: compactStructuralSnapshot(mergedVal.dismissedSnapshot),
+        purged: true,
+      };
+      if (mergedVal.dismissedUpToTime) compactVal.dismissedUpToTime = mergedVal.dismissedUpToTime;
+      if (mergedVal.lastExportedAt) compactVal.lastExportedAt = mergedVal.lastExportedAt;
+      return {
+        value: compactVal,
+        deleted: false,
+        updatedAt: Math.max(ta, tb),
+        deviceId: tb > ta ? (b.deviceId || a.deviceId) : (a.deviceId || b.deviceId),
+      };
     }
 
     return {
@@ -2258,12 +2355,21 @@
   function mergeV2SyncStates(localState, remoteState) {
     if (!localState) return remoteState ? JSON.parse(JSON.stringify(remoteState)) : createEmptyV2UserState();
     if (!remoteState) return JSON.parse(JSON.stringify(localState));
+    const lw = localState.upgradePurgeWatermark || null;
+    const rw = remoteState.upgradePurgeWatermark || null;
+    let upgradePurgeWatermark = null;
+    if (lw || rw) {
+      const lt = Number((lw && lw.updatedAt) || 0);
+      const rt = Number((rw && rw.updatedAt) || 0);
+      upgradePurgeWatermark = rt > lt ? JSON.parse(JSON.stringify(rw)) : JSON.parse(JSON.stringify(lw));
+    }
     return {
       schemaVersion: V2_SCHEMA_VERSION,
       deviceId: localState.deviceId || remoteState.deviceId,
       migratedFromV3At: localState.migratedFromV3At || remoteState.migratedFromV3At || null,
       migratedFromV1At: [localState.migratedFromV1At, remoteState.migratedFromV1At].filter(Boolean).sort().pop() || null,
       migratedV1UpdatedAt: Math.max(Number(localState.migratedV1UpdatedAt || 0), Number(remoteState.migratedV1UpdatedAt || 0)),
+      upgradePurgeWatermark,
       settingsEntry: mergeLwwEntry(localState.settingsEntry, remoteState.settingsEntry),
       eventStates: mergeEventStatesMap(localState.eventStates, remoteState.eventStates),
       symbolActions: mergeSymbolActionsMap(localState.symbolActions, remoteState.symbolActions),
@@ -2919,6 +3025,285 @@
     return cards;
   }
 
+  // --- Unified Active Working-Set Predicate for `upgrade_breakout` (Single Source of Truth) ---
+  // Applies ALL three invariants consistently across UI cards, tab badge, status counts, clear, and private GPT export:
+  // 1) Active & non-STALE / non-INVALIDATED / non-EXPIRED_BACKFILL
+  // 2) Not user-dismissed/ignored (across all folded prefix aliases for the same wave; new independent wave reappears)
+  // 3) Canonical setup/event deduplication (same security under multiple prefixes e.g. SAIL vs NASDAQ:SAIL -> 1 card)
+  function selectActiveUpgradeBreakoutWorkingSet(scannerEventsData, v2UserState, options) {
+    const opts = options || {};
+    const unreadOnly = !!opts.unreadOnly;
+    const rawCards = buildRadarCards(scannerEventsData, v2UserState, {
+      market: opts.market || 'ALL',
+      rsWatchList: opts.rsWatchList || null,
+      nowMs: opts.nowMs,
+      includeDismissed: true,
+    });
+    const upgradeRaw = rawCards.filter(c => c.primary_scan_zone === 'upgrade_breakout');
+
+    // Fold prefix variants (e.g. `SAIL` + `NASDAQ:SAIL`) into one canonical group
+    const groups = new Map();
+    upgradeRaw.forEach(c => {
+      const dk = upgradeCanonicalDedupKey(c);
+      if (!groups.has(dk)) groups.set(dk, []);
+      groups.get(dk).push(c);
+    });
+
+    const activeCards = [];
+    let expiredExcludedCount = 0;
+    let dismissedExcludedCount = 0;
+    let dedupedPrefixCount = 0;
+
+    groups.forEach((variants, dedupKey) => {
+      if (variants.length > 1) dedupedPrefixCount += (variants.length - 1);
+
+      // Prefer non-stale active variant, then exchange-prefixed variant (e.g. NASDAQ:SAIL > SAIL), then rankScore & recency
+      variants.sort((a, b) => {
+        const aAct = isUpgradeBreakoutActiveCard({ ...a, dismissed: false }) ? 1 : 0;
+        const bAct = isUpgradeBreakoutActiveCard({ ...b, dismissed: false }) ? 1 : 0;
+        if (bAct !== aAct) return bAct - aAct;
+        if (b.rankScore !== a.rankScore) return b.rankScore - a.rankScore;
+        const tb = Date.parse(b.last_event_time || '') || 0;
+        const ta = Date.parse(a.last_event_time || '') || 0;
+        if (tb !== ta) return tb - ta;
+        const aPref = String(a.instrument_id || '').includes(':') ? 1 : 0;
+        const bPref = String(b.instrument_id || '').includes(':') ? 1 : 0;
+        return bPref - aPref;
+      });
+
+      const primary = variants[0];
+      // 1) Exclude STALE / INVALIDATED / EXPIRED_BACKFILL (do NOT retain expired card or payload)
+      if (!isUpgradeBreakoutActiveCard({ ...primary, dismissed: false })) {
+        expiredExcludedCount++;
+        return;
+      }
+
+      // Merge instrument_ids, canonical keys, and deduplicated timeline across folded prefix variants
+      const mergedInstIds = [];
+      const instSeen = new Set();
+      const mergedCanonicalKeys = [];
+      const ckSeen = new Set();
+      const evById = new Map();
+      let anyViewed = false;
+      let anyAck = false;
+      let anyFlash = false;
+      let latestExportedAt = null;
+      let maxSeenCount = 1;
+
+      variants.forEach(v => {
+        (Array.isArray(v.instrument_ids) && v.instrument_ids.length ? v.instrument_ids : [v.instrument_id]).forEach(id => {
+          if (id && !instSeen.has(id)) { instSeen.add(id); mergedInstIds.push(id); }
+        });
+        if (v.canonical_key && !ckSeen.has(v.canonical_key)) {
+          ckSeen.add(v.canonical_key);
+          mergedCanonicalKeys.push(v.canonical_key);
+        }
+        if (v.primaryEvent && v.primaryEvent.event_id) {
+          evById.set(v.primaryEvent.event_id, v.primaryEvent);
+        }
+        (v.timeline || []).forEach(ev => {
+          if (ev && ev.event_id && !evById.has(ev.event_id)) evById.set(ev.event_id, ev);
+        });
+        if (v.viewed) anyViewed = true;
+        if (v.acknowledged) anyAck = true;
+        if (v.inFlash) anyFlash = true;
+        if (v.exportedAt && (!latestExportedAt || Date.parse(v.exportedAt) > Date.parse(latestExportedAt))) {
+          latestExportedAt = v.exportedAt;
+        }
+        if (Number(v.seen_count || 1) > maxSeenCount) maxSeenCount = Number(v.seen_count || 1);
+      });
+      if (dedupKey && !ckSeen.has(dedupKey)) {
+        ckSeen.add(dedupKey);
+        mergedCanonicalKeys.push(dedupKey);
+      }
+
+      const mergedTimeline = [...evById.values()].sort((a, b) => {
+        const tb = Date.parse(b.event_time || '') || 0;
+        const ta = Date.parse(a.event_time || '') || 0;
+        return tb - ta;
+      }).slice(0, 20);
+
+      // 2) Evaluate user dismissal across ALL folded canonical keys & same-wave variant event IDs
+      const pe = primary.primaryEvent;
+      const peMs = Date.parse((pe && pe.event_time) || '') || 0;
+      const peGradeRank = GRADE_RANK[primary.current_grade] ?? -1;
+      const baseContext = {
+        canonical_key: primary.canonical_key,
+        instrument_id: primary.instrument_id,
+        market: primary.market,
+        current_grade: primary.current_grade,
+        first_breakout_at: primary.first_breakout_at,
+        current_setup_id: pe && pe.setup_id,
+        last_event_type: pe && pe.event_type,
+        last_event_time: primary.last_event_time,
+        last_scan_time: primary.last_scan_time,
+        meta: primary.meta,
+        primary_scan_zone: 'upgrade_breakout',
+      };
+
+      let isDismissed = !!primary.dismissed;
+      let dismissReason = primary.reappear_reason || null;
+      if (!isDismissed && v2UserState) {
+        for (const ck of mergedCanonicalKeys) {
+          const evEval = evaluateDismissalReappearance(v2UserState, { ...baseContext, canonical_key: ck }, pe);
+          if (evEval.dismissed) {
+            isDismissed = true;
+            dismissReason = evEval.reason;
+            break;
+          }
+        }
+      }
+      if (!isDismissed && v2UserState && variants.length > 1) {
+        // Also suppress if a folded prefix twin from the exact same wave (not an older lower-grade wave) was dismissed
+        for (let i = 1; i < variants.length; i++) {
+          const twin = variants[i];
+          if (!twin.dismissed) continue;
+          const tEv = twin.primaryEvent || {};
+          const sameSetup = !!(pe && pe.setup_id && tEv.setup_id && pe.setup_id === tEv.setup_id);
+          const sameBo = !!(primary.first_breakout_at && twin.first_breakout_at && primary.first_breakout_at === twin.first_breakout_at);
+          const tMs = Date.parse(tEv.event_time || '') || 0;
+          const sameWindow = peMs > 0 && tMs > 0 && Math.abs(peMs - tMs) <= 12 * 3600 * 1000;
+          const twinGradeRank = GRADE_RANK[twin.current_grade] ?? -1;
+          const noGradeUpgrade = peGradeRank <= twinGradeRank;
+          if (sameSetup || sameBo || (sameWindow && noGradeUpgrade)) {
+            isDismissed = true;
+            dismissReason = 'DISMISSED_PREFIX_TWIN_SAME_WAVE';
+            break;
+          }
+        }
+      }
+
+      if (isDismissed) {
+        dismissedExcludedCount++;
+        return;
+      }
+
+      activeCards.push({
+        ...primary,
+        dedup_key: dedupKey,
+        instrument_ids: mergedInstIds,
+        merged_canonical_keys: mergedCanonicalKeys,
+        timeline: mergedTimeline,
+        seen_count: maxSeenCount,
+        viewed: anyViewed,
+        acknowledged: anyAck,
+        inFlash: anyFlash,
+        exportedAt: latestExportedAt,
+        dismissed: false,
+        reappear_reason: dismissReason,
+      });
+    });
+
+    activeCards.sort((a, b) => {
+      if (b.rankScore !== a.rankScore) return b.rankScore - a.rankScore;
+      const tb = Date.parse(b.last_event_time || '') || 0;
+      const ta = Date.parse(a.last_event_time || '') || 0;
+      return tb - ta;
+    });
+
+    const filteredCards = unreadOnly ? activeCards.filter(c => !c.acknowledged) : activeCards;
+    return {
+      cards: filteredCards,
+      allActiveCards: activeCards,
+      totalActiveBeforeUnread: activeCards.length,
+      expiredExcludedCount,
+      dismissedExcludedCount,
+      dedupedPrefixCount,
+    };
+  }
+
+  // --- Upgrade/Breakout-Only Tombstone & Expired Payload Compactor ---
+  // Strips deleted/expired `upgrade_breakout` payloads while keeping ONLY minimal private tombstones
+  // and structural anti-resurrection watermarks so old/offline devices never resurrect dismissed items
+  // and genuinely new independent signals still appear. Never touches Watchlist, Flash, Pattern Lab, or AI Selection.
+  function compactUpgradeBreakoutUserState(v2UserState, scannerEventsData, options) {
+    if (!v2UserState || typeof v2UserState !== 'object' || !scannerEventsData || !scannerEventsData.symbolStates) {
+      return { changed: false, compactedDismissedEvents: 0, prunedExpiredPassiveEvents: 0, compactedSymbolSnapshots: 0 };
+    }
+    const opts = options || {};
+    const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
+    const preserveEventIds = new Set(opts.preserveEventIds || []);
+
+    // Collect currently active (non-stale, non-invalidated) upgrade_breakout event IDs
+    const activeEventIds = new Set();
+    const working = selectActiveUpgradeBreakoutWorkingSet(scannerEventsData, createEmptyV2UserState('compact_probe'), {
+      market: 'ALL',
+      rsWatchList: opts.rsWatchList || null,
+      nowMs,
+    });
+    working.allActiveCards.forEach(c => {
+      if (c.primaryEvent && c.primaryEvent.event_id) activeEventIds.add(c.primaryEvent.event_id);
+      (c.timeline || []).forEach(ev => { if (ev && ev.event_id) activeEventIds.add(ev.event_id); });
+    });
+
+    let changed = false;
+    let compactedDismissedEvents = 0;
+    let prunedExpiredPassiveEvents = 0;
+    let compactedSymbolSnapshots = 0;
+
+    // 1. Compact dismissed eventStates to minimal tombstone `{ dismissedAt, purged: true }`
+    //    and prune purely passive (`viewedAt`-only) expired entries. NEVER drop a dismissal tombstone!
+    const evMap = v2UserState.eventStates || {};
+    Object.keys(evMap).forEach(eid => {
+      if (preserveEventIds.has(eid)) return;
+      const entry = evMap[eid];
+      if (!entry || entry.deleted || !entry.value || typeof entry.value !== 'object') return;
+      const val = entry.value;
+      if (val.dismissedAt) {
+        const keys = Object.keys(val);
+        const alreadyCompact = val.purged === true && keys.length === 2 && keys.includes('dismissedAt') && keys.includes('purged');
+        if (!alreadyCompact) {
+          evMap[eid] = {
+            ...entry,
+            value: { dismissedAt: val.dismissedAt, purged: true },
+          };
+          compactedDismissedEvents++;
+          changed = true;
+        }
+      } else if (!activeEventIds.has(eid) && !val.acknowledgedAt && !val.notSopReason && !val.dismissedClearedAt) {
+        // Pure passive viewedAt noise on an already-expired/absent upgrade_breakout event
+        delete evMap[eid];
+        prunedExpiredPassiveEvents++;
+        changed = true;
+      }
+    });
+
+    // 2. Compact upgrade_breakout dismissed symbolActions to minimal anti-resurrection structural watermark
+    const symMap = v2UserState.symbolActions || {};
+    Object.keys(symMap).forEach(k => {
+      const entry = symMap[k];
+      if (!entry || entry.deleted || !entry.value || typeof entry.value !== 'object') return;
+      const val = entry.value;
+      const snap = val.dismissedSnapshot;
+      if (snap && snap.zoneAtDismiss === 'upgrade_breakout' && (val.dismissedAt || snap.dismissedAt)) {
+        const compactSnap = compactStructuralSnapshot(snap);
+        const nextVal = {
+          dismissedAt: val.dismissedAt || snap.dismissedAt,
+          dismissedSnapshot: compactSnap,
+          purged: true,
+        };
+        if (val.dismissedUpToTime) nextVal.dismissedUpToTime = val.dismissedUpToTime;
+        if (val.lastExportedAt) nextVal.lastExportedAt = val.lastExportedAt;
+        if (stableStringify(val) !== stableStringify(nextVal)) {
+          symMap[k] = { ...entry, value: nextVal };
+          compactedSymbolSnapshots++;
+          changed = true;
+        }
+      }
+    });
+
+    const prevWm = v2UserState.upgradePurgeWatermark || null;
+    if (changed || !prevWm || Number(prevWm.version || 0) < 1) {
+      v2UserState.upgradePurgeWatermark = {
+        version: 1,
+        updatedAt: Math.max(nowMs, Number((prevWm && prevWm.updatedAt) || 0) + (changed ? 1 : 0)),
+      };
+      if (!prevWm) changed = true;
+    }
+
+    return { changed, compactedDismissedEvents, prunedExpiredPassiveEvents, compactedSymbolSnapshots };
+  }
+
   // --- Section 12: Missed Move Research Lab Analytics ---
   function computeResearchAnalytics(scannerEventsData, v2UserState) {
     const events = (scannerEventsData && scannerEventsData.latestEvents) || [];
@@ -3076,6 +3461,10 @@
     isEventAcknowledged,
     isEventViewed,
     getSymbolExportedAt,
+    upgradeCanonicalDedupKey,
+    isUpgradeBreakoutActiveCard,
+    selectActiveUpgradeBreakoutWorkingSet,
+    compactUpgradeBreakoutUserState,
     buildRadarCards,
     computeResearchAnalytics,
     formatDurationSince,
@@ -3547,6 +3936,9 @@
       aiSelectionData: null,        // V2.3 independent AI Selection feed (strictly GPT-approved only)
       aiSelectionCards: [],
       radarCards: [],
+      activeUpgradeBreakoutCards: [],
+      upgradeWorkingStats: { totalActiveBeforeUnread: 0, expiredExcludedCount: 0, dismissedExcludedCount: 0, dedupedPrefixCount: 0 },
+      authSyncPhase: 'booting',     // 'booting' | 'signed_in_syncing' | 'synced' | 'anonymous' | 'sync_error_local'
       radarTab: 'upgrade_breakout',
       scannerView: 'watchlist',
       radarMarket: 'ALL',
@@ -3737,8 +4129,30 @@
       saveV2UserState(pushCloud);
     }
 
+    function isUpgradeSyncGatePending() {
+      return state.authSyncPhase === 'booting' || state.authSyncPhase === 'signed_in_syncing';
+    }
+
+    function runUpgradeStateCompaction(markDirty = false) {
+      if (!state.v2UserState || !state.scannerEvents || !state.scannerEvents.symbolStates) return false;
+      const rsWatchList = (state.lists || []).find(l => l && l.id === WATCH_LIST_ID) || null;
+      const preserveEventIds = (state.aiSelectionCards || [])
+        .map(c => c && c.primaryEvent && c.primaryEvent.event_id)
+        .filter(Boolean);
+      const res = V2.compactUpgradeBreakoutUserState(state.v2UserState, state.scannerEvents, {
+        rsWatchList,
+        preserveEventIds,
+      });
+      if (res && res.changed) {
+        if (markDirty) state._syncDirty = true;
+        saveV2UserState(false);
+        return true;
+      }
+      return false;
+    }
+
     function markEventViewed(eventId) {
-      if (!eventId || !state.v2UserState) return;
+      if (!eventId || !state.v2UserState || isUpgradeSyncGatePending()) return;
       const cur = V2.getLwwValue(state.v2UserState.eventStates, eventId);
       if (cur && cur.viewedAt) return; // Already recorded
       updateEventStateFields(eventId, { viewedAt: new Date().toISOString() }, true);
@@ -3778,18 +4192,30 @@
     function dismissRadarEvent(event, cardOpt) {
       if (!event || !event.event_id) return;
       const nowIso = new Date().toISOString();
-      const matchedCard = cardOpt || (state.radarCards || []).find(c => c.primaryEvent && c.primaryEvent.event_id === event.event_id) || null;
+      const matchedCard = cardOpt
+        || (state.activeUpgradeBreakoutCards || []).find(c => c.primaryEvent && c.primaryEvent.event_id === event.event_id)
+        || (state.radarCards || []).find(c => c.primaryEvent && c.primaryEvent.event_id === event.event_id)
+        || null;
       if (matchedCard && !matchedCard.isAiSelection) {
         V2.dismissCardSynchronized(state.v2UserState, matchedCard, nowIso);
+        runUpgradeStateCompaction(false);
         saveV2UserState(true);
       } else {
         updateEventStateFields(event.event_id, { dismissedAt: nowIso, dismissedClearedAt: null });
       }
       rebuildRadar();
-      showToast(`已忽略本次事件（${event.display_symbol}）；僅隱藏目前區域，另一區不受影響`);
+      showToast(
+        matchedCard && matchedCard.primary_scan_zone === 'upgrade_breakout'
+          ? `已清除本次事件（${event.display_symbol}）；不保留恢復清單，僅保留最小防復活標記（新結構訊號仍會出現）`
+          : `已忽略本次事件（${event.display_symbol}）；僅隱藏目前區域，另一區不受影響`
+      );
     }
 
     function getZoneScanCards(tab) {
+      if (tab === 'upgrade_breakout') {
+        if (isUpgradeSyncGatePending()) return [];
+        return (state.activeUpgradeBreakoutCards || []).slice();
+      }
       return (state.radarCards || []).filter(c => {
         if (c.primary_scan_zone !== tab) return false;
         if (state.unreadOnly && c.acknowledged) return false;
@@ -3800,6 +4226,10 @@
     function clearCurrentRadarTab() {
       const tab = sanitizeRadarTab(state.radarTab);
       if (tab === 'rs_filter') return; // AG snapshot is read-only and is never locally cleared.
+      if (tab === 'upgrade_breakout' && isUpgradeSyncGatePending()) {
+        showToast('雲端同步核對中，請稍候完成後再執行清除');
+        return;
+      }
       if (tab === 'ai_selection') {
         const cards = getFilteredRadarCards();
         if (cards.length === 0) return;
@@ -3817,17 +4247,18 @@
         return;
       }
 
-      // V2.4.1 Separate Clear (Chen 2026-12-25): each zone clears independently, never both
+      // V2.4.4 Separate Clear: clears ONLY currently active upgrade_breakout cards, keeping minimal tombstones (no restore list)
       const zoneCards = getZoneScanCards(tab);
       if (zoneCards.length === 0) return;
       const zoneLabel = tab === 'upgrade_breakout' ? '結構升級／剛突破' : 'RS 篩選';
       const otherLabel = tab === 'upgrade_breakout' ? 'AG 精選' : '結構升級／剛突破';
-      if (!confirm(`確定清空「${zoneLabel}」共 ${zoneCards.length} 檔嗎？\n（只清這一區，「${otherLabel}」不受影響；刷新或下一輪相同事件不會重現，僅真正新結構事件會重新顯示）`)) return;
+      if (!confirm(`確定清除「${zoneLabel}」目前有效訊號共 ${zoneCards.length} 檔嗎？\n（只清這一區，不動觀察清單／AG／Pattern Lab；不保留恢復清單，僅保留最小防復活標記，真正新結構事件會重新顯示）`)) return;
       const nowIso = new Date().toISOString();
       zoneCards.forEach(card => V2.dismissCardSynchronized(state.v2UserState, card, nowIso));
+      runUpgradeStateCompaction(false);
       saveV2UserState(true);
       rebuildRadar();
-      showToast(`已清空「${zoneLabel}」${zoneCards.length} 檔（「${otherLabel}」未動）`);
+      showToast(`已清除「${zoneLabel}」${zoneCards.length} 檔（不保留恢復清單，「${otherLabel}」未動）`);
     }
 
     function restoreDismissedRadarEvents() {
@@ -4267,15 +4698,22 @@
       return V2.fnv1aHex(V2.stableStringify(clone));
     }
 
+    let fbAuthBootTimer = null;
+    let syncSessionGen = 0;
+    function clearFbAuthBootTimer() {
+      if (fbAuthBootTimer) { clearTimeout(fbAuthBootTimer); fbAuthBootTimer = null; }
+    }
+
     function applyRemoteDocMerge(d) {
       if (!d || !d.state || d.state.schemaVersion !== V2.V2_SCHEMA_VERSION) return false;
       const beforeFp = stateSyncFingerprint(state.v2UserState);
       const merged = V2.mergeV2SyncStates(state.v2UserState, d.state);
-      const afterFp = stateSyncFingerprint(merged);
       const remoteUpdatedAt = Number(d.updatedAt || 0);
       if (remoteUpdatedAt > getSyncBase()) setSyncBase(remoteUpdatedAt);
+      state.v2UserState = merged;
+      runUpgradeStateCompaction(false);
+      const afterFp = stateSyncFingerprint(state.v2UserState);
       if (beforeFp !== afterFp) {
-        state.v2UserState = merged;
         saveV2UserState(false);
         refreshAfterSyncMerge();
         return true;
@@ -4285,21 +4723,30 @@
 
     // Inert unless explicitly injected by isolated automated sync tests (never touches real Firebase).
     function setTestSyncAdapter(adapter) {
+      clearFbAuthBootTimer();
+      syncSessionGen++;
       if (fbUnsub) { try { fbUnsub(); } catch (e) {} fbUnsub = null; }
       testSyncAdapter = adapter || null;
       state._fbInitialSyncDone = false;
       if (testSyncAdapter) {
+        state.authSyncPhase = 'signed_in_syncing';
         setSyncBtnStatus('syncing', '測試同步通道');
+        rebuildRadar();
         if (typeof testSyncAdapter.onSnapshot === 'function') {
           fbUnsub = testSyncAdapter.onSnapshot(doc => {
             if (!doc) return;
             applyRemoteDocMerge(doc);
-            setSyncBtnStatus('ok');
+            if (state._fbInitialSyncDone && !syncBusy && !state._syncDirty) {
+              state.authSyncPhase = 'synced';
+              setSyncBtnStatus('ok');
+            }
           });
         }
         fbInitialSyncPromise = syncPull();
       } else {
+        state.authSyncPhase = fbUser ? 'synced' : 'anonymous';
         setSyncBtnStatus(fbUser ? 'ok' : 'signed_out');
+        rebuildRadar();
       }
     }
 
@@ -4322,18 +4769,26 @@
       const auth = authMod.getAuth(app), db = fsMod.getFirestore(app);
       fbApi = { auth, db, fsMod, authMod };
       authMod.onAuthStateChanged(auth, user => {
+        clearFbAuthBootTimer();
+        syncSessionGen++;
         fbUser = user;
         if (fbUnsub) { fbUnsub(); fbUnsub = null; }
         if (user) {
           fbRef = fsMod.doc(db, 'duelAccounts', user.uid, 'state', 'rs-sync-v2');
           fbRefV1 = fsMod.doc(db, 'duelAccounts', user.uid, 'state', 'rs-sync');
+          state._fbInitialSyncDone = false;
+          state.authSyncPhase = 'signed_in_syncing';
           setSyncBtnStatus('syncing', '初始化拉取');
+          rebuildRadar();
           fbUnsub = fsMod.onSnapshot(fbRef, snap => {
             if (snap.metadata?.hasPendingWrites) return; // local echo is already on screen
             const d = snap.data();
             if (d && d.state && d.state.schemaVersion === V2.V2_SCHEMA_VERSION) {
               applyRemoteDocMerge(d);
-              if (state._fbInitialSyncDone && !syncBusy && !state._syncDirty) setSyncBtnStatus('ok');
+              if (state._fbInitialSyncDone && !syncBusy && !state._syncDirty) {
+                state.authSyncPhase = 'synced';
+                setSyncBtnStatus('ok');
+              }
             }
           }, e => {
             console.warn('rs-sync-v2 snapshot error', e);
@@ -4343,7 +4798,9 @@
           fbInitialSyncPromise = syncPull();
         } else {
           fbRef = null; fbRefV1 = null; fbInitialSyncPromise = null; state._fbInitialSyncDone = false;
+          state.authSyncPhase = 'anonymous';
           setSyncBtnStatus('signed_out');
+          rebuildRadar();
         }
       });
       return fbApi;
@@ -4472,9 +4929,10 @@
       return activeSyncPull;
     }
     async function runSyncPull() {
+      const myGen = syncSessionGen;
       if (!testSyncAdapter) {
         try { await ensureFirebase(); } catch (e) { return false; }
-        if (!fbRef) return false;
+        if (!fbRef || myGen !== syncSessionGen) return false;
       }
       setSyncBtnStatus('syncing', '拉取雲端');
       try {
@@ -4487,6 +4945,7 @@
           const snap = await getDoc(fbRef);
           remoteDoc = snap.data() || null;
         }
+        if (myGen !== syncSessionGen) return false;
         const remoteFp = (remoteDoc && remoteDoc.state && remoteDoc.state.schemaVersion === V2.V2_SCHEMA_VERSION)
           ? stateSyncFingerprint(remoteDoc.state) : '';
         if (remoteDoc && remoteDoc.state && remoteDoc.state.schemaVersion === V2.V2_SCHEMA_VERSION) {
@@ -4537,12 +4996,15 @@
         if (!testSyncAdapter) {
           repairLegacyRsRemovals({ watchRemoved: unionLegacyMaps(legacy.watchRemoved, v1State && v1State.watchRemoved), watchRemovedGroups: unionLegacyMaps(legacy.watchRemovedGroups, v1State && v1State.watchRemovedGroups) }, v1UpdatedAt || Date.parse(state.v2UserState.migratedFromV3At || state.v2UserState.migratedFromV1At || '') || Date.now());
         }
+        if (myGen !== syncSessionGen) return false;
+        const compacted = runUpgradeStateCompaction(false);
         saveV2UserState(false);
-        refreshAfterSyncMerge();
         state._fbInitialSyncDone = true;
+        state.authSyncPhase = 'synced';
+        refreshAfterSyncMerge();
         const mergedFp = stateSyncFingerprint(state.v2UserState);
-        // Push back ONLY when local actually carries changes/migrations missing from remote (prevents redundant write storms)
-        if ((state._syncDirty || (mergedFp !== remoteFp && V2.isV2UserStateNonEmpty(state.v2UserState)))) {
+        // Push back ONLY when local actually carries changes/migrations/compaction missing from remote (never push empty over remote)
+        if ((state._syncDirty || compacted || (mergedFp !== remoteFp && V2.isV2UserStateNonEmpty(state.v2UserState)))) {
           await syncPushNow();
         } else {
           state._syncDirty = false;
@@ -4550,8 +5012,11 @@
         }
         return true;
       } catch (e) {
+        if (myGen !== syncSessionGen) return false;
         console.warn('v2 sync pull error', e);
+        state.authSyncPhase = 'sync_error_local';
         setSyncBtnStatus('error', String(e?.code || e?.message || '拉取失敗'));
+        rebuildRadar();
         return false;
       }
     }
@@ -6228,7 +6693,9 @@
     // --- P0 GPT Scan Bridge: Synchronized Read-Only Upgrade/Breakout JSON Export (client-side only, never pushed to public GitHub) ---
     function buildGptUpgradeBreakoutBundle() {
       const now = new Date();
-      const cards = (state.radarCards || []).filter(c => c.primary_scan_zone === 'upgrade_breakout');
+      const cards = isUpgradeSyncGatePending()
+        ? []
+        : (state.activeUpgradeBreakoutCards || []).slice();
       const proxyBase = (state.settings.stockProxyUrl || DEFAULT_STOCK_PROXY_URL).trim().replace(/\/+$/, '');
       const fmtTw = (d) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(d).replace(' ', 'T') + '+08:00';
       const items = cards.map(c => {
@@ -6313,16 +6780,22 @@
         };
       });
       return {
-        schema_version: '1.0.0',
+        schema_version: '1.1.0',
         scope: 'synchronized_post_dismissal_upgrade_breakout',
+        auth_sync_mode: state.authSyncPhase,
         exported_at_utc: now.toISOString(),
         exported_at_taipei: fmtTw(now),
         source_scanner_events_generated_at: (state.scannerEvents && state.scannerEvents.generatedAt) || null,
         source_observation_updated_at: (state.scannerEvents && state.scannerEvents.scanHealth && state.scannerEvents.scanHealth.sourceObservationUpdatedAt) || null,
         public_readonly_feed_url: 'https://wyverner2005.github.io/knowledge-planet/trading-in-the-zone/upgrade-breakout-feed.json',
         total_items: items.length,
-        active_count: items.filter(x => !x.stale && x.validity_status !== 'INVALIDATED').length,
-        stale_count: items.filter(x => x.stale).length,
+        active_count: items.length,
+        stale_count: 0,
+        working_set_stats: {
+          excluded_expired_count: (state.upgradeWorkingStats && state.upgradeWorkingStats.expiredExcludedCount) || 0,
+          excluded_dismissed_count: (state.upgradeWorkingStats && state.upgradeWorkingStats.dismissedExcludedCount) || 0,
+          deduped_prefix_count: (state.upgradeWorkingStats && state.upgradeWorkingStats.dedupedPrefixCount) || 0,
+        },
         data_policy: {
           read_only: true,
           fail_closed: 'If cached_ohlc_summary[tf] is null or kline fetch fails, mark DATA_MISSING; never fabricate candles or use synthetic charts.',
@@ -6385,6 +6858,36 @@
       }
     }
 
+    function updateUpgradeSyncModeBadge(watchActive) {
+      const el = document.getElementById('upgradeSyncModeBadge');
+      if (!el) return;
+      const show = !watchActive && !isAgView() && sanitizeRadarTab(state.radarTab) === 'upgrade_breakout';
+      if (!show) {
+        el.classList.add('hidden');
+        return;
+      }
+      el.classList.remove('hidden');
+      const ws = state.upgradeWorkingStats || {};
+      const detail = `已自動排除過期 ${ws.expiredExcludedCount || 0} 檔、已忽略 ${ws.dismissedExcludedCount || 0} 檔、去重 ${ws.dedupedPrefixCount || 0} 檔`;
+      if (state.authSyncPhase === 'booting' || state.authSyncPhase === 'signed_in_syncing') {
+        el.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono-num border bg-sky-500/15 text-sky-300 border-sky-400/40';
+        el.textContent = '☁️ 同步核對中…';
+        el.title = '正在核對雲端個人有效訊號，完成前不顯示未過濾名單';
+      } else if (state.authSyncPhase === 'synced') {
+        el.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono-num border bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+        el.textContent = '☁️ 已同步 · 個人有效';
+        el.title = `已登入個人雲端同步（${detail}）`;
+      } else if (state.authSyncPhase === 'sync_error_local') {
+        el.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono-num border bg-amber-500/15 text-amber-200 border-amber-400/45';
+        el.textContent = '⚠ 同步未完成 · 本機快取';
+        el.title = `雲端連線暫時異常，保留本機有效狀態不覆寫雲端（${detail}）`;
+      } else {
+        el.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono-num border bg-slate-700/45 text-slate-200 border-slate-500/50';
+        el.textContent = '未登入 · 公開有效（點 ☁️ 同步）';
+        el.title = `目前為匿名公開模式（僅含非過期有效訊號；點上方 ☁️ 登入 Google 同步個人已忽略狀態，不會洗掉手機資料）`;
+      }
+    }
+
     function rebuildRadar() {
       const rsWatchList = (state.lists || []).find(l => l && l.id === WATCH_LIST_ID) || null;
       const cards = V2.buildRadarCards(state.scannerEvents, state.v2UserState, {
@@ -6392,31 +6895,42 @@
         rsWatchList,
       });
       state.radarCards = cards;
+      // Single unified active predicate for `upgrade_breakout` (non-STALE/non-INVALIDATED, non-dismissed, canonical prefix deduped)
+      const ubWorking = V2.selectActiveUpgradeBreakoutWorkingSet(state.scannerEvents, state.v2UserState, {
+        market: state.radarMarket,
+        rsWatchList,
+        unreadOnly: state.unreadOnly,
+      });
+      state.activeUpgradeBreakoutCards = ubWorking.cards;
+      state.upgradeWorkingStats = {
+        totalActiveBeforeUnread: ubWorking.totalActiveBeforeUnread,
+        expiredExcludedCount: ubWorking.expiredExcludedCount,
+        dismissedExcludedCount: ubWorking.dismissedExcludedCount,
+        dedupedPrefixCount: ubWorking.dedupedPrefixCount,
+      };
       state.aiSelectionCards = buildAiSelectionCards(state.aiSelectionData, state.v2UserState, state.radarMarket, cards);
 
       // Sanitize tab so legacy/removed tabs (upgrade/breakout/emerging/unseen/backfill) never cause a blank screen
       state.radarTab = sanitizeRadarTab(state.radarTab);
       if (!state._radarTabInitialized) {
         state._radarTabInitialized = true;
-        const hasPrimary = cards.some(c => radarMatchesTab(c, 'upgrade_breakout'));
+        const hasPrimary = ubWorking.totalActiveBeforeUnread > 0 || isUpgradeSyncGatePending();
         state.radarTab = hasPrimary ? 'upgrade_breakout' : 'rs_filter';
       }
 
-      // Update mutually exclusive counts for the 3 event tabs + active watchlist tab
-      const counts = { upgrade_breakout: 0, rs_filter: 0, ai_selection: 0 };
-      cards.forEach(c => {
-        if (state.unreadOnly && c.acknowledged) return;
-        if (c.primary_scan_zone === 'upgrade_breakout') counts.upgrade_breakout++;
-        // Legacy RS observation is kept for background events but not presented as AG.
-      });
+      // Update mutually exclusive counts from the EXACT SAME working set as the rendered list
+      const syncPending = isUpgradeSyncGatePending();
+      const ubEl = document.querySelector('[data-tab-cnt="upgrade_breakout"]');
+      if (ubEl) {
+        ubEl.textContent = syncPending ? '…' : String(state.activeUpgradeBreakoutCards.length);
+      }
+      let aiCnt = 0;
       state.aiSelectionCards.forEach(c => {
         if (state.unreadOnly && c.acknowledged) return;
-        counts.ai_selection++;
+        aiCnt++;
       });
-      Object.keys(counts).forEach(k => {
-        const el = document.querySelector(`[data-tab-cnt="${k}"]`);
-        if (el && k !== 'rs_filter') el.textContent = String(counts[k]);
-      });
+      const aiEl = document.querySelector('[data-tab-cnt="ai_selection"]');
+      if (aiEl) aiEl.textContent = String(aiCnt);
 
       updateAgBadge();
       const wlCntEl = document.getElementById('watchlistTabCount');
@@ -6446,17 +6960,25 @@
       const mobileMarket = document.getElementById('mobileMarketSelect');
       if (mobileMarket) mobileMarket.value = state.radarMarket;
 
-      const dismissedEventCnt = Object.values((state.v2UserState && state.v2UserState.eventStates) || {})
-        .filter(e => e && !e.deleted && e.value && e.value.dismissedAt).length;
-      const dismissedSymCnt = Object.values((state.v2UserState && state.v2UserState.symbolActions) || {})
-        .filter(e => e && !e.deleted && e.value && (e.value.dismissedSnapshot || e.value.dismissedAt)).length;
-      const dismissedCnt = Math.max(dismissedEventCnt, dismissedSymCnt);
+      // V2.4.4: `upgrade_breakout` does NOT keep a restore list of deleted/expired items
+      // (minimal private tombstones stay in rs-sync-v2 only to block resurrection).
+      // Watchlist uses `#restoreWatchBtn` separately and is completely untouched.
       const restoreBtn = document.getElementById('radarRestoreBtn');
       if (restoreBtn) {
-        restoreBtn.classList.toggle('hidden', watchActive || isAgView() || dismissedCnt === 0);
-        if (dismissedCnt > 0) restoreBtn.textContent = `↩ 恢復已忽略 (${dismissedCnt})`;
+        const isAiTab = !watchActive && sanitizeRadarTab(state.radarTab) === 'ai_selection';
+        let aiDismissedCnt = 0;
+        if (isAiTab && state.aiSelectionData && Array.isArray(state.aiSelectionData.items)) {
+          state.aiSelectionData.items.forEach(it => {
+            const eid = it && it.event_id;
+            const rec = eid && V2.getLwwValue(state.v2UserState && state.v2UserState.eventStates, eid);
+            if (rec && rec.dismissedAt) aiDismissedCnt++;
+          });
+        }
+        restoreBtn.classList.toggle('hidden', !isAiTab || aiDismissedCnt === 0);
+        if (isAiTab && aiDismissedCnt > 0) restoreBtn.textContent = `↩ 恢復已忽略 (${aiDismissedCnt})`;
       }
 
+      updateUpgradeSyncModeBadge(watchActive);
       syncScannerView();
       renderRadarGrid();
       syncUnifiedClearBtn();
@@ -6464,7 +6986,13 @@
         const activeCards = getFilteredRadarCards();
         const tabName = state.radarTab === 'upgrade_breakout' ? '結構升級／剛突破' : state.radarTab === 'rs_filter' ? 'AG 精選' : 'AI 精選';
         const statusEl = document.getElementById('statusCounts');
-        if (statusEl) statusEl.textContent = `${tabName} · ${isAgView() ? agCount() : activeCards.length} 檔`;
+        if (statusEl) {
+          if (state.radarTab === 'upgrade_breakout' && syncPending) {
+            statusEl.textContent = `${tabName} · 同步核對中…`;
+          } else {
+            statusEl.textContent = `${tabName} · ${isAgView() ? agCount() : activeCards.length} 檔`;
+          }
+        }
       }
     }
 
@@ -6477,6 +7005,10 @@
     function getFilteredRadarCards() {
       const tab = sanitizeRadarTab(state.radarTab);
       if (tab === 'rs_filter') return []; // AG is an independent read-only snapshot, never legacy event cards.
+      if (tab === 'upgrade_breakout') {
+        if (isUpgradeSyncGatePending()) return [];
+        return (state.activeUpgradeBreakoutCards || []).slice();
+      }
       const sourceCards = tab === 'ai_selection' ? (state.aiSelectionCards || []) : (state.radarCards || []);
       return sourceCards.filter(c => {
         if (!radarMatchesTab(c, tab)) return false;
@@ -6629,8 +7161,25 @@
       }
       const agEl = document.getElementById('agDailyPanel');
       if (agEl && agEl.children.length) {disconnectAgObserver();releaseChartCanvases(agEl);agEl.replaceChildren();agRenderSignature='';}
+      const isUbPending = !isWatchlistView() && sanitizeRadarTab(state.radarTab) === 'upgrade_breakout' && isUpgradeSyncGatePending();
+      if (isUbPending) {
+        const pendingSig = `SYNC_PENDING::${state.authSyncPhase}::${state.radarMarket}`;
+        if (state._radarRenderSignature === pendingSig) return;
+        state._radarRenderSignature = pendingSig;
+        if (radarChartObserver) radarChartObserver.disconnect();
+        grid.querySelectorAll('[data-dwell-event-id]').forEach(old => {
+          if (dwellObserver) dwellObserver.unobserve(old);
+          const eid = old.dataset.dwellEventId;
+          if (dwellTimers.has(eid)) { clearTimeout(dwellTimers.get(eid)); dwellTimers.delete(eid); }
+        });
+        releaseChartCanvases(grid);
+        grid.className = 'cards-cols-1';
+        empty.classList.add('hidden');
+        grid.innerHTML = `<div class="radar-card p-4 text-center text-xs text-[var(--text-muted)] font-mono-num" data-sync-gate-notice>☁️ 正在連線雲端核對個人有效訊號，完成前不顯示未過濾名單…</div>`;
+        return;
+      }
       const list = isWatchlistView() ? [] : getFilteredRadarCards();
-      const signature = JSON.stringify([isWatchlistView(), state.radarTab, state.radarMarket, state.suddenOnly, state.unreadOnly, getActiveTimeframes(), state.settings.cardsPerRow, state.settings.chartHeight, state.settings.volFilterOn, state.settings.volMinWan, list]);
+      const signature = JSON.stringify([isWatchlistView(), state.authSyncPhase, state.radarTab, state.radarMarket, state.suddenOnly, state.unreadOnly, getActiveTimeframes(), state.settings.cardsPerRow, state.settings.chartHeight, state.settings.volFilterOn, state.settings.volMinWan, list]);
       if (state._radarRenderSignature === signature && grid.children.length === list.length) return;
       state._radarRenderSignature = signature;
 
@@ -8297,6 +8846,7 @@
       currentAgFeed,
       buildGptUpgradeBreakoutBundle,
       setTestSyncAdapter,
+      runUpgradeStateCompaction,
       syncPull,
       syncPushNow,
       toggleEventAcknowledged,
@@ -8320,7 +8870,20 @@
       loadTwNames();
       loadAgDaily();
       syncRemoteWatchlists(true);
-      ensureFirebase().then(() => syncPull()).catch(() => {});
+      const settleBootFallback = (reason) => {
+        clearFbAuthBootTimer();
+        if (testSyncAdapter || state.authSyncPhase !== 'booting') return;
+        state.authSyncPhase = V2.isV2UserStateNonEmpty(state.v2UserState) ? 'sync_error_local' : 'anonymous';
+        if (state.authSyncPhase === 'sync_error_local') setSyncBtnStatus('error', reason || '雲端尚未連線');
+        else setSyncBtnStatus('signed_out');
+        rebuildRadar();
+      };
+      fbAuthBootTimer = setTimeout(() => settleBootFallback('認證逾時，暫用本機狀態'), 4500);
+      ensureFirebase().then(() => {
+        if (fbRef) syncPull();
+      }).catch(() => {
+        settleBootFallback('無法連線 Firebase');
+      });
       const flushSyncSafely = () => {
         syncPull().then(ok => { if (ok && state._syncDirty) scheduleSyncPush(); });
       };
